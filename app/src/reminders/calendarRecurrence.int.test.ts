@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { world } from '../../test/world.ts';
 import { report } from '../checks/report.ts';
 import { createChecks } from '../checks/runner.ts';
-import probes from './calendar.probe.ts';
+import probes from './calendarRecurrence.probe.ts';
 
 const ID = 'calendar-recurrence';
 
