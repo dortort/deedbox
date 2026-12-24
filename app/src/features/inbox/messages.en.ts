@@ -53,6 +53,10 @@ export default {
   failedBroken: 'This file is damaged or of a kind that cannot be read. You can still file it.',
   failedPassword:
     'This file is protected with a password, so Deedbox cannot read it. You can still file it.',
+  failedInterrupted:
+    'Deedbox was closed each time it read this document, so it stopped trying. Read it again, or file it by hand.',
+  failedRefused:
+    'Google Drive does not hand this file out, for example because it takes it for harmful. Look at it in Google Drive.',
   failedUnavailable:
     'Something Deedbox needs for reading could not be loaded. Check your connection and read it again.',
   filing: 'Being filed',
@@ -121,7 +125,8 @@ export default {
   selectOne: 'Select {name}',
   selected: { one: '{n} selected', other: '{n} selected' },
   settings: 'Filing suggestions',
-  settingsAi: '{service} reads the text of new documents too, as you chose under AI service.',
+  settingsAi:
+    '{service} reads the text of new documents too, as you chose under Reading documents with AI.',
   settingsHelp:
     'Deedbox reads new documents in the Inbox on this device and suggests what they are and where they belong. Nothing is sent anywhere for that.',
   settingsSaved: 'This applies to you on all your devices.',
@@ -138,6 +143,9 @@ export default {
   undo: 'Undo',
   undoFailed: 'This could not be undone completely. Look for the documents in Google Drive.',
   typeOther: 'Something else',
+  unreadBroken: 'Could not be read',
+  unreadPassword: 'Protected with a password',
+  unreadUnavailable: 'Not read yet, check your connection',
   unsure: 'What is it?',
   unsureHelp: 'More than one kind of document fits.',
   unsureList: 'Could be {types}',
