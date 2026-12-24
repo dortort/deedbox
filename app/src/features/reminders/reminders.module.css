@@ -1,0 +1,165 @@
+.screen,
+.groups {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.panel,
+.group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.rows {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.framed {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
+.framed > .row {
+  padding: var(--space-3);
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.tick,
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.tick {
+  border: 2px solid var(--outline);
+  background: none;
+  color: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+
+.tick:hover,
+.tick:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mark {
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.ticked {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.about {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.facts {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.relative,
+.late {
+  white-space: nowrap;
+}
+
+.late {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.notes {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.folded summary {
+  width: fit-content;
+  padding: var(--space-2) 0;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fixed {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.label {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.help {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.notify {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
