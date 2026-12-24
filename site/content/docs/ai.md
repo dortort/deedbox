@@ -5,7 +5,7 @@ order: 600
 summary: Turn on a service that reads more out of your documents, and know what it receives.
 ---
 
-Deedbox can suggest where to file a document without sending it anywhere. If you want more, you can turn on an AI service. It also fills in details such as dates, amounts and names, writes a short summary, and shows the page where it found each detail. It is off until you turn it on.
+Deedbox can suggest where to file a document without sending it anywhere. If you want more, you can turn on an AI service. It also fills in details such as dates, amounts and names, writes a short summary, and shows the page where it found each detail. The same service answers your questions in [Ask](/docs/ask/). It is off until you turn it on.
 
 ## Choose a service
 
