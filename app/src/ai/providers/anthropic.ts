@@ -9,7 +9,8 @@ interface Answer {
 }
 
 function valueOf(answer: Answer | null | undefined): unknown {
-  switch (answer?.stop_reason ?? '') {
+  if (!answer) return undefined;
+  switch (answer.stop_reason ?? '') {
     case 'end_turn':
       // The thinking of the model comes in blocks before the answer.
       return parsed(answer.content?.findLast(({ type }) => type === 'text')?.text ?? '');

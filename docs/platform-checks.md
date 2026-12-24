@@ -34,9 +34,9 @@ A name in `code` is a probe. The probes marked "later" arrive with the feature t
 | [0004](decisions/0004-calendar-reminder-mirroring.md) | Does the reminder mail arrive, and at what hour for an all-day event? | `calendar-mail`, answered the next day | | | |
 | [0004](decisions/0004-calendar-reminder-mirroring.md) | Does Google expand `BYSETPOS` as the app does? | `calendar-recurrence` (later) | | | |
 | [0005](decisions/0005-token-model-and-renewal.md) | Does a session renew in Safari, Firefox and the app installed on an iPhone, and how fast? | `renewal` in each of them | | | |
-| [0007](decisions/0007-opt-in-ai-providers.md) | Do calls with a real key work for each provider? | `extraction` (later) with your own keys | | | |
-| [0007](decisions/0007-opt-in-ai-providers.md) | How good and how fast is reading on the device? | `extraction` (later) with each on-device tier | | | |
-| [0008](decisions/0008-extraction-and-ask-protocol.md) | How many fields does each tier get right in the bundled samples? | `extraction` (later), once per tier | | | |
+| [0007](decisions/0007-opt-in-ai-providers.md) | Do calls with a real key work for each provider? | Manual: for each provider, turn it on in Settings with your own key and choose Test | | | |
+| [0007](decisions/0007-opt-in-ai-providers.md) | How good and how fast is reading on the device? | Manual: turn on each on-device tier, run the probe of decision 0008 and note the seconds | | | |
+| [0008](decisions/0008-extraction-and-ask-protocol.md) | How many fields does each tier get right in the bundled samples? | `extraction`, once per tier | | | |
 | [0009](decisions/0009-shared-drive-mode.md) | What is `canCreateDrives` for this edition? | `drives`. Note the Workspace edition | | | |
 | [0009](decisions/0009-shared-drive-mode.md) | Does `changes.list` with `driveId` report the changes of a shared drive? | `shared-drive-changes` (later) | | | |
 | [0010](decisions/0010-shared-drive-roles.md) | Can a Gmail account be a Content manager, and do `permissions.*` accept the ID of a drive? | `shared-drive-members` (later) as W with the address of B | | | |
