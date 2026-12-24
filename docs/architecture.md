@@ -363,7 +363,7 @@ Canonical JSON is RFC 8785 style: keys sorted by UTF-16 code unit, primitives as
 | `vf.id` | page, record, folder, file, shortcut, linkcopy | page UUID (for a shortcut, the page that holds it); link ID on `linkcopy` |
 | `vf.cat` | category, page, record, folder, file | category ID |
 | `vf.type` | record: page type; file: document type | registry ID |
-| `vf.status` | file | `inbox` or `filed` |
+| `vf.status` | file | `inbox`, `filed`, or `removed` for an Inbox file that its owner should trash |
 | `vf.src` | file | `upload` `scan` `share` `drive` `gmail` `extension` `letter` `summary` |
 | `vf.msg` | file from Gmail | `<messageId>:<partId>` |
 | `vf.slot` | folder | slot ID |
@@ -395,7 +395,7 @@ export interface PageDoc {
   reminders: Record<string, Register<Reminder>>;
   reminderState: Record<string, Register<ReminderState>>;                     // same keys as reminders
   files: Record<string, Register<FileEntry>>;                                 // key: Drive file ID
-  removed: Record<string, Register<true>>;                                    // file IDs their owner should trash
+  removed: Record<string, Register<true>>;                                    // files, folders or the page folder itself that their owner should trash
   folders: Record<string, Register<{ slot?: string; accountId?: string }>>;   // key: Drive folder ID
   order: Record<string, Register<number>>;                                    // file or folder ID -> position
   accounts: Record<string, Register<ServiceAccount>>;
@@ -641,6 +641,7 @@ export interface Model {
   files: ReadonlySignal<ReadonlyMap<string, VaultFile>>;     // includes Inbox files
   folders: ReadonlySignal<ReadonlyMap<string, VaultFolder>>;
   item(id: string): DriveItem | undefined;
+  items(kind: TagKind): readonly DriveItem[];   // everything of one kind, the oldest first
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>; // 'manifest' is this person's own
   locked: ReadonlySignal<boolean>;              // vault.json has locks, or the own manifest says so
 }
@@ -648,9 +649,11 @@ export interface Page { id: string; doc: PageDoc; type: PageType | null; categor
 export interface VaultFile { id: string; item: DriveItem; pageId: string | null; folderId: string | null; entry: FileEntry | null; status: 'inbox' | 'filed'; can: Capabilities }
 ```
 
-`role`: `owner` if the root is `ownedByMe` or this person is `owner` in `access.json`; `full` if `vault.json` is editable; else `partial`. In partial mode the model is built from tags alone.
+`role`: `owner` if the root is `ownedByMe` or this person is `owner` in `access.json`; `full` if `vault.json` is editable; else `partial`. In partial mode the model is built from tags alone. In a shared drive nobody owns the root, so until `access.json` exists the owner is whoever wrote the first line of `vault.json`.
 
-`createVault` generates all folder IDs first, writes `vault.json` with them, then creates each folder. Opening a vault as owner or full member recreates missing folders from the same IDs, so an interrupted creation completes itself. It also creates `access.json` with the owner, the owner's activity file, `links.json` and `score.json`.
+`system(kind)` reads the oldest document of that kind, and `items(kind)[0].id` is the ID to write it with. Maps nobody has written to are empty in the model, never missing.
+
+`createVault` generates all folder IDs first, writes `vault.json` with them, then creates each folder. Opening a vault as owner or full member recreates missing folders from the same IDs, so an interrupted creation completes itself. It also creates `access.json` with the owner, the owner's activity file, `links.json` and `score.json`. The activity file of another member is made with their invitation; until it exists, their events are not logged. A folder that the owner deleted for good gets a new ID. Another member never replaces one they cannot see, because it may only be missing a grant.
 
 A category in the registry but not in `vault.json.folders` (added by a later release) is handled at open by an owner or full member:
 
@@ -688,7 +691,7 @@ connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  discon
 openContent(v, fileId, signal?): Promise<Blob>;                            // cache, then Drive, then cache
 ```
 
-`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated.
+`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. `moveFile`, `linkFile` and `trashFile` can be repeated too. A second location is logged as `file.file`, and a renamed or trashed folder as `page.update` with the key `folders`.
 
 ```ts
 // vault/ops/pages.ts; null deletes
@@ -704,7 +707,7 @@ export interface PageEditor {
 }
 ```
 
-`editPage` collects the calls, normalises field values, marks sensitive ones from the registry and seals them when locked fields are on, then writes one patch. Features must never call `docs.edit` on a page document.
+`editPage` collects the calls, normalises field values, marks sensitive ones from the registry and seals them when locked fields are on, then writes one patch. A value that does not fit its field rejects with `RangeError` instead of clearing it. Sensitive values never enter `extracted`. It then renames or moves the folder of the page and updates its tags, and logs what changed: `page.update` once with the changed keys, and the types for reminders, connections, archive and type. Features must never call `docs.edit` on a page document.
 
 `vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature; screens that need a sealed value call it. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
 
