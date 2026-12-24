@@ -19,8 +19,8 @@ export function formatDate(date: string): string {
   return shown(format.format(new Date(date)));
 }
 
-export function formatInstant(instant: string): string {
-  const format = new Intl.DateTimeFormat(tag(), { dateStyle: 'medium', timeStyle: 'short' });
+export function formatInstant(instant: string, timeStyle: 'short' | 'medium' = 'short'): string {
+  const format = new Intl.DateTimeFormat(tag(), { dateStyle: 'medium', timeStyle });
   return shown(format.format(new Date(instant)));
 }
 

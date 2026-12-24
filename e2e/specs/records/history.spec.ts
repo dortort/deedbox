@@ -57,7 +57,11 @@ test('brings back an earlier value @mobile', async ({
   await dialog.getByRole('button', { name: 'Restore all' }).click();
   await expect(dialog.getByText('were the same as now')).toBeVisible();
   await dialog.getByRole('button', { name: 'All versions' }).click();
-  await expect(dialog.getByRole('listitem').first()).toBeVisible();
+  await expect(dialog.getByRole('listitem').last().getByRole('button')).toBeFocused();
+  // Changes that follow each other within a minute still look different.
+  const names = await dialog.getByRole('listitem').allTextContents();
+  expect(names.length).toBeGreaterThan(1);
+  expect(new Set(names).size).toBe(names.length);
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(details.getByText('Harbour Mutual')).toBeVisible();
   await expect(details.getByText('AB12 CDE')).toBeVisible();
