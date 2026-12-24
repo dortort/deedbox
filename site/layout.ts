@@ -41,20 +41,36 @@ function link(href: string, text: string, current: string): string {
   return `<a href="${href}"${here}>${escapeHtml(text)}</a>`;
 }
 
+function pagesOf(pages: readonly SitePage[], section: string): SitePage[] {
+  return pages
+    .filter(({ frontMatter }) => frontMatter.section === section)
+    .toSorted(
+      (a, b) =>
+        (a.frontMatter.order ?? 0) - (b.frontMatter.order ?? 0) || a.path.localeCompare(b.path),
+    );
+}
+
 /** The section lists, in the order of each page's front matter. */
 export function navigation(pages: readonly SitePage[], current: string): string {
   return Object.entries(SECTIONS)
     .map(([section, heading]) => {
-      const items = pages
-        .filter(({ frontMatter }) => frontMatter.section === section)
-        .toSorted(
-          (a, b) =>
-            (a.frontMatter.order ?? 0) - (b.frontMatter.order ?? 0) || a.path.localeCompare(b.path),
-        )
-        .map(({ path, frontMatter }) => `<li>${link(path, frontMatter.title, current)}</li>`);
+      const items = pagesOf(pages, section).map(
+        ({ path, frontMatter }) => `<li>${link(path, frontMatter.title, current)}</li>`,
+      );
       return items.length ? `<h2>${heading}</h2><ul>${items.join('')}</ul>` : '';
     })
     .join('');
+}
+
+/** What each page of the documentation covers, as Markdown. */
+export function contents(pages: readonly SitePage[], current: string): string {
+  return ['start', 'guides', 'reference']
+    .flatMap((section) => pagesOf(pages, section))
+    .filter(({ path }) => path !== current)
+    .map(({ path, frontMatter: { title, summary } }) =>
+      summary ? `- [${title}](${path}): ${summary}` : `- [${title}](${path})`,
+    )
+    .join('\n');
 }
 
 const SEARCH = `<form class="search" role="search" data-search>

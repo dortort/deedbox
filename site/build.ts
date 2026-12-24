@@ -7,11 +7,13 @@ import { sitePolicy } from '../scripts/csp.ts';
 import { addIntegrity, insertAfterCharset, policyTag } from '../scripts/html.ts';
 import { isIncluded, readContent } from './content.ts';
 import type { SitePage } from './content.ts';
-import { ORIGIN, escapeHtml, layout } from './layout.ts';
+import { ORIGIN, contents, escapeHtml, layout } from './layout.ts';
 import type { InteractivePage } from './layout.ts';
 import { buildIndex } from './searchIndex.ts';
 
 const NOT_FOUND = '/404/';
+/** Stands in a page for the list of the others. */
+const CONTENTS = '{{contents}}';
 
 type ViteManifest = Record<string, { file: string; css?: string[] }>;
 
@@ -141,7 +143,8 @@ export async function buildSite(outDir: string, root = import.meta.dirname): Pro
 
   const documents = pages.map((page) => {
     const { path, frontMatter } = page;
-    const { html, headings, text } = render(page.markdown);
+    const markdown = page.markdown.replace(CONTENTS, () => contents(pages, path));
+    const { html, headings, text } = render(markdown);
     const body = path === '/' ? html : `<h1>${escapeHtml(frontMatter.title)}</h1>\n${html}`;
     write(
       path === NOT_FOUND ? '404.html' : `${path}index.html`,
