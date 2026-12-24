@@ -81,16 +81,26 @@ async function resolve(v: OpenVault, dest: FileDest): Promise<Destination> {
   return { parent: page.folderId, tags };
 }
 
+export interface UploadToOptions extends UploadOptions {
+  source: string;
+  docType?: string;
+  msg?: string;
+  /** Of `drive.ids`, so that a repeated upload cannot leave a second file. */
+  id?: string;
+  /** To show instead of the name of the file, which stays its original name. */
+  name?: string;
+}
+
 export async function uploadTo(
   v: OpenVault,
   dest: FileDest,
   file: File,
-  o: UploadOptions & { source: string; docType?: string; msg?: string },
+  o: UploadToOptions,
 ): Promise<string> {
   const { source, docType, msg, onProgress, signal } = o;
   const { app, feed } = v;
   const { parent, tags } = await resolve(v, dest);
-  const [id = ''] = await app.drive.ids(1);
+  const id = o.id ?? (await app.drive.ids(1))[0] ?? '';
   const appProperties = writeTags({
     kind: 'file',
     vault: v.id,
@@ -100,7 +110,7 @@ export async function uploadTo(
     ...(msg !== undefined && { msg }),
   });
   const options = { ...(onProgress && { onProgress }), ...(signal && { signal }) };
-  const create = { id, name: file.name, parents: [parent], appProperties };
+  const create = { id, name: o.name ?? file.name, parents: [parent], appProperties };
   await feed.ingest([await uploadFile(app.upload, create, file, options)]);
   v.log({
     type: 'file.upload',
@@ -228,6 +238,15 @@ export async function linkFile(v: OpenVault, fileId: string, pageId: string): Pr
     await writePage(v, pageId, (e) => e.file(fileId, entry));
     v.log({ type: 'file.file', file: fileId, page: pageId });
   });
+}
+
+/** Takes a file off a second page. It stays where it is filed. */
+export async function unlinkFile(v: OpenVault, fileId: string, pageId: string): Promise<void> {
+  const register = editablePage(v, pageId).doc.files[fileId];
+  if (!register?.v || register.del || isHome(register.v)) return;
+  await dropShortcut(v, register.v.shortcutId);
+  await writePage(v, pageId, (e) => e.file(fileId, null));
+  v.log({ type: 'page.update', page: pageId, data: { keys: ['files'] } });
 }
 
 export async function renameFile(v: OpenVault, fileId: string, text: string): Promise<void> {
