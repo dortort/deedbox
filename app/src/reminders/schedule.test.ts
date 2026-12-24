@@ -71,6 +71,12 @@ it.each<[Repeat, string, string | null]>([
   ['MONTHLY', '2027-01-31', '2027-01-31'],
   ['MONTHLY', '2027-02-28', '2027-02-28'],
   ['DAILY', '2027-03-01', '2027-03-01'],
+  // The date was changed after it was done.
+  ['NONE', '2027-02-10', '2027-01-31'],
+  ['WEEKLY', '2027-02-12', '2027-02-07'],
+  ['MONTHLY', '2027-03-15', '2027-02-28'],
+  ['YEARLY', '2029-01-30', '2028-01-31'],
+  ['YEARLY', '2027-06-01', '2027-01-31'],
 ])('reopen gives back the last occurrence of %s, done on %s', (repeat, done, expected) => {
   const reminder = { due: '2027-01-31', repeat };
   expect(nextDue(reminder, state(reopen(reminder, state(done))))).toBe(expected);
