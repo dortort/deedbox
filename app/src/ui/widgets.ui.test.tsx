@@ -216,6 +216,26 @@ it('Tabs move with the arrow keys and name their panel', async () => {
   await expectAccessible();
 });
 
+it('Tabs bring the selected one into sight', async () => {
+  const tabs = ['Reminders', 'Documents', 'Suggestions', 'Household', 'Activity'].map((label) => ({
+    id: label,
+    label,
+  }));
+  mount(
+    <div style={{ width: '390px' }}>
+      <Tabs label="Household" tabs={tabs} selected="Activity" onSelect={() => {}}>
+        Panel
+      </Tabs>
+    </div>,
+  );
+  const right = (element: Element) => element.getBoundingClientRect().right;
+  const list = page.getByRole('tablist').element();
+  expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+  await expect
+    .poll(() => right(page.getByRole('tab', { name: 'Activity' }).element()))
+    .toBeLessThanOrEqual(right(list) + 1);
+});
+
 describe('SortableList', () => {
   function Host(p: { onReorder: (ids: string[]) => void }) {
     const [ids, setIds] = useState(['Will', 'Trust', 'Deed']);
