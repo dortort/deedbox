@@ -7,6 +7,7 @@ import { world } from '../../test/world.ts';
 import type { App } from '../app.ts';
 import { GoogleError } from '../google/http.ts';
 import type { Reminder } from '../vault/formats.ts';
+import { renameHousehold } from '../household/rename.ts';
 import { openVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { archivePage, editPage, trashPage } from '../vault/ops/pages.ts';
@@ -320,7 +321,7 @@ describe('the reminders', () => {
     );
     sent = [];
     await mirror(await device());
-    expect(sent).toHaveLength(2);
+    expect(sent.filter((line) => line.includes('/events'))).toHaveLength(2);
     expect(writes()).toEqual([]);
   });
 
@@ -334,6 +335,17 @@ describe('the reminders', () => {
     await mirror(v);
     expect(events()).toHaveLength(2);
   });
+});
+
+it('follows a new name of the household once, whichever device sees it', async () => {
+  const v = await mirrored();
+  await renameHousehold(v, 'Hill');
+  await v.docs.flush();
+  await mirror(v);
+  expect(calendars()[0]?.summary).toBe('Hill reminders');
+  await mirror(v);
+  await mirror(await device());
+  expect(writes()).toEqual(['PATCH calendars/*']);
 });
 
 describe('a calendar that is gone from Google', () => {

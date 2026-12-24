@@ -127,9 +127,10 @@ export async function mirrorReminders(
   if (!app.config.calendar || !app.auth.hasScope('calendar')) return;
   const prefs = prefsOf(app);
   const events = () => wantedEvents(vaultId, model.pages.peek().values(), appUrl);
+  const name = () => calendarName(model.vault.peek()?.name.v ?? '');
   const last = mirrored.get(v);
   if (last && last.calendarId === calendarOf(prefs.value.peek(), vaultId)) {
-    if (last.wanted === summaryOf(await events())) return;
+    if (last.wanted === summaryOf(name(), await events())) return;
   }
 
   await app.locks.run(lockOf(vaultId), async () => {
@@ -140,22 +141,24 @@ export async function mirrorReminders(
     if (feed.status.peek() !== 'idle')
       throw new Error('The household could not be brought up to date');
     const wanted = await events();
+    const summary = name();
     const calendar = createCalendar(app);
     try {
+      // People look for the calendar by the name that Settings shows them.
+      const present = await calendar.calendars.get(calendarId);
+      if (present.summary !== summary) await calendar.calendars.patch(calendarId, { summary });
       await reconcile(calendar, calendarId, wanted, signal);
     } catch (error) {
       if (!isGone(error) || (await exists(calendar, calendarId))) throw error;
       await noteGone(app, vaultId, calendarId);
       return;
     }
-    mirrored.set(v, { calendarId, wanted: summaryOf(wanted) });
+    mirrored.set(v, { calendarId, wanted: summaryOf(summary, wanted) });
   });
 }
 
-const summaryOf = (wanted: ReadonlyMap<string, WantedEvent>): string =>
-  Array.from(wanted, ([id, { hash }]) => `${id} ${hash}`)
-    .toSorted()
-    .join('\n');
+const summaryOf = (name: string, wanted: ReadonlyMap<string, WantedEvent>): string =>
+  [name, ...Array.from(wanted, ([id, { hash }]) => `${id} ${hash}`).toSorted()].join('\n');
 
 async function exists({ calendars }: Calendar, calendarId: string): Promise<boolean> {
   try {
