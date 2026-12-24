@@ -293,7 +293,7 @@ export interface Drive {
 }
 ```
 
-Every call that knows the parameter sends `supportsAllDrives=true` (`about`, `generateIds` and `revisions.*` do not); lists add `includeItemsFromAllDrives=true`. Permission writes on one item run in sequence. `create*` treats 409 on a pre-generated ID as success after `get`. In `PermissionUpdate`, `expirationTime: null` is sent as the query parameter `removeExpiration=true`. Every list query adds `trashed=false`, or `trashed=true` when asked for the trash, which is how a trashed page is found again.
+Every call that knows the parameter sends `supportsAllDrives=true` (`about`, `generateIds` and `revisions.*` do not); lists add `includeItemsFromAllDrives=true`. Permission writes on one item run in sequence. `create*` treats 409 on a pre-generated ID as success after `get`. `createText` and `replaceText` send one multipart request, or an upload session for more than the 5 MB that Google takes in one. In `PermissionUpdate`, `expirationTime: null` is sent as the query parameter `removeExpiration=true`. Every list query adds `trashed=false`, or `trashed=true` when asked for the trash, which is how a trashed page is found again.
 
 `DriveItem` holds the fields in one constant, `ITEM_FIELDS`: `id name originalFilename mimeType parents appProperties size md5Checksum sha256Checksum headRevisionId createdTime modifiedTime trashed ownedByMe owners lastModifyingUser driveId webViewLink thumbnailLink shortcutDetails capabilities(canEdit,canTrash,canDelete,canShare,canAddChildren) permissionIds hasAugmentedPermissions inheritedPermissionsDisabled`.
 
