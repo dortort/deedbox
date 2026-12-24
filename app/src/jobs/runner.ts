@@ -61,7 +61,7 @@ function messageOf(error: unknown): string {
 }
 
 export function createJobs(v: OpenVault, defs: JobDef[]): Jobs {
-  const { clock, locks } = v.app;
+  const { cache, clock, locks } = v.app;
   const allowed = defs.filter((def) => v.role !== 'partial' || def.needs === 'any');
   const slots = new Map<string, Slot>(
     allowed.map((def) => [def.id, { def, active: null, next: null }]),
@@ -73,7 +73,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs {
   );
   const stopped = new AbortController();
   const name = `jobs:${v.id}`;
-  const channel = new BroadcastChannel(`deedbox:${name}`);
+  const channel = new BroadcastChannel(`${cache.name}:${name}`);
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a channel has none
   const post = (message: Message) => channel.postMessage(message);
   /** Requests of this tab that another tab has not answered yet. */

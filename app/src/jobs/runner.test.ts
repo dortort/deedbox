@@ -50,7 +50,13 @@ function fakeClock() {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 function fakeVault(
-  o: { role?: OpenVault['role']; locks?: Locks; clock?: Clock; id?: string } = {},
+  o: {
+    role?: OpenVault['role'];
+    locks?: Locks;
+    clock?: Clock;
+    id?: string;
+    browser?: string;
+  } = {},
 ) {
   const model = {
     vault: signal(null),
@@ -59,7 +65,11 @@ function fakeVault(
     folders: signal(new Map()),
     system: () => signal(null),
   };
-  const app = { locks: o.locks ?? fakeLocks(), clock: o.clock ?? fakeClock().clock };
+  const app = {
+    cache: { name: o.browser ?? 'deedbox' },
+    locks: o.locks ?? fakeLocks(),
+    clock: o.clock ?? fakeClock().clock,
+  };
   const vault = { id: o.id ?? crypto.randomUUID(), role: o.role ?? 'owner', app, model };
   return { vault: vault as unknown as OpenVault, model };
 }
@@ -241,5 +251,22 @@ describe('two tabs', () => {
     await expect.poll(() => two.run.mock.calls.length).toBe(1);
     two.ends[0]?.ok();
     await request;
+  });
+
+  it('leaves a request to its own browser when another has the same household open', async () => {
+    const id = crypto.randomUUID();
+    const locks = fakeLocks();
+    const mine = manual({ id: 'a', on: [] });
+    const theirs = manual({ id: 'a', on: [] });
+    start(fakeVault({ id, locks }).vault, [mine.def]);
+    const follower = start(fakeVault({ id, locks }).vault, [mine.def]);
+    start(fakeVault({ id, browser: 'theirs' }).vault, [theirs.def]);
+    await settle();
+    const request = follower.request('a');
+    await expect.poll(() => mine.run.mock.calls.length).toBe(1);
+    mine.ends[0]?.ok();
+    await request;
+    await settle();
+    expect(theirs.run).not.toHaveBeenCalled();
   });
 });

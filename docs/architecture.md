@@ -721,7 +721,7 @@ export interface Jobs {
 export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 ```
 
-- Jobs run in the tab that holds Web Lock `jobs:<vaultId>`. `request` and `state` cross tabs over `BroadcastChannel('deedbox:jobs:<vaultId>')`.
+- Jobs run in the tab that holds Web Lock `jobs:<vaultId>`. `request` and `state` cross tabs over `BroadcastChannel(cache.name + ':jobs:<vaultId>')`.
 - Jobs run concurrently. Only `after` orders them. A failed predecessor does not block its successors.
 - Each job has at most one run and one queued rerun.
 - A job must write nothing when nothing changed, because its own writes trigger `change` again.
