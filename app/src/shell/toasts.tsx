@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import type { VNode } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Toast } from '../ui/Toast.tsx';
 import type { ToastAction } from '../ui/Toast.tsx';
 import styles from './toasts.module.css';
@@ -9,6 +9,12 @@ interface Shown {
   key: number;
   message: string;
   action?: ToastAction;
+}
+
+interface TimedProps {
+  toast: Shown;
+  isHeld: boolean;
+  onClose: () => void;
 }
 
 const MOST = 3;
@@ -24,23 +30,27 @@ function dismiss(key: number): void {
   shown.value = shown.value.filter((other) => other.key !== key);
 }
 
-export function ToastHost(): VNode {
-  const toasts = shown.value;
-  const [held, setHeld] = useState(false);
-  const oldest = toasts[0];
-
-  // Nothing disappears while somebody is reading it or reaching for its button.
+function Timed({ toast: { key, message, action }, isHeld, onClose }: TimedProps): VNode {
   useEffect(() => {
-    if (!oldest || held) return;
-    const timer = setTimeout(() => dismiss(oldest.key), oldest.action ? 12_000 : 6000);
+    if (isHeld) return;
+    const timer = setTimeout(() => dismiss(key), action ? 12_000 : 6000);
     return () => clearTimeout(timer);
-  }, [oldest, held]);
-  useEffect(() => {
-    if (toasts.length === 0) setHeld(false);
-  }, [toasts.length]);
+  }, [key, action, isHeld]);
+  return <Toast message={message} {...(action && { action })} onClose={onClose} />;
+}
 
+export function ToastHost(): VNode {
+  const hostRef = useRef<HTMLDivElement>(null);
+  // Nothing disappears while somebody is reading it or reaching for its button.
+  const [isHeld, setHeld] = useState(false);
+  const close = (key: number) => {
+    dismiss(key);
+    // The browser does not tell about the focus that went with the button.
+    setHeld(hostRef.current?.matches(':hover') ?? false);
+  };
   return (
     <div
+      ref={hostRef}
       role="status"
       class={styles.host}
       onPointerEnter={() => setHeld(true)}
@@ -48,13 +58,8 @@ export function ToastHost(): VNode {
       onFocusCapture={() => setHeld(true)}
       onBlurCapture={() => setHeld(false)}
     >
-      {toasts.map(({ key, message, action }) => (
-        <Toast
-          key={key}
-          message={message}
-          {...(action && { action })}
-          onClose={() => dismiss(key)}
-        />
+      {shown.value.map((one) => (
+        <Timed key={one.key} toast={one} isHeld={isHeld} onClose={() => close(one.key)} />
       ))}
     </div>
   );

@@ -1,6 +1,7 @@
 .host {
   position: fixed;
-  inset: auto var(--space-4) calc(var(--space-4) + var(--bar-height, 0px));
+  inset: auto var(--space-4)
+    calc(var(--space-4) + var(--bar-height, 0px) + var(--footer-height, 0px));
   z-index: 10;
   display: grid;
   justify-items: center;
