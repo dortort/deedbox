@@ -1,26 +1,12 @@
 import type { Category, PageType } from '@deedbox/registry';
-import { locale, registryLabel } from '../../i18n/messages.ts';
-import { live } from '../../sync/registers.ts';
-import type { VaultDoc } from '../../vault/formats.ts';
+import { registryLabel } from '../../i18n/messages.ts';
 import type { Page } from '../../vault/model.ts';
-import { titleOf } from './names.ts';
 import { t } from './strings.ts';
 
 export interface Group {
   id: string;
   label: string;
   pages: Page[];
-}
-
-/** Records nobody has put in order come after the others, by name. */
-export function inOrder(pages: Iterable<Page>, order: VaultDoc['order'] = {}): Page[] {
-  const positions = live(order);
-  const at = ({ id }: Page) => positions[id]?.v ?? Infinity;
-  return [...pages].toSorted((a, b) => {
-    const [first, second] = [at(a), at(b)];
-    if (first !== second) return first < second ? -1 : 1;
-    return titleOf(a).localeCompare(titleOf(b), locale.value) || (a.id < b.id ? -1 : 1);
-  });
 }
 
 const nameOf = ({ group, label }: PageType) => group ?? label;
