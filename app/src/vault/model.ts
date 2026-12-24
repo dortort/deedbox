@@ -90,7 +90,7 @@ const BLANK_SYSTEM: Record<SystemKind, object> = {
 };
 
 /** The same on every device, whatever order the items arrived in. */
-function byAge({ item: a }: Tagged, { item: b }: Tagged): number {
+export function oldestFirst(a: DriveItem, b: DriveItem): number {
   return a.createdTime < b.createdTime || (a.createdTime === b.createdTime && a.id < b.id) ? -1 : 1;
 }
 
@@ -105,7 +105,7 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
       if (same) same.push({ item, tags, doc });
       else kinds.set(tags.kind, [{ item, tags, doc }]);
     }
-    for (const found of kinds.values()) found.sort(byAge);
+    for (const found of kinds.values()) found.sort((a, b) => oldestFirst(a.item, b.item));
     return kinds;
   });
   const all = (kind: TagKind) => byKind.value.get(kind) ?? [];
