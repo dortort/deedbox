@@ -1,7 +1,7 @@
 import { extractionsOf } from '../inbox/extraction.ts';
 import { LEFT_OUT, openField } from '../inbox/plan.ts';
 import type { Field } from '../inbox/plan.ts';
-import { isInPasswords } from '../suggest/secrets.ts';
+import { isNeverSent } from '../suggest/secrets.ts';
 import { live } from '../sync/registers.ts';
 import { openSealed } from '../vault/fieldLock.ts';
 import type { Page, VaultFile } from '../vault/model.ts';
@@ -13,7 +13,7 @@ export interface Cover {
   name(text: string): string;
   /** For what people and companies have written: a note, a summary or a page of a document. */
   prose(text: string): string;
-  /** Whether nothing of it may be shown, as it is about passwords or codes. */
+  /** Whether nothing of it may be shown, as it is about passwords or codes, or a Family summary. */
   isSecret: boolean;
   /** Whether some sensitive values are locked, so that copies of them cannot be found. */
   isLocked: boolean;
@@ -102,7 +102,7 @@ export function createCovers(v: OpenVault): Covers {
       const pages = [...new Set([...(home ? [home] : []), ...(linked.get(id) ?? [])])];
       const suggestion = waiting.get(id);
       const known = [...ofPages(pages), ...(suggestion ? [suggestion] : [])];
-      return coverWith(known, isInPasswords(v, file));
+      return coverWith(known, isNeverSent(v, file));
     },
   };
 }

@@ -40,11 +40,16 @@ export function coverQuotes(fields: readonly Field[]): Field[] {
   );
 }
 
-/** Whether a file belongs to a record of the category Passwords. No service ever reads those. */
-export function isInPasswords({ model }: OpenVault, { id, item, pageId }: VaultFile): boolean {
+/**
+ * Whether no service may ever read a file: one of a record of the category Passwords, or a Family
+ * summary, which repeats the sensitive values of the whole household.
+ */
+export function isNeverSent({ model }: OpenVault, { id, item, pageId }: VaultFile): boolean {
+  const tags = readTags(item.appProperties);
+  if (tags?.src === 'summary') return true;
   const pages = model.pages.peek();
   const home = pages.get(pageId ?? '');
-  if ((home?.category ?? readTags(item.appProperties)?.cat) === 'passwords') return true;
+  if ((home?.category ?? tags?.cat) === 'passwords') return true;
   return [...pages.values()].some(({ category, doc }) => {
     const link = doc.files[id];
     return category === 'passwords' && link !== undefined && !link.del;
