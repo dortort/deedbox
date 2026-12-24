@@ -1,5 +1,6 @@
 import { categoryOf, docType, registry } from '@deedbox/registry';
 import { registryLabel } from '../../i18n/messages.ts';
+import { words } from '../../search/words.ts';
 import type { SelectOption } from '../../ui/Select.tsx';
 import type { AccessDoc } from '../../vault/formats.ts';
 import type { VaultFile } from '../../vault/model.ts';
@@ -55,11 +56,6 @@ export function listFiles(v: OpenVault): ListedFile[] {
   });
 }
 
-/** For comparing without regard to case and accents. */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
-
 const ORDERS: Record<Sort, (a: ListedFile, b: ListedFile) => number> = {
   newest: (a, b) => (a.addedAt > b.addedAt ? -1 : a.addedAt < b.addedAt ? 1 : 0),
   oldest: (a, b) => (a.addedAt < b.addedAt ? -1 : a.addedAt > b.addedAt ? 1 : 0),
@@ -68,14 +64,14 @@ const ORDERS: Record<Sort, (a: ListedFile, b: ListedFile) => number> = {
 };
 
 export function applyFilters(files: readonly ListedFile[], f: Filters): ListedFile[] {
-  const words = fold(f.text).split(/\s+/).filter(Boolean);
+  const wanted = words(f.text);
   const matches = (file: ListedFile) => {
     if (f.category && file.category !== f.category) return false;
     if (f.type && file.type !== f.type) return false;
     if (f.uploader && file.uploader !== f.uploader) return false;
     if (f.status && file.file.status !== f.status) return false;
-    const text = fold(`${file.name} ${file.summary}`);
-    return words.every((word) => text.includes(word));
+    const text = words(`${file.name} ${file.summary}`).join(' ');
+    return wanted.every((word) => text.includes(word));
   };
   return files.filter(matches).toSorted((a, b) => ORDERS[f.sort](a, b) || (a.id < b.id ? -1 : 1));
 }
