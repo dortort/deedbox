@@ -87,7 +87,7 @@ export function driveEdits(
         id: `drive/${id}/${modifiedAt}`,
         t: modifiedAt,
         by,
-        type: isNew ? 'drive.add' : 'drive.change',
+        type: isNew ? 'outside.add' : 'outside.change',
         ...(page !== null && { page }),
         ...(kind === 'file' && { file: id }),
       },

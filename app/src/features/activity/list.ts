@@ -40,7 +40,7 @@ const KINDS = {
   reminders: { label: 'kindReminders', types: ['reminder.'] },
   sharing: { label: 'kindSharing', types: ['member.', 'link.'] },
   household: { label: 'kindHousehold', types: ['vault.', 'summary.'] },
-  drive: { label: 'kindDrive', types: ['drive.'] },
+  drive: { label: 'kindDrive', types: ['outside.'] },
   other: { label: 'kindOther', types: [''] },
 } as const;
 

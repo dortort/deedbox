@@ -70,11 +70,11 @@ it('joins the logs of two members and an edit made in Drive', async () => {
   await mine.feed.poll();
   const events = await told(mine);
   expect(events.slice(0, 3)).toMatchObject([
-    { type: 'drive.change', page: 'car', by: olive.permissionId },
+    { type: 'outside.change', page: 'car', by: olive.permissionId },
     { type: 'page.create', page: 'lake', by: olive.permissionId, title: 'Lake house' },
     { type: 'page.update', page: 'sam', by: sam.permissionId, data: { keys: ['notes'] } },
   ]);
-  expect(events.filter(({ type }) => type.startsWith('drive.'))).toHaveLength(1);
+  expect(events.filter(({ type }) => type.startsWith('outside.'))).toHaveLength(1);
   await hers.feed.poll();
   expect(await told(hers)).toEqual(events);
 });
@@ -121,7 +121,7 @@ it('takes nothing that the app itself does for an edit in Drive', async () => {
   await w.clock.advance(6 * MINUTE);
   await v.feed.poll();
   const events = await told(v);
-  expect(events.map(({ type }) => type).filter((type) => type.startsWith('drive.'))).toEqual([]);
+  expect(events.map(({ type }) => type).filter((type) => type.startsWith('outside.'))).toEqual([]);
   // The document is one entry, not one for each step.
   expect(events.slice(0, 2).map(({ type }) => type)).toEqual(['inbox.accept', 'page.create']);
 }, 30_000);
@@ -142,8 +142,8 @@ describe.each<SeedRole>(['partial-view', 'partial-edit'])('for a member with %s'
     const byWhom = events.filter(({ page, file }) => page === 'car' && file === undefined);
     expect(byWhom).toMatchObject([
       as === 'partial-edit'
-        ? { type: 'drive.change', by: sam.permissionId }
-        : { type: 'drive.add', by: olive },
+        ? { type: 'outside.change', by: sam.permissionId }
+        : { type: 'outside.add', by: olive },
     ]);
   });
 });
@@ -157,7 +157,7 @@ it('shows a partial member’s edits to a full one', async () => {
   await w.clock.advance(MINUTE);
   const hers = await w.open(olive, { ...ref, role: 'owner' });
   expect((await told(hers))[0]).toMatchObject({
-    type: 'drive.change',
+    type: 'outside.change',
     page: 'car',
     by: sam.permissionId,
   });

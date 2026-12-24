@@ -40,10 +40,10 @@ describe('changes that no log tells about', () => {
 
   it('name who changed what and when', () => {
     expect(found([], record(5))).toEqual([
-      { id: `drive/r1/${at(5)}`, t: at(5), by: 'ann', type: 'drive.change', page: 'car' },
+      { id: `drive/r1/${at(5)}`, t: at(5), by: 'ann', type: 'outside.change', page: 'car' },
     ]);
     expect(found([], file(5, { page: null, createdAt: at(4) }))).toEqual([
-      { id: `drive/f1/${at(5)}`, t: at(5), by: 'ann', type: 'drive.add', file: 'f1' },
+      { id: `drive/f1/${at(5)}`, t: at(5), by: 'ann', type: 'outside.add', file: 'f1' },
     ]);
   });
 
