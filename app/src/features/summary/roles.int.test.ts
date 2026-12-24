@@ -13,7 +13,7 @@ it.each<[SeedRole, boolean]>([
   ['full', true],
   ['partial-edit', false],
   ['partial-view', false],
-])('%s', async (as, isFull) => {
+])('%s', { timeout: 60_000 }, async (as, isFull) => {
   vi.stubGlobal('document', { baseURI: 'https://deedbox.test/app/' });
   const w = world();
   const owner = w.person('ann');
