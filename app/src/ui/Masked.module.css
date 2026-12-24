@@ -10,6 +10,7 @@
 
 .value {
   overflow-wrap: anywhere;
+  white-space: pre-line;
   font-variant-numeric: tabular-nums;
 }
 

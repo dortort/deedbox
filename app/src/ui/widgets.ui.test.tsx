@@ -314,6 +314,13 @@ it('Masked hides the value and its length until asked, and copies it', async () 
   await expect.element(page.getByRole('button', { name: 'Hide PIN' })).toHaveFocus();
 });
 
+it('Masked keeps the lines of a value once it is shown', async () => {
+  const root = mount(<Masked label="Instructions" value={'Gate 12\nthen left'} />);
+  await userEvent.click(page.getByRole('button', { name: 'Show Instructions' }));
+  await expect.element(page.getByText(/then left/)).toBeVisible();
+  expect(root.innerText).toContain('Gate 12\nthen left');
+});
+
 it('Toast closes before it runs its action', async () => {
   const order: string[] = [];
   mount(
