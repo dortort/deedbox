@@ -65,8 +65,8 @@ interface WorkerFixtures {
   served: Site;
   /** Loads a module of the app in Node, through Vite for its glob imports. */
   load: Load;
-  /** One script that leaves the exports of a module in the variable `tested`. */
-  bundle: (path: string) => Promise<string>;
+  /** One script that leaves the exports of a module in the variable `tested`, and its other files. */
+  bundle: (path: string) => Promise<{ code: string; files: Map<string, string> }>;
 }
 
 const root = join(import.meta.dirname, '../..');
@@ -123,13 +123,22 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
         const lib = { entry: join(root, path), formats: ['iife' as const], name: 'tested' };
         const o = {
           root,
+          base: '/app/',
           configFile: false,
           logLevel: 'error',
           build: { lib, write: false },
         } as const;
         const [made] = [await build(o)].flat();
         if (!made || !('output' in made)) throw new Error(`${path} was not built`);
-        return made.output[0].code;
+        const [script, ...others] = made.output;
+        const files = others.map(
+          (file) =>
+            [
+              `/app/${file.fileName}`,
+              file.type === 'chunk' ? file.code : Buffer.from(file.source).toString(),
+            ] as const,
+        );
+        return { code: script.code, files: new Map(files) };
       });
     },
     { scope: 'worker' },
@@ -242,9 +251,13 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
     });
   },
 
-  inPage: async ({ bundle, me }, use) => {
+  inPage: async ({ bundle, me, site }, use) => {
     await use(async (path) => {
-      const code = await bundle(path);
+      const { code, files } = await bundle(path);
+      for (const [url, body] of files) {
+        site.replace(url, body);
+        if (url.endsWith('.css')) await me.page.addStyleTag({ url });
+      }
       return me.page.evaluateHandle(`(() => { ${code}; return tested; })()`);
     });
   },
