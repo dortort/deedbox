@@ -12,6 +12,7 @@ import type { OpenVault } from '../../vault/open.ts';
 import { linkFile, moveFile } from '../../vault/ops/files.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
 import { attemptEach } from './changes.tsx';
+import { foldersOf } from './contents.ts';
 import { linkedPages, openPages, placeOf } from './places.ts';
 import { t } from './strings.ts';
 import styles from './files.module.css';
@@ -45,7 +46,7 @@ export default function MoveDialog(p: {
   }
 
   const page = pages.find((found) => found.id === target);
-  const folders = [...vault.model.folders.value.values()].filter((f) => f.pageId === page?.id);
+  const folders = page ? foldersOf(vault, page.id) : [];
   const slots = (page?.type?.slots ?? []).filter((s) => !folders.some((f) => f.slot === s.id));
   const folderOptions = [
     { value: '', label: t('noFolder') },

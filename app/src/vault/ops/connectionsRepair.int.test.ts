@@ -27,7 +27,13 @@ beforeEach(async () => {
   v = await openVault(app, ref);
 });
 
+const DAY = 86_400_000;
 const saved = () => w.clock.advance(120_000);
+/** Until no upload can be under way any more that began before. */
+const later = async () => {
+  await w.clock.advance(9 * DAY);
+  await app.auth.renew();
+};
 const repair = (at = v) => repairConnections(at, signal);
 const writes = () => w.google.requests.filter(({ method }) => method !== 'GET');
 
@@ -155,6 +161,9 @@ describe('folders that exist twice', () => {
     const b = await upload(second, 'b.pdf');
     await saved();
     await repair();
+    expect(v.model.files.value.get(b)?.folderId).toBe(first);
+    await later();
+    await repair();
     await saved();
     expect(inside()).toEqual([
       '',
@@ -178,11 +187,29 @@ describe('folders that exist twice', () => {
     // Not Deedbox's own, so the model does not hold it.
     const drive = app.drive;
     await drive.createText({ name: 'mine.txt', parents: [second], mimeType: 'text/plain' }, 'x');
-    await saved();
+    await later();
     await repair();
     await saved();
     expect(inside()).toContain('Policy Document/mine.txt');
     expect(v.model.folders.value.has(second)).toBe(true);
+  });
+
+  it('stay while an upload into one of them can be under way', async () => {
+    const [first, second] = await twins();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const slow = await w.open(ann, ref, {
+      before: (r) => (r.method === 'PUT' ? held : undefined),
+    });
+    const sending = upload(second, 'late.pdf', slow);
+    await saved();
+    await repair();
+    release();
+    const id = await sending;
+    expect(w.google.files.get(id)?.trashed).toBe(false);
+    await v.feed.poll();
+    await repair();
+    expect(v.model.files.value.get(id)?.folderId).toBe(first);
   });
 
   it('stay for somebody who can only read them', async () => {
@@ -197,7 +224,7 @@ describe('folders that exist twice', () => {
 
   it('are not touched when Google cannot be reached', async () => {
     const [, second] = await twins();
-    await saved();
+    await later();
     w.google.fail((r) => r.url.includes('/changes'), 'network', 9);
     await repair();
     expect(v.model.folders.value.has(second)).toBe(true);

@@ -6,6 +6,10 @@ import type { OpenVault } from '../open.ts';
 import { laterSide, resolveSides } from './connections.ts';
 import type { Connection } from './connections.ts';
 import { moveFile, trashFolder } from './files.ts';
+import { timestamp } from './record.ts';
+
+/** An upload can go on for a week, as long as Google keeps its session, and a day to start it. */
+const UPLOAD_LIFE = 8 * 86_400_000;
 
 /** What each record lacks, by the ID of the page at the other end. */
 function findOneSided(v: OpenVault): Map<string, Map<string, Register<Connection>>> {
@@ -68,6 +72,9 @@ async function mergeTwins(v: OpenVault, signal: AbortSignal): Promise<void> {
         await moveFile(v, file.id, { to: 'page', pageId, folderId });
       }
       signal.throwIfAborted();
+      // An upload that is still on its way into the folder cannot be seen, and would end in the trash.
+      const madeAt = Date.parse(v.model.item(twin.id)?.createdTime ?? '');
+      if (!(Date.parse(timestamp(v)) - madeAt > UPLOAD_LIFE)) continue;
       // Asked of Drive, because another device may have put something in that is not known here yet.
       const driveId = v.driveId === null ? {} : { driveId: v.driveId };
       const left = await collect(v.app.drive.list(`'${twin.id}' in parents`, driveId));

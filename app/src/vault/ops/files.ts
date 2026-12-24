@@ -81,6 +81,26 @@ async function resolve(v: OpenVault, dest: FileDest): Promise<Destination> {
   return { parent: page.folderId, tags };
 }
 
+/** Names the folder of a slot by the slot, which outlasts it. */
+function lasting(v: OpenVault, dest: FileDest): FileDest {
+  if (dest.to === 'inbox' || dest.folderId === undefined) return dest;
+  const slot = v.model.folders.peek().get(dest.folderId)?.slot;
+  return slot ? { to: 'page', pageId: dest.pageId, slot } : dest;
+}
+
+/** For an upload whose folder went into the trash meanwhile and took the file along. */
+async function bringBack(v: OpenVault, dest: FileDest, id: string, from: string): Promise<void> {
+  const { drive } = v.app;
+  const page = dest.to === 'page' ? pageOf(v, dest.pageId) : null;
+  const above = page ? [page.folderId, page.recordId].filter((known) => known !== null) : [];
+  await v.feed.ingest([from, ...above]);
+  const { parent } = await resolve(v, dest);
+  const move = { addParents: [parent], removeParents: [from] };
+  const item = parent === from ? null : await drive.update(id, move);
+  if (!item || item.trashed) throw noAccess('the folder is in the trash');
+  await v.feed.ingest([item]);
+}
+
 export interface UploadToOptions extends UploadOptions {
   source: string;
   docType?: string;
@@ -109,9 +129,12 @@ export async function uploadTo(
     ...(docType !== undefined && { type: docType }),
     ...(msg !== undefined && { msg }),
   });
+  const again = lasting(v, dest);
   const options = { ...(onProgress && { onProgress }), ...(signal && { signal }) };
   const create = { id, name: o.name ?? file.name, parents: [parent], appProperties };
-  await feed.ingest([await uploadFile(app.upload, create, file, options)]);
+  const sent = await uploadFile(app.upload, create, file, options);
+  if (sent.trashed) await bringBack(v, again, id, parent);
+  else await feed.ingest([sent]);
   v.log({
     type: 'file.upload',
     file: id,
