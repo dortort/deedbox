@@ -38,14 +38,18 @@ function tracesOf({ model }: OpenVault): Trace[] {
   return [...records, ...files];
 }
 
-/** Those who have a log. Partial members have none, and cannot see the logs of others. */
-function loggedIn(v: OpenVault): Set<string> {
-  const live = v.model.items('activity').filter(({ name }) => archiveMonth(name) === null);
+/** Partial members have no log, and cannot see those of others. */
+function membersWithLog({ model }: OpenVault): Set<string> {
+  const live = model.items('activity').filter(({ name }) => archiveMonth(name) === null);
   return new Set(live.map(({ name }) => name.replace(/\.jsonl$/, '')));
 }
 
+export function hasLog(v: OpenVault, memberId: string): boolean {
+  return membersWithLog(v).has(memberId);
+}
+
 function withDriveEdits(v: OpenVault, events: readonly ActivityEvent[], before: string | null) {
-  const found = driveEdits(events, tracesOf(v), { now: nowOf(v), logged: loggedIn(v) });
+  const found = driveEdits(events, tracesOf(v), { now: nowOf(v), logged: membersWithLog(v) });
   const shown = found.filter(({ t }) => before === null || t.slice(0, 7) > before);
   return [...events, ...shown].toSorted((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
 }
