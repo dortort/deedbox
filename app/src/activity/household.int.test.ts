@@ -113,9 +113,9 @@ it('takes nothing that the app itself does for an edit in Drive', async () => {
   ];
   for (const step of steps) {
     await w.clock.advance(4 * MINUTE);
-    let isDone = false;
-    const done = step().finally(() => (isDone = true));
-    while (!isDone) await w.clock.advance(1000);
+    const state = { isDone: false };
+    const done = step().finally(() => (state.isDone = true));
+    while (!state.isDone) await w.clock.advance(1000);
     await done;
   }
   await w.clock.advance(6 * MINUTE);
@@ -186,9 +186,13 @@ describe('a long log', () => {
     await add(laptop, 'q');
     phone.log({ type: 'page.restore', page: 'car' });
     laptop.log({ type: 'page.restore', page: 'car' });
-    await w.clock.advance(10 * MINUTE);
+    for (let i = 0; i < 20 && phone.model.items('activity').length < 2; i++) {
+      await w.clock.advance(MINUTE);
+      await phone.feed.poll();
+    }
+    expect(phone.model.items('activity')).toHaveLength(2);
+    await w.clock.advance(5 * MINUTE);
     await phone.feed.poll();
-    expect(phone.model.items('activity').length).toBeGreaterThan(1);
     const events = await told(phone);
     expect(events).toHaveLength(before + 62);
     expect(new Set(events.map(({ id }) => id)).size).toBe(events.length);
