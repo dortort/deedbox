@@ -241,6 +241,12 @@ describe('a renewal', () => {
     expect(found.connections).toEqual(['anna']);
   });
 
+  it('prefers the date that has the name of the field', async () => {
+    const found = await suggest(vault(HOME), `${RENEWAL}\nRenewal date: 1 May 2028`);
+    expect(valuesOf(found)).toEqual({ startDate: '2027-05-01', renewalDate: '2028-05-01' });
+    expect(found.reminders).toMatchObject([{ ruleId: 'renewal', due: '2028-05-01' }]);
+  });
+
   it('does not connect again what is connected or was disconnected', async () => {
     const home = {
       ...HOME,
