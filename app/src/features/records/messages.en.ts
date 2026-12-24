@@ -46,7 +46,7 @@ export default {
   historyFailed: 'The history could not be loaded. Check your connection and try again.',
   historyFor: 'History of “{title}”',
   historyHelp:
-    'Google Drive keeps earlier versions for about 30 days. Opening one shows what differs from the record now.',
+    'Google Drive keeps an earlier version for about 30 days after it was replaced. Opening one shows what differs from the record now.',
   historyLocked: 'Unlock the locked details first, then restore them.',
   historyNow: 'Now',
   historySame: 'The title, type, details and notes were the same as now.',
