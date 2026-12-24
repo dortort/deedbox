@@ -263,6 +263,19 @@ it('finds the summary that another device has just saved', async () => {
   expect(await saveSummary(v, { sensitive: true })).toBe(id);
 });
 
+it('leaves one file when two devices save at the same time', async () => {
+  const v = await open();
+  const ref = { id: v.id, name: 'Rivers', driveId: null, role: 'owner' } as const;
+  const other = await w.open(ann, ref);
+  const options = { sensitive: true };
+  await Promise.all([saveSummary(v, options), saveSummary(other, options)]);
+  const inFolder = () => w.tree().filter((path) => path.includes('ummary'));
+  expect(inFolder()).toEqual([PATH]);
+  const id = await saveSummary(v, options);
+  expect(await saveSummary(other, options)).toBe(id);
+  expect(inFolder()).toEqual([PATH]);
+});
+
 it('makes a new one after the last was deleted, and leaves a filed copy alone', async () => {
   const v = await open();
   const first = await saveSummary(v, { sensitive: true });
