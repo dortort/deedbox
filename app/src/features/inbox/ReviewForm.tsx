@@ -219,6 +219,8 @@ function ReadNote(p: {
   if (state === 'off') return <Banner>{t('suggestionsOffHelp')}</Banner>;
   if (error === 'password') return <Banner tone="warn">{t('failedPassword')}</Banner>;
   if (error === 'unavailable') return <Banner tone="warn">{t('failedUnavailable')}</Banner>;
+  if (error === 'refused') return <Banner tone="warn">{t('failedRefused')}</Banner>;
+  if (error === 'interrupted') return <Banner tone="warn">{t('failedInterrupted')}</Banner>;
   if (error?.startsWith('ai:')) return <Banner tone="warn">{t('aiFailed')}</Banner>;
   if (state === 'failed') return <Banner tone="warn">{t('failedBroken')}</Banner>;
   if (suggestion?.types.length === 0) return <Banner>{t('noSuggestionHelp')}</Banner>;

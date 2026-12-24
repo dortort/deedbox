@@ -3,6 +3,8 @@ import type { ComponentChild } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
+import { fakeProvider } from '../../ai/testing/fakeProvider.ts';
+import { activeProvider } from '../../ai/types.ts';
 import { AppContext } from '../../app.ts';
 import { accept } from '../../inbox/accept.ts';
 import type { Extraction } from '../../inbox/extraction.ts';
@@ -140,6 +142,21 @@ describe('the list', () => {
     await expect.element(page.getByText('Reading…')).toBeVisible();
     // A date to check keeps the policy from being filed with one click.
     await expect.element(button('File Policy.pdf as suggested')).not.toBeInTheDocument();
+    await expectAccessible();
+  });
+
+  it('says which documents could not be read, whatever their name suggests', async () => {
+    const guess = { types: [{ id: 'passwords.recovery', score: 0.4 }] };
+    read('policy', guess, { status: 'failed', error: 'password' });
+    read('photo', { types: [] }, { status: 'failed', error: 'broken' });
+    read('bill', { types: [] }, { status: 'failed', error: 'unavailable' });
+    show(household(), <Inbox />);
+    const row = (name: string) => page.getByRole('listitem').filter({ hasText: name });
+    await expect.element(row('Policy.pdf').getByText('Protected with a password')).toBeVisible();
+    await expect.element(row('IMG_2041.jpg').getByText('Could not be read')).toBeVisible();
+    await expect
+      .element(row('Bill.pdf').getByText('Not read yet, check your connection'))
+      .toBeVisible();
     await expectAccessible();
   });
 
@@ -293,6 +310,8 @@ describe('the review', () => {
     ['password', 'This file is protected with a password'],
     ['unavailable', 'could not be loaded'],
     ['broken', 'This file is damaged'],
+    ['refused', 'Google Drive does not hand this file out'],
+    ['interrupted', 'Deedbox was closed each time it read this document'],
   ])('says why it could not read a file (%s), and reads it again', async (error, text) => {
     read('bill', { types: [] }, { status: 'failed', error });
     review('bill');
@@ -378,4 +397,13 @@ it('turns suggestions off in Settings', async () => {
   await expect.element(box).not.toBeChecked();
   expect(at.ui.get('inbox.suggestions')).toBe(false);
   await expectAccessible();
+});
+
+it('says in Settings that an AI service reads along, by the name of its section', async () => {
+  activeProvider.value = fakeProvider([]);
+  show(household(), <SettingsPanel />);
+  await expect
+    .element(page.getByText('as you chose under Reading documents with AI.', { exact: false }))
+    .toBeVisible();
+  activeProvider.value = null;
 });

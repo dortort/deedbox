@@ -30,6 +30,12 @@ export interface Line {
   tone: 'warn' | 'accent' | 'neutral';
 }
 
+/** By `error` of an extraction. The review tells more. */
+const UNREAD: Partial<Record<string, 'unreadPassword' | 'unreadUnavailable'>> = {
+  password: 'unreadPassword',
+  unavailable: 'unreadUnavailable',
+};
+
 /** What the list says about an item. */
 export function lineOf(v: OpenVault, file: VaultFile, extraction: Extraction | undefined): Line {
   const state = stateOf(v, extraction);
@@ -41,7 +47,12 @@ export function lineOf(v: OpenVault, file: VaultFile, extraction: Extraction | u
   if (state === 'reading') return { text: t('reading'), tone: 'neutral' };
   if (state === 'waiting') return { text: t('waiting'), tone: 'neutral' };
   if (state === 'off') return { text: t('suggestionsOff'), tone: 'neutral' };
-  const s = extraction?.doc.suggestion?.v;
+  const { error, suggestion } = extraction?.doc ?? {};
+  if (state === 'failed') {
+    const unread = UNREAD[error?.v ?? ''] ?? 'unreadBroken';
+    return { text: t(unread), tone: 'warn' };
+  }
+  const s = suggestion?.v;
   if (!s || s.types.length === 0) return { text: t('noSuggestion'), tone: 'neutral' };
   if (s.types.length > 1) {
     const list = new Intl.ListFormat(locale.value, { type: 'disjunction' });
