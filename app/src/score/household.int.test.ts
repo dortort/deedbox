@@ -6,6 +6,8 @@ import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import { updateAutoReminders } from '../reminders/autoJob.ts';
 import type { ScoreDoc } from '../vault/formats.ts';
+import { missingDocuments } from '../vault/missing.ts';
+import type { Page } from '../vault/model.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { uploadTo } from '../vault/ops/files.ts';
 import { createPage, editPage, trashPage } from '../vault/ops/pages.ts';
@@ -149,6 +151,23 @@ it('counts a letter once there is a document in its record', async () => {
     source: 'letter',
   });
   expect(isDone('letter')).toBe(1);
+});
+
+it('forgets a document that somebody has deleted in Google Drive', async () => {
+  await open([{ type: 'insurance.home', title: 'Harbour', id: 'home' }]);
+  const file = new File(['policy'], 'Policy.pdf', { type: 'application/pdf' });
+  const empty = scoreOf(v).score;
+  const missing = () =>
+    missingDocuments(v, v.model.pages.value.get('home') as Page).map(({ id }) => id);
+  const before = missing();
+  const id = await uploadTo(v, { to: 'page', pageId: 'home' }, file, { source: 'upload' });
+  await editPage(v, 'home', (e) => e.file(id, { docType: 'insurance.policy' }));
+  expect(missing()).not.toContain('insurance.policy');
+  expect(scoreOf(v).score).toBeGreaterThan(empty);
+  await v.app.drive.update(id, { trashed: true });
+  await v.feed.poll();
+  expect(missing()).toEqual(before);
+  expect(scoreOf(v).score).toBe(empty);
 });
 
 describe('answers and hidden suggestions', () => {
