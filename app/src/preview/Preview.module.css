@@ -1,0 +1,110 @@
+.none {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.pdf {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.sheet {
+  position: relative;
+  min-height: 16rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.sheet canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* What pdf.js expects of the layer it puts the words into. */
+.words {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color-scheme: only light;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+}
+
+.words :global(span),
+.words :global(br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+
+.words > :not(:global(.markedContent)),
+.words :global(.markedContent span:not(.markedContent)) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.words :global(.markedContent) {
+  display: contents;
+}
+
+.words ::selection {
+  background: rgb(31 111 235 / 30%);
+}
+
+.picture {
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+.picture img {
+  max-width: 100%;
+  max-height: 85dvh;
+}
+
+.text {
+  margin: 0;
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+
+.note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
