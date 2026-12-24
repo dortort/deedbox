@@ -1,0 +1,226 @@
+import { LockedFields } from '../core/errors.ts';
+import type { Json } from '../core/json.ts';
+import { GoogleError } from '../google/http.ts';
+import { isPassing } from '../sync/converge.ts';
+import { live } from '../sync/registers.ts';
+import { newCompany } from '../suggest/institutions.ts';
+import { fieldLock } from '../vault/fieldLock.ts';
+import type { AcceptPlan, FieldValue, Register, Reminder } from '../vault/formats.ts';
+import type { Page } from '../vault/model.ts';
+import type { OpenVault } from '../vault/open.ts';
+import { connect } from '../vault/ops/connections.ts';
+import { likelyLabel } from '../vault/ops/connectionsMatch.ts';
+import type { FileDest } from '../vault/ops/files.ts';
+import { moveFile, renameFile, setFileType } from '../vault/ops/files.ts';
+import { createPage, editPage } from '../vault/ops/pages.ts';
+import { noAccess } from '../vault/ops/record.ts';
+import {
+  cleanUp,
+  dropExtractions,
+  editExtraction,
+  extractionOf,
+  extractionsOf,
+  refreshExtractions,
+} from './extraction.ts';
+import { buildPlan, derivedId, openField, replacedBy, sameRecord } from './plan.ts';
+import type { Decision } from './plan.ts';
+
+/**
+ * Files a document as somebody decided. The decision is stored before anything else happens, so
+ * another device can finish it. Of two decisions about one file only one is carried out. Resolves
+ * with the ID of the record the file is in, or null when somebody has deleted the file.
+ */
+export async function accept(
+  v: OpenVault,
+  fileId: string,
+  decision: Decision,
+): Promise<string | null> {
+  await refreshExtractions(v, fileId);
+  if (!extractionOf(v, fileId)) {
+    await v.feed.ingest([fileId]);
+    // Somebody else was faster, and what they did is on Drive already.
+    if (v.model.files.peek().get(fileId)?.status !== 'inbox') return placeOf(v, fileId);
+  }
+  const extractionId = await editExtraction(v, fileId, () => {});
+  const plan = await buildPlan(v, { fileId, extractionId }, decision);
+  await editExtraction(v, fileId, (e, current) => {
+    if (!current?.accepted?.v) e.set(['accepted'], plan as unknown as Json);
+  });
+  await v.docs.flush();
+  if (v.docs.state(extractionId).peek() !== 'saved') {
+    throw new GoogleError('offline', 0, 'the decision is not saved');
+  }
+  await refreshExtractions(v, fileId);
+  return carryOut(v, fileId);
+}
+
+const placeOf = (v: OpenVault, fileId: string): string | null =>
+  v.model.files.peek().get(fileId)?.pageId ?? null;
+
+/** Does what was decided about a file. Safe to repeat from any point, on any device. */
+async function carryOut(v: OpenVault, fileId: string): Promise<string | null> {
+  await v.app.locks.run(`accept:${fileId}`, async () => {
+    const extraction = extractionOf(v, fileId);
+    const { accepted } = extraction?.doc ?? {};
+    if (!extraction || !accepted?.v) return;
+    if (!v.model.files.peek().has(fileId)) await v.feed.ingest([fileId]);
+    if (v.model.files.peek().has(fileId)) {
+      await file(v, fileId, { id: extraction.id, plan: accepted.v, t: accepted.t });
+    }
+    await dropExtractions(v, fileId);
+  });
+  return placeOf(v, fileId);
+}
+
+interface Accepted {
+  /** Of the extraction document. */
+  id: string;
+  plan: AcceptPlan;
+  /** When it was decided. */
+  t: string;
+}
+
+async function file(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Promise<void> {
+  const { model } = v;
+  const pageId = plan.page.id;
+  const fields = await openAll(fileId, plan.fields);
+  if (plan.page.create) await createPage(v, { ...plan.page.create, id: pageId });
+  if (!model.pages.peek().get(pageId)?.can.canEdit) {
+    // The record went away in between. The item waits for another decision.
+    await editExtraction(v, fileId, (e) => e.del(['accepted']));
+    throw noAccess('the record to file into is gone');
+  }
+
+  // Before the move, which gives a file without a type the usual one of the folder.
+  await setFileType(v, fileId, plan.docType);
+  if (plan.name !== model.item(fileId)?.name) await renameFile(v, fileId, plan.name);
+  const dest = destOf(v, plan);
+  for (const old of replacedBy(v, dest, fileId)) {
+    if (old.item.createdTime < t) await moveFile(v, old.id, { to: 'page', pageId });
+  }
+  await moveFile(v, fileId, dest);
+  if (plan.leave !== undefined && plan.leave !== pageId) await forgetFrom(v, plan.leave, fileId);
+  await fillIn(v, fileId, { id, plan: { ...plan, fields }, t });
+  await connectAll(v, plan);
+}
+
+/** The folder may have gone to the trash since. */
+function destOf(v: OpenVault, { dest, page }: AcceptPlan): Extract<FileDest, { to: 'page' }> {
+  const root = { to: 'page', pageId: page.id } as const;
+  if (dest.to === 'inbox') return root;
+  const { folderId } = dest;
+  return folderId === undefined || v.model.folders.peek().get(folderId)?.pageId === page.id
+    ? dest
+    : root;
+}
+
+async function openAll(
+  fileId: string,
+  fields: AcceptPlan['fields'],
+): Promise<AcceptPlan['fields']> {
+  const opened = await Promise.all(fields.map((field) => openField(fileId, field)));
+  return opened.map((field) => {
+    if (!field) throw new LockedFields();
+    return field;
+  });
+}
+
+/** Writes nothing over a value that somebody has set or removed since it was decided. */
+async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Promise<void> {
+  const page = v.model.pages.peek().get(plan.page.id);
+  if (!page?.type) return;
+  const { doc, type } = page;
+  const isOpen = (register: Register<unknown> | undefined) => !register || register.t < t;
+  const fields = plan.fields.filter(({ key }) => isOpen(doc.fields[key]));
+  const reminders = await Promise.all(
+    plan.reminders.map(async ({ due, ruleId, title }): Promise<[string, Reminder]> => {
+      const key = ruleId === null ? await derivedId(`${id}/${title}/${due}`) : `auto:${ruleId}`;
+      const rule = type.reminders.find((other) => other.id === ruleId);
+      const { notify = ['P0D', 'P7D'], repeat = 'NONE' } = rule ?? {};
+      // One that is there already keeps what somebody has changed about it, and gets the new date.
+      const known = live(doc.reminders)[key]?.v;
+      return [key, { title, notify, repeat, notes: '', auto: ruleId, ...known, due }];
+    }),
+  );
+  await editPage(v, page.id, (e) => {
+    for (const { key, value } of fields) e.field(key, value, { src: fileId, by: 'pipeline' });
+    e.file(fileId, {
+      summary: plan.summary,
+      keywords: plan.keywords,
+      extracted: Object.fromEntries(
+        plan.fields
+          .filter(({ sensitive }) => !sensitive)
+          .map(({ key, value }) => [key, value as FieldValue]),
+      ),
+    });
+    for (const [key, reminder] of reminders) {
+      if (isOpen(doc.reminders[key])) e.reminder(key, reminder);
+    }
+  });
+}
+
+/** Takes what a document had filled in out of a record it did not belong to. */
+async function forgetFrom(v: OpenVault, pageId: string, fileId: string): Promise<void> {
+  const page = v.model.pages.peek().get(pageId);
+  if (!page?.can.canEdit) return;
+  const keys = filledBy(page, fileId);
+  if (keys.length === 0) return;
+  const rules = (page.type?.reminders ?? []).filter(({ field }) => keys.includes(field));
+  await editPage(v, pageId, (e) => {
+    for (const key of keys) e.field(key, null);
+    for (const { id } of rules) e.reminder(`auto:${id}`, null);
+  });
+}
+
+/** The fields of a record whose present value comes from this file. */
+export function filledBy({ doc }: Page, fileId: string): string[] {
+  return Object.entries(live(doc.fields)).flatMap(([key, { src }]) =>
+    src === fileId ? [key] : [],
+  );
+}
+
+async function connectAll(v: OpenVault, plan: AcceptPlan): Promise<void> {
+  const others = [...plan.connections];
+  if (plan.company) others.push(await contactFor(v, plan.company));
+  const pages = () => v.model.pages.peek();
+  for (const other of others) {
+    const [page, target] = [pages().get(plan.page.id), pages().get(other)];
+    const sides = [page?.doc.connections[other], target?.doc.connections[plan.page.id]];
+    // One side alone is what an interrupted run leaves. A removal is what somebody has done since.
+    const isDone = sides.every(Boolean) || sides.some((side) => side?.del);
+    if (!page || !target || isDone) continue;
+    const label = likelyLabel(page, target);
+    await connect(v, page.id, other, { ...(label !== undefined && { label }) });
+  }
+}
+
+async function contactFor(
+  v: OpenVault,
+  { id, itemIds, name }: NonNullable<AcceptPlan['company']>,
+): Promise<string> {
+  const contact = newCompany(name) ?? { type: 'contacts.company', title: name, fields: {} };
+  const known = sameRecord(v, contact.type, contact.title);
+  return known?.id ?? createPage(v, { ...contact, id, itemIds });
+}
+
+/** Finishes what was decided on a device that went away, and trashes what nobody waits for. */
+export async function finishAccepts(v: OpenVault, signal: AbortSignal): Promise<void> {
+  if (!v.editable.peek()) return;
+  let failure: unknown;
+  for (const [fileId, { doc }] of extractionsOf(v)) {
+    const plan = doc.accepted?.v;
+    if (!plan) continue;
+    signal.throwIfAborted();
+    // Another device can open them, or this one once it is unlocked.
+    if (plan.fields.some(({ e }) => e) && !fieldLock.peek()) continue;
+    try {
+      await refreshExtractions(v, fileId);
+      await carryOut(v, fileId);
+    } catch (error) {
+      if (isPassing(error)) throw error;
+      failure ??= error;
+    }
+  }
+  await cleanUp(v, signal);
+  if (failure !== undefined) throw failure;
+}
