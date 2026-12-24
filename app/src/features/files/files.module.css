@@ -37,11 +37,6 @@
   font-size: var(--text-sm);
 }
 
-.form {
-  display: grid;
-  gap: var(--space-4);
-}
-
 .rows {
   display: grid;
   min-width: 0;
