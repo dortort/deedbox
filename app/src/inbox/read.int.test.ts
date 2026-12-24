@@ -18,9 +18,11 @@ import { fieldLock } from '../vault/fieldLock.ts';
 import { createVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { trashFile, uploadTo } from '../vault/ops/files.ts';
+import { accept } from './accept.ts';
 import { editExtraction, extractionOf, stateOf, turnSuggestions } from './extraction.ts';
 import { buildPlan, clearDecision, LEFT_OUT, openField } from './plan.ts';
 import { readAgain, readInbox } from './read.ts';
+import { replaceScan } from './replace.ts';
 import { decision, field } from './testing.ts';
 
 const MINUTE = 60_000;
@@ -191,6 +193,128 @@ describe('a file that cannot be read', () => {
     await read();
     expect(docOf('scan.pdf')?.status?.v).toBe('ready');
   });
+});
+
+describe('a file that changes while it is read', () => {
+  /** Reads whatever the file holds, once `go` is called. */
+  function slowReader() {
+    const { promise, resolve } = deferred();
+    const texts: string[] = [];
+    const readDocument: ReadDocument = async (file) => {
+      const text = await file.text();
+      texts.push(text);
+      await promise;
+      return { pages: [{ n: 1, text, from: 'text' }], truncated: false };
+    };
+    return { go: () => resolve(), readDocument, texts };
+  }
+  const file = () => {
+    const found = v.model.files.value.get(idOf('scan.pdf'));
+    if (!found) throw new Error('no file');
+    return found;
+  };
+  const newScan = new File([POLICY], 'scan.pdf', { type: 'application/pdf' });
+
+  it('is read again when somebody puts another scan in its place', async () => {
+    await start([{ name: 'scan.pdf', content: 'old scan' }]);
+    const reader = slowReader();
+    const first = read(reader.readDocument);
+    await expect.poll(() => reader.texts).toHaveLength(1);
+    await replaceScan(v, file(), newScan, () => {});
+    reader.go();
+    await first;
+    expect(stateOf(v, extractionOf(v, idOf('scan.pdf')))).toBe('waiting');
+    await read(reader.readDocument);
+    expect(reader.texts).toEqual(['old scan', POLICY]);
+    expect(docOf('scan.pdf')).toMatchObject({
+      status: { v: 'ready' },
+      suggestion: { v: { docType: 'insurance.policy' } },
+    });
+  });
+
+  it('is read again when another device or program has changed it', async () => {
+    await start([{ name: 'scan.pdf', content: 'old scan' }]);
+    const other = await w.open(sam, ref);
+    const reader = slowReader();
+    const first = read(reader.readDocument);
+    await expect.poll(() => reader.texts).toHaveLength(1);
+    await v.docs.flush();
+    await other.app.drive.replaceText(idOf('scan.pdf'), POLICY, 'application/pdf');
+    reader.go();
+    await first;
+    expect(docOf('scan.pdf')?.suggestion).toBeUndefined();
+    await read(reader.readDocument);
+    expect(reader.texts).toEqual(['old scan', POLICY]);
+    expect(docOf('scan.pdf')?.status?.v).toBe('ready');
+  });
+
+  it('gets no second suggestion when it is filed by hand meanwhile', async () => {
+    await start([{ name: 'scan.pdf' }]);
+    const reader = slowReader();
+    const first = read(reader.readDocument);
+    await expect.poll(() => reader.texts).toHaveLength(1);
+    const place = { create: { type: 'insurance.vehicle', title: 'Car' } };
+    await accept(v, idOf('scan.pdf'), decision({ place }));
+    reader.go();
+    await first;
+    expect(v.model.items('extraction')).toEqual([]);
+    expect(w.tree('Rivers/_system/inbox')).toHaveLength(1);
+  });
+});
+
+describe('a file that Drive does not hand out', () => {
+  const refuse = (names: string[]) => {
+    const { drive } = v.app;
+    const content = drive.content.bind(drive);
+    const refused = new Set(names.map(idOf));
+    return vi.spyOn(drive, 'content').mockImplementation(async (id, ...rest) => {
+      if (refused.has(id)) throw new GoogleError('policy', 403, 'cannotDownloadAbusiveFile');
+      return content(id, ...rest);
+    });
+  };
+
+  it('says so once, and does not hold up the others', async () => {
+    await start([{ name: 'a.pdf' }, { name: 'b.pdf' }, { name: 'c.pdf' }]);
+    const content = refuse(['a.pdf', 'b.pdf']);
+    await read();
+    for (const name of ['a.pdf', 'b.pdf']) {
+      expect(docOf(name)).toMatchObject({ status: { v: 'failed' }, error: { v: 'refused' } });
+    }
+    expect(docOf('c.pdf')?.status?.v).toBe('ready');
+    content.mockClear();
+    const edit = vi.spyOn(v.docs, 'edit');
+    await read();
+    expect(content).not.toHaveBeenCalled();
+    expect(edit).not.toHaveBeenCalled();
+  });
+});
+
+it('gives up on a file that ended the browser three times, until somebody asks', async () => {
+  await start([{ name: 'scan.pdf' }, { name: 'good.pdf' }], { name: 'laptop' });
+  const scan = await v.app.drive.content(idOf('scan.pdf')).then((r) => r.text());
+  const seen: string[] = [];
+  const crash: ReadDocument = async (file, ...rest) => {
+    const text = await file.text();
+    if (text !== scan) return says(POLICY)(file, ...rest);
+    seen.push(text);
+    return new Promise(() => {});
+  };
+  for (let n = 1; n <= 3; n += 1) {
+    void read(crash);
+    await expect.poll(() => seen).toHaveLength(n);
+    await v.docs.flush();
+    v.feed.stop();
+    v = await w.open(sam, ref, { name: 'laptop' });
+  }
+  await read(crash);
+  expect(seen).toHaveLength(3);
+  expect(docOf('scan.pdf')).toMatchObject({
+    status: { v: 'failed' },
+    error: { v: 'interrupted' },
+  });
+  await readAgain(v, idOf('scan.pdf'));
+  await read();
+  expect(docOf('scan.pdf')?.status?.v).toBe('ready');
 });
 
 describe('two devices', () => {

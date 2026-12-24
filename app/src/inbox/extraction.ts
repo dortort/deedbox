@@ -107,6 +107,21 @@ export async function editExtraction(
   return id;
 }
 
+/** Changes one that is there. What somebody has dropped meanwhile stays away. */
+export async function editKnown(
+  v: OpenVault,
+  fileId: string,
+  change: (e: Editor, current: Partial<ExtractionDoc>) => void,
+): Promise<void> {
+  await v.app.locks.run(`extraction:${fileId}`, async () => {
+    const known = extractionOf(v, fileId);
+    if (!known) return;
+    await v.docs.edit<Partial<ExtractionDoc>>({ fileId: known.id }, (e, current = {}) =>
+      change(e, current),
+    );
+  });
+}
+
 /** Only an owner can trash in My Drive. What somebody else made is marked for their app. */
 async function drop(v: OpenVault, { id, capabilities }: DriveItem): Promise<void> {
   try {
