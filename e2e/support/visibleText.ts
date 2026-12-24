@@ -9,7 +9,10 @@ export function visibleText(page: Page): Promise<string[]> {
       for (const name of ['aria-label', 'aria-description', 'title', 'placeholder', 'alt']) {
         found.add(element.getAttribute(name) ?? '');
       }
-      if (element instanceof HTMLInputElement) found.add(element.value);
+      // The value of a tick box is only for forms.
+      if (element instanceof HTMLInputElement && !/checkbox|radio/.test(element.type)) {
+        found.add(element.value);
+      }
       for (const child of element.childNodes) {
         if (child instanceof Text) found.add(child.data);
       }
