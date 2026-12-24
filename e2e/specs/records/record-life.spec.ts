@@ -1,6 +1,8 @@
 import { expect, test } from '../../support/fixtures.ts';
 
 test('Keep a record @report @mobile', async ({ app, chapter, google, me, page, picture, seed }) => {
+  // Ten chapters take their time when they are recorded.
+  test.slow();
   await seed(me, {
     name: 'Rivers household',
     pages: [
@@ -52,10 +54,15 @@ test('Keep a record @report @mobile', async ({ app, chapter, google, me, page, p
     await details.getByLabel('Vehicle', { exact: true }).fill('Hatchback, grey');
     await details.getByLabel('Renewal date').fill('2027-11-30');
     const premium = details.getByRole('group', { name: 'Premium' });
+    await premium.getByLabel('Amount').fill('about a thousand');
+    await details.getByRole('button', { name: 'Done' }).click();
+    await expect(premium.getByRole('alert')).toContainText('Enter a number');
+    await expect(premium.getByLabel('Amount')).toBeFocused();
     await premium.getByLabel('Amount').fill('1,048.20');
     await expect(premium.getByRole('combobox', { name: 'Currency' })).toHaveValue('GBP');
     await details.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByText('5 details changed.')).toBeVisible();
+    await expect(details.getByRole('button', { name: 'Edit details' })).toBeFocused();
     await expect(details.getByText('30 Nov 2027')).toBeVisible();
     await expect(details.getByText('£1,048.20')).toBeVisible();
     await expect(saved).toBeVisible();
