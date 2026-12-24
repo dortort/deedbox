@@ -90,6 +90,7 @@ export const GOOGLE_HOSTS = [
   ...API_HOSTS,
   'accounts.google.com',
   'apis.google.com',
+  'calendar.google.com',
   'docs.google.com',
   'drive.google.com',
   'lh3.googleusercontent.com',
@@ -141,7 +142,7 @@ export class FakeGoogle {
     this.#drive = new Drive(this.#tree, this.#accounts, this.outbox);
     this.#uploads = new Uploads(this.#drive, this.#now);
     this.#calendars = new Calendars(this.#now);
-    this.#pages = new Pages(this.#accounts, this.#drive);
+    this.#pages = new Pages(this.#accounts, this.#drive, this.#calendars);
   }
 
   get files(): ReadonlyMap<string, FakeFile> {
@@ -302,6 +303,8 @@ export class FakeGoogle {
       case 'apis.google.com':
         if (pathname === '/js/api.js') return this.#script('picker.js');
         break;
+      case 'calendar.google.com':
+        return this.#pages.calendarPage(r, url);
       case 'docs.google.com':
         if (pathname === '/picker') return this.#pages.picker(url);
         break;

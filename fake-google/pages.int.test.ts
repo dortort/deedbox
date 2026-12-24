@@ -298,3 +298,41 @@ describe('drive.google.com', () => {
     );
   });
 });
+
+describe('calendar.google.com', () => {
+  it('shows the signed-in person what apps have put into their calendars', async () => {
+    const w = world();
+    const ann = w.person('ann@example.com');
+    const browser = page(w.google);
+    expect((await browser.visit('https://calendar.google.com/')).html).toContain('Sign in');
+
+    const login = new URL('https://accounts.google.com/ServiceLogin');
+    login.searchParams.set('continue', 'https://calendar.google.com/');
+    const empty = await browser.submit(login.href, { user: ann.id });
+    expect(empty.html).toContain('No other calendars.');
+
+    const call = w.google.fetchFor(w.google.user('ann@example.com'), ['calendar.app.created']);
+    const url = 'https://www.googleapis.com/calendar/v3/calendars';
+    const headers = { 'content-type': 'application/json' };
+    const post = async (to: string, json: object) => {
+      const response = await call(to, { method: 'POST', headers, body: JSON.stringify(json) });
+      return (await response.json()) as { id: string };
+    };
+    const { id } = await post(url, { summary: 'Reminders <1>' });
+    const events = `${url}/${encodeURIComponent(id)}/events`;
+    const dates = { start: { date: '2027-05-02' }, end: { date: '2027-05-03' } };
+    await post(events, { summary: 'Later', ...dates });
+    await post(events, {
+      summary: 'Renew',
+      description: 'One\nTwo',
+      start: { date: '2027-05-01' },
+      end: { date: '2027-05-02' },
+      recurrence: ['RRULE:FREQ=YEARLY'],
+      reminders: { useDefault: false, overrides: [{ method: 'email', minutes: 10_080 }] },
+    });
+    const { html } = await browser.visit('https://calendar.google.com/');
+    expect(html).toContain('<h2>Reminders <1></h2>');
+    expect(html).toContain('2027-05-01 · Repeats: yearly · Email 7 days before<p>One<br>Two');
+    expect(html.indexOf('Renew')).toBeLessThan(html.indexOf('Later'));
+  });
+});
