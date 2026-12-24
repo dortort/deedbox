@@ -60,7 +60,7 @@ const eventRow = (event: ShownEvent) => {
   const facts = [
     day(event),
     ...(rule ? [`Repeats: ${rule.toLowerCase()}`] : []),
-    ...mails.map((minutes) => `Email ${minutes / 1440} days before`),
+    ...mails.map((n) => (n === 0 ? 'Email on the day' : `Email ${n / 1440} days before`)),
   ];
   return (
     `<li><h3>${escape(event.summary ?? '(No title)')}</h3><p>${facts.join(' · ')}` +
