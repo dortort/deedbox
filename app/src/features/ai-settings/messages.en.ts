@@ -1,6 +1,8 @@
 import type { Messages } from '../../i18n/messages.ts';
 
 export default {
+  aboutAsking:
+    'When you use Ask, your questions go there too, with your name and the records and document text that Deedbox looks up for the answer. Values that Deedbox hides are left out.',
   aboutBill:
     'You use {service} with your own account. It bills you there, and its rules decide how long it keeps the text.',
   aboutChrome: 'Chrome downloads its model once, if it has not done so yet.',

@@ -26,6 +26,7 @@ export function disclosures(def: ProviderDef): string[] {
   return [
     t('aboutText', { host: hostOf(def) }),
     t('aboutWriting'),
+    t('aboutAsking'),
     ...(def.id === 'openrouter' ? [t('aboutRouter')] : []),
     ...(def.needsKey ? [t('aboutBill', { service: nameOf(def) })] : []),
     t('aboutKey'),
