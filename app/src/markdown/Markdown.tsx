@@ -2,7 +2,15 @@ import type { MarkedToken, Token } from 'marked';
 import { h } from 'preact';
 import type { ComponentChild, VNode } from 'preact';
 import { useMemo } from 'preact/hooks';
-import { known, plainText, safeLink, taskMark, tokensOf, withoutGaps } from './tokens.ts';
+import {
+  known,
+  plainText,
+  safeLink,
+  taskMark,
+  tokensOf,
+  withoutGaps,
+  withoutLinks,
+} from './tokens.ts';
 import styles from './Markdown.module.css';
 
 function node(token: MarkedToken, key: number): ComponentChild {
@@ -101,7 +109,11 @@ function all(tokens: readonly Token[]): ComponentChild[] {
 }
 
 /** Never makes HTML: whatever looks like a tag is shown as it was written. */
-export function Markdown(p: { text: string }): VNode {
-  const nodes = useMemo(() => all(withoutGaps(tokensOf(p.text))), [p.text]);
+export function Markdown(p: { text: string; links?: false }): VNode {
+  const { links, text } = p;
+  const nodes = useMemo(() => {
+    const tokens = withoutGaps(tokensOf(text));
+    return all(links === false ? withoutLinks(tokens) : tokens);
+  }, [text, links]);
   return <div class={styles.document}>{nodes}</div>;
 }
