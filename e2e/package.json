@@ -1,0 +1,11 @@
+{
+  "name": "@deedbox/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@deedbox/app": "workspace:*",
+    "@deedbox/fake-google": "workspace:*"
+  }
+}

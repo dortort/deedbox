@@ -1,0 +1,52 @@
+{
+  "name": "deedbox",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite app",
+    "dev:fake": "node scripts/dev-fake.ts",
+    "build": "node scripts/build.ts",
+    "build:full": "node scripts/build.ts --full",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint --deny-warnings && node scripts/check-imports.ts",
+    "check:names": "node scripts/check-names.ts",
+    "check:commits": "node scripts/check-commits.ts",
+    "check:dist": "node scripts/check-dist.ts",
+    "check:repro": "node scripts/check-repro.ts",
+    "typecheck": "tsc -p . && tsc -p registry && tsc -p app && tsc -p app/tsconfig.worker.json && tsc -p app/tsconfig.test.json && tsc -p site && tsc -p extension && tsc -p e2e",
+    "test": "vitest run --project unit",
+    "test:int": "vitest run --project int",
+    "test:coverage": "vitest run --project unit --project int --coverage",
+    "test:contract": "vitest run --project live",
+    "e2e": "playwright test --config e2e/playwright.config.ts --pass-with-no-tests",
+    "report": "playwright test --config e2e/playwright.report.config.ts",
+    "release": "node scripts/release.ts",
+    "verify": "pnpm format:check && pnpm lint && pnpm check:names && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm build:full && pnpm check:dist && pnpm e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/chrome": "0.3.10",
+    "@types/google.picker": "0.0.52",
+    "@types/node": "24.19.5",
+    "@types/pdfmake": "0.3.6",
+    "@vitest/coverage-v8": "5.1.2",
+    "@webgpu/types": "0.1.74",
+    "ajv": "8.20.0",
+    "fake-indexeddb": "6.2.9",
+    "git-cliff": "2.14.2",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  },
+  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9"
+}

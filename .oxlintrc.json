@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "promise", "vitest"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "options": { "typeAware": true },
+  "ignorePatterns": [
+    "dist",
+    "dist-full",
+    "dist-meta",
+    "report",
+    "coverage",
+    ".cache",
+    ".claude",
+    "worktrees",
+    ".worktrees"
+  ],
+  "rules": {
+    "import/no-unassigned-import": "off",
+    "unicorn/require-module-specifiers": "off",
+    "no-unused-vars": ["error", { "args": "none" }],
+    "react/no-danger": "error",
+    "react/react-in-jsx-scope": "off",
+    "react/style-prop-object": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "no-restricted-properties": [
+      "error",
+      { "property": "innerHTML", "message": "Render text or nodes." },
+      { "property": "outerHTML", "message": "Render text or nodes." },
+      { "property": "insertAdjacentHTML", "message": "Render text or nodes." }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["app/src/**", "extension/**", "site/interactive/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "fetch", "message": "Google calls go through google/http.ts." },
+          {
+            "name": "Worker",
+            "message": "Use spawnWorker(), so the worker inherits the page's CSP."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["app/src/google/http.ts", "app/src/vault/content.ts", "app/src/ai/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "Worker",
+            "message": "Use spawnWorker(), so the worker inherits the page's CSP."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["app/src/core/spawnWorker.ts", "**/*.test.ts", "**/*.test.tsx"],
+      "rules": { "no-restricted-globals": "off" }
+    }
+  ]
+}

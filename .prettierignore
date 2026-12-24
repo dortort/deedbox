@@ -1,0 +1,10 @@
+*.md
+pnpm-lock.yaml
+dist
+dist-full
+dist-meta
+report
+coverage
+.cache
+.claude
+fake-google/discovery

@@ -1,0 +1,13 @@
+{
+  "name": "@deedbox/site",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@deedbox/app": "workspace:*",
+    "@deedbox/registry": "workspace:*",
+    "marked": "18.4.4",
+    "minisearch": "7.3.0"
+  }
+}

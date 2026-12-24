@@ -1,0 +1,18 @@
+packages:
+  - app
+  - site
+  - registry
+  - extension
+  - fake-google
+  - e2e
+
+savePrefix: ''
+engineStrict: true
+strictPeerDependencies: true
+
+minimumReleaseAge: 1440
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+strictDepBuilds: true
+allowBuilds:
+  tesseract.js: false

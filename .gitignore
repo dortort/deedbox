@@ -1,4 +1,16 @@
 node_modules/
 dist/
+dist-full/
+dist-meta/
+report/
+test-results/
+playwright-report/
+coverage/
+.cache/
+.claude/
+.worktrees/
+worktrees/
+.env*.local
 .DS_Store
 *.log
+*.tsbuildinfo
