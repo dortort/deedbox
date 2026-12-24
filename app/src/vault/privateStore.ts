@@ -329,6 +329,7 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
       append: async (event) => (await logOf(name)).append(event),
       read: async () => (await logOf(name)).read(),
       flush: async () => (await logOf(name)).flush(),
+      clear: async () => (await logOf(name)).clear(),
     }),
 
     async names(prefix) {

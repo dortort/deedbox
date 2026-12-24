@@ -328,6 +328,16 @@ describe('logs', () => {
     expect(await ids(next, 'other.jsonl')).toEqual(['b']);
   });
 
+  it('can be cleared, also of what is unsent', async () => {
+    const { store } = await open(ann);
+    await store.log('views.jsonl').append(view('a'));
+    await store.log('views.jsonl').flush();
+    await store.log('views.jsonl').append(view('b'));
+    await store.log('views.jsonl').clear();
+    expect(await ids(store)).toEqual([]);
+    expect(stored()[0]?.content).toHaveLength(0);
+  });
+
   it('start again after an attempt that failed', async () => {
     const { store } = await open(ann);
     google.fail((r) => r.url.includes('/drive/v3/files'), 'network');
