@@ -5,7 +5,7 @@ import type { FieldValue } from '@deedbox/registry/fields.ts';
 import { findAll, validate } from '@deedbox/registry/validators.ts';
 import { isDate, today } from '../core/dates.ts';
 import type { DocText, Suggestion, SuggestWithModel } from '../pipeline/types.ts';
-import type { OpenVault } from '../vault/open.ts';
+import { findPlace } from '../suggest/local.ts';
 import { promptFor, READING_SCHEMA, recordTypes, SHORT } from './prompt.ts';
 import type { Reading } from './prompt.ts';
 import { readValue } from './promptValues.ts';
@@ -137,10 +137,10 @@ function chosenType({ typeId, documentTypeId }: Reading, detailed: string[]): st
 }
 
 /** `type` is what the model chose, if it chose any. */
-function mergeTypes(v: OpenVault, local: Suggestion, reading: Reading, type: PageType | undefined) {
+function mergeTypes(local: Suggestion, reading: Reading, type: PageType | undefined) {
   if (!type) {
-    const { docType: document, pageType: record, types, pageId, pages } = local;
-    return { docType: document, pageType: record, types, pageId, pages };
+    const { docType: document, pageType: record, types } = local;
+    return { docType: document, pageType: record, types };
   }
   const fits = (id: string | null) => id !== null && docType(id)?.pageTypes.includes(type.id);
   const document = [reading.documentTypeId, reading.typeId, local.docType].find(fits) ?? null;
@@ -148,14 +148,7 @@ function mergeTypes(v: OpenVault, local: Suggestion, reading: Reading, type: Pag
   const best = document !== null && local.types.some(({ id }) => docType(id)) ? document : type.id;
   // The model settles what was open. Where the rules were sure of something else, a person decides.
   const others = local.types.length === 1 ? local.types.filter(({ id }) => id !== best) : [];
-  const isOfType = (id: string) => v.model.pages.value.get(id)?.type?.id === type.id;
-  return {
-    docType: document,
-    pageType: type.id,
-    types: [{ id: best, score: 1 }, ...others],
-    pageId: local.pageId !== null && isOfType(local.pageId) ? local.pageId : null,
-    pages: local.pages.filter(({ id }) => isOfType(id)),
-  };
+  return { docType: document, pageType: type.id, types: [{ id: best, score: 1 }, ...others] };
 }
 
 /** Everything in the result is a proposal, which somebody reviews. */
@@ -180,15 +173,21 @@ export const suggestWithModel: SuggestWithModel = async (ai, v, text, local, sig
     : local.fields;
   const said = withoutSecrets(reading, type, fields);
   const reminders = isSameType ? local.reminders : [];
+  // The local ones are for the type that this device took it for.
+  const { connections, institution, pageId, pages } = isSameType
+    ? local
+    : await findPlace(v, text, type, fields);
   return {
     tier: 'model',
-    ...mergeTypes(v, local, reading, typeId === null ? undefined : type),
+    ...mergeTypes(local, reading, typeId === null ? undefined : type),
+    pageId,
+    pages,
     title: said.title ?? local.title,
     summary: said.summary ?? local.summary,
     keywords: said.keywords.length > 0 ? said.keywords : local.keywords,
     fields,
     reminders: [...reminders, ...readReminders(reading, reminders, today(v.app.clock.now()))],
-    connections: isSameType ? local.connections : [],
-    institution: local.institution,
+    connections,
+    institution,
   };
 };
