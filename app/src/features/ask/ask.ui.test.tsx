@@ -225,6 +225,10 @@ it('puts a file in the Inbox and proposes to file it from there', async () => {
   await expect.element(link).toBeVisible();
   const id = [...v.model.files.value.keys()][0];
   await expect.element(link).toHaveAttribute('href', `#/inbox/${id}`);
+  // The icon marks it already.
+  await expect
+    .element(page.getByRole('listitem').filter({ has: link }).last())
+    .toHaveStyle({ listStyleType: 'none' });
   await expectAccessible();
 });
 
