@@ -1,0 +1,500 @@
+import type { FakeUser } from '@deedbox/fake-google';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { world } from '../../../test/world.ts';
+import type { World } from '../../../test/world.ts';
+import type { App } from '../../app.ts';
+import { writeTags } from '../tags.ts';
+import type { ActivityEvent, PageDoc } from '../formats.ts';
+import { createVault, openVault } from '../open.ts';
+import type { OpenVault, VaultRef } from '../open.ts';
+import {
+  createFolder,
+  findDuplicate,
+  findDuplicateOf,
+  linkFile,
+  moveFile,
+  renameFile,
+  renameFolder,
+  reorderFiles,
+  trashFile,
+  trashFolder,
+  uploadTo,
+} from './files.ts';
+import type { FileDest } from './files.ts';
+import { createPage, editPage } from './pages.ts';
+
+const MINUTE = 60_000;
+const SLOW = 30_000;
+const INBOX: FileDest = { to: 'inbox' };
+
+let w: World;
+let ann: FakeUser;
+let bob: FakeUser;
+let app: App;
+let ref: VaultRef;
+let v: OpenVault;
+let bee: string;
+let home: string;
+beforeEach(async () => {
+  w = world();
+  ann = w.person('ann');
+  bob = w.person('bob');
+  app = await w.app(ann);
+  ref = await createVault(app, { name: 'Home' });
+  v = await openVault(app, ref);
+  bee = await createPage(v, { type: 'family.person', title: 'Bee' });
+  home = await createPage(v, { type: 'insurance.home', title: 'House' });
+  await w.clock.advance(3 * MINUTE);
+});
+
+const saved = () => w.clock.advance(0);
+const upload = (dest: FileDest, name = 'a.pdf', at = v, text = name) =>
+  uploadTo(at, dest, new File([text], name, { type: 'application/pdf' }), { source: 'upload' });
+const on = (pageId: string): FileDest => ({ to: 'page', pageId });
+const file = (id: string, at = v) => at.model.files.value.get(id);
+const entry = (pageId: string, id: string, at = v) => {
+  const register = at.model.pages.value.get(pageId)?.doc.files[id];
+  return register?.del ? null : register?.v;
+};
+const names = (path: string) => w.tree(`Home/${path}`).map((full) => full.slice(path.length + 6));
+async function events(at = v): Promise<ActivityEvent[]> {
+  await saved();
+  return at.app.cache.events(at.id);
+}
+const types = async (at = v) => (await events(at)).map(({ type }) => type);
+
+/** A full member, with the log that comes with an invitation. */
+async function asBob(): Promise<OpenVault> {
+  await saved();
+  await app.drive.createText(
+    {
+      name: `${bob.permissionId}.jsonl`,
+      parents: [w.file('Home/_system/activity')?.id ?? ''],
+      appProperties: writeTags({ kind: 'activity', vault: ref.id }),
+    },
+    '',
+  );
+  await w.share(app, ref.id, 'writer', bob);
+  const full = await openVault(await w.app(bob), { ...ref, role: 'full' });
+  await saved();
+  return full;
+}
+
+/** Runs an operation on a connection that dies at any one request, and then again on another. */
+async function everywhere(
+  prepare: () => Promise<string>,
+  run: (at: OpenVault, id: string) => Promise<unknown>,
+  check: (id: string, fresh: OpenVault) => void,
+): Promise<void> {
+  for (const answered of [false, true]) {
+    let whole = false;
+    for (let n = 1; !whole; n++) {
+      const id = await prepare();
+      await saved();
+      const line = w.dying(n, answered);
+      line.state.armed = false;
+      const first = await openVault(await w.app(ann, line), ref);
+      await saved();
+      line.state.armed = true;
+      await run(first, id).catch(() => {});
+      await saved();
+      whole = !line.state.dead;
+      const second = await w.open(ann, ref);
+      await run(second, id);
+      await saved();
+      check(id, await w.open(ann, ref));
+    }
+  }
+}
+
+describe('uploadTo', () => {
+  it('the Inbox', async () => {
+    const file1 = new File(['x'], 'bill.pdf', { type: 'application/pdf' });
+    const id = await uploadTo(v, INBOX, file1, { source: 'gmail', msg: 'm1:2' });
+    expect(file(id)).toMatchObject({ pageId: null, status: 'inbox', entry: null });
+    expect(w.file('Home/Inbox/bill.pdf')?.appProperties).toEqual({
+      'vf.kind': 'file',
+      'vf.vault': ref.id,
+      'vf.status': 'inbox',
+      'vf.src': 'gmail',
+      'vf.msg': 'm1:2',
+    });
+    expect(await events()).toMatchObject([
+      { type: 'file.upload', file: id, title: 'bill.pdf', created: [id] },
+    ]);
+  });
+
+  it('a page, with an entry in its record', async () => {
+    const o = { source: 'scan', docType: 'family.passport', onProgress: () => {} };
+    const id = await uploadTo(v, on(bee), new File(['x'], 'p.pdf'), o);
+    expect(file(id)).toMatchObject({ pageId: bee, folderId: null, status: 'filed' });
+    expect(entry(bee, id)).toMatchObject({
+      docType: 'family.passport',
+      source: 'scan',
+      addedBy: ann.permissionId,
+      addedAt: '2027-01-01T00:03:00.000Z',
+    });
+    expect(w.file('Home/Family/Bee/p.pdf')?.appProperties).toMatchObject({
+      'vf.id': bee,
+      'vf.cat': 'family',
+      'vf.type': 'family.passport',
+      'vf.status': 'filed',
+    });
+  });
+
+  it('a slot, whose folder is made once', async () => {
+    const slot: FileDest = { to: 'page', pageId: home, slot: 'policy' };
+    const ids = await Promise.all([upload(slot, 'a.pdf'), upload(slot, 'b.pdf')]);
+    await saved();
+    expect(names('Insurance/House')).toEqual([
+      '',
+      'Policy Document',
+      'Policy Document/a.pdf',
+      'Policy Document/b.pdf',
+      'page.json',
+    ]);
+    const folder = file(ids[0])?.folderId ?? '';
+    expect(v.model.folders.value.get(folder)).toMatchObject({ slot: 'policy', pageId: home });
+    await expect(upload({ to: 'page', pageId: home, slot: 'roof' })).rejects.toBeInstanceOf(
+      RangeError,
+    );
+  });
+
+  it('a folder of the page, but not of another', async () => {
+    const folderId = await createFolder(v, bee, 'School');
+    const id = await upload({ to: 'page', pageId: bee, folderId });
+    expect(file(id)).toMatchObject({ pageId: bee, folderId });
+    for (const dest of [
+      { to: 'page', pageId: home, folderId },
+      { to: 'page', pageId: bee, folderId: 'gone' },
+      { to: 'page', pageId: 'gone' },
+    ] as const) {
+      await expect(upload(dest)).rejects.toMatchObject({ kind: 'no-access' });
+    }
+  });
+
+  it('stops when it is told to', async () => {
+    const signal = AbortSignal.abort();
+    const run = uploadTo(v, INBOX, new File(['x'], 'a'), { source: 'upload', signal });
+    await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+    expect(names('Inbox')).toEqual(['']);
+  });
+});
+
+describe('moveFile', () => {
+  it('files something from the Inbox, in one update', async () => {
+    const id = await upload(INBOX);
+    w.google.requests.length = 0;
+    await moveFile(v, id, on(bee));
+    await saved();
+    const patches = w.google.requests.filter(
+      ({ method, url }) => method === 'PATCH' && url.includes(id),
+    );
+    expect(patches).toHaveLength(1);
+    expect(names('Family/Bee')).toContain('a.pdf');
+    expect(w.file('Home/Family/Bee/a.pdf')?.appProperties).toMatchObject({
+      'vf.status': 'filed',
+      'vf.id': bee,
+      'vf.src': 'upload',
+    });
+    expect(entry(bee, id)).toMatchObject({ source: 'upload', addedBy: ann.permissionId });
+    expect((await events()).at(-1)).toMatchObject({ type: 'file.file', page: bee, file: id });
+  });
+
+  it('takes the entry to another page, and drops it on the way back to the Inbox', async () => {
+    const id = await upload(on(bee));
+    await editPage(v, bee, (e) => e.file(id, { summary: 'A letter', keywords: ['tax'] }));
+    await moveFile(v, id, { to: 'page', pageId: home, slot: 'policy' });
+    expect(entry(bee, id)).toBeNull();
+    expect(entry(home, id)).toMatchObject({ summary: 'A letter', keywords: ['tax'] });
+    expect(file(id)).toMatchObject({ pageId: home });
+    expect(v.model.folders.value.get(file(id)?.folderId ?? '')?.slot).toBe('policy');
+    await moveFile(v, id, INBOX);
+    expect(entry(home, id)).toBeNull();
+    expect(file(id)).toMatchObject({ pageId: null, status: 'inbox' });
+    await saved();
+    const tags = w.file('Home/Inbox/a.pdf')?.appProperties;
+    expect(tags).toMatchObject({ 'vf.status': 'inbox' });
+    expect(tags).not.toHaveProperty('vf.id');
+    expect(tags).not.toHaveProperty('vf.cat');
+    const moves = (await events()).filter(({ type }) => type === 'file.move');
+    expect(moves.map(({ page }) => page)).toEqual([home, home]);
+  });
+
+  it('to where it is does nothing', async () => {
+    const id = await upload(on(bee));
+    await saved();
+    const before = await events();
+    await moveFile(v, id, on(bee));
+    expect(await events()).toEqual(before);
+    expect(entry(bee, id)?.source).toBe('upload');
+  });
+
+  it(
+    'can be repeated when it died at any one request',
+    async () => {
+      let n = 0;
+      await everywhere(
+        async () => {
+          const id = await upload(on(bee), `move-${(n += 1)}.pdf`);
+          await editPage(v, bee, (e) => e.file(id, { summary: `Summary ${n}` }));
+          return id;
+        },
+        (at, id) => moveFile(at, id, on(home)),
+        (id, fresh) => {
+          expect(file(id, fresh)).toMatchObject({ pageId: home, status: 'filed' });
+          expect(entry(home, id, fresh)?.summary).toBe(`Summary ${n}`);
+          expect(entry(bee, id, fresh)).toBeNull();
+        },
+      );
+    },
+    SLOW,
+  );
+
+  it('two people who move it at once leave it in one place', async () => {
+    const id = await upload(on(bee));
+    await saved();
+    const third = await createPage(v, { type: 'family.pet', title: 'Rex' });
+    await saved();
+    const other = await asBob();
+    await Promise.all([moveFile(v, id, on(home)), moveFile(other, id, on(third))]);
+    await w.clock.advance(2 * MINUTE);
+    expect(w.google.files.get(id)?.parents).toHaveLength(1);
+    await v.feed.poll();
+    const at = file(id)?.pageId ?? '';
+    expect([home, third]).toContain(at);
+    expect(entry(at, id)).not.toBeNull();
+  });
+
+  it('a viewer may not', async () => {
+    const id = await upload(on(bee));
+    await saved();
+    await w.share(app, ref.id, 'reader', bob);
+    const viewer = await openVault(await w.app(bob), { ...ref, role: 'partial' });
+    for (const run of [
+      moveFile(viewer, id, INBOX),
+      renameFile(viewer, id, 'b.pdf'),
+      trashFile(viewer, id),
+      linkFile(viewer, id, home),
+      createFolder(viewer, bee, 'X'),
+      upload(on(bee), 'c.pdf', viewer),
+    ]) {
+      await expect(run).rejects.toMatchObject({ kind: 'no-access' });
+    }
+  });
+});
+
+describe('linkFile', () => {
+  const shortcuts = () =>
+    [...w.google.files.values()].filter(
+      ({ mimeType, trashed }) => mimeType === 'application/vnd.google-apps.shortcut' && !trashed,
+    );
+
+  it('shows a file on a second page, through a shortcut', async () => {
+    const id = await upload(on(bee));
+    await editPage(v, bee, (e) => e.file(id, { summary: 'Policy of both' }));
+    await Promise.all([linkFile(v, id, home), linkFile(v, id, home)]);
+    await linkFile(v, id, bee);
+    await saved();
+    const [shortcut] = shortcuts();
+    expect(shortcuts()).toHaveLength(1);
+    expect(v.model.item(shortcut?.id ?? '')?.shortcutDetails?.targetId).toBe(id);
+    expect(entry(home, id)).toMatchObject({
+      summary: 'Policy of both',
+      linkedFrom: bee,
+      shortcutId: shortcut?.id,
+    });
+    expect(v.model.files.value.size).toBe(1);
+    expect((await types()).filter((type) => type === 'file.file')).toHaveLength(1);
+    await expect(linkFile(v, await upload(INBOX, 'b.pdf'), home)).rejects.toBeInstanceOf(
+      RangeError,
+    );
+  });
+
+  it(
+    'can be repeated when it died at any one request',
+    async () => {
+      let n = 0;
+      await everywhere(
+        () => upload(on(bee), `link-${(n += 1)}.pdf`),
+        (at, id) => linkFile(at, id, home),
+        (id, fresh) => {
+          const mine = shortcuts().filter(({ name }) => name === file(id, fresh)?.item.name);
+          expect(mine).toHaveLength(1);
+          expect(entry(home, id, fresh)).toMatchObject({
+            linkedFrom: bee,
+            shortcutId: mine[0]?.id,
+          });
+        },
+      );
+    },
+    SLOW,
+  );
+
+  it('follows a file that moves, is renamed, or comes to the page itself', async () => {
+    const third = await createPage(v, { type: 'family.pet', title: 'Rex' });
+    const id = await upload(on(bee));
+    await linkFile(v, id, home);
+    await renameFile(v, id, 'policy.pdf');
+    expect(shortcuts()[0]?.name).toBe('policy.pdf');
+    await moveFile(v, id, on(third));
+    expect(entry(home, id)?.linkedFrom).toBe(third);
+    await moveFile(v, id, on(home));
+    expect(entry(home, id)).not.toHaveProperty('linkedFrom');
+    expect(entry(home, id)).not.toHaveProperty('shortcutId');
+    expect(shortcuts()).toEqual([]);
+  });
+
+  it('ends when the file goes back to the Inbox or into the trash', async () => {
+    const [a, b] = [await upload(on(bee), 'a.pdf'), await upload(on(bee), 'b.pdf')];
+    await linkFile(v, a, home);
+    await linkFile(v, b, home);
+    await moveFile(v, a, INBOX);
+    expect(shortcuts()).toHaveLength(1);
+    await trashFile(v, b);
+    expect(shortcuts()).toEqual([]);
+    expect([entry(home, a), entry(home, b)]).toEqual([null, null]);
+  });
+});
+
+describe('renameFile', () => {
+  it('renames in Drive and refuses an empty name', async () => {
+    const id = await upload(on(bee));
+    await renameFile(v, id, ' policy.pdf ');
+    await renameFile(v, id, 'policy.pdf');
+    expect(file(id)?.item.name).toBe('policy.pdf');
+    expect((await types()).filter((type) => type === 'file.rename')).toHaveLength(1);
+    await expect(renameFile(v, id, ' ')).rejects.toBeInstanceOf(RangeError);
+    await expect(renameFile(v, 'gone', 'x')).rejects.toMatchObject({ kind: 'no-access' });
+  });
+});
+
+describe('trashFile', () => {
+  it('trashes a file of one own, and its entry', async () => {
+    const id = await upload(on(bee));
+    await trashFile(v, id);
+    expect([file(id), entry(bee, id)]).toEqual([undefined, null]);
+    expect(w.google.files.get(id)?.trashed).toBe(true);
+    expect((await events()).at(-1)).toMatchObject({
+      type: 'file.trash',
+      title: 'a.pdf',
+      page: bee,
+    });
+    await trashFile(v, id);
+    expect((await types()).filter((type) => type === 'file.trash')).toHaveLength(1);
+  });
+
+  it(
+    'can be repeated when it died at any one request',
+    async () => {
+      let n = 0;
+      await everywhere(
+        () => upload(on(bee), `trash-${(n += 1)}.pdf`),
+        (at, id) => trashFile(at, id),
+        (id, fresh) => {
+          expect(w.google.files.get(id)?.trashed).toBe(true);
+          expect([file(id, fresh), entry(bee, id, fresh)]).toEqual([undefined, null]);
+        },
+      );
+    },
+    SLOW,
+  );
+
+  it('marks a file of somebody else, in a page and in the Inbox', async () => {
+    const [filed, waiting] = [await upload(on(bee)), await upload(INBOX)];
+    const full = await asBob();
+    expect(full.role).toBe('full');
+    await trashFile(full, filed);
+    await trashFile(full, waiting);
+    await saved();
+    expect([file(filed, full), file(waiting, full)]).toEqual([undefined, undefined]);
+    expect(w.google.files.get(filed)?.trashed).toBe(false);
+    expect(w.google.files.get(waiting)?.appProperties['vf.status']).toBe('removed');
+    await v.feed.poll();
+    expect([file(filed), file(waiting)]).toEqual([undefined, undefined]);
+    expect(v.model.pages.value.get(bee)?.doc.removed[filed]?.v).toBe(true);
+    expect(await types(full)).toEqual(['file.trash', 'file.trash']);
+  });
+});
+
+describe('folders', () => {
+  it('are made once for one ID, with their account', async () => {
+    const [id = ''] = await app.drive.ids(1);
+    const o = { id, accountId: 'acc' };
+    expect(await createFolder(v, bee, 'Bank', o)).toBe(id);
+    expect(await createFolder(v, bee, 'Bank', o)).toBe(id);
+    const other = await w.open(ann, ref);
+    await createFolder(other, bee, 'Bank', o);
+    await saved();
+    expect(names('Family/Bee')).toEqual(['', 'Bank', 'page.json']);
+    expect(v.model.folders.value.get(id)).toMatchObject({ name: 'Bank', accountId: 'acc' });
+    expect((await types()).filter((type) => type === 'folder.create')).toHaveLength(1);
+    expect(await types(other)).toEqual([]);
+  });
+
+  it('are renamed and trashed, with what is in them', async () => {
+    const folderId = await createFolder(v, bee, 'School', { accountId: 'x' });
+    const id = await upload({ to: 'page', pageId: bee, folderId });
+    await linkFile(v, id, home);
+    await renameFolder(v, folderId, 'University');
+    await renameFolder(v, folderId, 'University');
+    expect(w.file('Home/Family/Bee/University')?.id).toBe(folderId);
+    await trashFolder(v, folderId);
+    expect([file(id), entry(bee, id), entry(home, id)]).toEqual([undefined, null, null]);
+    expect(v.model.folders.value.size).toBe(0);
+    expect(names('Family/Bee')).toEqual(['', 'page.json']);
+    expect((await events()).slice(-2)).toMatchObject([
+      { type: 'page.update', data: { keys: ['folders'] } },
+      { type: 'page.update', data: { keys: ['folders'] } },
+    ]);
+    await expect(renameFolder(v, folderId, 'X')).rejects.toMatchObject({ kind: 'no-access' });
+  });
+
+  it('of somebody else are marked', async () => {
+    const folderId = await createFolder(v, bee, 'School');
+    const id = await upload({ to: 'page', pageId: bee, folderId });
+    const full = await asBob();
+    await trashFolder(full, folderId);
+    await saved();
+    await v.feed.poll();
+    expect([v.model.folders.value.size, file(id)]).toEqual([0, undefined]);
+    expect(w.google.files.get(folderId)?.trashed).toBe(false);
+  });
+
+  it('and files keep the order they are given', async () => {
+    const folderId = await createFolder(v, bee, 'School');
+    const id = await upload(on(bee));
+    await reorderFiles(v, bee, [id, folderId]);
+    await saved();
+    const { order } = w.json<PageDoc>('Home/Family/Bee/page.json');
+    expect(order).toMatchObject({ [id]: { v: 0 }, [folderId]: { v: 1 } });
+    expect(v.model.folders.value.get(folderId)?.order).toBe(1);
+  });
+});
+
+describe('duplicates', () => {
+  it('are found before an upload by content, a filed one first', async () => {
+    const waiting = await upload(INBOX, 'a.pdf', v, 'same');
+    const copy = new File(['same'], 'other name.pdf');
+    expect((await findDuplicate(v, copy))?.id).toBe(waiting);
+    const filed = await upload(on(bee), 'b.pdf', v, 'same');
+    expect((await findDuplicate(v, copy))?.id).toBe(filed);
+    expect(await findDuplicate(v, new File(['else'], 'a.pdf'))).toBeNull();
+    const large = { size: 50 * 1024 ** 2 + 1 } as File;
+    expect(await findDuplicate(v, large)).toBeNull();
+  });
+
+  it('are found in Drive among filed files, by SHA-256 or else MD5', async () => {
+    const waiting = await upload(INBOX, 'a.pdf', v, 'same');
+    await upload(INBOX, 'b.pdf', v, 'same');
+    expect(findDuplicateOf(v, waiting)).toBeNull();
+    const filed = await upload(on(bee), 'c.pdf', v, 'same');
+    await upload(on(bee), 'd.pdf', v, 'else');
+    expect(findDuplicateOf(v, waiting)?.id).toBe(filed);
+    expect(findDuplicateOf(v, filed)).toBeNull();
+    expect(findDuplicateOf(v, 'gone')).toBeNull();
+    const item = file(filed)?.item;
+    delete item?.sha256Checksum;
+    expect(findDuplicateOf(v, waiting)?.id).toBe(filed);
+  });
+});
