@@ -426,3 +426,18 @@ it('display components pass axe in both themes', async () => {
   await expect.element(page.getByLabelText('Known')).toHaveAttribute('value', '0.4');
   await expectAccessible();
 });
+
+it('keeps the content of a card under its title beside a taller card', () => {
+  const root = mount(
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+      <Card title="Short">
+        <p>One line</p>
+      </Card>
+      <Card title="Tall">
+        <div style={{ height: '400px' }} />
+      </Card>
+    </div>,
+  );
+  const box = (tag: string) => root.querySelector(tag)!.getBoundingClientRect();
+  expect(box('p').top - box('h2').bottom).toBeLessThan(40);
+});
