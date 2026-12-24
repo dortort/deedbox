@@ -166,7 +166,7 @@ const t = messages('files', en);
 t('count', { n: 3 });
 ```
 
-`messages(ns, en)` returns a typed `t`. Other locales load through `import.meta.glob('/src/**/messages.*.ts')` when chosen; missing keys fall back to English. No user-visible string may be hard-coded in a component. The pseudo-locale `en-XA`, compiled in by `VITE_PSEUDO=on`, brackets and accents every message, formatted value and registry label. `foundation/strings.spec.ts` walks every registered route in it, over a seed whose own text is bracketed, and fails on unbracketed letters. `i18n/format.ts`: `formatDate`, `formatInstant`, `formatMoney`, `formatNumber`, `formatBytes`, `formatRelative`.
+`messages(ns, en)` returns a typed `t`. The namespace is the name of the folder that holds the message file, which is how a translation finds its place; two files with one namespace throw. Other locales load through `import.meta.glob`, which matches every `messages.*.ts` but the English ones and the tests, when chosen; missing keys fall back to English. No user-visible string may be hard-coded in a component. The pseudo-locale `en-XA`, compiled in by `VITE_PSEUDO=on`, brackets and accents every message, formatted value and registry label. `foundation/strings.spec.ts` walks every registered route in it, over a seed whose own text is bracketed, and fails on unbracketed letters. `i18n/format.ts`: `formatDate`, `formatInstant`, `formatMoney`, `formatNumber`, `formatBytes`, `formatRelative`.
 
 ## 5. Core services
 
@@ -614,7 +614,7 @@ Autosave: text inputs call `edit` after 2 s idle and on blur.
 
 `sync/feed.ts`: `createFeed(deps, vaultRef, items)` with `rebuild()`, `poll()`, `ingest(ids: string[])`, `status`. Order of a rebuild: start token, tag listing, replay. The tab that rebuilds or polls holds Web Lock `feed:<vaultId>` for that run, a second poll meanwhile does nothing, and the other tabs receive the result through `BroadcastChannel(cache.name)`, which is `deedbox` in the app. Every module that talks between tabs must use `cache.name`, so that tests can hold several browsers in one process.
 
-The feed has no timer and no DOM access: `boot.ts` polls on open, on focus and every 30 s while visible. `poll` rebuilds when there is no cursor, when Drive refuses it and after 7 days. It resolves when the network or the sign-in is missing, and `status` says so; after a new sign-in it catches up by itself. `rebuild` rejects. Create the feed before reading `cache.loadVault`, and keep what it has put into `items` meanwhile. `items` holds upcast documents, so whoever fills it from the cache calls `upcast`.
+The feed has no timer and no DOM access: the shell polls when a household opens, on focus, when the connection returns and every 30 s while the page is visible. It never calls `rebuild()`. `poll` rebuilds by itself when there is no cursor, when Drive refuses it and after 7 days. It resolves when the network or the sign-in is missing, and `status` says so; after a new sign-in it catches up by itself. `rebuild` rejects. Create the feed before reading `cache.loadVault`, and keep what it has put into `items` meanwhile. `items` holds upcast documents, so whoever fills it from the cache calls `upcast`.
 
 `sync/log.ts`: `createLog(deps, { fileId, create?, vaultId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`. It flushes after 10 idle seconds and at 20 events; the caller flushes when the tab hides. `read` gives the live file and what is unsent. Archives lie beside the live file with its tags, named `<yyyy-mm>.` and its name, and can repeat events, so readers join by ID.
 
@@ -721,7 +721,7 @@ export interface Jobs {
 export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 ```
 
-- Jobs run in the tab that holds Web Lock `jobs:<vaultId>`. `request` and `state` cross tabs over `BroadcastChannel`.
+- Jobs run in the tab that holds Web Lock `jobs:<vaultId>`. `request` and `state` cross tabs over `BroadcastChannel('deedbox:jobs:<vaultId>')`.
 - Jobs run concurrently. Only `after` orders them. A failed predecessor does not block its successors.
 - Each job has at most one run and one queued rerun.
 - A job must write nothing when nothing changed, because its own writes trigger `change` again.
@@ -962,7 +962,9 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 
 - Tokens: colour roles (`--bg`, `--surface`, `--text`, `--muted`, `--line`, `--accent`, `--danger`, `--warn`, `--ok`), spacing 4 to 48 px, type scale, radius, shadow. Contrast at least 4.5:1 in both themes.
 - Layout: left rail from 900 px; below that, a bottom bar with Home, Search, Add, Ask, More.
-- `openDialog(load, props): Promise<Result | null>`, `confirm(options): Promise<boolean>`, `toast(message, { action? })` come from `shell/`.
+- `openDialog(load, props): Promise<Result | null>`, `confirm(options): Promise<boolean>`, `toast(message, { action? })` come from `shell/`: the first two from `dialogs.tsx`, the last from `toasts.tsx`.
+- `useHouseholds()` from `shell/households.ts` lists, opens, creates and leaves households. A feature that switches household uses it.
+- `launch` from `shell/launch.ts` holds what Drive's Open with or New menu asked for. The shell handles `create`; `open` stays in the signal until a feature takes it.
 - Every screen has one `h1`, a document title and moves focus to the `h1` on navigation.
 - Service worker: `app/src/sw.ts`, built separately, manifest `[url, integrity][]` injected. Messages: `{ type: 'activate' }`. Assets under `/app/vendor/` and lazy chunks are cached on first use. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
 
@@ -972,6 +974,7 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 |---|---|---|
 | Unit | Vitest, Node | Pure logic: merge properties, dates, validators, scopes, score rules, prompts |
 | Integration | Vitest, Node, `fake-indexeddb` | Real clients, docs, feed, ops and jobs against `fake-google`, with several people |
+| Interface | Vitest, Chromium (`*.ui.test.ts`, `*.ui.test.tsx`) | Components and shell screens: keyboard, focus, layout, axe in both themes |
 | End to end | Playwright, built `dist/` | Whole flows, CSP, service worker, accessibility |
 | Contract | Vitest, opt-in | The fake's contract suite against a real account |
 
@@ -1060,7 +1063,7 @@ export interface ProbeContext { app: App; vault: OpenVault | null; folderId: str
 | `pnpm build:full` | The app with every optional capability on and client, key and app IDs that are not the publisher's, into `dist-full/` |
 | `pnpm typecheck` | Every TypeScript project: scripts and fake, registry, app, workers, app tests, site, extension, e2e |
 | `pnpm lint` | oxlint with type information, then `check-imports.ts` |
-| `pnpm test`, `pnpm test:int` | Unit tests; integration tests. `pnpm test:coverage` runs both with the gate |
+| `pnpm test`, `pnpm test:int`, `pnpm test:ui` | Unit, integration and interface tests. `pnpm test:coverage` runs all three with the gate, so it needs Playwright's Chromium |
 | `pnpm e2e` | Playwright against `dist/` |
 | `pnpm verify` | Format, lint, imports, names, types, tests with coverage, build, `check:dist`, e2e |
 | `pnpm report` | Records the report flows |
@@ -1108,7 +1111,7 @@ All installed by the foundation, exact versions. Feature work does not edit `pac
 |---|---|
 | app | `preact` 11.3.0, `@preact/signals` 2.12.0, `idb` 8.0.4, `minisearch` 7.3.0, `marked` 18.4.4, `pdfmake` 0.3.16, `client-zip` 2.6.0, `pdfjs-dist` 6.5.438, `tesseract.js` 7.0.0, `tesseract.js-core` 7.0.0, `@tesseract.js-data/eng` 1.0.0, `@huggingface/tokenizers` 0.2.0, `@mlc-ai/web-llm` 0.2.89 |
 | site | `marked`, `minisearch` |
-| dev | `typescript` 7.1.2, `vite` 8.4.5, `vitest` and `@vitest/coverage-v8` 5.1.2, `fake-indexeddb` 6.2.9, `@playwright/test` 1.66.1, `@axe-core/playwright` 4.14.1, `oxlint` 1.99.0, `oxlint-tsgolint` 7.1.2000, `prettier` 3.10.3, `ajv` 8.20.0, `git-cliff` 2.14.2, `@types/google.picker` 0.0.52, `@types/pdfmake` 0.3.6, `@types/chrome` 0.3.10, `@webgpu/types` 0.1.74, `@types/node` 24.19.5 |
+| dev | `typescript` 7.1.2, `vite` 8.4.5, `vitest`, `@vitest/coverage-v8` and `@vitest/browser-playwright` 5.1.2, `fake-indexeddb` 6.2.9, `playwright` and `@playwright/test` 1.66.1, `axe-core` and `@axe-core/playwright` 4.14.1, `oxlint` 1.99.0, `oxlint-tsgolint` 7.1.2000, `prettier` 3.10.3, `ajv` 8.20.0, `git-cliff` 2.14.2, `@types/google.picker` 0.0.52, `@types/pdfmake` 0.3.6, `@types/chrome` 0.3.10, `@webgpu/types` 0.1.74, `@types/node` 24.19.5 |
 
 ## 15. Site
 
