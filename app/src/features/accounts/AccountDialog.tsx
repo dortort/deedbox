@@ -1,6 +1,7 @@
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
 import { uuid } from '../../core/ids.ts';
+import { FieldInput } from '../../forms/FieldInput.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import { TextArea } from '../../ui/TextArea.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
@@ -71,15 +72,21 @@ export default function AccountDialog(p: {
         value={serviceType}
         onChange={setServiceType}
       />
-      <TextInput
-        label={t('number')}
-        {...(isLocked && { help: t('numberLocked'), disabled: true })}
-        optional
-        autocomplete="off"
-        spellcheck={false}
-        value={number ?? (read.state === 'value' ? read.v : '')}
-        onChange={setNumber}
-      />
+      {isLocked ? (
+        <TextInput
+          label={t('number')}
+          help={t('numberLocked')}
+          disabled
+          value=""
+          onChange={() => {}}
+        />
+      ) : (
+        <FieldInput
+          def={{ key: 'number', label: t('number'), kind: 'text', sensitive: true }}
+          value={number ?? (read.state === 'value' ? read.v : null)}
+          onChange={(value) => setNumber((value as string | null) ?? '')}
+        />
+      )}
       <TextArea label={t('notes')} optional value={notes} onChange={setNotes} />
     </FormDialog>
   );
