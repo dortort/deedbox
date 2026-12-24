@@ -1,6 +1,7 @@
+import { anthropicAnswer, routeAi } from '../../support/aiHosts.ts';
+import { AiSettings } from '../../support/aiSettings.ts';
 import { expect, test } from '../../support/fixtures.ts';
 
-const HOST = 'api.anthropic.com';
 const DRAFT = 'Thank you all for coming.\n\nRosa taught half of **Vigo** to read.';
 
 const spec = {
@@ -25,51 +26,22 @@ test('drafts a eulogy with a provider, edits it and saves it as a PDF', async ({
   app,
   fake,
   google,
-  load,
   me,
   page,
   seed,
 }) => {
   await seed(me, spec);
-  const { openApp } = await load<typeof import('@deedbox/app/test/device.ts')>('/test/device.ts');
-  const { testClock } =
-    await load<typeof import('@deedbox/app/src/core/testing.ts')>('/src/core/testing.ts');
-  const clock = testClock(await page.evaluate(() => Date.now()));
-  const elsewhere = await openApp(google, me.user, { clock });
-  await elsewhere.private.doc('ai.json', { cache: false }).edit((e) => {
-    e.set(['provider'], 'anthropic');
-    e.set(['model'], 'any-model');
-    e.set(['key'], 'key-of-sam');
-  });
-  await page.addInitScript(() => localStorage.setItem('deedbox.ai', 'anthropic'));
-
-  const asked: string[] = [];
-  fake.route(HOST, async (request) => {
-    const headers = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': '*',
-      'Content-Type': 'application/json',
-    };
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-    expect(request.headers.get('x-api-key')).toBe('key-of-sam');
-    asked.push(await request.text());
-    return new Response(
-      JSON.stringify({
-        id: 'msg_1',
-        type: 'message',
-        role: 'assistant',
-        model: 'any-model',
-        content: [{ type: 'text', text: JSON.stringify({ text: DRAFT }) }],
-        stop_reason: 'end_turn',
-        stop_sequence: null,
-        usage: { input_tokens: 1, output_tokens: 1 },
-      }),
-      { headers },
-    );
-  });
-
-  await app.open('/letters/eulogy');
+  const requests = routeAi(fake, 'api.anthropic.com', ({ body }) =>
+    anthropicAnswer(JSON.stringify(body).includes('Rosa') ? { text: DRAFT } : { ok: true }),
+  );
+  const settings = new AiSettings(page, app);
+  await app.open('/settings');
   await app.signIn();
+  await settings.turnOn('Anthropic', 'key-of-sam');
+  await expect(settings.section.getByText('Anthropic works.')).toBeVisible();
+  requests.length = 0;
+
+  await app.goto('/letters/eulogy');
   await page.getByRole('button', { name: 'Help me write' }).click();
   const dialog = page.getByRole('dialog', { name: 'Write a eulogy' });
   await dialog.getByLabel('Tone').selectOption({ label: 'Light, with some humour' });
@@ -80,15 +52,16 @@ test('drafts a eulogy with a provider, edits it and saves it as a PDF', async ({
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('checkbox', { name: 'Job title: Teacher' }).uncheck();
   await expect(dialog.getByText('the ticked facts are sent to Anthropic')).toBeVisible();
-  expect(asked).toEqual([]);
+  expect(requests).toEqual([]);
   await dialog.getByRole('button', { name: 'Write a draft' }).click();
 
   const text = page.getByRole('textbox', { name: 'Text of the letter' });
   await expect(text).toHaveValue(DRAFT);
-  expect(asked).toHaveLength(1);
-  expect(asked[0]).toContain('Patient, and very funny');
-  expect(asked[0]).toContain('Vigo');
-  expect(asked[0]).not.toMatch(/Teacher|12345678Z/);
+  expect(requests).toHaveLength(1);
+  const sent = JSON.stringify(requests[0]?.body);
+  expect(sent).toContain('Patient, and very funny');
+  expect(sent).toContain('Vigo');
+  expect(sent).not.toMatch(/Teacher|12345678Z/);
 
   await text.press('ControlOrMeta+End');
   await text.pressSequentially(' She taught me too.');
