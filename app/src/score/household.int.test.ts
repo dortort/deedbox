@@ -1,0 +1,137 @@
+import type { FakeUser } from '@deedbox/fake-google';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { seedVault } from '../../test/seed.ts';
+import type { SeedRole } from '../../test/seed.ts';
+import { world } from '../../test/world.ts';
+import type { World } from '../../test/world.ts';
+import type { ScoreDoc } from '../vault/formats.ts';
+import type { OpenVault, VaultRef } from '../vault/open.ts';
+import { createPage, trashPage } from '../vault/ops/pages.ts';
+import {
+  answer,
+  answersOf,
+  hide,
+  historyOf,
+  isHidden,
+  scoreOf,
+  showAgain,
+  snapshotsOf,
+} from './household.ts';
+import { keepSnapshot } from './snapshot.ts';
+
+const DAY = 86_400_000;
+const PATH = 'Home/_system/score.json';
+
+let w: World;
+let ann: FakeUser;
+let ref: VaultRef;
+let v: OpenVault;
+
+async function open(pages = [{ type: 'family.person', title: 'Ann', id: 'ann' }], as?: SeedRole) {
+  ref = await seedVault(w.google, ann, { name: 'Home', pages }, as && { as });
+  v = await w.open(ann, ref);
+}
+beforeEach(() => {
+  w = world();
+  ann = w.person('ann');
+});
+
+const stored = () => Object.entries(w.json<ScoreDoc>(PATH).snapshots ?? {});
+/** The token is good for an hour, so a new day begins with a new sign-in. */
+async function pass(ms: number, ...devices: OpenVault[]) {
+  await w.clock.advance(ms);
+  for (const one of devices) {
+    await one.app.auth.renew();
+    await one.docs.flush();
+    await one.feed.poll();
+  }
+}
+
+describe('the history of the score', () => {
+  it('two devices keep one score a day between them, and only when it is a new one', async () => {
+    await open();
+    const phone = await w.open(ann, ref);
+    await Promise.all([keepSnapshot(v), keepSnapshot(phone)]);
+    await pass(2 * 60_000);
+    expect(stored()).toHaveLength(1);
+    const [[date, first] = []] = stored();
+    expect(date).toBe(new Date(w.clock.now()).toISOString().slice(0, 10));
+    expect(first?.v?.score).toBe(scoreOf(v).score);
+    expect(first?.v?.areas).toMatchObject({ people: 20, money: 0 });
+
+    await createPage(v, { type: 'finance.checking', title: 'Joint account' });
+    await pass(2 * 60_000, v, phone);
+    expect(scoreOf(phone).score).toBeGreaterThan(first?.v?.score ?? 0);
+    await Promise.all([keepSnapshot(v), keepSnapshot(phone)]);
+    await pass(2 * 60_000);
+    expect(stored()).toEqual([[date, first]]);
+
+    await pass(DAY, v, phone);
+    await Promise.all([keepSnapshot(phone), keepSnapshot(v)]);
+    await pass(2 * 60_000, v, phone);
+    expect(snapshotsOf(phone).map(({ score }) => score)).toEqual([
+      first?.v?.score,
+      scoreOf(v).score,
+    ]);
+
+    await pass(DAY, v, phone);
+    await Promise.all([keepSnapshot(phone), keepSnapshot(v)]);
+    await pass(2 * 60_000);
+    expect(stored()).toHaveLength(2);
+  });
+
+  it('begins with the first record, and can go down', async () => {
+    await open([]);
+    await keepSnapshot(v);
+    expect(snapshotsOf(v)).toEqual([]);
+    const page = await createPage(v, { type: 'contacts.person', title: 'Bea' });
+    await keepSnapshot(v);
+    expect(snapshotsOf(v)).toHaveLength(1);
+    await trashPage(v, page);
+    await pass(DAY, v);
+    await keepSnapshot(v);
+    expect(snapshotsOf(v).map(({ score }) => score)).toEqual([2, 0]);
+    await answer(v, 'two-step', 'yes');
+    // Of today it shows what is true now, not what was kept this morning.
+    expect(historyOf(v, scoreOf(v)).map(({ score }) => score)).toEqual([2, 2]);
+  });
+
+  it('is not written while this device is behind', async () => {
+    await open();
+    w.google.fail(() => true, 'network', 99);
+    await v.feed.poll();
+    expect(v.editable.value).toBe(false);
+    await keepSnapshot(v);
+    expect(snapshotsOf(v)).toEqual([]);
+  });
+});
+
+describe('answers and hidden suggestions', () => {
+  it('belong to the household', async () => {
+    await open();
+    expect(answersOf(v)).toEqual({});
+    const before = scoreOf(v).score;
+    await answer(v, 'vehicle', 'no');
+    await answer(v, 'two-step', 'yes');
+    expect(answersOf(v)).toEqual({ vehicle: 'no', 'two-step': 'yes' });
+    expect(scoreOf(v).score).toBe(before + 2);
+
+    await hide(v, 'will');
+    expect(isHidden(v, 'will')).toBe(true);
+    expect(scoreOf(v).score).toBe(before + 2);
+    await pass(5000);
+    const phone = await w.open(ann, ref);
+    expect(answersOf(phone)).toEqual(answersOf(v));
+    expect(isHidden(phone, 'will')).toBe(true);
+    await showAgain(phone, 'will');
+    expect(isHidden(phone, 'will')).toBe(false);
+  });
+
+  it('a partial member can neither answer nor keep a score', async () => {
+    await open(undefined, 'partial-edit');
+    await expect(answer(v, 'vehicle', 'no')).rejects.toMatchObject({ kind: 'no-access' });
+    await expect(hide(v, 'will')).rejects.toMatchObject({ kind: 'no-access' });
+    await keepSnapshot(v);
+    expect(snapshotsOf(v)).toEqual([]);
+  });
+});
