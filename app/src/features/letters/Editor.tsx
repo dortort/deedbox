@@ -9,6 +9,7 @@ import { formatInstant } from '../../i18n/format.ts';
 import { registryLabel } from '../../i18n/messages.ts';
 import { Markdown } from '../../markdown/Markdown.tsx';
 import { attempt, explain } from '../../shell/attempt.ts';
+import { Crumb } from '../../shell/Crumb.tsx';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { Link, navigate } from '../../shell/router.ts';
 import { toast } from '../../shell/toasts.tsx';
@@ -340,10 +341,9 @@ function Screen(p: { vault: OpenVault; page: Page; fileId: string | null }): VNo
   return (
     <div class={styles.screen}>
       <header class={styles.header}>
-        <Link href={`/p/${pageId}`} class={styles.crumb}>
-          <Icon name="resources" />
+        <Crumb href={`/p/${pageId}`} icon="resources">
           {registryLabel(page.type?.label ?? t('letter'))}
-        </Link>
+        </Crumb>
         <h1>{page.title || t('unnamed')}</h1>
         {isOpen && <State vault={vault} page={page} letter={letter} />}
       </header>

@@ -5,7 +5,7 @@ import { actionsFor, panelsFor } from '../../features.ts';
 import { FieldValueView } from '../../forms/FieldValueView.tsx';
 import { attempt } from '../../shell/attempt.ts';
 import { Lazy } from '../../shell/Lazy.tsx';
-import { Link } from '../../shell/router.ts';
+import { Crumb } from '../../shell/Crumb.tsx';
 import type { Overruled } from '../../sync/docs.ts';
 import { Badge } from '../../ui/Badge.tsx';
 import { Banner } from '../../ui/Banner.tsx';
@@ -134,10 +134,9 @@ function Header(p: { vault: OpenVault; page: Page }): VNode {
   }));
   return (
     <header class={styles.recordHeader}>
-      <Link href={`/c/${page.category}`} class={styles.crumb}>
-        <Icon name={iconName(category?.icon ?? '')} />
+      <Crumb href={`/c/${page.category}`} icon={iconName(category?.icon ?? '')}>
         {categoryName(page.category)}
-      </Link>
+      </Crumb>
       <div class={styles.titleRow}>
         <h1>{titleOf(page)}</h1>
         {mayEdit && (

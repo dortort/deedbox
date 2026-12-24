@@ -20,15 +20,6 @@
   gap: var(--space-1);
 }
 
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  min-height: 1.5rem;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
 .title {
   display: flex;
   align-items: flex-start;

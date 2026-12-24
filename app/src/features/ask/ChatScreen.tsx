@@ -6,6 +6,7 @@ import { useApp } from '../../app.ts';
 import { chatsOf } from '../../ask/chat.ts';
 import type { Chat, KeptTurn } from '../../ask/chat.ts';
 import type { Call } from '../../ask/tools.ts';
+import { Crumb } from '../../shell/Crumb.tsx';
 import { Link, navigate } from '../../shell/router.ts';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
@@ -91,9 +92,9 @@ function Conversation(p: { vault: OpenVault; chat: Chat }): VNode {
   return (
     <div class={styles.screen}>
       <header class={styles.header}>
-        <Link href="/ask" class={styles.crumb}>
+        <Crumb href="/ask" icon="ask">
           {t('allChats')}
-        </Link>
+        </Crumb>
         <div class={styles.title}>
           <h1>{chat.title}</h1>
           <ChatMenu vault={vault} chat={chat} onRemoved={() => navigate('/ask')} />

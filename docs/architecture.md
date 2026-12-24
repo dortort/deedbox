@@ -47,7 +47,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (expected documents that a record lacks), `rights.ts` (`canAddTo(v, category)`), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
-| `shell/` | Frame, router, dialogs, toasts, sign-in, create household | M0 |
+| `shell/` | Frame, router, `Crumb.tsx` (the link above a heading), dialogs, toasts, sign-in, create household | M0 |
 | `ai/types.ts`, `pipeline/types.ts` | Contracts for M3 | M0 |
 | `checks/` | Probe contract and runner; probes sit beside the code they check as `*.probe.ts` | M2 |
 | `uploads/` | Upload queue | M2 |
