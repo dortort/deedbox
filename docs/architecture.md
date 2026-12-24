@@ -226,6 +226,7 @@ export interface Auth {
   hasScope(scope: 'calendar'): boolean;
   token(signal?: AbortSignal): Promise<string>; // waits while expired
   invalidate(token: string): void;
+  session(): AbortSignal;                       // aborted, with the reason of `signedOut()`, when this person signs out
   signOut(): Promise<void>;                     // forgets the token, wipes this device's cache
   disconnect(): Promise<'revoked' | 'unconfirmed'>; // deletes app-data files, revokes, checks, wipes
 }
@@ -233,7 +234,11 @@ export interface Auth {
 
 `gis.ts` loads `https://accounts.google.com/gsi/client` once with `loadGis()` and exposes `requestToken({ scope, prompt, hint }): Promise<TokenResult>` and `revokeToken(token)`. `TokenResult` is `{ token, expiresIn, scopes }`. A sign-in that fails rejects with `SignInError`, whose `kind` is `popup-blocked`, `cancelled`, `scope-missing` or `failed`. Gmail accounts use it directly with their own client and `include_granted_scopes: false`. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise, or when the app-data files could not be deleted, the screen says it could not confirm and links to `myaccount.google.com/permissions`.
 
-`drive.install` may be refused; the other two scopes may not. Signing out rejects waiting requests. The caller must close the open vault (`feed.stop()`, `app.vault.value = null`) before `signOut` and `disconnect`, and when `signIn` returns another account.
+`drive.install` may be refused; the other two scopes may not. A sign-out holds for every tab of the browser, and `disconnect` and a sign-in with another account begin with one. Three things make sure that nothing of the person remains, whatever is under way:
+
+1. The state becomes `signed-out` in this tab, and through `BroadcastChannel(cache.name)`, message `{ type: 'signed-out' }`, in the others. The shell closes the open vault in answer to the state.
+2. Waiting requests are rejected, and those on their way are aborted through `session()`. `http.ts` and `upload.ts` take that signal when they are called, so a repeat after a 401 never goes out with the token of the next person. A request with a `token` of its own is not affected.
+3. The cache key goes with the wipe, and the cache refuses every write that began under it (section 6).
 
 ### HTTP
 
@@ -250,6 +255,7 @@ export interface Http { json<T>(r: GoogleRequest): Promise<T>; blob(r: GoogleReq
   serverOffset(): number }                      // Google's clock minus this device's, in ms
 export type GoogleErrorKind = 'unauthorized' | 'scope' | 'no-access' | 'rate' | 'quota' | 'policy' | 'conflict' | 'invalid' | 'offline' | 'server';
 export class GoogleError extends Error { kind: GoogleErrorKind; status: number; reason: string }
+export function signedOut(): GoogleError;      // kind 'unauthorized', reason 'signed-out'
 ```
 
 - 401: invalidate, wait for a token, replay once. A request that brought its own `token` is not replayed.
@@ -295,7 +301,7 @@ Every call that knows the parameter sends `supportsAllDrives=true` (`about`, `ge
 // upload.ts
 export function uploadFile(d: UploadDeps, m: NewItem, file: File, o: { onProgress?(sent: number): void; signal?: AbortSignal }): Promise<DriveItem>;
 export function replaceFile(d: UploadDeps, id: string, file: File, o: { onProgress?(sent: number): void; signal?: AbortSignal }): Promise<DriveItem>; // new content, same ID
-export interface UploadDeps { http: Http; auth: Pick<Auth, 'token' | 'invalidate'>; clock: Clock; put: Put }
+export interface UploadDeps { http: Http; auth: Pick<Auth, 'token' | 'invalidate' | 'session'>; clock: Clock; put: Put }
 export const xhrPut: Put;                       // the browser
 export function fetchPut(send: Fetch): Put;     // Vitest
 ```
@@ -544,13 +550,16 @@ IndexedDB `deedbox`, one per origin, is wiped when a different account signs in:
 
 Sealed means `{ iv, c }`, AES-256-GCM under the cache key.
 
-The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a fixed version, 1, and a single store, `files`, with key path `id` and a `Draft` of kind `shared` as its value (`openIncoming` in `store/db.ts`). So an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as the cache key is available. The app-lock screen says how many files are waiting. `wipe()` without a vault clears both databases.
+The key record is `{ id, key }`. Only `session.start` makes one, at a sign-in on a clean device, and only `wipe()` removes it. Every write checks the `id` in its own transaction and is rejected with `signedOut()` when the sign-in it belongs to is over; reads are then empty. A cache handle follows the present sign-in. `pin()` gives one that never follows into the next: an open vault (`v.app.cache`) and the private documents of a person use such a handle.
+
+The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a fixed version, 1, and a single store, `files`, with key path `id` and a `Draft` of kind `shared` as its value (`openIncoming` in `store/db.ts`). So an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as somebody is signed in and the cache key is available; until then the files stay where they are. The app-lock screen says how many files are waiting. `wipe()` without a vault clears both databases.
 
 ```ts
 // store/cache.ts
 export interface Cache {
   name: string;                                                       // of the database, and of the BroadcastChannel between its tabs
-  session: { get(): Promise<Session | null>; set(s: Session): Promise<void> };
+  session: { get(): Promise<Session | null>; set(s: Session): Promise<void>; start(s: Session): Promise<void> };
+  pin(): Cache;                                                       // the same cache, for the present sign-in only
   loadVault(vaultId: string): Promise<CachedItem[]>;                  // decrypted
   cursor(vaultId: string): Promise<{ token: string; rebuiltAt: string } | null>;
   apply(vaultId: string, c: { put: CachedItem[]; remove: string[]; cursor?: string; rebuiltAt?: string; outbox?: OutboxEntry & { key?: number }; events?: ActivityEvent[] }): Promise<void>; // one transaction; a cursor without rebuiltAt keeps the old time; an outbox key replaces that entry

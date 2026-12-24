@@ -12,7 +12,7 @@ A shared or lost device must not expose the vault. The spec asks for a key relea
 - App lock on with PRF: only the key wrapped by HKDF of the PRF output is stored. App lock on without PRF: a verification gate, labelled a screen lock and not encryption. App lock off: a non-extractable `CryptoKey` in IndexedDB, and the UI says the device lock is the protection.
 - PRF support is decided by an actual `get()` that returns 32 bytes.
 - Files shared to the app while it is locked or closed wait unencrypted in a second database, because the service worker has no key. They move into the encrypted cache at the next unlock, and the lock screen shows their number.
-- Sign-out wipes both. A lost passkey means wipe, sign in, rebuild.
+- Sign-out wipes both, in every tab. The key has an ID that each write checks in its own transaction, so work that was under way cannot fill the cache again. A lost passkey means wipe, sign in, rebuild.
 
 ## Evidence
 
