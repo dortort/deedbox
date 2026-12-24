@@ -1,3 +1,5 @@
+import { signal } from '@preact/signals';
+import type { Signal } from '@preact/signals';
 import MiniSearch from 'minisearch';
 import type { Model, Page, VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
@@ -12,6 +14,15 @@ export interface SearchIndex {
   search(query: string): SearchResult[];
   toJSON(): unknown;
 }
+
+/**
+ * The documents that are about the same thing as a query in other words, the best first. It reads
+ * signals, so a search follows when more is known.
+ */
+export type FindRelated = (query: string, documents: Iterable<SearchDocument>) => string[];
+
+/** Null until there is something that can tell. */
+export const findRelated: Signal<FindRelated | null> = signal(null);
 
 const BOOST = { title: 8, type: 3, details: 2, keywords: 2, notes: 1, context: 0.5 };
 function isSame(a: SearchDocument | undefined, b: SearchDocument): boolean {
@@ -70,7 +81,7 @@ function createIndex(model: Model): SearchIndex {
   return {
     search(query) {
       catchUp();
-      const found = mini
+      const lexical = mini
         .search(query, {
           boost: BOOST,
           combineWith: 'AND',
@@ -78,7 +89,9 @@ function createIndex(model: Model): SearchIndex {
           // One digit off is another year or another number, not a slip.
           fuzzy: (term) => (term.length > 3 && !/\d/.test(term) ? 0.25 : false),
         })
-        .flatMap(({ id }) => resultOf(id as string));
+        .map(({ id }) => id as string);
+      const related = findRelated.value?.(query, known.values()) ?? [];
+      const found = [...new Set([...lexical, ...related])].flatMap(resultOf);
       return [...found.filter((one) => !isArchived(one)), ...found.filter(isArchived)];
     },
     toJSON: () => mini.toJSON(),
@@ -90,6 +103,9 @@ const indexes = new WeakMap<Model, SearchIndex>();
 /** One per open household, filled when somebody first searches. It lives in memory only. */
 export function searchIndex({ model }: Pick<OpenVault, 'model'>): SearchIndex {
   let index = indexes.get(model);
-  if (!index) indexes.set(model, (index = createIndex(model)));
+  if (!index) {
+    indexes.set(model, (index = createIndex(model)));
+    void import('../suggest/semantic.ts').then(({ startRelated }) => startRelated());
+  }
   return index;
 }
