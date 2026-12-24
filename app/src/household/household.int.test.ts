@@ -6,7 +6,7 @@ import type { DeviceOptions } from '../../test/device.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { App } from '../app.ts';
-import { testLocks } from '../core/testing.ts';
+import { deferred, testLocks } from '../core/testing.ts';
 import type { PrefsDoc } from '../vault/formats.ts';
 import { findVaults, openVault } from '../vault/open.ts';
 import type { OpenVault } from '../vault/open.ts';
@@ -169,6 +169,28 @@ describe('delete household', () => {
     await v.docs.edit({ fileId: file?.id ?? '' }, (e) => e.set(['name'], 'Not sent'));
     await finishDeletions(app);
     expect(await isListed(app, id)).toBe(true);
+  });
+
+  it('nothing that a poll under way brings is written after the cache was emptied', async () => {
+    let hold: Promise<void> | null = null;
+    const { app, v, id } = await home({
+      after: (r) => (r.url.includes('/changes?') && hold ? hold : undefined),
+    });
+    const other = await w.open(sam, { id, name: '', driveId: null, role: 'owner' });
+    await renameHousehold(other, 'Lake house');
+    await w.clock.advance(60_000);
+    const { promise, resolve } = deferred();
+    hold = promise;
+    const from = w.google.requests.length;
+    const poll = v.feed.poll();
+    const asked = () => w.google.requests.slice(from).some(({ url }) => url.includes('/changes?'));
+    await expect.poll(asked).toBe(true);
+    await forgetHousehold(app, id);
+    resolve();
+    await poll;
+    await w.clock.advance(60_000);
+    expect(await cached(app, id)).toBe(0);
+    expect(await app.cache.cursor(id)).toBeNull();
   });
 
   it('a second household and its cache stay', async () => {
