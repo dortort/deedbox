@@ -457,8 +457,8 @@ export interface FileEntry {
 export interface ServiceAccount { name: string; serviceType: string; folderId: string | null; notes: string }
 ```
 
-- Drive is the truth for a file's existence, name and folder; `files` adds what Drive cannot hold. A file tagged with the page ID but missing from `files` is shown and gets an entry on the next write.
-- A connection is written on both pages. If the sides differ, the newer register wins and the other side is repaired when editable. An ID that does not resolve shows as "Hidden item".
+- Drive is the truth for a file's existence, name and folder; `files` adds what Drive cannot hold. A file tagged with the page ID but missing from `files` is shown and gets an entry on the next write. That entry only fills a gap: it bears the time of the file, so one that somebody has really written wins.
+- A connection is written on both pages. If the sides differ, the newer register wins and the other side is repaired when editable. The repair copies the register with its time, so a later removal from a device that was offline still wins. An ID that does not resolve shows as "Hidden item".
 - A field the type does not declare appears under Other details.
 - `src` on a field is the file it came from.
 - `due` is the first occurrence and never moves when a reminder is done. The next one is the first occurrence after `doneThrough`, counted from the day of `due`, so month ends do not drift. A `due` moved past `doneThrough` is open again.
@@ -589,6 +589,7 @@ export interface Cache {
   cursor(vaultId: string): Promise<{ token: string; rebuiltAt: string } | null>;
   apply(vaultId: string, c: { put: CachedItem[]; remove: string[]; cursor?: string; rebuiltAt?: string; outbox?: OutboxEntry & { key?: number }; events?: ActivityEvent[] }): Promise<void>; // one transaction; a cursor without rebuiltAt keeps the old time; an outbox key replaces that entry
   outbox(vaultId: string): Promise<(OutboxEntry & { key: number })[]>; dropOutbox(key: number): Promise<void>;
+  unsent(vaultId?: string): Promise<number>;                          // changes that wait to be saved, of one partition or of all
   events(vaultId: string): Promise<(ActivityEvent & { key: number })[]>; dropEvents(keys: number[]): Promise<void>;
   withEvents(): Promise<string[]>;                                    // partitions that hold any
   blob(fileId: string): Promise<Blob | null>; sealBlob(fileId: string, b: Blob, m: BlobMeta): Promise<void>;
@@ -630,6 +631,7 @@ export interface Docs {
 export interface Editor {
   set(path: string[], v: Json, extra?: { src?: string; by?: string; sensitive?: true; e?: Sealed }): void; // with e, v is not stored
   del(path: string[]): void;
+  adopt(path: string[], register: Register<unknown>): void;   // as it is, with its own time and person, so what is newer still wins
 }
 export type Items = Signal<ReadonlyMap<string, CachedItem>>;  // by Drive ID
 export type SyncDeps = Pick<App, 'auth' | 'cache' | 'clock' | 'drive' | 'http' | 'locks'>;
@@ -721,6 +723,7 @@ moveFile(v, fileId, dest: FileDest): Promise<void>;                        // th
 linkFile(v, fileId, pageId): Promise<void>;                                // second location, with a Drive shortcut
 unlinkFile(v, fileId, pageId): Promise<void>;                              // takes it off that page again
 renameFile(v, fileId, name): Promise<void>;
+setFileType(v, fileId, docType: string | null): Promise<void>;
 trashFile(v, fileId): Promise<void>;                                       // or marks it removed
 createFolder(v, pageId, name, o?: { slot?: string; accountId?: string; id?: string }): Promise<string>;
 renameFolder(v, folderId, name): Promise<void>;  trashFolder(v, folderId): Promise<void>;
@@ -740,13 +743,13 @@ keepContent(v, fileId, signal?): Promise<boolean>;                         // fo
 isCritical(v, fileId): boolean;                                            // its document type is flagged `offline`
 ```
 
-`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. `uploadTo` with an `id` from `drive.ids` can be repeated without leaving a second file, and `name` is shown instead of the file's own, which stays its original name. A second location is logged as `file.file`, one that is taken away as `page.update` with the key `files`, and a renamed or trashed folder as `page.update` with the key `folders`.
+`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. `uploadTo` with an `id` from `drive.ids` can be repeated without leaving a second file, and `name` is shown instead of the file's own, which stays its original name. A file that is uploaded or moved into the folder of a slot takes the first type in that slot's `accepts`, unless it has a type already. If the folder goes into the trash during an upload, `uploadTo` moves the file to the slot's present folder or rejects. A second location is logged as `file.file`, one that is taken away as `page.update` with the key `files`, and a renamed or trashed folder as `page.update` with the key `folders`.
 
 ```ts
 // vault/ops/pages.ts; null deletes
 export interface PageEditor {
   title(v: string): void; notes(v: string): void; type(v: string): void; archived(v: boolean): void;
-  field(key: string, v: FieldValue | null, o?: { src?: string; by?: 'pipeline' }): void;
+  field(key: string, v: FieldValue | null, o?: { src?: string; by?: 'pipeline'; restore?: Register }): void; // restore: an earlier value, kept as it was
   connection(pageId: string, v: { auto: boolean; label?: string } | null): void;
   reminder(id: string, v: Reminder | null): void; reminderState(id: string, patch: Partial<ReminderState>): void;
   file(fileId: string, patch: Partial<FileEntry> | null): void; removed(fileId: string): void;
@@ -803,7 +806,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 | `calendar` | open, change | `auto-reminders` | M4 |
 | `score` | open, change | | M4 |
 | `offline` | open, change | | M2 |
-| `connections-repair` (also merges folders that two devices made for one slot) | open | | M2 |
+| `connections-repair` (also merges folders that two devices made for one slot; the emptied one goes when it is 8 days old, because an upload into it can last that long) | open | | M2 |
 | `seal` (records with unsealed sensitive values) | open, change | `grants` | M6 |
 
 ### Search
@@ -1040,12 +1043,13 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 
 ## 12. Interface foundation
 
-`ui/` components, all with labels, focus states and keyboard support: `Button`, `IconButton`, `Icon` (inline SVG set), `Field` (label, help, error wiring), `TextInput`, `TextArea`, `Select`, `Checkbox`, `DateInput`, `Combobox`, `Dialog`, `ConfirmDialog`, `Menu` (popover), `Tabs`, `Toast`, `Banner`, `Card`, `EmptyState`, `Spinner`, `Progress`, `SortableList` (drag and move buttons), `Dropzone`, `Avatar` (monogram), `Badge`, `Masked`.
+`ui/` components, all with labels, focus states and keyboard support: `Button`, `IconButton`, `Icon` (inline SVG set), `Field` (label, help, error wiring), `TextInput`, `TextArea`, `Select`, `Checkbox`, `DateInput`, `Combobox`, `Dialog`, `ConfirmDialog`, `Menu` (popover), `Tabs`, `Toast`, `Banner`, `Card`, `EmptyState`, `Spinner`, `Progress`, `SortableList` (drag and move buttons), `FormDialog` (stays open when saving fails; `back` replaces Cancel in a later step), `StickyFooter` (buttons at the end of a long screen; toasts stay above it), `Dropzone`, `Avatar` (monogram), `Badge`, `Masked`.
 
 - Tokens: colour roles (`--bg`, `--surface`, `--text`, `--muted`, `--line`, `--accent`, `--danger`, `--warn`, `--ok`), spacing 4 to 48 px, type scale, radius, shadow. Contrast at least 4.5:1 in both themes.
 - Layout: left rail from 900 px; below that, a bottom bar with Home, Search, Add, Ask, More.
 - `attempt(work, failed?)` from `shell/attempt.ts` runs what a click started and tells about a failure in a toast. `prefsOf(app)` from `vault/privateStore.ts` gives the preferences of the person.
 - `openDialog(load, props): Promise<Result | null>`, `confirm(options): Promise<boolean>`, `toast(message, { action? })` come from `shell/`: the first two from `dialogs.tsx`, the last from `toasts.tsx`.
+- `formatBytes` counts in units of 1024, as Drive does. A name that becomes the name of a download or of an entry in a ZIP passes through `safeFileName` from `core/fileName.ts`.
 - `useHouseholds()` from `shell/households.ts` lists, opens, creates and leaves households. A feature that switches household uses it.
 - `<SignedIn>` from `shell/SignedIn.tsx` asks for a sign-in only. A screen with `needs: 'none'` that is about the person, such as Settings, wraps itself in it.
 - `locales()` from `i18n/messages.ts` lists the languages of the build. Settings offers a choice when there is more than one.
