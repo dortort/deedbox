@@ -20,8 +20,7 @@ const scaleFor = (width: number, height: number, max: number) =>
 
 const openPdf: ReadTools<HTMLCanvasElement>['openPdf'] = async (file) => {
   const { loadPdf, paintPage } = await import('../preview/pdf.ts').catch((error: unknown) => {
-    console.warn(error);
-    throw new DocumentError('unavailable');
+    throw new DocumentError('unavailable', error);
   });
   const pdf = await loadPdf(file);
   return {
@@ -69,7 +68,9 @@ const office: ReadTools<HTMLCanvasElement>['office'] = async ({ signal, ...reque
       if ('text' in data) resolve(data.text);
       else reject(new DocumentError(data.problem));
     });
-    worker.addEventListener('error', () => reject(new DocumentError('unavailable')));
+    worker.addEventListener('error', ({ message }) =>
+      reject(new DocumentError('unavailable', message)),
+    );
   });
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has none
   worker.postMessage(request);

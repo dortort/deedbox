@@ -146,9 +146,7 @@ export function createReader<Picture>(tools: ReadTools<Picture>): ReadDocument {
       return await read(file, mime.split(';')[0]?.trim().toLowerCase() ?? '', o);
     } catch (error) {
       o.signal.throwIfAborted();
-      if (error instanceof DocumentError) throw error;
-      console.warn(error);
-      throw new DocumentError('broken');
+      throw error instanceof DocumentError ? error : new DocumentError('broken', error);
     }
   };
 }

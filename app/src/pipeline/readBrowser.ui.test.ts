@@ -1,5 +1,5 @@
 import { downloadZip } from 'client-zip';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import letterUrl from '../../../e2e/fixtures/scans/letter.jpg?url';
 import lockedUrl from '../../../e2e/fixtures/scans/locked.pdf?url';
 import { samplePdf, scannedPdf } from '../preview/testing.ts';
@@ -11,8 +11,6 @@ const { signal } = new AbortController();
 
 const fixture = async (url: string) => (await fetch(url)).blob();
 const problemOf = (error: { problem?: string }) => error.problem;
-
-beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}));
 
 it('reads pages with text and scanned pages of one PDF', { timeout: 60_000 }, async () => {
   const jpeg = new Uint8Array(await (await fixture(letterUrl)).arrayBuffer());

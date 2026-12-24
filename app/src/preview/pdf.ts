@@ -23,9 +23,9 @@ function pdfWorker(): Running {
   const base = new URL(import.meta.env.BASE_URL, document.baseURI).href;
   const port = spawnWorker(`${base}${ASSETS.worker}pdf.worker.min.mjs`);
   const failed = new Promise<never>((_, reject) => {
-    port.addEventListener('error', () => {
+    port.addEventListener('error', ({ message }) => {
       running = null;
-      reject(new DocumentError('unavailable'));
+      reject(new DocumentError('unavailable', message));
     });
   });
   // Nobody may be waiting for a document when it fails.
@@ -52,7 +52,7 @@ export async function loadPdf(file: Blob): Promise<PDFDocumentProxy> {
   } catch (error) {
     void task.destroy();
     if (error instanceof DocumentError) throw error;
-    throw new DocumentError(error instanceof PasswordException ? 'password' : 'broken');
+    throw new DocumentError(error instanceof PasswordException ? 'password' : 'broken', error);
   }
 }
 
