@@ -90,11 +90,12 @@ ${o.scripts.map((src) => `<script type="module" src="${src}"></script>`).join('\
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header><a class="brand" href="/"${o.path === '/' ? ' aria-current="page"' : ''}><img src="/app/icon.svg" alt="" width="28" height="28">Deedbox</a><a class="button" href="/app/">Open Deedbox</a></header>
-<div class="${inDocs ? 'docs' : 'page'}">
-${inDocs ? `<nav aria-label="Documentation">${SEARCH}${navigation(o.pages, o.path)}</nav>` : ''}
+<div class="${inDocs ? 'docs' : o.path === '/' ? 'home' : 'page'}">
 <main id="main" tabindex="-1">
+${inDocs ? '<a class="contents" href="#contents">Contents and search</a>' : ''}
 ${o.body}
 </main>
+${inDocs ? `<nav id="contents" tabindex="-1" aria-label="Documentation">${SEARCH}${navigation(o.pages, o.path)}</nav>` : ''}
 </div>
 <footer>${footer.join('')}</footer>
 </body>

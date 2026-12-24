@@ -1,0 +1,43 @@
+---
+title: Getting started
+section: start
+order: 200
+summary: Sign in with Google, create a household and add your first record.
+---
+
+You need a Google account and a current browser. There is nothing to install and nothing to pay.
+
+## Sign in
+
+1. Open [Deedbox](/app/) and choose **Continue with Google**.
+2. Choose your account.
+3. Google lists what Deedbox asks for. Leave every box ticked: without them Deedbox cannot save anything.
+
+Deedbox can only see the files it makes and the files you pick for it. The [privacy policy](/privacy/) explains each permission.
+
+If nothing happens when you choose the button, your browser may have blocked Google's window. Allow pop-up windows for this site and try again.
+
+## Create a household
+
+Choose a name, for example your family name, and then **Create household**. Deedbox makes a folder with that name in your Google Drive. Nobody else can see it.
+
+Were you invited to somebody else's household? Do not create one. Open the link in the invitation instead.
+
+## Add a first record
+
+1. Start with something you would need in a hurry: a passport, or the insurance of your home.
+2. Choose its category, then the kind of record, and give it a title.
+3. Fill in what you know. You can leave the rest empty.
+4. Add the document, as a PDF or a photo.
+
+Documents you do not want to sort yet can go to the **Inbox**.
+
+[Record types](/docs/record-types/) lists what each kind of record can hold.
+
+## Look at the folder in Google Drive
+
+**Settings** has a link to the folder. You can open and download every document there. Leave the small `.json` files alone, because they hold the details of your records.
+
+## When Google ends the session
+
+Google lets an app work for about an hour at a time. Deedbox tells you shortly before. Choose **Keep working** to go on. After that you can still read your records on this device, and **Reconnect** starts a new session.
