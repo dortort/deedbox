@@ -83,7 +83,8 @@ function instructions(detailed: readonly string[], isShort: boolean): string {
 }
 
 /** A document that writes our tags must not be able to end itself. */
-const harmless = (text: string) => text.replaceAll(/<(?=\s*\/?\s*(?:document|page)\b)/gi, '‹');
+export const harmless = (text: string) =>
+  text.replaceAll(/<(?=\s*\/?\s*(?:document|page|result)\b)/gi, '‹');
 
 /** The first and the last page say most about a document, so they go in before the others. */
 function choosePages(pages: DocText['pages'], room: number): string {
