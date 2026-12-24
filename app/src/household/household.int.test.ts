@@ -142,6 +142,16 @@ describe('delete household', () => {
     expect(await cached(app, id)).toBe(0);
   });
 
+  it('leaves the open household to the person, also when the feed has dropped its folder', async () => {
+    const { app, v, id } = await home();
+    await app.drive.update(id, { trashed: true });
+    await v.feed.poll();
+    expect(v.model.item(id)).toBeUndefined();
+    await finishDeletions(app);
+    expect(app.vault.value).toBe(v);
+    expect(await isListed(app, id)).toBe(true);
+  });
+
   it('never forgets one that is there, that it cannot see, or that has unsent changes', async () => {
     const { app, v, id } = await home();
     app.vault.value?.feed.stop();
