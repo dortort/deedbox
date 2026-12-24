@@ -90,6 +90,27 @@ describe('documents', () => {
     expect(theme(phone.store)).toBe('light');
   });
 
+  it('a setting can be put back to what the older of two copies holds', async () => {
+    const [phone, laptop] = [await open(ann), await open(ann)];
+    google.fail(
+      (r) => r.method === 'GET' && r.url.includes('spaces=appDataFolder'),
+      Response.json({ files: [] }),
+      2,
+    );
+    await setTheme(phone.store, 'dark');
+    await clock.advance(1000);
+    await setTheme(laptop.store, 'light');
+    await clock.advance(0);
+    expect(stored()).toHaveLength(2);
+    expect((await prefs(phone.store).load())?.ui?.['theme']?.v).toBe('light');
+    await setTheme(phone.store, 'dark');
+    expect(theme(phone.store)).toBe('dark');
+    await clock.advance(5 * MINUTE);
+    for (const { store } of [phone, laptop, await open(ann)]) {
+      expect((await prefs(store).load())?.ui?.['theme']?.v).toBe('dark');
+    }
+  });
+
   it('open from the cache without a sign-in, and keep an edit until there is one', async () => {
     const name = 'expired';
     const first = await open(ann, { name });

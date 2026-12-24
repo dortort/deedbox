@@ -19,6 +19,8 @@ export interface DocRef {
   create?: NewItem;
   /** The members of a new document that are not registers, such as kind, id and createdAt. */
   base?: { [key: string]: Json };
+  /** What other copies of the document hold. The edit replaces it, and it becomes part of this one. */
+  also?: Json | undefined;
 }
 
 export type DocState = 'saved' | 'saving' | 'waiting';
@@ -79,13 +81,14 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
   }
 
   function record(
-    { base }: DocRef,
+    { base, also }: DocRef,
     current: Json | undefined,
     change: (e: Editor) => void,
   ): Json | null {
     const schema = { schema: CURRENT_SCHEMA };
     let patch: Json | undefined =
       current === undefined && base ? { ...base, ...schema } : undefined;
+    if (!covers(merge(current, patch), also)) patch = merge(patch ?? schema, also);
     let seen = merge(current, patch);
 
     function write(path: string[], by: string, content: Content): void {

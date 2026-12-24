@@ -75,9 +75,12 @@ function copies({ items }: Shelf, name: string): CachedItem[] {
     .toSorted((a, b) => oldestFirst(a.item, b.item));
 }
 
+function mergeAll(found: CachedItem[]): Json | undefined {
+  return found.reduce<Json | undefined>((all, { doc }) => merge(all, doc), undefined);
+}
+
 function valueOf<T>(s: Shelf, name: string): T | undefined {
-  const docs = copies(s, name).map(({ doc }) => doc);
-  return docs.reduce<Json | undefined>(merge, undefined) as T | undefined;
+  return mergeAll(copies(s, name)) as T | undefined;
 }
 
 async function adoptCached({ cache, items }: Shelf): Promise<void> {
@@ -248,8 +251,11 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
           await locks.run(`private:${name}`, async () => {
             const ref = await refOf(s, name);
             fileId = ref.fileId;
-            const current = untracked(() => valueOf<T>(s, name));
-            await s.docs.edit(ref, (e) => change(e, current));
+            const [current, also] = untracked(() => [
+              valueOf<T>(s, name),
+              mergeAll(copies(s, name).slice(1)),
+            ]);
+            await s.docs.edit({ ...ref, also }, (e) => change(e, current));
           });
           if (o.cache !== false) return;
           await s.docs.flush();
