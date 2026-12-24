@@ -19,7 +19,8 @@ const household = {
           name: 'Rosa passport.pdf',
           docType: 'family.passport',
           content: samplePdf([
-            { title: 'Passport', lines: ['Rosa Rivers'] },
+            // Enough words, or it would be taken for a scan and recognised for many seconds.
+            { title: 'Passport', lines: ['Rosa Rivers', 'Issued by the passport office in Vigo'] },
             { title: 'Details', lines: [`Passport no. ${NUMBER}`, 'Date of expiry 14 May 2027'] },
           ]),
         },
@@ -30,6 +31,8 @@ const household = {
 };
 
 const TITLE = 'Papers to find';
+/** An answer takes several rounds, each with requests of its own. */
+const ANSWER = { timeout: 20_000 };
 
 /** Looks things up like a real model would, but always gives the same answers. */
 function reply(request: AiRequest): object {
@@ -79,6 +82,10 @@ test('Ask a question and follow its source @report @mobile', async ({
 }) => {
   test.slow();
   await seed(me, household);
+  const recognised: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/vendor/tesseract/')) recognised.push(r.url());
+  });
   const requests = routeAi(fake, 'api.anthropic.com', (r) =>
     anthropicAnswer(
       JSON.stringify(r.body).includes('tests the connection') ? { ok: true } : reply(r),
@@ -111,12 +118,13 @@ test('Ask a question and follow its source @report @mobile', async ({
     await picture('Suggested questions');
     await ask('When does Rosa’s passport expire?');
     await expect(app.heading).toHaveText('When does Rosa’s passport expire?');
-    await expect(main.getByText('14 May 2027')).toBeVisible();
+    await expect(main.getByText('14 May 2027')).toBeVisible(ANSWER);
     await app.axe();
     const sent = JSON.stringify(requests);
     expect(sent).toContain('Date of expiry 14 May 2027');
     expect(sent).toContain('(hidden)');
     expect(sent).not.toContain(NUMBER);
+    expect(recognised).toEqual([]);
   });
 
   await chapter('Follow the source to its page', async () => {
@@ -131,13 +139,13 @@ test('Ask a question and follow its source @report @mobile', async ({
 
   await chapter('Find missing documents', async () => {
     await ask('Which of her documents are missing?');
-    await expect(main.getByText('Birth certificate')).toBeVisible();
+    await expect(main.getByText('Birth certificate')).toBeVisible(ANSWER);
     await expect(main.getByText('National ID')).toBeVisible();
   });
 
   await chapter('Save a checklist', async () => {
     await ask('Make a checklist for that');
-    await expect(main.getByText('Order a birth certificate')).toBeVisible();
+    await expect(main.getByText('Order a birth certificate')).toBeVisible(ANSWER);
     await main.getByRole('button', { name: 'Save to Family Resources' }).click();
     const link = main.getByRole('link', { name: 'Open the record' });
     await expect(link).toBeVisible();
@@ -194,7 +202,7 @@ test('asks from the search window with the keyboard, and deletes the chat', asyn
   await page.keyboard.press('ArrowUp');
   await expect(option).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Enter');
-  await expect(main.getByText('14 May 2027')).toBeVisible();
+  await expect(main.getByText('14 May 2027')).toBeVisible(ANSWER);
 
   const box = page.getByLabel('Your question');
   await box.focus();
@@ -202,7 +210,7 @@ test('asks from the search window with the keyboard, and deletes the chat', asyn
   await page.keyboard.press('Shift+Enter');
   await page.keyboard.type('missing?');
   await page.keyboard.press('Enter');
-  await expect(main.getByText('Birth certificate')).toBeVisible();
+  await expect(main.getByText('Birth certificate')).toBeVisible(ANSWER);
 
   const chats = () => [...google.files.values()].filter(({ name }) => name.startsWith('chat-'));
   await expect.poll(() => chats().length).toBe(1);
