@@ -44,7 +44,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
-| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `ops/{pages,files,connections}.ts` | M0 |
+| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
 | `shell/` | Frame, router, dialogs, toasts, sign-in, create household | M0 |
@@ -52,6 +52,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `checks/` | Probe contract and runner; probes sit beside the code they check as `*.probe.ts` | M2 |
 | `uploads/` | Upload queue | M2 |
 | `preview/` | `<Preview>` and `loadPdf()` | M2 |
+| `vcard/` | Reads vCard 2.1, 3.0 and 4.0, writes 3.0 | M2 |
 | `household/` | Delete-household sequence | M2 |
 | `forms/` | Field input and display for every registry field kind | M2 |
 | `search/` | Index and query | M2 |
@@ -131,7 +132,7 @@ Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, 
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
-A describer in `activity` says what was done without naming who did it ("renamed …"), because the list shows the person beside it.
+An `activity` describer says what was done without naming who did it, for example `connected “House policy” to “Sam”`, because the screen that lists events adds the person and the time.
 
 ### Routes
 
@@ -148,7 +149,7 @@ A describer in `activity` says what was done without naming who did it ("renamed
 | `/activity` | `activity` | `/scan` | `scan` |
 | `/settings` | `settings` | `/inbox/shared/:shareId` | `intake` |
 | `/checks` | `checks` | `/extension` | `extension-intake` |
-| `/search` | `search` | | |
+| `/search` | `search` | `/contacts/import` | `people` |
 
 `/inbox`, `/readiness`, `/summary`, `/people` and `/links` use `needs: 'full'`, and their nav entries, cards and commands are absent for a partial member. Ask and Search work on what the model holds. A `needs: 'full'` route opened by a partial member shows "Not shared with you".
 
@@ -707,6 +708,11 @@ findDuplicate(v, file: File): Promise<VaultFile | null>;                   // be
 findDuplicateOf(v, fileId): VaultFile | null;                              // in Drive: cached sha256Checksum, then md5Checksum
 // vault/ops/connections.ts
 connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  disconnect(v, a, b): Promise<void>;
+connectionsOf(pages, pageId): Map<string, Connection | null>;             // what both sides add up to; null when removed
+// vault/ops/connectionsMatch.ts
+nameKeysOf(page): Set<string>;  proposeConnections(pages, pageId): ConnectionProposal[];  likelyLabel(a, b): string | undefined;
+// vault/ops/dismiss.ts
+canDismiss(v): boolean;  isDismissed(v, suggestionId): boolean;  dismiss(v, suggestionId): Promise<void>;
 // vault/content.ts
 openContent(v, fileId, signal?): Promise<Blob>;                            // cache, then Drive, then cache
 keepContent(v, fileId, signal?): Promise<boolean>;                         // for the offline job; false when there is no room
@@ -776,7 +782,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 | `calendar` | open, change | `auto-reminders` | M4 |
 | `score` | open, change | | M4 |
 | `offline` | open, change | | M2 |
-| `connections-repair` | open | | M2 |
+| `connections-repair` (also merges folders that two devices made for one slot) | open | | M2 |
 | `seal` (records with unsealed sensitive values) | open, change | `grants` | M6 |
 
 ## 9. Registry, reading and suggestions
