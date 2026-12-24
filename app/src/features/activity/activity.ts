@@ -4,7 +4,7 @@ import type { ActivityEvent } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { t } from './strings.ts';
 
-/** What an event is about, as it is called now. Nothing from Passwords is named in a list. */
+/** What an event is about, as it is called now. This feature gives no names from Passwords. */
 export function subjectName({ file, page }: ActivityEvent, { model }: OpenVault): string {
   const found = file === undefined ? undefined : model.files.value.get(file);
   const record = model.pages.value.get(found?.pageId ?? page ?? '');
