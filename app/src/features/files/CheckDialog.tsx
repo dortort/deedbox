@@ -25,6 +25,7 @@ export default function CheckDialog(p: {
   const reasons = {
     type: t('notAddedType'),
     size: t('notAddedSize', { size: maxSize() }),
+    unreadable: t('notAddedUnreadable'),
   };
   const where = ({ existing }: Duplicate) =>
     t('alreadyIn', { place: placeOfFile(vault, existing) });
@@ -94,7 +95,9 @@ export default function CheckDialog(p: {
             ))}
           </ul>
           {refused.length > MOST_SHOWN && <p>{t('andMore', { n: refused.length - MOST_SHOWN })}</p>}
-          <p class={styles.muted}>{t('typesTaken', { size: maxSize() })}</p>
+          {refused.some(({ why }) => why !== 'unreadable') && (
+            <p class={styles.muted}>{t('typesTaken', { size: maxSize() })}</p>
+          )}
         </div>
       )}
     </Dialog>

@@ -2,13 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { chosenFiles, distinctNames, droppedFiles } from './folders.ts';
 import type { Picked } from './folders.ts';
 
-type Tree = { [name: string]: Tree | null };
+type Tree = { [name: string]: Inside };
+/** Null is a file. */
+type Inside = Tree | 'unreadable' | null;
 
 const file = (name: string, path = '') =>
   Object.defineProperty(new File(['x'], name), 'webkitRelativePath', { value: path });
 
 /** Like Chromium, it hands out a folder in parts. */
-function entryOf(name: string, inside: Tree | null): FileSystemEntry {
+function entryOf(name: string, inside: Inside): FileSystemEntry {
+  if (inside === 'unreadable') {
+    const reject = (_: unknown, no: (e: Error) => void) =>
+      no(new DOMException('', 'NotFoundError'));
+    const isFile = name.includes('.');
+    const reader = { readEntries: reject };
+    return { name, isFile, file: reject, createReader: () => reader } as unknown as FileSystemEntry;
+  }
   if (inside === null) {
     return {
       name,
@@ -39,7 +48,7 @@ const shown = (picked: Picked[]) => picked.map((p) => `${p.folder}/${p.file.name
 
 describe('droppedFiles', () => {
   it('takes folders apart at any depth, in the order of their names', async () => {
-    const found = await droppedFiles(
+    const { picked: found } = await droppedFiles(
       drop({
         Taxes: { '2025': { 'b.pdf': null, 'a.pdf': null, 'c.pdf': null } },
         'deed.pdf': null,
@@ -55,7 +64,7 @@ describe('droppedFiles', () => {
       '~$will.docx': null,
       '.git': { a: null },
     };
-    const found = await droppedFiles(
+    const { picked: found } = await droppedFiles(
       drop({ Legal: { ...litter, 'will.docx': null }, '.env': null }),
     );
     expect(shown(found)).toEqual(['Legal/will.docx', '/.env']);
@@ -64,7 +73,36 @@ describe('droppedFiles', () => {
   it('falls back to the plain list of files', async () => {
     const item = { webkitGetAsEntry: () => null };
     const data = { items: [item], files: [file('a.pdf')] } as unknown as DataTransfer;
-    expect(shown(await droppedFiles(data))).toEqual(['/a.pdf']);
+    expect(shown((await droppedFiles(data)).picked)).toEqual(['/a.pdf']);
+  });
+
+  it('takes what can be read, and names the rest', async () => {
+    const data = drop({
+      'gone.pdf': 'unreadable',
+      'good.pdf': null,
+      Taxes: { '2025': 'unreadable', 'gone.docx': 'unreadable', 'return.pdf': null },
+    });
+    const found = await droppedFiles(data);
+    expect(shown(found.picked)).toEqual(['/good.pdf', 'Taxes/return.pdf']);
+    expect(found.unreadable).toEqual(['gone.pdf', '2025', 'gone.docx']);
+  });
+
+  it('keeps the part of a folder that it got', async () => {
+    const parts: (() => FileSystemEntry[])[] = [() => [entryOf('a.pdf', null)]];
+    const folder = {
+      name: 'Taxes',
+      createReader: () => ({
+        readEntries(resolve: (e: FileSystemEntry[]) => void, reject: (e: Error) => void) {
+          const next = parts.shift();
+          if (next) resolve(next());
+          else reject(new DOMException('gone', 'NotFoundError'));
+        },
+      }),
+    };
+    const items = [{ webkitGetAsEntry: () => folder }];
+    const found = await droppedFiles({ items } as unknown as DataTransfer);
+    expect(shown(found.picked)).toEqual(['Taxes/a.pdf']);
+    expect(found.unreadable).toEqual(['Taxes']);
   });
 });
 
