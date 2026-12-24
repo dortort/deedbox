@@ -83,7 +83,7 @@ test('Find anything @report', async ({ app, chapter, me, page, picture, seed }) 
     await expect(option(page, /^Home insurance/)).toHaveAttribute('aria-selected', 'true');
     await picture('Results as you type');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#\/p\/page-home$/);
+    await expect(app.heading).toHaveText('Home insurance');
     await expect(app.heading).toBeFocused();
     await expect(palette).toBeHidden();
   });
@@ -93,7 +93,7 @@ test('Find anything @report', async ({ app, chapter, me, page, picture, seed }) 
     await expect(option(page, /^José Rivers/)).toBeVisible();
     await picture('An accent makes no difference');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#\/p\/page-jose$/);
+    await expect(app.heading).toHaveText('José Rivers');
     await expect(app.heading).toBeFocused();
   });
 
@@ -104,7 +104,7 @@ test('Find anything @report', async ({ app, chapter, me, page, picture, seed }) 
     await picture('Recent records');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#\/p\/page-home$/);
+    await expect(app.heading).toHaveText('Home insurance');
     await expect(app.heading).toBeFocused();
   });
 
@@ -116,8 +116,9 @@ test('Find anything @report', async ({ app, chapter, me, page, picture, seed }) 
     await expect(inside).toHaveText([/^Policy schedule 2027\.pdf/]);
     await picture('Found in the text of a document');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#\/f\/.+/);
+    await expect(app.heading).toHaveText('Policy schedule 2027.pdf');
     await expect(app.heading).toBeFocused();
+    await expect(page.getByText('The excess for storm damage is 250 pounds.')).toBeAttached();
   });
 });
 
@@ -134,8 +135,7 @@ test('has a screen of its own, which Back returns to @mobile', async ({ app, me,
   await expect(option(page, /^Millbrook Plumbing/)).toBeVisible();
   await app.axe();
   await option(page, /^Millbrook Plumbing/).click();
-  await expect(page).toHaveURL(/#\/p\/page-plumber$/);
-  await expect(app.heading).not.toHaveText('Search');
+  await expect(app.heading).toHaveText('Millbrook Plumbing');
   await page.goBack();
   await expect(option(page, /^Millbrook Plumbing/)).toBeVisible();
   await page.getByRole('combobox').fill('');
