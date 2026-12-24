@@ -12,6 +12,7 @@ import { followConnection } from '../core/online.ts';
 import { settle } from '../core/testing.ts';
 import { GoogleError } from '../google/http.ts';
 import { saveSummary } from '../summary/save.ts';
+import * as vcard from '../vcard/write.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
 import { openContent } from '../vault/content.ts';
 import { connect } from '../vault/ops/connections.ts';
@@ -19,12 +20,14 @@ import { createFolder, linkFile, uploadTo } from '../vault/ops/files.ts';
 import { editPage } from '../vault/ops/pages.ts';
 import type { AccessDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { readTags } from '../vault/tags.ts';
 import { exportHousehold } from './export.ts';
 import type { ExportOptions, ExportProgress } from './export.ts';
 import type { ExportedHousehold } from './records.ts';
 import { sizeOfExport } from './plan.ts';
 
 vi.mock('../pdf/fonts.ts', () => import('../../test/pdf.ts'));
+vi.mock('../vcard/write.ts', { spy: true });
 vi.mock('../pdf/draw.ts', () => import('../../test/pdf.ts'));
 
 const household: VaultSpec = {
@@ -186,8 +189,8 @@ describe('the ZIP', () => {
       const service = { name: 'Portal', serviceType: 'Online', folderId: null, notes: '' };
       e.account('a', service);
       e.accountNumber('a', '99887766');
-      const reminder = { due: '2027-06-01', notify: [], repeat: 'YEARLY', auto: null } as const;
-      e.reminder('r', { title: 'Renew', notes: 'Ask Lena', ...reminder, notify: [] });
+      const reminder = { due: '2027-06-01', repeat: 'YEARLY', auto: null } as const;
+      e.reminder('r', { title: 'Renew', notes: 'Ask Lena', notify: ['P7D'], ...reminder });
       e.archived(true);
     });
     const { files, json, text } = await made(v);
@@ -220,7 +223,16 @@ describe('the ZIP', () => {
     expect(recordIn(json, 'home')).toMatchObject({
       archived: true,
       accounts: [{ name: 'Portal', number: { value: '99887766', sensitive: true } }],
-      reminders: [{ title: 'Renew', due: '2027-06-01', repeat: 'YEARLY', muted: false }],
+      reminders: [
+        {
+          title: 'Renew',
+          due: '2027-06-01',
+          notify: ['P7D'],
+          repeat: 'YEARLY',
+          notes: 'Ask Lena',
+          muted: false,
+        },
+      ],
     });
     const waiting = new Set(json.inbox.map(({ path }) => path));
     expect(waiting).toEqual(new Set(['Inbox/Empty.txt', 'Inbox/Scan 14.pdf']));
@@ -385,6 +397,21 @@ describe('a download', () => {
     expect(progress.at(-1)).toMatchObject({ step: 'finishing', bytes, files: count });
   }, 60_000);
 
+  it('does not double what has arrived when the rest comes with the whole file', async () => {
+    const v = await open();
+    const policy = fileId(v, 'home', 'Policy.pdf');
+    const content = inDrive(policy);
+    w.google.fail(isDownload(policy), broken(content.subarray(0, 30_000)));
+    w.google.fail(isDownload(policy), new Response(new Uint8Array(content), { status: 200 }));
+    const progress: ExportProgress[] = [];
+    const { zip } = start(v, { onProgress: (p) => progress.push(p) });
+    const reading = bytesOf(zip);
+    const advancing = setInterval(() => void w.clock.advance(1000), 50);
+    const files = await unpack(await reading).finally(() => clearInterval(advancing));
+    expect(files.get('Insurance/Home flood/Policy.pdf')?.equals(content)).toBe(true);
+    expect(progress.at(-1)?.bytes).toBe(sizeOfExport(v, true).bytes);
+  }, 60_000);
+
   it('begins again when the file has changed meanwhile', async () => {
     const v = await open();
     const policy = fileId(v, 'home', 'Policy.pdf');
@@ -464,6 +491,69 @@ describe('what cannot be read', () => {
     expect(text('Not included.txt')).toContain('https://drive.google.com/');
     expect(files.has('Inbox/Empty.txt')).toBe(true);
     expect(recordIn(json, 'home')['documents']).toMatchObject([{ name: 'Policy.pdf', path: null }]);
+  }, 60_000);
+
+  it('is also a record whose document is damaged, and its files are there', async () => {
+    const ref = await seedVault(w.google, ann, household);
+    const tagged = [...w.google.files.values()].map((file) => ({
+      file,
+      tags: readTags(file.appProperties),
+    }));
+    const damaged = tagged.find(({ tags }) => tags?.kind === 'record' && tags.id === 'home')?.file;
+    if (!damaged) throw new Error('no record');
+    const { app } = await w.open(ann, ref);
+    await app.drive.replaceText(damaged.id, '{"id":"ho', 'application/json');
+    const v = await w.open(ann, ref, { name: 'new' });
+    expect(v.model.pages.value.has('home')).toBe(false);
+    const { files, json, missing, text } = await made(v);
+    const folder = 'Insurance/Home flood (2)';
+    expect(missing).toEqual([
+      { path: folder, reason: 'unreadable', link: expect.stringContaining('drive.google.com') },
+    ]);
+    expect(files.has(`${folder}/Policy.pdf`)).toBe(true);
+    expect(text(`${folder}/page.json`)).toBe('{"id":"ho');
+    expect(text('Not included.txt')).toContain(`${folder}\r\nThe file with the details`);
+    expect(json.records).toHaveLength(4);
+    const { pages } = await readPdf(
+      new Blob([new Uint8Array(files.get('Family summary.pdf') ?? [])]),
+    );
+    expect(pages[0]?.text.replaceAll(/\s+/g, ' ')).toMatch(/details of 1 record are missing/);
+    const bare = await made(v, false);
+    expect(bare.files.has(`${folder}/page.json`)).toBe(false);
+    expect(bare.missing).toHaveLength(1);
+  }, 60_000);
+
+  it('of a contact is left out, and the rest of the contact is there', async () => {
+    const address = {
+      lines: ['1 Quay'],
+      city: 'Hull',
+      region: '',
+      postcode: '',
+      country: 'England',
+    };
+    const fields = { address, email: 'nobody', website: 'not a site', phone: '+44 20 7946 0018' };
+    const lena = { id: 'lena', type: 'contacts.person', title: 'Lena' };
+    const v = await open({ name: 'Rivers', pages: [lena] });
+    // As another program may write it.
+    await v.docs.edit({ fileId: v.model.pages.value.get('lena')?.recordId ?? '' }, (e) => {
+      for (const [key, value] of Object.entries(fields)) e.set(['fields', key], value);
+    });
+    const { files, missing, text } = await made(v);
+    expect(missing).toEqual([]);
+    expect(files.has('Family summary.pdf')).toBe(true);
+    expect(text('Contacts.vcf')).toContain('TEL:+44 20 7946 0018');
+    expect(text('Contacts.vcf')).toContain('ADR:;;1 Quay;Hull;;;\r\n');
+    expect(text('Contacts.vcf')).not.toMatch(/EMAIL|URL/);
+  }, 60_000);
+
+  it('leaves the contacts out when they cannot be made', async () => {
+    const v = await open();
+    vi.spyOn(vcard, 'writeCard').mockImplementationOnce(() => {
+      throw new RangeError('no such name');
+    });
+    const { files, missing } = await made(v);
+    expect(missing).toEqual([{ path: 'Contacts.vcf', reason: 'unmade' }]);
+    expect(files.has('Family/Sam Rivers/Passport.pdf')).toBe(true);
   }, 60_000);
 
   const cutOff = () =>

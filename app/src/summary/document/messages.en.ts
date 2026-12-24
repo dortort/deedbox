@@ -12,6 +12,11 @@ export default {
   withoutSensitive:
     'Sensitive details, such as account numbers, codes and passwords, are left out of this summary.',
   withLocked: 'Some details are locked. They appear as “Locked” and can only be read in Deedbox.',
+  unreadable: {
+    one: 'The details of {n} record are missing, because the file with them is damaged: {names}. Open its folder in Google Drive.',
+    other:
+      'The details of {n} records are missing, because the files with them are damaged: {names}. Open their folders in Google Drive.',
+  },
   howTo:
     'Every record has a link and a code to scan. They open the record in Deedbox, for people who have access to the household. The documents themselves are in the folder “{name}” in Google Drive.',
   openHousehold: 'Open Deedbox',

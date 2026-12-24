@@ -32,10 +32,11 @@ If a record has two documents with the same name, the second one gets a number, 
 
 ## If something is missing
 
-At the end Deedbox lists the documents that it could not download, and `Not included.txt` lists them too. The usual reasons are:
+At the end Deedbox lists what it could not download or read, and `Not included.txt` lists it too. The usual reasons are:
 
 - It is a document of Google Docs, Sheets or Slides. Those are not files, so select its name to open it in Google Drive and download it there.
 - It was deleted, or you no longer have access to it.
+- The file `page.json` with the details of a record is damaged. The ZIP then has the documents of the record, and the damaged file as it is if you include sensitive details. In Google Drive you can go back to an [earlier version](https://support.google.com/drive/answer/2409045) of the file.
 
 The rest of the ZIP is complete.
 
