@@ -44,7 +44,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
-| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
+| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (expected documents that a record lacks), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
 | `shell/` | Frame, router, dialogs, toasts, sign-in, create household | M0 |
@@ -58,6 +58,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `search/` | Index and query | M2 |
 | `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
+| `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
 | `reminders/` | `auto.ts` rules (M3), schedules, Calendar mirror | M3, M4 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
@@ -162,6 +163,7 @@ Query contracts, used in place of importing another feature:
 
 - `/add?page=&folder=&slot=&docType=`: no `page` means the Inbox.
 - `/scan?page=&folder=&slot=&replace=`: `replace` is the file ID a new scan takes the place of.
+- `/f/:fileId?page=`: the page of a PDF to open at, from 1.
 - `/search?q=`: the words to search for.
 
 The router matches literal segments before parameters. `navigate(path, { replace })`, `route` (signal) and `<Link href>` come from `shell/router.ts`.
@@ -565,10 +567,10 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 |---|---|
 | `prefs.json` | `{ schema, kind:'prefs', vaults: { [vaultId]: Register<{ name, role, lastOpenedAt }> }, recents: { [id]: Register<{ vaultId, kind:'page'\|'file' }> }, ui: { [key]: Register<Json> }, calendars: { [vaultId]: Register<string> }, gmail: { [email]: Register<GmailSettings> } }` |
 | `views.jsonl` | Activity format, type `view` |
-| `chat-<id>.json` | `{ schema, kind:'chat', id, vaultId, title: Register<string>, turns: { [n]: Register<{ role, text, citations }> } }` |
+| `chat-<id>.json` | `{ schema, kind:'chat', vaultId: Register<string>, title: Register<string>, turns: { [key]: Register<{ role, text, citations: { kind:'page'\|'file', id, page }[], files: string[], checklist: { title, items, pageId? }\|null }> } }` |
 | `ai.json` | `{ schema, kind:'ai', provider: Register<string>, model: Register<string>, key: Register<string> }` |
 
-`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, `inbox.suggestions` (on unless `false`), and `home.start.` followed by `twoStep`, `install` or `hidden`. The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, and `log(name)`. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
+`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, `inbox.suggestions` (on unless `false`), and `home.start.` followed by `twoStep`, `install` or `hidden`. The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, `docs<T>(prefix)` for all documents of one kind, and `log(name)`. A key of `turns` is the time in milliseconds with 13 digits, `-`, eight random characters, and `.0` for a question or `.1` for its answer, so two devices can ask in one chat at once and the order of the keys is the order of the turns. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
 
 ### Local storage and IndexedDB
 
@@ -620,6 +622,7 @@ export function openCache(name?: string): Promise<Cache>;             // default
 // vault/privateStore.ts
 export interface PrivateStore {
   doc<T>(name: string, o?: { cache?: false }): { value: ReadonlySignal<T | undefined>; load(): Promise<T | undefined>; edit(change: (e: Editor, current: T | undefined) => void): Promise<void> };
+  docs<T>(prefix: string): { value: ReadonlySignal<ReadonlyMap<string, T>>; load(): Promise<void> };   // by name; one listing, and only what is new is read
   log(name: string): Log;
   names(prefix: string): Promise<string[]>; remove(name: string): Promise<void>; removeAll(): Promise<void>;
 }
@@ -925,7 +928,7 @@ export function retry(key: number): void;  export function cancel(key: number): 
 export function Preview(p: { file?: VaultFile; blob?: Blob; page?: number; highlight?: { page: number; quote: string } }): VNode;
 
 // app/src/markdown/ (M3)
-export function Markdown(p: { text: string }): VNode;                 // Markdown.tsx; its first heading is an h2
+export function Markdown(p: { text: string; links?: false }): VNode;  // Markdown.tsx; its first heading is an h2
 export function markdownBlocks(markdown: string): PdfBlock[];         // blocks.ts: the same document for renderPdf
 
 // app/src/pdf/render.ts (M3); nothing else imports pdfmake
@@ -1001,6 +1004,21 @@ Schemas use only `type`, `properties`, `required` (all), `additionalProperties: 
 `ai/hosts.ts` maps a provider ID to the hosts it calls. `scripts/csp.ts` and `main.ts` both read it. It is empty until M3, so earlier releases allow no AI host.
 
 `ai.json` syncs between a person's devices and `localStorage['deedbox.ai']` does not. When they differ after sign-in, `activeProvider` stays null and Settings and Ask offer "Turn on <provider> on this device", which sets the local value and reloads. Signing out clears the local value, so the next person on a device starts without a provider. Deleting the key removes `ai.json` itself, because an earlier version of the file would still hold it.
+
+### Ask
+
+```ts
+// app/src/ask/loop.ts
+export async function ask(ai: AiProvider, v: OpenVault, turns: readonly Turn[], o: { signal: AbortSignal; onCall?(call: Call): void; read?: ReadDocument }): Promise<Turn>;
+```
+
+Each step of the model is one structured answer: calls of `search`, `get_page`, `read_file` or `list_gaps`, or the answer with its citations, a checklist and the Inbox files to file. The schema of the eighth step has no calls, and neither has the one after which there would be no room left. The loop checks every step itself with `checkShape`, so a step with any other tool fails as a whole and runs nothing. The tools read only the model of the open household and its files, which is why a partial member gets nothing more than they can see, and why a document that gives orders can at worst cause a wrong answer. The app does everything else after a click: it saves a checklist with `createPage`, and links files to `/inbox/:fileId`.
+
+A citation stays only if a tool has returned its ID, and its page only if the model was given that page. Answers are shown with `<Markdown links={false}>`, because an address that a model writes could carry data out of the household.
+
+`ask/hidden.ts` puts `(hidden)` in place of sensitive fields and account numbers, and of copies of them in the notes and files of the same record, also where they are spelt with other spaces. IBANs and the coded lines of passports are covered everywhere. Notes and files of the category Passwords are never read. A value that is locked cannot be found in a text.
+
+A result takes at most half of the room that is left in `maxInputChars`, and the earlier turns of a chat at most a quarter of it.
 
 ## 10. Sharing
 
