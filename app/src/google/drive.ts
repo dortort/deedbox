@@ -122,7 +122,13 @@ export interface Drive {
   get(id: string): Promise<DriveItem>;
   list(
     q: string,
-    opts?: { driveId?: string; space?: 'drive' | 'appDataFolder'; orderBy?: string },
+    opts?: {
+      driveId?: string;
+      space?: 'drive' | 'appDataFolder';
+      orderBy?: string;
+      /** What is in the trash, instead of what is not. */
+      trashed?: true;
+    },
   ): AsyncIterable<DriveItem>;
   ids(count: number, space?: 'drive' | 'appDataFolder'): Promise<string[]>;
   createFolder(m: NewItem): Promise<DriveItem>;
@@ -271,14 +277,14 @@ export function createDrive(http: Http): Drive {
 
     get,
 
-    list: (q, { driveId, space = 'drive', orderBy } = {}) =>
+    list: (q, { driveId, space = 'drive', orderBy, trashed = false } = {}) =>
       pages<DriveItem>(
         {
           url: `${API}/files`,
           query: {
             ...all,
             includeItemsFromAllDrives: true,
-            q: q ? `(${q}) and trashed=false` : 'trashed=false',
+            q: `${q && `(${q}) and `}trashed=${trashed}`,
             corpora: driveId ? 'drive' : 'user',
             driveId,
             spaces: space,

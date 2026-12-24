@@ -265,7 +265,7 @@ export interface Drive {
   about(): Promise<About>;                                   // user, storageQuota, canCreateDrives
   setResourceKeys(keys: ReadonlyMap<string, string>): void;   // sent as X-Goog-Drive-Resource-Keys for these file IDs
   get(id: string): Promise<DriveItem>;
-  list(q: string, opts?: { driveId?: string; space?: 'drive' | 'appDataFolder'; orderBy?: string }): AsyncIterable<DriveItem>;
+  list(q: string, opts?: { driveId?: string; space?: 'drive' | 'appDataFolder'; orderBy?: string; trashed?: true }): AsyncIterable<DriveItem>;
   ids(count: number, space?: 'drive' | 'appDataFolder'): Promise<string[]>;
   createFolder(m: NewItem): Promise<DriveItem>;
   createText(m: NewItem, text: string): Promise<DriveItem>;
@@ -285,7 +285,7 @@ export interface Drive {
 }
 ```
 
-Every call that knows the parameter sends `supportsAllDrives=true` (`about`, `generateIds` and `revisions.*` do not); lists add `includeItemsFromAllDrives=true`. Permission writes on one item run in sequence. `create*` treats 409 on a pre-generated ID as success after `get`. In `PermissionUpdate`, `expirationTime: null` is sent as the query parameter `removeExpiration=true`. Every list query adds `trashed=false`.
+Every call that knows the parameter sends `supportsAllDrives=true` (`about`, `generateIds` and `revisions.*` do not); lists add `includeItemsFromAllDrives=true`. Permission writes on one item run in sequence. `create*` treats 409 on a pre-generated ID as success after `get`. In `PermissionUpdate`, `expirationTime: null` is sent as the query parameter `removeExpiration=true`. Every list query adds `trashed=false`, or `trashed=true` when asked for the trash, which is how a trashed page is found again.
 
 `DriveItem` holds the fields in one constant, `ITEM_FIELDS`: `id name originalFilename mimeType parents appProperties size md5Checksum sha256Checksum headRevisionId createdTime modifiedTime trashed ownedByMe owners lastModifyingUser driveId webViewLink thumbnailLink shortcutDetails capabilities(canEdit,canTrash,canDelete,canShare,canAddChildren) permissionIds hasAugmentedPermissions inheritedPermissionsDisabled`.
 

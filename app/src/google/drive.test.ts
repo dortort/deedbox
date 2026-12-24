@@ -48,6 +48,12 @@ describe('list', () => {
     expect(sent[1]?.query).toMatchObject({ pageToken: 'p2' });
   });
 
+  it('searches the trash when asked to', async () => {
+    const { drive, sent } = setup({ files: [] });
+    await all(drive.list("name='x'", { trashed: true }));
+    expect(sent[0]?.query).toMatchObject({ q: "(name='x') and trashed=true" });
+  });
+
   it('searches one shared drive or the app-data folder', async () => {
     const { drive, sent } = setup({ files: [] }, {});
     await all(drive.list('', { driveId: 'd' }));
