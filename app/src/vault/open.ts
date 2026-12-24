@@ -3,6 +3,7 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { App } from '../app.ts';
 import { uuid } from '../core/ids.ts';
 import type { Json } from '../core/json.ts';
+import { online } from '../core/online.ts';
 import type { DriveItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import { isMissing } from '../sync/converge.ts';
@@ -205,14 +206,14 @@ function roleOf(model: Model, ref: VaultRef, me: string): OpenVault['role'] {
 }
 
 function editableWhile(feed: Feed): ReadonlySignal<boolean> {
-  const online = signal(true);
+  const reachable = signal(true);
   effect(() => {
     const status = feed.status.value;
     // Trying again is no sign of a connection, so 'syncing' leaves it as it was.
-    if (status === 'offline') online.value = false;
-    else if (status === 'idle') online.value = true;
+    if (status === 'offline') reachable.value = false;
+    else if (status === 'idle') reachable.value = true;
   });
-  return computed(() => online.value && !fence.value);
+  return computed(() => online.value && reachable.value && !fence.value);
 }
 
 function createActivity(v: OpenVault): OpenVault['log'] {

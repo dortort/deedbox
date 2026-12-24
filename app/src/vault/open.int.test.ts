@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { App } from '../app.ts';
+import { followConnection } from '../core/online.ts';
 import { settle } from '../core/testing.ts';
 import { fence, upcast } from '../sync/migrate.ts';
 import { completeVault, householdFolder } from './bootstrap.ts';
@@ -641,6 +642,15 @@ describe('an open household', () => {
     await v.feed.poll();
     stop();
     expect(seen).toEqual([false, true]);
+  });
+
+  it('is read-only as soon as the browser knows that it is offline, also without a token', () => {
+    const connection = new EventTarget();
+    const stop = followConnection(connection, () => false);
+    expect(v.editable.value).toBe(false);
+    stop();
+    followConnection(connection, () => true)();
+    expect(v.editable.value).toBe(true);
   });
 
   it('logs events under the name of their author, and keeps unsent ones over a restart', async () => {
