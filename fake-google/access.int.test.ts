@@ -330,4 +330,17 @@ describe('revisions', () => {
     expect(left[0]).toMatchObject({ id: first!.id });
     expect(await readText(ann, file)).toBe('104');
   });
+
+  it('count the 30 days from when newer content came', async () => {
+    const { ann, w, file } = await household();
+    const url = `${DRIVE}/files/${file}/revisions`;
+    const count = async () => (await send(ann, 'GET', url)).body.revisions.length;
+    w.advance(40 * DAY);
+    await putText(ann, { id: file }, 'new');
+    expect(await count()).toBe(2);
+    w.advance(29 * DAY);
+    expect(await count()).toBe(2);
+    w.advance(2 * DAY);
+    expect(await count()).toBe(1);
+  });
 });
