@@ -1,13 +1,13 @@
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { expect, test as base } from '@playwright/test';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, JSHandle, Page } from '@playwright/test';
 import type { SeedRole, VaultSpec } from '@deedbox/app/test/seed.ts';
 import type { VaultRef } from '@deedbox/app/src/vault/open.ts';
 import { FakeGoogle } from '@deedbox/fake-google';
 import type { FakeUser } from '@deedbox/fake-google';
 import { startFakeServer } from '@deedbox/fake-google/server.ts';
-import { createServer } from 'vite';
+import { build, createServer } from 'vite';
 import { AppPage } from './app.ts';
 import { Recorder } from './recorder.ts';
 import { serveSite } from './site.ts';
@@ -37,6 +37,8 @@ export interface Fixtures {
   seed: (person: Person, spec: VaultSpec, o?: { as?: SeedRole }) => Promise<VaultRef>;
   /** Moves the clock of Google and of every open browser. */
   advance: (ms: number) => Promise<void>;
+  /** Puts a module of the sources into `page`, for code that no screen uses yet. */
+  inPage: <T>(path: string) => Promise<JSHandle<T>>;
   /** One step of a flow. A report shows its title and keeps a picture of `me` at its end. */
   chapter: (title: string, body: () => Promise<void>) => Promise<void>;
   /** One more picture for the report. */
@@ -63,6 +65,8 @@ interface WorkerFixtures {
   served: Site;
   /** Loads a module of the app in Node, through Vite for its glob imports. */
   load: Load;
+  /** One script that leaves the exports of a module in the variable `tested`. */
+  bundle: (path: string) => Promise<string>;
 }
 
 const root = join(import.meta.dirname, '../..');
@@ -109,6 +113,24 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
       });
       await use((path) => vite.ssrLoadModule(path) as Promise<never>);
       await vite.close();
+    },
+    { scope: 'worker' },
+  ],
+
+  bundle: [
+    async ({}, use) => {
+      await use(async (path) => {
+        const lib = { entry: join(root, path), formats: ['iife' as const], name: 'tested' };
+        const o = {
+          root,
+          configFile: false,
+          logLevel: 'error',
+          build: { lib, write: false },
+        } as const;
+        const [made] = [await build(o)].flat();
+        if (!made || !('output' in made)) throw new Error(`${path} was not built`);
+        return made.output[0].code;
+      });
     },
     { scope: 'worker' },
   ],
@@ -217,6 +239,13 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
     await use(async (ms) => {
       const contexts = browser.contexts();
       await time.skip(ms, () => Promise.all(contexts.map((c) => c.clock.fastForward(ms))));
+    });
+  },
+
+  inPage: async ({ bundle, me }, use) => {
+    await use(async (path) => {
+      const code = await bundle(path);
+      return me.page.evaluateHandle(`(() => { ${code}; return tested; })()`);
     });
   },
 
