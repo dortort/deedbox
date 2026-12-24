@@ -2,11 +2,13 @@ import { GoogleError } from '../google/http.ts';
 import { t } from './strings.ts';
 import { toast } from './toasts.tsx';
 
-const isOffline = (error: unknown) => error instanceof GoogleError && error.kind === 'offline';
+export const driveFull = (): string => t('driveFull');
 
 /** What to tell a person about work that failed. */
 export function explain(error: unknown, failed: string): string {
-  return isOffline(error) ? t('needsConnection') : failed;
+  const kind = error instanceof GoogleError ? error.kind : null;
+  if (kind === 'offline') return t('needsConnection');
+  return kind === 'quota' ? driveFull() : failed;
 }
 
 /**

@@ -80,7 +80,6 @@ export default {
   failedNoAccess: 'You can no longer add files here.',
   failedOffline: 'The connection was lost.',
   failedOther: 'Google Drive did not accept it.',
-  failedQuota: 'Your Google Drive is full.',
   file: 'File',
   fileActions: 'Actions for {name}',
   fileCount: { one: '{n} file', other: '{n} files' },
