@@ -130,7 +130,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Account 700, About 800, Delete household 900; 300 to 600 are for later features. The screen draws the card and heading of each section. Page sections: Details 100, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, On this device 500, Install 600, Account 700, About 800, Delete household 900; 300 and 400 are for later features. The screen draws the card and heading of each section. Page sections: Details 100, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -1044,6 +1044,7 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 
 - Tokens: colour roles (`--bg`, `--surface`, `--text`, `--muted`, `--line`, `--accent`, `--danger`, `--warn`, `--ok`), spacing 4 to 48 px, type scale, radius, shadow. Contrast at least 4.5:1 in both themes.
 - Layout: left rail from 900 px; below that, a bottom bar with Home, Search, Add, Ask, More.
+- `attempt(work, failed?)` from `shell/attempt.ts` runs what a click started and tells about a failure in a toast. `prefsOf(app)` from `vault/privateStore.ts` gives the preferences of the person.
 - `openDialog(load, props): Promise<Result | null>`, `confirm(options): Promise<boolean>`, `toast(message, { action? })` come from `shell/`: the first two from `dialogs.tsx`, the last from `toasts.tsx`.
 - `useHouseholds()` from `shell/households.ts` lists, opens, creates and leaves households. A feature that switches household uses it.
 - `<SignedIn>` from `shell/SignedIn.tsx` asks for a sign-in only. A screen with `needs: 'none'` that is about the person, such as Settings, wraps itself in it.
