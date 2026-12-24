@@ -8,6 +8,7 @@ import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import { fakeProvider, reading } from '../ai/testing/fakeProvider.ts';
 import { activeProvider, AiError } from '../ai/types.ts';
+import { untilAborted } from '../core/reusable.ts';
 import { deferred, settle } from '../core/testing.ts';
 import { GoogleError } from '../google/http.ts';
 import type { ReadDocument } from '../pipeline/types.ts';
@@ -321,6 +322,43 @@ describe('two devices', () => {
   it('do not read the same file, unless one of them gave up', async () => {
     await start([{ name: 'scan.pdf' }]);
     const request = vi.fn(async () => {});
+it('does not count that somebody closed the household meanwhile', async () => {
+  await start([{ name: 'scan.pdf' }], { name: 'laptop' });
+  for (let n = 1; n <= 4; n += 1) {
+    const forEver = new Promise<never>(() => {});
+    const reader = vi.fn<ReadDocument>((_file, _mime, o) => untilAborted(forEver, o.signal));
+    const closing = new AbortController();
+    const ended = readInbox(v, closing.signal, { readDocument: reader }).catch(() => {});
+    await expect.poll(() => reader.mock.calls).toHaveLength(1);
+    closing.abort();
+    await ended;
+  }
+  await read();
+  expect(docOf('scan.pdf')?.status?.v).toBe('ready');
+});
+
+it('keeps the documents of Passwords from the AI service', async () => {
+  const page = (id: string, type: string) => ({
+    id,
+    type,
+    title: id,
+    files: [{ name: `${id}.txt` }],
+  });
+  const pages = [page('safe', 'passwords.code'), page('car', 'insurance.vehicle')];
+  await start([], {}, pages);
+  await linkFile(v, idOf('car.txt'), 'safe');
+  const ai = fakeProvider([]);
+  activeProvider.value = ai;
+  for (const name of ['safe.txt', 'car.txt']) await readAgain(v, idOf(name));
+  await read();
+  expect(docOf('safe.txt')).toMatchObject({
+    status: { v: 'ready' },
+    suggestion: { v: { tier: 'local' } },
+  });
+  expect(docOf('car.txt')?.status?.v).toBe('ready');
+  expect(ai.requests).toEqual([]);
+});
+
     const other = await w.open(sam, ref);
     Object.assign(other.app, { jobs: { peek: () => ({ request }) } });
     const stuck = deferred<never>();

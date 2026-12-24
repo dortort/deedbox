@@ -168,8 +168,13 @@ async function readOne(v: OpenVault, file: VaultFile, tools: Tools): Promise<voi
       e.set(['status'], status);
     });
   } catch (error) {
-    // The household is closed. The next run on this device starts over.
-    if (tools.signal.aborted) throw error;
+    if (tools.signal.aborted) {
+      // The household is closed. The next run on this device starts over, and this one was no fault
+      // of the file.
+      const left = { ...claim, doc: { tries: tools.tries - 1 } };
+      await cache.apply(claimsOf(v), { put: [left], remove: [] });
+      throw error;
+    }
     if (isMissing(error)) {
       // Somebody deleted it meanwhile.
       await dropExtractions(v, id);
