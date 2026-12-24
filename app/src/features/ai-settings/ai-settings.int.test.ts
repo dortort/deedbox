@@ -73,10 +73,9 @@ async function turnedOn(): Promise<App> {
   return app;
 }
 
-it('finds the adapters', () => {
-  expect(providers.map(({ id }) => id)).toEqual(
-    expect.arrayContaining(['anthropic', 'chrome', 'openai', 'openrouter', 'webgpu']),
-  );
+it('finds the adapters, with the models on the device at the end', () => {
+  const ids = providers.map(({ id }) => id).filter((id) => id !== 'custom');
+  expect(ids).toEqual(['anthropic', 'openai', 'openrouter', 'chrome', 'webgpu']);
 });
 
 it('has no provider and asks for none until somebody chooses one', async () => {

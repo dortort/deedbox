@@ -11,12 +11,15 @@ const modules = import.meta.glob<ProviderDef[]>(['./providers/*.ts', '!./provide
   eager: true,
   import: 'default',
 });
-export const providers: readonly ProviderDef[] = Object.values(modules).flat();
+export const isOnDevice = ({ id }: Pick<ProviderDef, 'id'>) => id === 'chrome' || id === 'webgpu';
+
+/** The services first, then the models on the device, which many devices cannot run. */
+export const providers: readonly ProviderDef[] = Object.values(modules)
+  .flat()
+  .toSorted((a, b) => Number(isOnDevice(a)) - Number(isOnDevice(b)));
 
 export const nameOf = ({ id }: Pick<ProviderDef, 'id'>) =>
   registryLabel(providers.find((def) => def.id === id)?.label ?? id);
-
-export const isOnDevice = ({ id }: Pick<ProviderDef, 'id'>) => id === 'chrome' || id === 'webgpu';
 
 /** What `ai.json` holds: the choice of a person for all their devices. */
 interface AiDoc {
