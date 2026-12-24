@@ -76,9 +76,18 @@ it('edits an account and removes it', async () => {
   await userEvent.click(page.getByRole('menuitem', { name: 'Edit' }));
   const name = page.getByRole('textbox', { name: 'Account name' });
   await expect.element(name).toHaveValue('Electricity');
+  expect(document.body.textContent).not.toContain('99 1234');
+  const inputs = [...document.querySelectorAll('input')].map(({ value }) => value);
+  expect(inputs).not.toContain('99 1234');
+  await expectAccessible();
   await userEvent.fill(name, 'Gas');
+  await userEvent.click(button('Change Account number'));
+  const number = page.getByRole('textbox', { name: 'Account number' });
+  await expect.element(number).toHaveFocus();
+  await userEvent.fill(number, '99 5678');
   await userEvent.click(button('Save'));
   await expect.element(page.getByRole('heading', { name: 'Gas' })).toBeVisible();
+  expect(readAccountNumber(record(), 'a1')).toMatchObject({ v: '99 5678' });
   await userEvent.click(button('Actions for Gas'));
   await userEvent.click(page.getByRole('menuitem', { name: 'Remove account' }));
   await userEvent.click(button('Remove account'));
