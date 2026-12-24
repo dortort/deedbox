@@ -56,9 +56,9 @@ test('tells what came of a document, and of a change made in Drive @mobile', asy
   await app.goto('/');
   await page.getByRole('tab', { name: 'Activity' }).click();
   const list = page.getByRole('tabpanel', { name: 'Activity' }).locator('[data-entry]');
-  const upload = list.filter({ hasText: 'You added Scan 14.pdf to the Inbox' });
+  const upload = list.filter({ hasText: 'You added “Scan 14.pdf” to the Inbox' });
   await expect(list.first()).toContainText(
-    'You filed Car policy 2027.pdf in Car insurance from the Inbox',
+    'You filed “Car policy 2027.pdf” in “Car insurance” from the Inbox',
   );
   await expect(list.first()).toContainText('Filing suggestions');
   await expect(upload).toBeVisible();

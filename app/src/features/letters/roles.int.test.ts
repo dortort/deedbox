@@ -108,5 +108,5 @@ it('describes what was done, and forgets the letters of a household that is clos
     NonNullable<typeof describe>
   >[0];
   expect(describe?.({ ...event, page: 'lola' }, v)).toBe('wrote in the letter of “To Lola”');
-  expect(describe?.(event, v)).toBe('wrote in the letter of “a record”');
+  expect(describe?.(event, v)).toBe('wrote in the letter of a record');
 });

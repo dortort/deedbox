@@ -15,7 +15,6 @@ export default {
   didAdd: 'added {what}',
   didChange: 'changed {what}',
   didChangeInDrive: 'changed {what} in Google Drive',
-  quoted: '“{title}”',
   aRecord: 'a record',
   aFile: 'a file',
   secretRecord: 'a record in Passwords',

@@ -1,3 +1,4 @@
+import { recordName } from '../../activity/names.ts';
 import { pageType } from '@deedbox/registry';
 import { fieldLabel } from '../../forms/values.ts';
 import type { ActivityEvent } from '../../vault/formats.ts';
@@ -8,10 +9,8 @@ import { t } from './strings.ts';
 /** What was done, without who did it, which the list of events shows beside it. */
 type Describe = (e: ActivityEvent, v: OpenVault) => string;
 
-function titleOf({ page, title }: ActivityEvent, v: OpenVault): string {
-  const name = title ?? v.model.pages.value.get(page ?? '')?.title;
-  return name ? `“${name}”` : t('unknownRecord');
-}
+const titleOf = ({ page, title }: ActivityEvent, v: OpenVault) =>
+  recordName(v, page, title) ?? t('unknownRecord');
 
 const PARTS = {
   title: 'title',

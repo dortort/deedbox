@@ -50,12 +50,20 @@ describe('describeEvent', () => {
 
   it.each([
     ['view', { page: 'car' }, 'opened “Family car”'],
-    ['view', { file: 'policy' }, 'opened Policy.pdf'],
+    ['view', { file: 'policy' }, 'opened “Policy.pdf”'],
     ['view', { page: 'gone' }, 'opened a record'],
     ['view', { file: 'gone' }, 'opened a file'],
-    ['outside.add', { page: 'car', file: 'policy' }, 'added Policy.pdf'],
+    ['outside.add', { page: 'car', file: 'policy' }, 'added “Policy.pdf”'],
     ['outside.change', { page: 'car' }, 'changed “Family car”'],
     ['outside.change', { page: 'bank' }, 'changed a record in Passwords'],
+    // From before the record moved to Passwords.
+    ['page.create', { page: 'bank', title: 'Bank of Secrets' }, 'created a record'],
+    [
+      'connection.add',
+      { page: 'bank', title: 'Bank of Secrets', data: { id: 'car' } },
+      'connected a record to “Family car”',
+    ],
+    ['letter.save', { page: 'bank', title: 'Bank of Secrets' }, 'wrote in the letter of a record'],
     ['view', { file: 'codes' }, 'opened a file in Passwords'],
   ])('%s %o', (type, o, text) => {
     expect(describeEvent(event(type, o), v)).toBe(text);
