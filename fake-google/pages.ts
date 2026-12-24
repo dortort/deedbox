@@ -1,11 +1,12 @@
 import type { Accounts } from './accounts.ts';
 import { TOKEN_LIFE } from './accounts.ts';
+import type { Calendars } from './calendar.ts';
 import { DEFAULT_APP, scopeUrl, type User } from './call.ts';
 import type { Drive } from './drive.ts';
 import { ANYONE, FOLDER, SHORTCUT, type Item } from './driveTree.ts';
 import { UnmodelledError } from './errors.ts';
 
-// Google's own pages: the account and consent popup, the Picker frame and Drive's file page.
+// Google's own pages: the account and consent popup, the Picker frame, Drive's file page and Calendar.
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -40,13 +41,46 @@ const chooser = (users: User[], action: string, query: URLSearchParams) =>
       .join('')}</form>`,
   );
 
+const signInLink = (url: URL) =>
+  `<p><a href="https://accounts.google.com/ServiceLogin?continue=${encodeURIComponent(url.href)}">Sign in</a>`;
+
+interface ShownEvent {
+  summary?: string;
+  description?: string;
+  start: { date?: string; dateTime?: string };
+  recurrence?: string[];
+  reminders?: { overrides?: { minutes: number }[] };
+}
+
+const day = ({ start }: ShownEvent) => (start.date ?? start.dateTime ?? '').slice(0, 10);
+
+const eventRow = (event: ShownEvent) => {
+  const rule = /FREQ=(\w+)/.exec(event.recurrence?.[0] ?? '')?.[1];
+  const mails = (event.reminders?.overrides ?? []).map(({ minutes }) => minutes);
+  const facts = [
+    day(event),
+    ...(rule ? [`Repeats: ${rule.toLowerCase()}`] : []),
+    ...mails.map((minutes) => `Email ${minutes / 1440} days before`),
+  ];
+  return (
+    `<li><h3>${escape(event.summary ?? '(No title)')}</h3><p>${facts.join(' · ')}` +
+    `<p>${escape(event.description ?? '').replaceAll('\n', '<br>')}`
+  );
+};
+
+const CALENDAR_STYLE =
+  '<style>body{font:16px/1.5 sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem}' +
+  'ul{padding:0;list-style:none}li{margin:1rem 0;padding:0 1rem;border-left:4px solid #1a73e8;overflow-wrap:anywhere}</style>';
+
 export class Pages {
   accounts: Accounts;
   drive: Drive;
+  calendars: Calendars;
 
-  constructor(accounts: Accounts, drive: Drive) {
+  constructor(accounts: Accounts, drive: Drive, calendars: Calendars) {
     this.accounts = accounts;
     this.drive = drive;
+    this.calendars = calendars;
   }
 
   // accounts.google.com
@@ -270,6 +304,26 @@ export class Pages {
     );
   }
 
+  // calendar.google.com
+
+  /** The calendars that apps have made, as a list of what is in them. */
+  calendarPage(request: Request, url: URL): Response {
+    if (url.pathname !== '/') throw new UnmodelledError(`the page ${url.href}`);
+    const user = this.accounts.signedIn(request)[0];
+    if (!user) return page('Google Calendar', signInLink(url));
+    const calendars = this.calendars.inspect(user).map(({ summary, events }) => {
+      const rows = events
+        .map(({ body }) => body as unknown as ShownEvent)
+        .toSorted((a, b) => (day(a) < day(b) ? -1 : 1))
+        .map(eventRow);
+      return `<section><h2>${escape(summary)}</h2><ul>${rows.join('')}</ul></section>`;
+    });
+    return page(
+      'Google Calendar',
+      `${CALENDAR_STYLE}<p>${escape(user.email)}${calendars.join('') || '<p>No other calendars.'}`,
+    );
+  }
+
   // drive.google.com
 
   drivePage(request: Request, url: URL): Response {
@@ -286,10 +340,7 @@ export class Pages {
         status: 404,
       });
     }
-    const login = `https://accounts.google.com/ServiceLogin?continue=${encodeURIComponent(url.href)}`;
-    const account = user
-      ? `<p>Signed in as ${escape(user.email)}`
-      : `<p><a href="${escape(login)}">Sign in</a>`;
+    const account = user ? `<p>Signed in as ${escape(user.email)}` : signInLink(url);
     const reach = tree.reach(user, item);
     if (!reach || reach.metadataOnly) return page('You need access', account, { status: 403 });
     if (user) item.openedBy.add(user.permissionId);
