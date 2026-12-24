@@ -1009,7 +1009,7 @@ The PDF of a letter has `vf.src=letter` too, and saving it again replaces its co
 
 ### Readiness score
 
-`registry/readiness.json` holds eight areas, whose items are worth 100 points together, and the questions about the household. `registry/readiness.ts` has its types. An item with `unless` is dropped when that question is answered with no.
+`registry/readiness.json` holds eight areas, whose items are worth 100 points together, and the questions about the household. `registry/readiness.ts` has its types. A `record` condition with `written` counts only a record with notes, a field or a document in it, so the empty one that holds the reminders of the whole household is not taken for a letter. An item with `unless` is dropped when that question is answered with no.
 
 ```ts
 // score/compute.ts, pure
