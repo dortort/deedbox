@@ -25,7 +25,7 @@ export default function Summary(): VNode {
     <div class={styles.screen}>
       <header class={styles.header}>
         <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+        <p class={styles.muted}>{t('intro')}</p>
       </header>
       {vault && (
         <>
