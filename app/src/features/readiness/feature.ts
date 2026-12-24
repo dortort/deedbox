@@ -12,7 +12,7 @@ export default defineFeature({
     },
   ],
   nav: [
-    { id: 'readiness', title: () => t('title'), icon: 'readiness', href: '/readiness', order: 600 },
+    { id: 'readiness', title: () => t('title'), icon: 'readiness', href: '/readiness', order: 700 },
   ],
   jobs: [
     {
