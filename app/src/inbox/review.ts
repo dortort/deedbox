@@ -69,7 +69,8 @@ export function startDraft(
     target: file.pageId ?? sure ?? (offered.length > 0 ? null : makes),
     newTitle: null,
     inside: file.pageId !== null && file.folderId !== null ? { folderId: file.folderId } : null,
-    title: file.pageId === null && s?.title ? s.title : titleOf(file.item.name),
+    // A suggested name says what the document is, which is still open when several types fit.
+    title: file.pageId === null && s?.title && !isUnsure ? s.title : titleOf(file.item.name),
     summary: s?.summary ?? file.entry?.summary ?? '',
     values: {},
     takes: {},
