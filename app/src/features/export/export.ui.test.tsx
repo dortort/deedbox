@@ -246,6 +246,41 @@ it('lists what is missing, and no more than ten', async () => {
   await expectAccessible();
 });
 
+it('brings what comes of it into sight, but not to somebody in another section', async () => {
+  const missing: Missing[] = [{ path: 'Inbox/Scan.pdf', reason: 'broken' }];
+  const first = pending(missing);
+  const { app, v } = household();
+  show({ app, v });
+  const fill = (px: number) => {
+    const space = document.createElement('div');
+    space.style.height = `${px}px`;
+    cleanups.push(() => space.remove());
+    return space;
+  };
+  document.body.prepend(fill(innerHeight - 300));
+  document.body.append(fill(3000));
+  scrollTo(0, 0);
+  const inSight = (element: Element) =>
+    element.getBoundingClientRect().bottom <= innerHeight + 1 &&
+    element.getBoundingClientRect().top >= 0;
+  await userEvent.click(start);
+  await expect
+    .poll(() => inSight(page.getByRole('button', { name: 'Cancel' }).element()))
+    .toBe(true);
+  scrollTo(0, 0);
+  first.end.resolve();
+  const list = page.getByRole('list', { name: 'Not in the ZIP' });
+  await expect.poll(() => inSight(list.element())).toBe(true);
+
+  const second = pending(missing);
+  await userEvent.click(start);
+  await expect.element(page.getByRole('progressbar')).toBeVisible();
+  scrollTo(0, document.body.scrollHeight);
+  second.end.resolve();
+  await expect.element(list).toBeInTheDocument();
+  expect(inSight(list.element())).toBe(false);
+});
+
 it('goes on while the person is elsewhere, and leads back when it is done', async () => {
   const { end } = pending();
   show(household());
