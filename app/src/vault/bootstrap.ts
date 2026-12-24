@@ -117,10 +117,14 @@ async function saveDoc(v: OpenVault, ref: DocRef, change: (e: Editor) => void): 
 }
 
 async function savedDoc(v: OpenVault, fileId: string): Promise<void> {
-  await v.docs.flush();
-  if (v.docs.state(fileId).peek() !== 'saved') {
-    throw new GoogleError('offline', 0, 'a household document is not saved');
+  const { auth } = v.app;
+  for (;;) {
+    await v.docs.flush();
+    if (v.docs.state(fileId).peek() === 'saved') return;
+    if (auth.state.peek().status === 'active') break;
+    await auth.token();
   }
+  throw new GoogleError('offline', 0, 'a household document is not saved');
 }
 
 async function ensureVaultDoc(v: OpenVault): Promise<void> {

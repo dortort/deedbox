@@ -20,7 +20,9 @@ const hang: Fetch = (_url, init) =>
 function setup(answer: (n: number, r: Request) => Response | Promise<Response>) {
   const clock = testClock();
   const sleeps: number[] = [];
-  const sleep: HttpDeps['clock']['sleep'] = async (ms) => void sleeps.push(ms);
+  // Backoff takes no time here, a deadline does.
+  const sleep: HttpDeps['clock']['sleep'] = async (ms, signal) =>
+    ms < 30_000 ? void sleeps.push(ms) : clock.sleep(ms, signal);
   const requests: Request[] = [];
   const fetch: Fetch = async (url, init) => {
     init?.signal?.throwIfAborted();
@@ -175,6 +177,62 @@ it('tells a lost connection, a timeout and an abort apart', async () => {
   await settle();
   abort.abort();
   await expect(stopped).rejects.toMatchObject({ name: 'AbortError' });
+});
+
+describe('a deadline', () => {
+  const write = { method: 'PATCH', url: FILES, body: 'old' } as const;
+
+  it.each([401, 429, 503])('a write answered %i is not sent again', async (status) => {
+    const { http, requests, invalidate, clock } = setup(() => refusal(status));
+    const inTime = { ...write, deadline: clock.now() + 30_000 };
+    await expect(http.json(inTime)).rejects.toMatchObject({ status });
+    expect(requests).toHaveLength(1);
+    expect(invalidate).toHaveBeenCalledTimes(status === 401 ? 1 : 0);
+  });
+
+  it('a read is tried again until then', async () => {
+    const { http, clock } = setup((n) => (n < 3 ? refusal(503) : Response.json(n)));
+    expect(await http.json({ url: FILES, deadline: clock.now() + 30_000 })).toBe(3);
+  });
+
+  it('ends the wait for a sign-in, for a free place and for the answer', async () => {
+    const clock = testClock();
+    const sent = vi.fn(hang);
+    let isSignedIn = false;
+    const http = createHttp({
+      fetch: sent,
+      clock,
+      token: (signal) =>
+        isSignedIn
+          ? Promise.resolve('t')
+          : new Promise((_, reject) =>
+              signal?.addEventListener('abort', () => reject(signal.reason)),
+            ),
+      invalidate: () => {},
+    });
+    const late = { kind: 'offline', reason: 'timeout' };
+    const send = () => http.json({ ...write, deadline: clock.now() + 30_000 }).catch((e) => e);
+    const waiting = send();
+    await clock.advance(30_000);
+    expect(await waiting).toMatchObject(late);
+    expect(sent).not.toHaveBeenCalled();
+    isSignedIn = true;
+    const queue = Array.from({ length: 7 }, send);
+    await clock.advance(30_000);
+    for (const error of await Promise.all(queue)) expect(error).toMatchObject(late);
+    expect(sent).toHaveBeenCalledTimes(6);
+  });
+
+  it('sends nothing when the device slept through it', async () => {
+    const clock = testClock();
+    const fetch = vi.fn(hang);
+    const http = createHttp({ fetch, clock, token: async () => 't', invalidate: () => {} });
+    const deadline = clock.now() + 30_000;
+    const sent = http.json({ ...write, deadline });
+    vi.spyOn(clock, 'now').mockReturnValue(deadline);
+    await expect(sent).rejects.toMatchObject({ kind: 'offline' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
 
 describe('serverOffset', () => {

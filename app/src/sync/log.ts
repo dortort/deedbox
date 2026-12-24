@@ -1,7 +1,7 @@
 import type { DriveItem, NewItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
-import { converge, isMissing, isPassing, RECHECK_MS, RETRY_MS } from './converge.ts';
+import { converge, isMissing, RECHECK_MS, RETRY_MS, retryAt } from './converge.ts';
 import type { Saved } from './converge.ts';
 import type { DocRef, SyncDeps } from './docs.ts';
 import { createWake } from './wake.ts';
@@ -86,7 +86,7 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
       ...(live.appProperties && { appProperties: live.appProperties }),
     };
     const saved = await converge(
-      drive,
+      d,
       archived ? { fileId: archived.id } : { fileId: newId ?? '', create },
       {
         parse,
@@ -107,7 +107,7 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
       return null;
     }
     const mine = queued.map(withoutKey);
-    const saved = await converge(drive, ref, {
+    const saved = await converge(d, ref, {
       parse,
       next: (remote = []) => (has(remote, mine) ? null : print(union(remote, mine))),
     });
@@ -142,7 +142,18 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
     const moved = new Set(older.map(({ id }) => id));
     // Their last check must look in the archive, or it would put them back into the live file.
     for (const { id, key } of queued) if (moved.has(id)) archivedIn.set(key, archiveId);
-    await drive.replaceText(fileId, print(value.slice(half)), MIME);
+    // From what is there by now, because making the archive may have taken long.
+    await converge(
+      d,
+      { fileId },
+      {
+        parse,
+        next: (remote = []) =>
+          remote.some(({ id }) => moved.has(id))
+            ? print(remote.filter(({ id }) => !moved.has(id)))
+            : null,
+      },
+    );
   }
 
   async function flush(): Promise<void> {
@@ -155,7 +166,8 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
     try {
       await flush();
     } catch (error) {
-      if (isPassing(error)) wake(clock.now() + RETRY_MS);
+      const at = retryAt(clock.now(), error);
+      if (at !== null) wake(at);
     }
   }
 

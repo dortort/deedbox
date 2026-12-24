@@ -7,7 +7,7 @@ import type { Json } from '../core/json.ts';
 import type { DriveItem, NewItem } from '../google/drive.ts';
 import type { CachedItem, OutboxEntry } from '../store/cache.ts';
 import type { Register, Sealed } from '../vault/formats.ts';
-import { converge, isPassing, RECHECK_MS, RETRY_MS } from './converge.ts';
+import { converge, RECHECK_MS, RETRY_MS, retryAt } from './converge.ts';
 import { exclusively, pendingPatch, show } from './items.ts';
 import { CURRENT_SCHEMA, fence, schemaOf, upcast } from './migrate.ts';
 import { covers, merge, purge, registerAt, registers } from './registers.ts';
@@ -61,7 +61,7 @@ const ENTRY_LIFE = 30 * 86_400_000;
 
 /** `vaultId` is the cache partition: the vault's ID, or 'private' for the private store. */
 export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
-  const { auth, cache, clock, drive, http, locks } = d;
+  const { auth, cache, clock, http, locks } = d;
   const states = new Map<string, Signal<DocState>>();
   const settling = new Map<string, (() => void)[]>();
   const overruled = signal<Overruled[]>([]);
@@ -159,7 +159,7 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
 
     const create = entries.find((entry) => entry.create)?.create;
     const saved = await converge<Json | undefined>(
-      drive,
+      d,
       { fileId, ...(create && { create }) },
       {
         parse: (text) => (text ? upcast(JSON.parse(text) as Json) : undefined),
@@ -213,7 +213,8 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
       await locks.run(`doc:${fileId}`, () => save(fileId));
     } catch (error) {
       hold();
-      if (isPassing(error)) wake(clock.now() + RETRY_MS);
+      const at = retryAt(clock.now(), error);
+      if (at !== null) wake(at);
     }
   }
 

@@ -90,6 +90,52 @@ describe('docs', () => {
     for (const { cache } of [racer, mine, third]) expect(await cache.outbox(vault)).toEqual([]);
   });
 
+  it('an upload that had to wait for a sign-in does not bring old content back', async () => {
+    const [theirs, mine] = [await tab(bob), await tab(ann)];
+    google.fail((r) => r.method === 'PATCH', new Response('{}', { status: 401 }));
+    await theirs.set('notes', 'bob');
+    await clock.advance(0);
+    expect(theirs.auth.state.value.status).toBe('expired');
+    expect(await theirs.locks.run(`doc:${page}`, async () => 'free', { ifAvailable: true })).toBe(
+      'free',
+    );
+    await mine.set('colour', 'red');
+    await clock.advance(70_000);
+    expect(await mine.cache.outbox(vault)).toEqual([]);
+    await theirs.auth.renew();
+    await clock.advance(3 * MINUTE);
+    expect(valuesOf(await stored(mine))).toEqual({ notes: 'bob', colour: 'red' });
+  });
+
+  it('an upload that Drive asks to repeat is merged again first', async () => {
+    const [theirs, mine] = [await tab(bob), await tab(ann)];
+    google.fail((r) => r.method === 'PATCH', new Response('{}', { status: 503 }));
+    await theirs.set('notes', 'bob');
+    await clock.advance(0);
+    await mine.set('colour', 'red');
+    await clock.advance(5000);
+    expect(valuesOf(await stored(mine))).toEqual({ notes: 'bob', colour: 'red' });
+  });
+
+  it('an upload is given up before anybody stops looking out for it', async () => {
+    let isHeld = true;
+    const theirs = await tab(bob, {
+      async before(r) {
+        if (!isHeld || r.method !== 'PATCH') return;
+        isHeld = false;
+        await clock.sleep(80_000);
+        r.signal.throwIfAborted();
+      },
+    });
+    const mine = await tab(ann);
+    await theirs.set('notes', 'bob');
+    await clock.advance(0);
+    await mine.set('colour', 'red');
+    await clock.advance(5 * MINUTE);
+    expect(valuesOf(await stored(mine))).toEqual({ notes: 'bob', colour: 'red' });
+    expect(await theirs.cache.outbox(vault)).toEqual([]);
+  });
+
   it('the outbox survives a restart', async () => {
     const name = 'restart';
     let online = true;
@@ -229,6 +275,34 @@ describe('log', () => {
     const found = await logs[0]?.read();
     expect(found?.map(({ id }) => id)).toEqual(['1', '2']);
     expect(await laptop.cache.events(vault)).toEqual([]);
+  });
+
+  it('keeps what another device adds while the older half is archived', async () => {
+    const laptop = await tab(ann);
+    let isArchiving = false;
+    const phone = await tab(ann, {
+      async before(r) {
+        if (!isArchiving || r.method !== 'POST') return;
+        isArchiving = false;
+        await createLog(laptop, options).append(event('late'));
+        await clock.sleep(11_000);
+      },
+    });
+    const [fileId = ''] = await phone.drive.ids(1);
+    await phone.drive.createText({ id: fileId, ...activityFile() }, '');
+    const options = { fileId, vaultId: vault, space: 'drive' } as const;
+    const events = Array.from({ length: 30 }, (_, i) => event(`0${i}`, 'x'.repeat(20_000)));
+    await phone.cache.apply(vault, { put: [], remove: [], events });
+    isArchiving = true;
+    const flushed = createLog(phone, options).flush();
+    await clock.advance(12_000);
+    await flushed;
+    const read = (file?: { content?: Uint8Array | null }) =>
+      new TextDecoder().decode(file?.content ?? undefined);
+    expect(read(google.files.get(fileId))).toContain('"late"');
+    const files = [...google.files.values()].filter(({ name }) => name.endsWith('ann.jsonl'));
+    const ids = files.flatMap((file) => read(file).match(/"id":"[^"]*"/g) ?? []);
+    expect(new Set(ids).size).toBe(31);
   });
 
   it('archives the older half at 512 KB', async () => {

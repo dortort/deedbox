@@ -11,6 +11,11 @@ export interface GoogleRequest {
   signal?: AbortSignal;
   /** For the response to start; json() counts the body too. */
   timeoutMs?: number;
+  /**
+   * Given up at this time of the clock, whatever it is waiting for. A write is sent only once then,
+   * because by the next try its content may be out of date.
+   */
+  deadline?: number;
   /** Used as it is: a 401 on it is neither replayed nor reported to invalidate. */
   token?: string;
 }
@@ -117,6 +122,10 @@ function address(r: GoogleRequest): string {
   return url.href;
 }
 
+function tooLate(): GoogleError {
+  return new GoogleError('offline', 0, 'timeout');
+}
+
 export function createHttp(d: HttpDeps): Http {
   // Called bare: the browser's fetch refuses to run as a method of another object.
   const { fetch: send } = d;
@@ -145,6 +154,8 @@ export function createHttp(d: HttpDeps): Http {
     const body = r.json === undefined ? r.body : JSON.stringify(r.json);
     const sentAt = d.clock.now();
     try {
+      // A device that was asleep gets here before its timers have run.
+      if (r.deadline !== undefined && sentAt >= r.deadline) throw tooLate();
       const response = await send(address(r), {
         method: r.method ?? 'GET',
         headers: {
@@ -161,7 +172,7 @@ export function createHttp(d: HttpDeps): Http {
     } catch (error) {
       if (error instanceof GoogleError) throw error;
       r.signal?.throwIfAborted();
-      if (timeout.signal.aborted) throw new GoogleError('offline', 0, 'timeout');
+      if (timeout.signal.aborted) throw tooLate();
       if (error instanceof TypeError) throw new GoogleError('offline', 0, 'network');
       throw error;
     } finally {
@@ -173,6 +184,26 @@ export function createHttp(d: HttpDeps): Http {
     r: GoogleRequest,
     read: (response: Response, started: () => void) => Promise<T>,
   ): Promise<T> {
+    if (r.deadline === undefined) return tryAll(r, read);
+    const late = new AbortController();
+    const done = new AbortController();
+    const signal = r.signal ? AbortSignal.any([r.signal, late.signal]) : late.signal;
+    d.clock.sleep(r.deadline - d.clock.now(), done.signal).then(
+      () => late.abort(tooLate()),
+      () => {},
+    );
+    try {
+      return await tryAll({ ...r, signal }, read);
+    } finally {
+      done.abort();
+    }
+  }
+
+  async function tryAll<T>(
+    r: GoogleRequest,
+    read: (response: Response, started: () => void) => Promise<T>,
+  ): Promise<T> {
+    const isOnce = r.deadline !== undefined && (r.method ?? 'GET') !== 'GET';
     let replayed = r.token !== undefined;
     for (let tries = 1; ; tries++) {
       // Outside the limit: requests waiting for a sign-in must not hold up one that has its own token.
@@ -184,7 +215,8 @@ export function createHttp(d: HttpDeps): Http {
         if (error.kind === 'unauthorized' && !replayed) {
           replayed = true;
           d.invalidate(token);
-        } else if (isRetryable(error) && tries < MAX_TRIES) {
+          if (isOnce) throw error;
+        } else if (isRetryable(error) && tries < MAX_TRIES && !isOnce) {
           await backoff(d.clock, tries, r.signal);
         } else {
           throw error;

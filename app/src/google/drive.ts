@@ -116,10 +116,15 @@ export interface PermissionUpdate {
   expirationTime?: string | null;
 }
 
+/** For the reads and the write of one round of a save. See GoogleRequest. */
+export interface InTime {
+  deadline?: number;
+}
+
 export interface Drive {
   about(): Promise<About>;
   setResourceKeys(keys: ReadonlyMap<string, string>): void;
-  get(id: string): Promise<DriveItem>;
+  get(id: string, o?: InTime): Promise<DriveItem>;
   list(
     q: string,
     opts?: {
@@ -132,13 +137,13 @@ export interface Drive {
   ): AsyncIterable<DriveItem>;
   ids(count: number, space?: 'drive' | 'appDataFolder'): Promise<string[]>;
   createFolder(m: NewItem): Promise<DriveItem>;
-  createText(m: NewItem, text: string): Promise<DriveItem>;
-  replaceText(id: string, text: string, mimeType: string): Promise<DriveItem>;
+  createText(m: NewItem, text: string, o?: InTime): Promise<DriveItem>;
+  replaceText(id: string, text: string, mimeType: string, o?: InTime): Promise<DriveItem>;
   update(id: string, m: ItemUpdate): Promise<DriveItem>;
   copy(id: string, m: NewItem): Promise<DriveItem>;
   createShortcut(m: NewItem, targetId: string): Promise<DriveItem>;
   delete(id: string): Promise<void>;
-  content(id: string, opts?: { revisionId?: string; signal?: AbortSignal }): Promise<Blob>;
+  content(id: string, opts?: InTime & { revisionId?: string; signal?: AbortSignal }): Promise<Blob>;
   startPageToken(driveId?: string): Promise<string>;
   changes(
     token: string,
@@ -225,7 +230,8 @@ export function createDrive(http: Http): Drive {
     return key ? { url, headers: { 'X-Goog-Drive-Resource-Keys': `${id}/${key}` } } : { url };
   }
 
-  const get = (id: string) => http.json<DriveItem>({ ...file(id), query: item });
+  const get = (id: string, o: InTime = {}) =>
+    http.json<DriveItem>({ ...file(id), query: item, ...o });
 
   function create(m: NewItem, extra?: object): Promise<DriveItem> {
     const send = () =>
@@ -306,18 +312,19 @@ export function createDrive(http: Http): Drive {
 
     createFolder: (m) => create(m, { mimeType: FOLDER }),
 
-    createText(m, text) {
+    createText(m, text, o = {}) {
       const send = () =>
         http.json<DriveItem>({
           method: 'POST',
           url: filesUrl(),
           query: { ...item, uploadType: 'multipart' },
           ...multipart(m, text, m.mimeType ?? 'text/plain'),
+          ...o,
         });
-      return createdBefore(m.id, send, get);
+      return createdBefore(m.id, send, (id) => get(id, o));
     },
 
-    replaceText(id, text, mimeType) {
+    replaceText(id, text, mimeType, o = {}) {
       const { body, headers } = multipart({ mimeType }, text, mimeType);
       return http.json({
         method: 'PATCH',
@@ -325,6 +332,7 @@ export function createDrive(http: Http): Drive {
         query: { ...item, uploadType: 'multipart' },
         body,
         headers: { ...file(id).headers, ...headers },
+        ...o,
       });
     },
 
@@ -351,7 +359,7 @@ export function createDrive(http: Http): Drive {
 
     delete: (id) => http.json({ method: 'DELETE', ...file(id), query: all }),
 
-    content: (id, { revisionId, signal } = {}) =>
+    content: (id, { revisionId, signal, deadline } = {}) =>
       http.blob({
         ...(revisionId === undefined
           ? { ...file(id), query: { ...all, alt: 'media' } }
@@ -360,6 +368,7 @@ export function createDrive(http: Http): Drive {
               query: { alt: 'media' },
             }),
         ...(signal && { signal }),
+        ...(deadline !== undefined && { deadline }),
       }),
 
     async startPageToken(driveId) {
