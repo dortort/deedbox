@@ -23,6 +23,8 @@ type Words = Pick<Cover, 'name' | 'prose'>;
 /** Every value and text of the household, as the summary may show it. */
 export interface Texts {
   field(page: Page, def: FieldDef): PdfRun[];
+  /** One text out of a value that is not sensitive itself, but may repeat one that is. */
+  part(page: Page, def: FieldDef, text: string): string;
   accountNumber(page: Page, accountId: string): PdfRun[];
   ofPage(page: Page | undefined): Words;
   ofFile(file: VaultFile): Words;
@@ -60,19 +62,20 @@ export async function createTexts(v: OpenVault, o: Contents): Promise<Texts> {
   }
 
   const ofPage = (page: Page | undefined) => (covers ? translated(covers.ofPage(page)) : plain);
+  const part = (page: Page, def: FieldDef, text: string) => {
+    if (!covers) return text;
+    return TYPED.has(def.kind) ? ofPage(page).name(text) : readable(hideNumbers(text));
+  };
   return {
     ofPage,
+    part,
     ofFile: (file) => (covers ? translated(covers.ofFile(file)) : plain),
     accountNumber: (page, id) => secret(readAccountNumber(page, id), (number) => number),
     field(page, def) {
       const read: FieldRead<FieldValue> = readField(page, def.key);
       if (def.sensitive) return secret(read, (value) => valueText(def, value));
       if (read.state !== 'value') return [];
-      const text = valueText(def, read.v);
-      if (!covers) return [{ text }];
-      return [
-        { text: TYPED.has(def.kind) ? ofPage(page).name(text) : readable(hideNumbers(text)) },
-      ];
+      return [{ text: part(page, def, valueText(def, read.v)) }];
     },
     hasLocked: () => locked,
   };
