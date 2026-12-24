@@ -40,6 +40,8 @@ export interface OpenVault {
   docs: Docs;
   feed: Feed;
   log(e: {
+    /** Given for what several devices may finish and report, so that readers count it once. */
+    id?: string;
     type: string;
     page?: string;
     file?: string;
