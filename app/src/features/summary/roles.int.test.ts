@@ -30,6 +30,6 @@ it.each<[SeedRole, boolean]>([
   expect(savedSummary(v)?.id).toBe(id);
   expect(savedSummary(v)?.can.canEdit).toBe(true);
   const event = { id: 'e', t: '', by: '', type: 'summary.save', file: id };
-  expect(feature.activity?.['summary.save']?.(event, v)).toBe('Saved the Family summary');
+  expect(feature.activity?.['summary.save']?.(event, v)).toBe('saved the Family summary');
   vi.unstubAllGlobals();
 });
