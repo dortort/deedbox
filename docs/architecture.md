@@ -1,0 +1,1096 @@
+# Architecture
+
+How Deedbox is built. Reasons are in [decisions](decisions/README.md). Where this file and the product spec differ, a decision record explains why and this file wins.
+
+Conventions in this document: "must" is a contract other modules rely on. TypeScript blocks are the exact exported names.
+
+## 1. System
+
+| Part | Path | Role |
+|---|---|---|
+| App | `app/` | The PWA served at `/app/`. All product behaviour. |
+| Site | `site/` | Homepage, docs, privacy, security, changelog, `/unlock/`. |
+| Registry | `registry/` | Record types, document types, readiness rules, institutions, validators. Data plus pure functions. |
+| Extension | `extension/` | Captures from the browser and hands bytes to the app. |
+| Fake Google | `fake-google/` | One HTTP fake used by Vitest and Playwright. Never shipped. |
+| End-to-end tests | `e2e/` | Playwright against the built `dist/`. |
+| Scripts | `scripts/` | CSP, vendor assets, model fetch, commit, import and name checks, release. |
+
+The browser talks to Google APIs and, if enabled, one AI provider. The publisher receives nothing but requests for static files.
+
+## 2. Conventions
+
+- ES modules, TypeScript strict plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`. Relative imports carry their `.ts` or `.tsx` extension, because Node runs `scripts/`, `fake-google/` and `registry/` directly.
+- Logic lives in `.ts` files without DOM access and takes `fetch`, clock, storage and locks as parameters. Components live in `.tsx`.
+- Unit tests sit beside the code as `*.test.ts`, integration tests as `*.int.test.ts`, end-to-end tests in `e2e/specs/<feature>/*.spec.ts`.
+- Dates without a time are `YYYY-MM-DD` strings. Instants are ISO 8601 UTC with milliseconds, so string order is time order.
+- IDs: page, reminder, account, link, chat and event IDs are `crypto.randomUUID()`. Drive items use Drive IDs, pre-generated with `files.generateIds` (not for app-data files, which use `space=appDataFolder` generation).
+- Member ID is the person's Drive `permissionId` (`about.get` gives one's own, `permissions.create` returns the invitee's). `by` is a member ID, or `pipeline` for values the document pipeline proposed.
+- Imports: a feature may import `core`, `google`, `store`, `sync`, `vault`, `ui`, `shell` and other shared directories. A feature must not import another feature. Shared directories must not import features. `scripts/check-imports.ts` enforces this in lint.
+- Banned by lint outside the named helper: `new Worker(`, `innerHTML`, `dangerouslySetInnerHTML`, `fetch(` outside `google/http.ts`, `vault/content.ts`, `ai/`, asset loaders, and string `style` props.
+- Interface words: Deedbox, Filing suggestions, Share links, Family summary, Readiness score, Ask. `scripts/check-names.ts` fails on other products' feature names in `app`, `site`, `registry`, `extension` and `docs`. It compares hashes of one- and two-word sequences, so the names are not in the repository.
+- A write whose result other clients depend on (a new folder ID, a new field key) must be settled before it is acted on: `await docs.settled(fileId)`, then read the winning value.
+
+## 3. Module map of `app/src`
+
+| Path | Contents | First built |
+|---|---|---|
+| `main.ts` | Frame check, CSP narrowing, `?state=` parsing, then dynamic import of `boot.ts` | M0 |
+| `boot.ts` | Creates `App`, opens the cache, mounts the shell, starts sync and jobs | M0 |
+| `config.ts` | `config` | M0 |
+| `feature.ts`, `features.ts` | Registration contract; glob loader | M0 |
+| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `errors.ts`, `spawnWorker.ts`; `dbx.ts` (M5), `idle.ts` (M6) | M0 |
+| `i18n/` | `t`, plural and Intl helpers, pseudo-locale | M0 |
+| `google/` | `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
+| `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
+| `sync/` | `registers.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts` | M0 |
+| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `ops/{pages,files,connections}.ts` | M0 |
+| `jobs/` | `runner.ts` | M0 |
+| `ui/` | `tokens.css`, base components | M0 |
+| `shell/` | Frame, router, dialogs, toasts, sign-in, create household | M0 |
+| `ai/types.ts`, `pipeline/types.ts` | Contracts for M3 | M0 |
+| `checks/` | Probe contract and runner; probes sit beside the code they check as `*.probe.ts` | M2 |
+| `uploads/` | Upload queue | M2 |
+| `preview/` | `<Preview>` and `loadPdf()` | M2 |
+| `household/` | Delete-household sequence | M2 |
+| `forms/` | Field input and display for every registry field kind | M2 |
+| `search/` | Index and query | M2 |
+| `offline/` | Automatic caching and eviction | M2 |
+| `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
+| `reminders/` | `auto.ts` rules (M3), schedules, Calendar mirror | M3, M4 |
+| `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
+| `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
+| `features/<name>/` | Screens and registration | M2 to M6 |
+
+A file is owned by one work package per milestone. A later milestone may take it over; `plan.json` says who. A file no package owns is a foundation file. A package that needs one changed stops, puts that change and its test in one commit scoped `foundation` (`feat(foundation): ...`), and hands it to the orchestrator, who lands it on the milestone branch for everyone to rebase on.
+
+## 4. Feature registration
+
+```ts
+// app/src/feature.ts
+export interface Feature {
+  id: string;                                   // equals the folder name
+  routes?: RouteDef[];
+  nav?: NavEntry[];
+  commands?: CommandDef[];
+  jobs?: JobDef[];
+  panels?: PanelDef[];
+  actions?: ActionDef[];
+  activity?: Record<string, (e: ActivityEvent, v: OpenVault) => string>;
+  start?: (app: App) => () => void;             // runs in every tab after boot; the returned function runs at sign-out
+}
+export function defineFeature(f: Feature): Feature;
+
+export interface RouteDef {
+  path: string;                                 // '/p/:pageId'
+  title: () => string;
+  load: () => Promise<{ default: ComponentType<{ params: Record<string, string>; query: URLSearchParams }> }>;
+  needs?: 'vault' | 'full' | 'none';            // default 'vault'
+}
+export interface NavEntry { id: string; title: () => string; icon: IconName; href: string; order: number; when?: (v: OpenVault) => boolean; badge?: () => number }
+export interface CommandDef { id: string; title: (query: string) => string; keywords?: string; when?: (query: string) => boolean; run: (query: string) => void | Promise<void> }
+export interface JobDef {
+  id: string;
+  on: ('open' | 'change')[];                    // 'change': 3 s after the last model change
+  after?: string[];                             // job IDs that must finish first; an unknown ID is ignored
+  needs?: 'full' | 'any';                       // default 'full'
+  run: (v: OpenVault, signal: AbortSignal) => Promise<void>;
+}
+export interface SlotProps {
+  'home.tab': { vault: OpenVault };
+  'home.card': { vault: OpenVault };
+  'page.section': { vault: OpenVault; page: Page };
+  'settings.section': { vault: OpenVault | null };
+  'add.source': { vault: OpenVault; dest: FileDest; onDone: () => void };
+  'banner': { vault: OpenVault | null };
+}
+export type PanelDef = { [S in keyof SlotProps]: {
+  slot: S; id: string; order: number; title: () => string;
+  when?: (p: SlotProps[S]) => boolean;
+  load: () => Promise<{ default: ComponentType<SlotProps[S]> }>;
+} }[keyof SlotProps];
+export interface ActionTargets {
+  'page': { vault: OpenVault; page: Page };
+  'file': { vault: OpenVault; file: VaultFile; page: Page | null };
+  'account': { vault: OpenVault | null };
+}
+export type ActionDef = { [T in keyof ActionTargets]: {
+  target: T; id: string; order: number; title: () => string; icon: IconName; danger?: true;
+  when?: (p: ActionTargets[T]) => boolean;
+  run: (p: ActionTargets[T]) => void | Promise<void>;
+} }[keyof ActionTargets];
+```
+
+`features.ts` runs `import.meta.glob('./features/*/feature.ts', { eager: true, import: 'default' })` and exports `features`, `panelsFor(slot, props)` and `actionsFor(target, props)`, sorted by `order` then `id`. Duplicate IDs or paths throw at start, and a unit test loads the real set. `feature.ts` files must stay light: screens and heavy modules load through `import()`.
+
+`start` is for behaviour that belongs to a tab, not to a screen or a vault job: the palette shortcut, recents and view history from the `route` signal, service-worker updates, the window drop handler and idle locks. It must read `app.vault` as a signal, since no vault may be open yet.
+
+`features/search` owns the whole command palette: its `start` binds Cmd/Ctrl+K, and the palette and `/search` are one component that lists recents, live results and `commands` from every feature. The shell has no palette code.
+
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Page sections: Details 100, Connections 200, Files 300, Notes 400, Reminders 500, Accounts 250.
+
+### Routes
+
+| Path | Feature | Path | Feature |
+|---|---|---|---|
+| `/` | `home` | `/ask`, `/ask/:chatId` | `ask` |
+| `/c/:category` | `records` | `/readiness` | `readiness` |
+| `/p/:pageId` | `records` | `/summary` | `summary` |
+| `/f/:fileId` | `files` | `/letters/:pageId` | `letters` |
+| `/files` | `files` | `/people` | `members` |
+| `/add` | `files` | `/links` | `links` |
+| `/inbox`, `/inbox/:fileId` | `inbox` | `/join/:manifestId` | `join` |
+| `/reminders` | `reminders` | `/legacy` | `legacy` |
+| `/activity` | `activity` | `/scan` | `scan` |
+| `/settings` | `settings` | `/inbox/shared/:shareId` | `intake` |
+| `/checks` | `checks` | `/extension` | `extension-intake` |
+| `/search` | `search` | | |
+
+`/inbox`, `/readiness`, `/summary`, `/people` and `/links` use `needs: 'full'`, and their nav entries, cards and commands are absent for a partial member. Ask and Search work on what the model holds. A `needs: 'full'` route opened by a partial member shows "Not shared with you".
+
+Query contracts, used in place of importing another feature:
+
+- `/add?page=&folder=&slot=&docType=`: no `page` means the Inbox.
+- `/scan?page=&folder=&slot=&replace=`: `replace` is the file ID a new scan takes the place of.
+
+The router matches literal segments before parameters. `navigate(path, { replace })`, `route` (signal) and `<Link href>` come from `shell/router.ts`.
+
+### Messages
+
+```ts
+// features/files/messages.en.ts
+export default { title: 'Files', count: { one: '{n} file', other: '{n} files' } } as const satisfies Messages;
+// use
+import en from './messages.en.ts';
+const t = messages('files', en);
+t('count', { n: 3 });
+```
+
+`messages(ns, en)` returns a typed `t`. Other locales load through `import.meta.glob('/src/**/messages.*.ts')` when chosen; missing keys fall back to English. No user-visible string may be hard-coded in a component. The pseudo-locale `en-XA`, compiled in by `VITE_PSEUDO=on`, brackets and accents every message, formatted value and registry label. `foundation/strings.spec.ts` walks every registered route in it, over a seed whose own text is bracketed, and fails on unbracketed letters. `i18n/format.ts`: `formatDate`, `formatInstant`, `formatMoney`, `formatNumber`, `formatBytes`, `formatRelative`.
+
+## 5. Core services
+
+```ts
+// app/src/app.ts
+export interface App {
+  config: Config; auth: Auth; http: Http; drive: Drive; picker: Picker;
+  cache: Cache; private: PrivateStore;
+  vault: Signal<OpenVault | null>; jobs: ReadonlySignal<Jobs | null>;
+  clock: Clock; locks: Locks;                   // locks.run(name, fn, { ifAvailable? })
+}
+export interface Clock { now(): number; sleep(ms: number, signal?: AbortSignal): Promise<void>; random(): number }
+export function createApp(deps: AppDeps): App;  // tests pass fakes; boot.ts passes the browser
+export function useApp(): App;                  // Preact context
+```
+
+### Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_GOOGLE_CLIENT_ID` | placeholder | OAuth web client. Tag builds fail on a placeholder. |
+| `VITE_GOOGLE_API_KEY` | placeholder | Picker key. Its allowed sites must include the origin and `https://docs.google.com/*`. |
+| `VITE_GOOGLE_APP_ID` | placeholder | Cloud project number |
+| `VITE_DRIVE_SCOPE` | `drive.file` | or `drive` for a self-hosted copy |
+| `VITE_CALENDAR` | `on` | Offers Calendar reminders, and includes the site pages and privacy text about them. Tag builds fail unless it is set to `on` or `off` explicitly. |
+| `VITE_GMAIL_IMPORT` | `off` | Compiles the feature in |
+| `VITE_EXTENSION_ID` | ID from `extension/key.pub` | Extension the app pulls from |
+| `VITE_AI_ENDPOINT` | empty | One extra OpenAI-compatible base URL, added to the CSP |
+| `VITE_PLAY_FINGERPRINT` | empty | Emits `/.well-known/assetlinks.json` |
+| `VITE_VERSION` | `git describe` | Shown in Settings |
+| `VITE_PSEUDO` | `off` | Offers the pseudo-locale; `build:full` sets it |
+
+`config` is a frozen, typed object. A flag used to drop code must be compared inline (`if (import.meta.env.VITE_GMAIL_IMPORT === 'on')`) so the bundler removes the branch. `config.has('drive')` is the one branch on scope: it hides the grant prompt.
+
+### Auth
+
+```ts
+export type AuthState =
+  | { status: 'signed-out' }
+  | { status: 'expired'; account: Account }
+  | { status: 'active'; account: Account; expiresAt: number };
+export interface Account { memberId: string; email: string; name: string; photoUrl: string | null }
+export interface Auth {
+  state: ReadonlySignal<AuthState>;
+  signIn(hint?: string): Promise<Account>;      // the four click-only methods call GIS before any await
+  renew(): Promise<void>;
+  requestScope(scope: 'calendar'): Promise<boolean>;
+  hasScope(scope: 'calendar'): boolean;
+  token(signal?: AbortSignal): Promise<string>; // waits while expired
+  invalidate(token: string): void;
+  signOut(): Promise<void>;                     // forgets the token, wipes this device's cache
+  disconnect(): Promise<'revoked' | 'unconfirmed'>; // deletes app-data files, revokes, checks, wipes
+}
+```
+
+`gis.ts` loads `https://accounts.google.com/gsi/client` once and exposes `requestToken({ scope, prompt, hint }): Promise<TokenResult>`. Gmail accounts use it directly with their own client and `include_granted_scopes: false`. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise the screen says it could not confirm and links to `myaccount.google.com/permissions`.
+
+### HTTP
+
+```ts
+export interface GoogleRequest {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string;
+  query?: Record<string, string | number | boolean | undefined>;
+  headers?: Record<string, string>; json?: unknown; body?: BodyInit;
+  signal?: AbortSignal; timeoutMs?: number;     // default 30000
+  token?: string;                               // Gmail; default auth.token()
+}
+export interface Http { json<T>(r: GoogleRequest): Promise<T>; blob(r: GoogleRequest): Promise<Blob>; send(r: GoogleRequest): Promise<Response> }
+export type GoogleErrorKind = 'unauthorized' | 'scope' | 'no-access' | 'rate' | 'quota' | 'policy' | 'conflict' | 'invalid' | 'offline' | 'server';
+export class GoogleError extends Error { kind: GoogleErrorKind; status: number; reason: string }
+```
+
+- 401: invalidate, wait for a token, replay once.
+- 429, 5xx, 403 `rateLimitExceeded` or `userRateLimitExceeded`: full jitter, base 1 s, cap 32 s, 6 tries. `sharingRateLimitExceeded` is not retried.
+- 404 and 403 `appNotAuthorizedToFile` both map to `no-access`.
+- At most six requests at once; uploads have their own pool of two.
+- `Date` response headers feed `serverOffset()`, used for stamps.
+
+### Drive
+
+```ts
+export interface Drive {
+  about(): Promise<About>;                                   // user, storageQuota, canCreateDrives
+  setResourceKeys(keys: ReadonlyMap<string, string>): void;   // sent as X-Goog-Drive-Resource-Keys for these file IDs
+  get(id: string): Promise<DriveItem>;
+  list(q: string, opts?: { driveId?: string; space?: 'drive' | 'appDataFolder'; orderBy?: string }): AsyncIterable<DriveItem>;
+  ids(count: number, space?: 'drive' | 'appDataFolder'): Promise<string[]>;
+  createFolder(m: NewItem): Promise<DriveItem>;
+  createText(m: NewItem, text: string): Promise<DriveItem>;
+  replaceText(id: string, text: string, mimeType: string): Promise<DriveItem>;
+  update(id: string, m: ItemUpdate): Promise<DriveItem>;     // name, appProperties, trashed, addParents, removeParents
+  copy(id: string, m: NewItem): Promise<DriveItem>;
+  createShortcut(m: NewItem, targetId: string): Promise<DriveItem>;
+  delete(id: string): Promise<void>;
+  content(id: string, opts?: { revisionId?: string; signal?: AbortSignal }): Promise<Blob>;
+  startPageToken(driveId?: string): Promise<string>;
+  changes(token: string, driveId?: string): Promise<{ changes: Change[]; next?: string; newStart?: string }>;
+  revisions(id: string): Promise<Revision[]>;
+  keepRevision(id: string, revisionId: string, keep: boolean): Promise<void>;
+  deleteRevision(id: string, revisionId: string): Promise<void>;
+  permissions: { list(id: string): Promise<Permission[]>; create(id: string, p: NewPermission): Promise<Permission>;
+                 update(id: string, permissionId: string, p: PermissionUpdate): Promise<Permission>; delete(id: string, permissionId: string): Promise<void> };
+}
+```
+
+Every call sends `supportsAllDrives=true`; lists add `includeItemsFromAllDrives=true`. Permission writes on one item run in sequence. `create*` treats 409 on a pre-generated ID as success after `get`. In `PermissionUpdate`, `expirationTime: null` is sent as the query parameter `removeExpiration=true`. Every list query adds `trashed=false`.
+
+`DriveItem` holds the fields in one constant, `ITEM_FIELDS`: `id name originalFilename mimeType parents appProperties size md5Checksum sha256Checksum headRevisionId createdTime modifiedTime trashed ownedByMe owners lastModifyingUser driveId webViewLink thumbnailLink shortcutDetails capabilities(canEdit,canTrash,canDelete,canShare,canAddChildren) permissionIds hasAugmentedPermissions inheritedPermissionsDisabled`.
+
+```ts
+// upload.ts
+export function uploadFile(d: UploadDeps, m: NewItem, file: File, o: { onProgress?(sent: number): void; signal?: AbortSignal }): Promise<DriveItem>;
+export function replaceFile(d: UploadDeps, id: string, file: File, o: { onProgress?(sent: number): void; signal?: AbortSignal }): Promise<DriveItem>; // new content, same ID
+// UploadDeps.put is XHR in the browser and fetch in Vitest
+```
+
+### Picker
+
+```ts
+export type PickRequest =
+  | { kind: 'grant'; fileIds: string[] }                     // batches of 100, folders selectable
+  | { kind: 'browse'; parent?: string; mimeTypes?: string[] }
+  | { kind: 'folder'; sharedDrives: boolean };
+export interface Picker { pick(r: PickRequest): Promise<string[]> }   // [] when cancelled
+```
+
+Picker must not open while a modal `dialog` is open. Its layout rules are in `ui/picker.css`.
+
+## 6. Data formats
+
+All types are in `app/src/vault/formats.ts`. `schema` is 1 everywhere.
+
+### Registers and merge
+
+```ts
+export interface Register<T = Json> { v: T | null; t: string; by: string; del?: true; src?: string; sensitive?: true; e?: Sealed }
+export interface Sealed { k: string; n: string; c: string }  // key ID, IV, ciphertext; base64url. Replaces v (v is null)
+```
+
+`merge(a, b)` walks two documents. Each node has a rank: register (an object with string `t` and `by`), then plain object, then array or scalar, then missing.
+
+- Different ranks: the higher rank wins whole.
+- Two registers: the later `t`, then the greater `by`, then the greater canonical JSON of the whole register.
+- Two plain objects: the union of keys, merged key by key.
+- Two arrays or scalars: the greater canonical JSON. `schema` at the document root is the exception and takes the maximum.
+
+Canonical JSON is RFC 8785 style: keys sorted by UTF-16 code unit, primitives as `JSON.stringify` writes them, `undefined` dropped. Unknown keys survive. Values inside `v` are never walked. String values under the keys `t` and `by` must occur only in registers. The function must be commutative, associative and idempotent; the property test includes mixed ranks and registers that differ only in `src` or `sensitive`.
+
+`del: true` removes an entry from view; entries older than 90 days are purged on write. `live(map)` returns entries without tombstones.
+
+### Drive layout
+
+```
+<Household name>/                    root; vault ID = this folder's ID
+  vault.json
+  Family summary.pdf                 written by the summary feature
+  Inbox/
+  Family/ Finance/ Insurance/ Property/ Legal/ Taxes/ Employment/ Business/ Passwords/ Contacts/ Family Resources/
+    <Page title>/
+      page.json
+      <slot or user folder>/
+      <originals>
+  _system/
+    access.json
+    access/<memberId>.json
+    inbox/<fileId>.json
+    links.json
+    links/<linkId>/
+    activity/<memberId>.jsonl        archives: <yyyy-mm>.<memberId>.jsonl
+    score.json
+```
+
+### Tags (`appProperties`)
+
+| Tag | On | Value |
+|---|---|---|
+| `vf.kind` | everything | `vault` `vaultdoc` `inbox` `category` `page` `record` `folder` `file` `system` `access` `manifest` `extraction` `links` `linkcopy` `score` `activity` `shortcut` |
+| `vf.vault` | everything | root folder ID |
+| `vf.id` | page, record, folder, file, shortcut, linkcopy | page UUID (for a shortcut, the page that holds it); link ID on `linkcopy` |
+| `vf.cat` | category, page, record, folder, file | category ID |
+| `vf.type` | record: page type; file: document type | registry ID |
+| `vf.status` | file | `inbox` or `filed` |
+| `vf.src` | file | `upload` `scan` `share` `drive` `gmail` `extension` `letter` `summary` |
+| `vf.msg` | file from Gmail | `<messageId>:<partId>` |
+| `vf.slot` | folder | slot ID |
+
+Tags hold no names or values from records. Key plus value must be at most 124 UTF-8 bytes; `tags.ts` checks it. If tags are missing on an accessible `page.json`, they are rebuilt from its content. Shortcuts never enter `model.files`; they are used only through `FileEntry.shortcutId`.
+
+### `vault.json` (`application/json`)
+
+```ts
+export interface VaultDoc {
+  schema: 1; kind: 'vault'; id: string; createdAt: string; mode: 'my-drive' | 'shared-drive';
+  name: Register<string>;
+  folders: Record<string, Register<string>>;      // 'inbox', 'system', 'system.inbox', 'system.access', 'system.links', 'system.activity', and category IDs
+  order: Record<string, Register<number>>;        // page UUID -> position within its category
+  onboarding: Record<string, Register<string>>;   // readiness question -> answer
+  dismissed: Record<string, Register<true>>;      // suggestion IDs
+  locks?: Register<LocksConfig>;                  // section 11
+}
+```
+
+### `page.json` (`application/vnd.deedbox.page+json`)
+
+```ts
+export interface PageDoc {
+  schema: 1; kind: 'page'; id: string; createdAt: string;
+  type: Register<string>; title: Register<string>; archived: Register<boolean>; notes: Register<string>;
+  fields: Record<string, Register<FieldValue>>;
+  connections: Record<string, Register<{ auto: boolean; label?: string }>>;   // key: page UUID
+  reminders: Record<string, Register<Reminder>>;
+  reminderState: Record<string, Register<ReminderState>>;                     // same keys as reminders
+  files: Record<string, Register<FileEntry>>;                                 // key: Drive file ID
+  removed: Record<string, Register<true>>;                                    // file IDs their owner should trash
+  folders: Record<string, Register<{ slot?: string; accountId?: string }>>;   // key: Drive folder ID
+  order: Record<string, Register<number>>;                                    // file or folder ID -> position
+  accounts: Record<string, Register<ServiceAccount>>;
+  accountNumbers: Record<string, Register<string>>;                           // key: account ID; always sensitive
+}
+// FieldValue, Money, Address, Share and Repeat are defined in registry/fields.ts and re-exported here
+export type Repeat = 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+export type FieldValue = string | number | boolean | string[] | Money | Address | Share[];
+export interface Money { amount: string; currency: string }                   // decimal string, ISO 4217
+export interface Address { lines: string[]; city: string; region: string; postcode: string; country: string }
+export interface Share { name: string; pageId?: string; percent: number | null }
+export interface Reminder {
+  title: string; due: string; notify: ('P0D' | 'P7D')[]; repeat: Repeat;
+  notes: string; auto: string | null;                                          // rule ID when automatic
+}                                                                              // key: UUID, or `auto:<ruleId>` for automatic ones, so two devices agree
+export interface ReminderState { doneThrough: string | null; muted: boolean }  // last occurrence marked done
+export interface FileEntry {
+  docType: string | null; summary: string | null; keywords: string[];
+  extracted: Record<string, FieldValue>;                                       // never sensitive fields
+  addedBy: string; addedAt: string; source: string;
+  linkedFrom?: string;                                                         // page UUID that holds the file itself
+  shortcutId?: string;
+}
+export interface ServiceAccount { name: string; serviceType: string; folderId: string | null; notes: string }
+```
+
+- Drive is the truth for a file's existence, name and folder; `files` adds what Drive cannot hold. A file tagged with the page ID but missing from `files` is shown and gets an entry on the next write.
+- A connection is written on both pages. If the sides differ, the newer register wins and the other side is repaired when editable. An ID that does not resolve shows as "Hidden item".
+- A field the type does not declare appears under Other details.
+- `src` on a field is the file it came from.
+- `due` is the first occurrence and never moves when a reminder is done. The next one is the first occurrence after `doneThrough`, counted from the day of `due`, so month ends do not drift. A `due` moved past `doneThrough` is open again.
+- Values that change for different reasons are separate registers (`order`, `removed`, `reminderState`, `accountNumbers`), so unrelated edits never overwrite each other.
+
+### Field values
+
+Types and `normaliseField(def, raw): FieldValue | null` are in `registry/fields.ts`. Every writer (forms, validators, extraction, import) must pass values through it. `null` means empty, and clearing a field writes `del: true`; empty strings and lists are never stored.
+
+| Kind | Type | Stored form | Example |
+|---|---|---|---|
+| `text` | string | trimmed; the validator's normal form if it has one | `GB29NWBK60161331926819` |
+| `multiline` | string | `\n` line ends, outer blank lines removed | `Gate code\nthen left` |
+| `date` | string | `YYYY-MM-DD` | `2027-03-31` |
+| `money` | `Money` | plain decimal with a point, no grouping; ISO 4217 code | `{ "amount": "1250.50", "currency": "EUR" }` |
+| `number` | number | finite | `3` |
+| `percent` | number | 0 to 100 | `12.5` |
+| `boolean` | boolean | | `true` |
+| `select` | string | the option's `value`, never its label | `single` |
+| `list` | string[] | trimmed, no empties, order kept | `["Bob", "Rob"]` |
+| `country` | string | ISO 3166-1 alpha-2, upper case | `DE` |
+| `address` | `Address` | trimmed parts; country as above or empty | |
+| `phone` | string | as typed, trimmed | `+44 20 7946 0000` |
+| `email` | string | trimmed, domain in lower case | `ann@example.com` |
+| `url` | string | absolute; `https://` added when no scheme was typed | `https://example.com/` |
+| `shares` | `Share[]` | percent as above | |
+
+### Other JSON documents
+
+```ts
+export interface AccessDoc { schema: 1; kind: 'access'; members: Record<string, Register<Member>> }
+export interface Member {
+  email: string; name: string; pageId: string | null; role: 'owner' | 'full' | 'partial' | 'legacy';
+  scope: ScopeItem[];                                                          // empty unless partial
+  grants: { itemId: string; permissionId: string }[];
+  manifestId: string | null; invitedAt: string; expiresAt: string | null; enforcedBy: 'drive' | 'app' | null;
+  legacy?: { waitMonths: number | null; confirmedAt: string | null; kitPrintedAt: string | null };
+}
+export type ScopeItem = { kind: 'category' | 'page' | 'file'; id: string; access: 'view' | 'edit' }; // category ID, page UUID or file ID
+export interface ManifestDoc {
+  schema: 1; kind: 'manifest'; vaultId: string; vaultName: Register<string>; memberId: string; role: Register<Member['role']>;
+  locked: Register<boolean>;                                                   // locked fields are on; partial members cannot read vault.json
+  items: Record<string, Register<{ kind: string; pageId: string | null }>>;     // key: Drive item ID
+}
+export interface LinksDoc { schema: 1; kind: 'links'; links: Record<string, Register<ShareLink>> }
+export interface ShareLink {
+  sourceFileId: string; name: string; copyFileId: string; permissionId: string; url: string;
+  recipient: string | null;                                                    // null: anyone with the link
+  passphrase: boolean; createdAt: string; createdBy: string; expiresAt: string;
+  enforcedBy: 'drive' | 'app'; status: 'active' | 'pendingDelete' | 'ended';
+}
+export interface ScoreDoc { schema: 1; kind: 'score'; snapshots: Record<string, Register<{ score: number; areas: Record<string, number> }>> } // key: date
+export interface ExtractionDoc {
+  schema: 1; kind: 'extraction'; fileId: string;
+  status: Register<'reading' | 'ready' | 'failed'>; error?: Register<string>;
+  suggestion: Register<Suggestion>;                                             // section 9
+  accepted?: Register<AcceptPlan>;                                              // written before the first side effect of an accept
+}
+export interface AcceptPlan {
+  page: { id: string; create: { type: string; title: string; itemIds: PageItemIds } | null };
+  dest: FileDest; name: string; docType: string | null; summary: string | null; keywords: string[];
+  fields: Suggestion['fields']; reminders: Suggestion['reminders']; connections: string[];
+}
+export interface PageItemIds { folder: string; record: string }                // pre-generated Drive IDs
+```
+
+A member key is the `permissionId`. A legacy designee without a permission has the key `legacy:<uuid>`. When that person is later invited, the old key gets a tombstone and the same `Member`, with its `legacy` block, is written under the new one.
+
+An overdue link (`status: 'active'`, `expiresAt` past) is shown in red.
+
+### Activity (`application/x-ndjson`)
+
+One JSON object per line, sorted by `(t, id)`:
+
+```ts
+export interface ActivityEvent {
+  id: string; t: string; by: string; type: string;
+  page?: string; file?: string; title?: string;                                // title at the time; omitted for Passwords
+  created?: string[];                                                          // Drive item IDs this event created
+  data?: Record<string, Json>;                                                 // field keys, never sensitive values
+}
+```
+
+Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. The feature that owns an operation supplies its describer.
+
+### Private store (`appDataFolder`)
+
+| File | Shape |
+|---|---|
+| `prefs.json` | `{ schema, kind:'prefs', vaults: { [vaultId]: Register<{ name, role, lastOpenedAt }> }, recents: { [id]: Register<{ vaultId, kind:'page'\|'file' }> }, ui: { [key]: Register<Json> }, calendars: { [vaultId]: Register<string> }, gmail: { [email]: Register<GmailSettings> } }` |
+| `views.jsonl` | Activity format, type `view` |
+| `chat-<id>.json` | `{ schema, kind:'chat', id, vaultId, title: Register<string>, turns: { [n]: Register<{ role, text, citations }> } }` |
+| `ai.json` | `{ schema, kind:'ai', provider: Register<string\|null>, model: Register<string>, key: Register<string> }` |
+
+`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, and `log(name)`. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
+
+### Local storage and IndexedDB
+
+`localStorage` holds two values: `deedbox.ai` (active provider name, for CSP narrowing) and `deedbox.theme`.
+
+IndexedDB `deedbox`, one per origin, is wiped when a different account signs in:
+
+| Store | Key | Value |
+|---|---|---|
+| `session` | fixed | last account, last vault ID, cache-key record, app-lock record |
+| `items` | `[vaultId, itemId]` | sealed `{ item: DriveItem, doc?: Json }` |
+| `blobs` | `fileId` | sealed bytes, plus plain `vaultId, md5, size, usedAt, critical` |
+| `drafts` | `id` | sealed scan pages and shared files not yet uploaded; never evicted |
+| `outbox` | auto | sealed `{ fileId, patch, create?, uploadedAt?, head? }` |
+| `events` | auto | sealed activity events not yet flushed |
+| `cursors` | `vaultId` | `{ token, rebuiltAt }` |
+
+Sealed means `{ iv, c }`, AES-256-GCM under the cache key.
+
+The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a single store and a fixed version, so an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as the cache key is available. The app-lock screen says how many files are waiting. `wipe()` without a vault clears both databases.
+
+```ts
+// store/cache.ts
+export interface Cache {
+  session: { get(): Promise<Session | null>; set(s: Session): Promise<void> };
+  loadVault(vaultId: string): Promise<CachedItem[]>;                  // decrypted
+  apply(vaultId: string, c: { put: CachedItem[]; remove: string[]; cursor?: string; outbox?: OutboxEntry; events?: ActivityEvent[] }): Promise<void>; // one transaction
+  outbox(vaultId: string): Promise<(OutboxEntry & { key: number })[]>; dropOutbox(key: number): Promise<void>;
+  events(vaultId: string): Promise<(ActivityEvent & { key: number })[]>; dropEvents(keys: number[]): Promise<void>;
+  blob(fileId: string): Promise<Blob | null>; sealBlob(fileId: string, b: Blob, m: BlobMeta): Promise<void>;
+  blobs(): Promise<(BlobMeta & { fileId: string })[]>; dropBlob(fileId: string): Promise<void>;
+  putDraft(d: Draft): Promise<void>; drafts(kind: Draft['kind']): Promise<Draft[]>; dropDraft(id: string): Promise<void>;
+  incomingCount(): Promise<number>; adoptIncoming(): Promise<void>;   // moves held files into drafts of kind 'shared'
+  wipe(vaultId?: string): Promise<void>;
+}
+export interface Draft { id: string; kind: 'scan' | 'shared'; createdAt: string; meta: Json; parts: Blob[] }
+export interface CachedItem { item: DriveItem; doc?: Json }
+// vault/privateStore.ts
+export interface PrivateStore {
+  doc<T>(name: string, o?: { cache?: false }): { value: ReadonlySignal<T | undefined>; load(): Promise<T | undefined>; edit(change: (e: Editor, current: T | undefined) => void): Promise<void> };
+  log(name: string): Log;
+  names(prefix: string): Promise<string[]>; remove(name: string): Promise<void>; removeAll(): Promise<void>;
+}
+```
+
+## 7. Documents and sync
+
+```ts
+// sync/docs.ts
+export interface DocRef { fileId: string; create?: NewItem }  // create: made on first flush if absent
+export interface Docs {
+  get<T>(fileId: string): T | undefined;                      // cached, upcast
+  edit<T>(ref: DocRef, change: (e: Editor, current: T | undefined) => void): Promise<void>;
+  flush(): Promise<void>;
+  state(fileId: string): ReadonlySignal<'saved' | 'saving' | 'waiting'>;
+  settled(fileId: string): Promise<void>;                     // resolves when step 5 below has confirmed every pending edit
+  overruled: ReadonlySignal<Overruled[]>;                     // local values that lost a merge
+}
+export interface Editor {
+  set(path: string[], v: Json, extra?: { src?: string; by?: string; sensitive?: true }): void;
+  del(path: string[]): void;
+}
+```
+
+`edit` stamps registers (`t = max(now + serverOffset, replaced.t + 1 ms)`), updates the cache and the outbox in one transaction, and resolves then. `Editor` must be used for every change; nothing writes a register by hand.
+
+Flush, per file, under Web Lock `doc:<fileId>`:
+
+1. Read `headRevisionId` (or `md5Checksum` if absent), then the content.
+2. `next = merge(upcast(remote), patch)`. If nothing changes, go to 5.
+3. Upload, abort at 30 s, keep the returned head.
+4. Read the head. If it moved and the patch is not covered, repeat from 1, at most 5 times, then report `waiting`.
+5. At least 60 s later, or at the next open, read the head again. Drop the outbox entry only if the patch is covered. Entries expire after 30 days.
+
+Autosave: text inputs call `edit` after 2 s idle and on blur.
+
+`sync/feed.ts`: `createFeed(app, vaultRef)` with `rebuild()`, `poll()`, `ingest(ids: string[])`, `status`. Order of a rebuild: start token, tag listing, replay. The leader tab holds Web Lock `feed:<vaultId>`; others receive changes through `BroadcastChannel('deedbox')`.
+
+`sync/log.ts`: `createLog({ fileId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`.
+
+`sync/migrate.ts`: `CURRENT_SCHEMA`, `migrations`, `upcast(doc)`, `fence: ReadonlySignal<boolean>`. When a document's schema is higher than `CURRENT_SCHEMA`, `edit` rejects with `NewerSchema` and the shell shows "Reload to update".
+
+## 8. Vault
+
+```ts
+// vault/open.ts
+export interface OpenVault {
+  app: App; id: string; driveId: string | null; me: string; role: 'owner' | 'full' | 'partial';
+  model: Model; docs: Docs; feed: Feed;
+  log(e: { type: string; page?: string; file?: string; created?: string[]; data?: Record<string, Json> }): void; // no-op for partial
+  editable: ReadonlySignal<boolean>;            // false offline, or behind the schema fence
+}
+export function findVaults(app: App): Promise<VaultRef[]>;    // tag query merged with prefs.json
+export function createVault(app: App, o: { name: string; parentId?: string; members?: Record<string, Member> }): Promise<VaultRef>; // members: people already in a shared drive
+export function openVault(app: App, ref: VaultRef): Promise<OpenVault>;
+
+// vault/model.ts
+export interface Model {
+  vault: ReadonlySignal<VaultDoc | null>;       // null for partial
+  pages: ReadonlySignal<ReadonlyMap<string, Page>>;
+  files: ReadonlySignal<ReadonlyMap<string, VaultFile>>;     // includes Inbox files
+  folders: ReadonlySignal<ReadonlyMap<string, VaultFolder>>;
+  item(id: string): DriveItem | undefined;
+  system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>; // 'manifest' is this person's own
+  locked: ReadonlySignal<boolean>;              // vault.json has locks, or the own manifest says so
+}
+export interface Page { id: string; doc: PageDoc; type: PageType | null; category: string; title: string; recordId: string; folderId: string | null; can: Capabilities; modifiedAt: string }
+export interface VaultFile { id: string; item: DriveItem; pageId: string | null; folderId: string | null; entry: FileEntry | null; status: 'inbox' | 'filed'; can: Capabilities }
+```
+
+`role`: `owner` if the root is `ownedByMe` or this person is `owner` in `access.json`; `full` if `vault.json` is editable; else `partial`. In partial mode the model is built from tags alone.
+
+`createVault` generates all folder IDs first, writes `vault.json` with them, then creates each folder. Opening a vault as owner or full member recreates missing folders from the same IDs, so an interrupted creation completes itself. It also creates `access.json` with the owner, the owner's activity file, `links.json` and `score.json`.
+
+A category in the registry but not in `vault.json.folders` (added by a later release) is handled at open by an owner or full member:
+
+1. Read `vault.json` again. If a category folder with that `vf.cat` exists, write its ID and stop.
+2. Otherwise generate an ID, write the register, and wait for `docs.settled`.
+3. Create the folder with the ID that won. 409 counts as success.
+
+If the winning ID has no folder but another folder carries the tag, the register is rewritten to the existing one. Partial members see the category only if it is added to their scope.
+
+Operations are functions on `OpenVault`, all built in M0; features add screens and describers. Each one updates tags in the same `files.update` that moves an item, writes both sides of a link, and logs its event.
+
+```ts
+// vault/ops/pages.ts
+createPage(v, i: { type: string; title: string; fields?: Record<string, FieldValue>; id?: string; itemIds?: PageItemIds }): Promise<string>; // page UUID
+editPage(v, pageId, change: (e: PageEditor) => void): Promise<void>;
+changeType(v, pageId, type): Promise<void>;                                // moves the folder if the category changes
+archivePage(v, pageId, archived: boolean): Promise<void>;
+trashPage(v, pageId): Promise<void>;  restorePage(v, pageId): Promise<void>;
+reorderPages(v, category, pageIds: string[]): Promise<void>;
+// vault/ops/files.ts
+export type FileDest = { to: 'inbox' } | { to: 'page'; pageId: string; folderId?: string; slot?: string };
+uploadTo(v, dest: FileDest, file: File, o: { source: string; docType?: string; msg?: string; onProgress?; signal? }): Promise<string>;
+moveFile(v, fileId, dest: FileDest): Promise<void>;                        // the entry moves with it
+linkFile(v, fileId, pageId): Promise<void>;                                // second location, with a Drive shortcut
+renameFile(v, fileId, name): Promise<void>;
+trashFile(v, fileId): Promise<void>;                                       // or marks it removed
+createFolder(v, pageId, name, o?: { slot?: string; accountId?: string; id?: string }): Promise<string>;
+renameFolder / trashFolder / reorderFiles
+findDuplicate(v, file: File): Promise<VaultFile | null>;                   // before upload, SHA-256, up to 50 MB
+findDuplicateOf(v, fileId): VaultFile | null;                              // in Drive: cached sha256Checksum, then md5Checksum
+// vault/ops/connections.ts
+connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  disconnect(v, a, b): Promise<void>;
+// vault/content.ts
+openContent(v, fileId, signal?): Promise<Blob>;                            // cache, then Drive, then cache
+```
+
+`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated.
+
+```ts
+// vault/ops/pages.ts; null deletes
+export interface PageEditor {
+  title(v: string): void; notes(v: string): void; type(v: string): void; archived(v: boolean): void;
+  field(key: string, v: FieldValue | null, o?: { src?: string; by?: 'pipeline' }): void;
+  connection(pageId: string, v: { auto: boolean; label?: string } | null): void;
+  reminder(id: string, v: Reminder | null): void; reminderState(id: string, patch: Partial<ReminderState>): void;
+  file(fileId: string, patch: Partial<FileEntry> | null): void; removed(fileId: string): void;
+  folder(folderId: string, v: { slot?: string; accountId?: string } | null): void;
+  order(id: string, position: number): void;
+  account(id: string, v: ServiceAccount | null): void; accountNumber(id: string, v: string | null): void;
+}
+```
+
+`editPage` collects the calls, normalises field values, marks sensitive ones from the registry and seals them when locked fields are on, then writes one patch. Features must never call `docs.edit` on a page document.
+
+`vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature; screens that need a sealed value call it. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
+
+### Jobs
+
+```ts
+// jobs/runner.ts
+export type JobState = { status: 'idle' | 'running' | 'failed'; lastRun: string | null; error?: string };
+export interface Jobs {
+  request(id: string): Promise<void>;           // run now, from any tab; settles with that run
+  state: ReadonlySignal<Record<string, JobState>>;
+  stop(): void;
+}
+export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
+```
+
+- Jobs run in the tab that holds Web Lock `jobs:<vaultId>`. `request` and `state` cross tabs over `BroadcastChannel`.
+- Jobs run concurrently. Only `after` orders them. A failed predecessor does not block its successors.
+- Each job has at most one run and one queued rerun.
+- A job must write nothing when nothing changed, because its own writes trigger `change` again.
+- Failures surface in a banner whose Retry calls `request`.
+
+| Job | On | After | Milestone |
+|---|---|---|---|
+| `owner-cleanup` (trash files marked removed) | open | | M5 |
+| `grants` (manifests) | open, change | | M5 |
+| `links-expiry`, `access-expiry` | open | | M5 |
+| `drift` | open | `grants` | M5 |
+| `gmail` | open | | M6 |
+| `inbox-accept` (finish an interrupted accept) | open | | M3 |
+| `inbox-read` | open, change | `gmail` | M3 |
+| `auto-reminders` | open, change | | M4 |
+| `calendar` | open, change | `auto-reminders` | M4 |
+| `score` | open, change | | M4 |
+| `offline` | open, change | | M2 |
+| `connections-repair` | open | | M2 |
+| `seal` (records with unsealed sensitive values) | open, change | `grants` | M6 |
+
+## 9. Registry, reading and suggestions
+
+### Registry
+
+```ts
+// registry/index.ts
+export interface Category { id: string; label: string; folder: string; icon: string; order: number; intro: string; types: PageType[]; documents: DocType[] }
+export interface PageType {
+  id: string; label: string; group?: string; hints: string[];         // hints: phrases for classification
+  fields: FieldDef[]; expects: string[];                              // document type IDs shown as suggested documents
+  folders?: string[]; slots?: { id: string; folder: string; accepts: string[] }[];
+  reminders: { id: string; field: string; title: string; notify: ('P0D' | 'P7D')[]; repeat: Repeat }[];
+  connects: { type: string; label: string; byField?: string }[];      // byField: match a field to that page's title or alias
+  identifiers: string[];                                              // field keys that identify the page exactly
+}
+export interface FieldDef {
+  key: string; label: string; kind: FieldKind; sensitive?: true; primary?: true;
+  options?: { value: string; label: string }[]; validator?: 'iban' | 'vin' | 'swift' | 'sortcode' | 'mrz'; help?: string;
+}
+export type FieldKind = 'text' | 'multiline' | 'date' | 'money' | 'number' | 'percent' | 'boolean' | 'select' | 'list' | 'country' | 'address' | 'phone' | 'email' | 'url' | 'shares';
+export interface DocType { id: string; label: string; pageTypes: string[]; hints: string[]; anchors?: string[]; offline?: true }
+export const registry: { version: number; categories: Category[] };
+export function pageType(id: string): PageType | undefined;
+export function docType(id: string): DocType | undefined;
+export function categoryOf(typeId: string): Category | undefined;
+// registry/fields.ts: FieldValue types and normaliseField (section 6)
+// registry/countries.ts: COUNTRIES, ISO 3166-1 alpha-2 codes
+// registry/validators.ts: M0 has the signatures, ACCEPTED_TYPES, MAX_FILE_BYTES and shape checks; M2 completes it
+export function findAll(text: string): Found[];                       // dates, IBANs, VINs, passport lines with offsets
+export function validate(kind: NonNullable<FieldDef['validator']>, v: string): { ok: boolean; warning?: string; normal?: string };
+export const ACCEPTED_TYPES: { mime: string; ext: string[] }[]; export const MAX_FILE_BYTES: number;
+```
+
+Category IDs: `family` `finance` `insurance` `property` `legal` `taxes` `employment` `business` `passwords` `contacts` `resources`. Type IDs are `<category>.<name>`. `anchors` are regular-expression strings that settle the type alone. A contact and a family person use the same field keys, so conversion only changes type.
+
+### Contracts for the document pipeline
+
+```ts
+// app/src/pipeline/types.ts
+export interface DocText { pages: { n: number; text: string; from: 'text' | 'ocr' }[]; truncated: boolean }
+export type ReadDocument = (file: Blob, mime: string, o: { signal: AbortSignal; onProgress?(done: number, total: number): void }) => Promise<DocText>;
+export interface Candidate<T> { id: T; score: number }
+export interface Suggestion {
+  tier: 'local' | 'model'; docType: string | null; pageType: string | null;
+  types: Candidate<string>[];                                          // best first; three shown when the margin is under 0.10
+  pageId: string | null; pages: Candidate<string>[];                   // existing pages
+  title: string | null; summary: string | null; keywords: string[];
+  fields: { key: string; value: FieldValue | null; e?: Sealed; sensitive?: true; from: 'validator' | 'model'; page: number | null; quote: string | null; warning?: string }[]; // e seals { value, quote }; both are then null
+  reminders: { ruleId: string | null; title: string; due: string }[]; connections: string[]; institution: string | null;
+}
+export type SuggestLocal = (v: OpenVault, text: DocText, fileName: string) => Promise<Suggestion>;
+export type SuggestWithModel = (ai: AiProvider, v: OpenVault, text: DocText, local: Suggestion, signal: AbortSignal) => Promise<Suggestion>;
+```
+
+Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: flagged, and sealed with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR.
+
+`reminders/auto.ts` holds the one rule function, `autoReminders(type: PageType, fields): { ruleId; title; due; notify; repeat }[]`, built in M3 for suggestions and used by the `auto-reminders` job in M4. Accepting writes a reminder with a `ruleId` under `auto:<ruleId>` with `auto` set, so the job finds it and adds no second one. Only a reminder a model proposed gets a UUID.
+
+### Uploads, preview and PDF
+
+```ts
+// app/src/uploads/queue.ts (M2)
+export function enqueue(v: OpenVault, dest: FileDest, files: File[], o: { source: string; docType?: string }): Promise<string[]>; // file IDs
+export const queue: ReadonlySignal<UploadItem[]>;
+
+// app/src/preview/Preview.tsx (M2; highlight in M3)
+export function Preview(p: { file?: VaultFile; blob?: Blob; page?: number; highlight?: { page: number; quote: string } }): VNode;
+
+// app/src/pdf/render.ts (M3); nothing else imports pdfmake
+export function renderPdf(doc: PdfDoc, signal?: AbortSignal): Promise<Blob>;
+export interface PdfDoc { title: string; footer?: string; blocks: PdfBlock[] }
+export interface PdfRun { text: string; bold?: true; italic?: true; link?: string }
+export type PdfBlock =
+  | { kind: 'heading'; level: 1 | 2 | 3; text: string }
+  | { kind: 'contents' }                                                // lists the headings with page numbers
+  | { kind: 'paragraph'; runs: PdfRun[] }
+  | { kind: 'list'; ordered: boolean; items: PdfRun[][] }
+  | { kind: 'table'; header: string[]; rows: PdfRun[][][] }
+  | { kind: 'qr'; value: string; caption: string }
+  | { kind: 'image'; jpeg: Blob; width: number; height: number; fullPage: true } // its own page, sized to the image
+  | { kind: 'pageBreak' };
+```
+
+`highlight` marks the quote in the pdf.js text layer, ignoring differences in white space.
+
+### AI provider
+
+```ts
+// app/src/ai/types.ts
+export interface AiProvider {
+  id: 'anthropic' | 'openai' | 'openrouter' | 'custom' | 'chrome' | 'webgpu';
+  maxInputChars: number;
+  generateStructured(r: { system: string; messages: { role: 'user' | 'assistant'; content: string }[]; schema: JsonSchema; signal: AbortSignal }): Promise<unknown>;
+}
+export class AiError extends Error { kind: 'key' | 'browser-blocked' | 'refused' | 'too-long' | 'rate' | 'offline' | 'bad-output' }
+export const activeProvider: Signal<AiProvider | null>;
+export function checkShape(schema: JsonSchema, value: unknown): boolean;  // local check of every result
+
+// app/src/ai/providers/<name>.ts default-exports ProviderDef[]; ai/active.ts collects them with import.meta.glob
+export interface ProviderDef {
+  id: AiProvider['id']; label: string; defaultModel: string; needsKey: boolean;
+  state(): Promise<'ready' | 'downloadable' | 'downloading' | 'unavailable'>;
+  create(o: { key: string; model: string; onProgress?(fraction: number): void }): Promise<AiProvider>;   // from a click when a download is needed
+  remove?(): Promise<void>;                                                                             // deletes a downloaded model
+}
+```
+
+Schemas use only `type`, `properties`, `required` (all), `additionalProperties: false`, `items`, `enum`, and `["string","null"]`. `ai/types.ts` is complete in M0, including `checkShape`.
+
+`ai/hosts.ts` maps a provider ID to the hosts it calls. `scripts/csp.ts` and `main.ts` both read it. It is empty until M3, so earlier releases allow no AI host.
+
+`ai.json` syncs between a person's devices and `localStorage['deedbox.ai']` does not. When they differ after sign-in, `activeProvider` stays null and Settings and Ask offer "Turn on <provider> on this device", which sets the local value and reloads.
+
+## 10. Sharing
+
+```ts
+// app/src/sharing/scope.ts
+covers(m: Pick<Member, 'role' | 'scope'>, item: { kind: string; category?: string; pageId?: string; fileId?: string }): boolean;
+// app/src/sharing/manifests.ts
+createManifest(v, memberId, member): Promise<string>;      reconcileManifests(v): Promise<void>;
+missingGrants(v): ReadonlySignal<string[]>;                requestGrants(v, ids): Promise<{ granted: string[]; missing: string[] }>;
+// app/src/sharing/permissions.ts
+grantWithExpiry(drive, itemId, p: NewPermission, expiresAt: string | null): Promise<{ permission: Permission; enforcedBy: 'drive' | 'app' | null; emailFailed: boolean }>;
+// app/src/sharing/roster.ts
+putMember(v, memberId, patch: Partial<Member>): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;
+// app/src/sharing/members.ts
+invite(v, i: { email: string; role: 'full' | 'partial'; scope: ScopeItem[]; expiresAt: string | null; pageId: string | null }): Promise<{ joinUrl: string; emailFailed: boolean }>;
+changeMember(v, memberId, to: Pick<Member, 'role' | 'scope' | 'expiresAt'>): Promise<void>;  removeMember(v, memberId): Promise<{ stillOwns: string[] }>;
+// app/src/sharing/links.ts
+endLink(v, linkId): Promise<void>;
+// app/src/reminders/calendar.ts (M4)
+removeCalendar(app, vaultId): Promise<boolean>;            // drops the prefs entry only after 2xx, 404 or 410
+// app/src/household/delete.ts (M2: trash root, prefs, cache; M5 puts endLink, removeMember and removeCalendar before the trash)
+deleteHousehold(v, onStep): Promise<void>;
+```
+
+`reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`.
+
+| Grant | My Drive | Shared drive |
+|---|---|---|
+| Full | `writer` on the root | `fileOrganizer` on the drive |
+| Partial, category or page | `reader` or `writer` on the folder | same, to a non-member |
+| Partial, file | on the file only; its page record is not shared, so the file appears without page details | same |
+| Every partial member | `writer` on their own manifest | same |
+| Share link | on the copied file | same |
+
+`covers` never matches `_system` items for partial members, except their manifest. Removing a member deletes the root or drive permission and every direct grant found by scanning `permissionIds`.
+
+With the `drive` scope, `missingGrants` is always empty and `/join` opens the household without a Picker step.
+
+**Shared drives.** Full access is membership of the whole drive, and everyone already in the drive can read the vault, `_system` included. So the creation wizard lists the permissions of the drive, or of the picked folder when that is refused. It shows who already has access, asks the person to confirm that they all get Full access and that the drive is used only for Deedbox, and passes them to `createVault` as members. The Full invite dialog says that access covers the whole drive. The `drift` job compares drive membership with the roster.
+
+**Calendars of people who lost access.** Reminders live in each person's own calendar, so nobody else can remove them. At start, before any vault opens, the `calendar` feature checks each `prefs.calendars` entry. If the vault root is gone or this person's role is no longer full, a banner offers to delete that calendar. The dialogs for deleting a household and for removing or narrowing a member say that the other person's calendar mail stops when they next open Deedbox. Leave household calls `removeCalendar` before it drops the household from `prefs.json`.
+
+## 11. Security
+
+### Content security policy
+
+Generated by `scripts/csp.ts`, placed directly after `<meta charset>`. App policy (public build):
+
+```
+default-src 'none'; base-uri 'none'; form-action 'none';
+script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://apis.google.com/js/api.js https://apis.google.com/_/scs/ 'sha256-<import map>';
+style-src 'self'; font-src 'self' blob:; manifest-src 'self'; worker-src 'self' blob:;
+img-src 'self' blob: data: https://lh3.googleusercontent.com;
+connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/
+  https://api.anthropic.com https://api.openai.com https://openrouter.ai https://huggingface.co https://*.hf.co;
+frame-src https://accounts.google.com/gsi/ https://docs.google.com
+```
+
+- `VITE_GMAIL_IMPORT=on` adds `https://gmail.googleapis.com`; `VITE_AI_ENDPOINT` adds its origin.
+- `main.ts` appends a second `connect-src` policy limited to `'self'`, Google and the hosts of the provider named in `localStorage['deedbox.ai']`. With no provider, AI hosts are closed.
+- AI hosts are shown as they stand from M3 on (`ai/hosts.ts`, section 9).
+- Every host in `connect-src` and `frame-src` and every scope the app requests must appear in the built `/privacy/` page, and the page must name no other. `check:dist` compares them.
+- Site pages: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`. `/unlock/` has `connect-src 'none'`.
+- Allowed console reports: the two blocked inline styles of Google Identity Services and Picker.
+
+### Keys and envelopes
+
+| Purpose | Derivation | Stored |
+|---|---|---|
+| Cache key | random AES-256-GCM | non-extractable in `session`, or wrapped by HKDF-SHA-256 of the PRF output, info `deedbox/cache/v1` |
+| Field key | random, wrapped twice | `vault.json` `locks` |
+| Share file | PBKDF2-HMAC-SHA-256, 600,000, fresh salt | nowhere |
+
+```ts
+export interface LocksConfig { v: 1; kid: string;
+  pass: { iter: number; salt: string; iv: string; wrapped: string };
+  recovery: { salt: string; iv: string; wrapped: string };
+  previous?: Record<string, { iv: string; wrapped: string; retiredAt: string }> }  // key ID -> older field key, wrapped under the current one
+```
+
+A new field key is used only after `docs.settled` has confirmed `vault.json`, so two people who set one up at once end with one key. An older key stays in `previous` until a full scan finds no register sealed with it and 30 days have passed since `retiredAt`, which is how long an outbox entry can live. A register sealed under a previous key is readable and the `seal` job reseals it.
+
+Turning locked fields on must leave no plaintext in the vault: page records, account numbers, extraction files, and the saved Family summary, which is regenerated with locked values printed as "Locked". The older revisions of every file rewritten are deleted. The `seal` job does the same for each record it seals later. Setup says that ZIPs and PDFs already downloaded are not affected.
+
+`core/crypto.ts` provides `randomBytes`, `deriveKey(passphrase, salt, iterations)`, `hkdfKey`, `seal(key, bytes, aad?)`, `open(key, sealed, aad?)`, `wrapKey`, `unwrapKey`, `b64url`. Passphrases are NFC-normalised. The `.dbx` format is in decision 0020 and implemented once, in `app/src/core/dbx.ts`, imported by the app and `/unlock/`:
+
+| Offset | Length | Field |
+|---|---|---|
+| 0 | 4 | `DBX1` |
+| 4 | 16 | salt |
+| 20 | 4 | iterations, big-endian; accept 600,000 to 5,000,000 |
+| 24 | 12 | IV |
+| 36 | rest | AES-256-GCM of `uint32 length, JSON {name,type,size}, bytes`; additional data = bytes 0 to 35 |
+
+### Other rules
+
+- Tokens and AI keys never reach storage, logs, errors or exports.
+- Document text is untrusted: rendered as text, wrapped in `<document>` tags for models, and models get read-only tools.
+- Previews render through pdf.js canvas or an `<img>` with a blob URL. SVG and HTML files are download only.
+- Links from records allow `http`, `https`, `mailto` and `tel`.
+
+## 12. Interface foundation
+
+`ui/` components, all with labels, focus states and keyboard support: `Button`, `IconButton`, `Icon` (inline SVG set), `Field` (label, help, error wiring), `TextInput`, `TextArea`, `Select`, `Checkbox`, `DateInput`, `Combobox`, `Dialog`, `ConfirmDialog`, `Menu` (popover), `Tabs`, `Toast`, `Banner`, `Card`, `EmptyState`, `Spinner`, `Progress`, `SortableList` (drag and move buttons), `Dropzone`, `Avatar` (monogram), `Badge`, `Masked`.
+
+- Tokens: colour roles (`--bg`, `--surface`, `--text`, `--muted`, `--line`, `--accent`, `--danger`, `--warn`, `--ok`), spacing 4 to 48 px, type scale, radius, shadow. Contrast at least 4.5:1 in both themes.
+- Layout: left rail from 900 px; below that, a bottom bar with Home, Search, Add, Ask, More.
+- `openDialog(load, props): Promise<Result | null>`, `confirm(options): Promise<boolean>`, `toast(message, { action? })` come from `shell/`.
+- Every screen has one `h1`, a document title and moves focus to the `h1` on navigation.
+- Service worker: `app/src/sw.ts`, built separately, manifest `[url, integrity][]` injected. Messages: `{ type: 'activate' }`. Assets under `/app/vendor/` and lazy chunks are cached on first use. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
+
+## 13. Tests
+
+| Level | Runner | Scope |
+|---|---|---|
+| Unit | Vitest, Node | Pure logic: merge properties, dates, validators, scopes, score rules, prompts |
+| Integration | Vitest, Node, `fake-indexeddb` | Real clients, docs, feed, ops and jobs against `fake-google`, with several people |
+| End to end | Playwright, built `dist/` | Whole flows, CSP, service worker, accessibility |
+| Contract | Vitest, opt-in | The fake's contract suite against a real account |
+
+Gate: 90% lines and 85% branches over `app/src/**/*.ts`, `registry/**/*.ts`, `scripts/csp.ts`, excluding `*.tsx` and the browser-only files below, which are listed one by one in the Vitest configuration. The report prints coverage per directory.
+
+| Excluded | Covered by |
+|---|---|
+| `main.ts`, `boot.ts`, `core/spawnWorker.ts`, worker entry points | `foundation/first-run`, `foundation/security` |
+| `sw.ts` | `foundation/shell`, `offline/offline`, `intake/share-target` |
+| `google/gis.ts`, `google/picker.ts` | `foundation/session`, `sharing/join` |
+| `ai/providers/chrome.ts`, `ai/providers/webgpu.ts` | `ai/on-device` |
+
+### Fake Google
+
+```ts
+// fake-google/index.ts
+export class FakeGoogle {
+  constructor(o?: { now?: () => number });
+  user(email: string, o?: { name?: string; canCreateDrives?: boolean; workspace?: boolean }): FakeUser;
+  handle(r: Request): Promise<Response>;                        // all hosts, including loader scripts and popups
+  fetchFor(u: FakeUser, scopes?: string[]): typeof fetch;       // Vitest
+  token(u: FakeUser, scopes: string[], ttlSeconds?: number): string;
+  files: ReadonlyMap<string, FakeFile>;                         // inspection
+  grant(u: FakeUser, fileIds: string[]): void;
+  outbox: SentMail[];                                           // sharing notifications
+  calendars(u: FakeUser): FakeCalendar[];
+  deliverMail(u: FakeUser, m: FakeMail): void;                  // Gmail
+  fail(match: (r: Request) => boolean, response: Response | 'network', times?: number): void;
+  delay(match: (r: Request) => boolean, ms: number): void;
+  expireTokens(u: FakeUser): void;
+  requests: { method: string; url: string }[];
+}
+// fake-google/server.ts
+export function startFakeServer(): Promise<{ proxy: string; use(g: FakeGoogle): void; blocked: string[]; route(host: string, h: (r: Request) => Promise<Response>): void; close(): Promise<void> }>;
+```
+
+- The server is TLS with a key made by `openssl` at start, behind a CONNECT proxy. Contexts use `proxy` and `ignoreHTTPSErrors`. Allowed hosts: Google's, plus those added with `route()` for AI providers. A refused host lands in `blocked`, and each test ends by asserting that `blocked` is empty.
+- `/gsi/client` and `/js/api.js` return stubs. The token client opens a real popup at `accounts.google.com`, where the test chooses an account and scopes. The Picker stub renders a real list in a `docs.google.com` frame and calls `grant`.
+- Behaviour modelled beyond the discovery documents: per-user, per-app grants; lists that silently omit; 403 and 404 forms; inheritance of permissions; owner-only trash; trash cascade; change logs per user and per drive; `removed` on loss of access; moving `headRevisionId`; revisions and Keep Forever; resumable sessions with 308; 409 on reused IDs; tag limits; expiry rules by account kind; app-data isolation; event ID rules; recurrence text stored as sent, and `events.instances` expanding the rule forms the app sends; `fullText contains` over file content by whole token; list pagination; `files.copy` and shortcuts; reads with an API key and no token; limited-access folders; shared-drive rules (only organisers add members, `canShare` for content managers, sharing with non-members allowed or refused per drive); ACL-only visibility for tokens with the `drive` scope; a GIS `revoke` that reports success when its request was blocked.
+- `drive.google.com/file/d/<id>/view` is a minimal page that applies the permission check, signed in or not, and offers the download.
+
+### End-to-end harness
+
+Some specs need screens from two packages of one wave. Their owner writes them, and they first run on the milestone branch after both are merged.
+
+- Fixtures in `e2e/support/fixtures.ts`: `google`, `person(email)` (a new browser context that can sign in), `seed(person, vaultSpec, { as? })`, `advance(ms)` (moves the fake's clock and `page.clock` in every open context together), `app` (page object with `open`, `signIn`, `goto`, `axe`), `chapter(title, body)`.
+- `chapter` is `test.step` in normal runs. Under `playwright.report.config.ts` it also shows a chapter card and saves a screenshot. So report flows are ordinary specs tagged `@report`, run by `pnpm report` with `bypassCSP: true`, writing `report/<spec>/*.webm` and `*.png`.
+- `app/test/seed.ts` builds vaults in the formats above and is used by both runners. `as: 'full' | 'partial-view' | 'partial-edit'` seeds the vault under another owner and opens it as a member with that role. Every package from M2 to M4 has one integration test per role for its own screens.
+- Chromium starts without `--disable-popup-blocking`. Every spec fails on an unexpected console error.
+- Projects: `desktop`; `mobile` (Pixel 7, `@mobile`); `selfhosted` (`dist-full/`, `@selfhosted`: Gmail, `drive` scope); `extension` (persistent full Chromium, `@extension`); `webkit` (`@smoke`, main and tags only, service workers blocked).
+
+### Platform checks
+
+```ts
+// app/src/checks/probe.ts (M2)
+export interface Probe {
+  id: string; decision: string;                 // '0004'
+  title: () => string; needs?: { calendar?: true; vault?: true; input?: () => string };
+  run(c: ProbeContext): Promise<ProbeResult>;
+  question?: () => string;                      // shown while 'waiting'; the person's yes or no decides
+  cleanup?(c: ProbeContext): Promise<void>;     // after the answer or Clean up, never straight after run
+}
+export type ProbeResult = { outcome: 'confirmed' | 'refused' | 'waiting' | 'failed'; detail: string; data?: Json };
+export interface ProbeContext { app: App; vault: OpenVault | null; folderId: string; input: string; state: Json; signal: AbortSignal }
+```
+
+`features/checks` collects `import.meta.glob('/src/**/*.probe.ts')`, so a later package adds a probe beside its code. A waiting row and its `state` are kept in `prefs.json` under `ui['checks']`. The owning package tests its probe against the fake in the confirmed and the refused form. `docs/platform-checks.md` has a row for every "Live check" and "Device check" line in the decisions, naming the probe or the manual step, and a unit test compares the two.
+
+## 14. Build, CI and release
+
+| Command | Does |
+|---|---|
+| `pnpm dev` | Vite for the app with the test project's IDs |
+| `pnpm dev:fake` | The same, in a browser wired to the fake, with a seeded vault |
+| `pnpm build` | Assets, app, site into `dist/`; extension zip and release notes into `dist-meta/` |
+| `pnpm build:full` | The app with every optional capability on and client, key and app IDs that are not the publisher's, into `dist-full/` |
+| `pnpm verify` | Format, lint, imports, names, types, tests with coverage, build, `check:dist`, e2e |
+| `pnpm report` | Records the report flows |
+| `pnpm test:contract` | Contract suite against a real account |
+| `pnpm release` | Version, changelog, release commit |
+
+`dist/`: site at the root, `/app/`, `/docs/`, `/privacy/`, `/security/`, `/changelog/`, `/unlock/`, `404.html`, optional `/.well-known/assetlinks.json`. The extension zip and release notes go to `dist-meta/`.
+
+`scripts/build.ts` runs every `scripts/assets/<name>.ts` (`export default (outDir: string, cacheDir: string) => Promise<void>`), which writes to `/app/vendor/<name>/`. Downloads go to `.cache/assets` and are verified by SHA-256. A work package that needs a large asset adds a file there.
+
+`check:dist` asserts: a CSP in every page, no inline script or style, no third-party script outside `/app/`, internal links resolve, the privacy page matches the hosts and scopes, the public bundle contains neither `gmail.readonly` nor `gmail.googleapis.com`, and `dist-full/` contains its own IDs and none of the defaults. `check:repro` builds twice and compares bytes (main only).
+
+`ci.yml`:
+
+| Job | Steps |
+|---|---|
+| `check` | pull requests and tags: checkout (full history), `pnpm/setup`, commit check (PR), format, lint, names, types, tests with coverage, `build`, `build:full`, `check:dist`, upload both outputs |
+| `e2e` | needs `check`; checkout, install, Chromium, download outputs, all projects with 4 workers; `webkit` on tags; traces on failure |
+| `main` | push to `main` only: `scripts/tested-tree.ts`, then `check:repro` and the `webkit` project; `pnpm verify` first if the tree was not tested |
+
+`tested-tree.ts` finds the merged pull request of the commit through `gh api`, compares the tree hash of its head with `HEAD^{tree}`, and checks that `check` and `e2e` succeeded there. The ruleset requires branches to be up to date, so after a rebase merge the trees are equal.
+
+Triggers: `pull_request`, push to `main`, `workflow_call`. Superseded runs cancel. `permissions: contents: read`; `main` adds `pull-requests: read` and `checks: read`. Cached: pnpm store, and `.cache/assets` keyed by the hash of `scripts/assets/**`.
+
+`deploy.yml`: on `v*` tags and dispatch on a tag. Guard (ref is a tag on `main`), `ci.yml`, then `deploy` (Pages, environment `github-pages`) and, on push only, `publish` (release with attested zips).
+
+Action pins:
+
+| Action | Version | Commit |
+|---|---|---|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `pnpm/setup` | v3.2.0 | `731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1` |
+| `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| `actions/upload-pages-artifact` | v5.0.1 | `184611a949513b20f61dfa428290541c8711cfdf` |
+| `actions/deploy-pages` | v5.0.1 | `368f82528645a54fb793d4d04e342629a3f51346` |
+| `actions/attest` | v4.2.2 | `1e69f48acb82d1966a394da916b4c1698aa569d6` |
+
+### Dependencies
+
+All installed by the foundation, exact versions. Feature work does not edit `package.json` or the lockfile.
+
+| Where | Packages |
+|---|---|
+| app | `preact` 11.3.0, `@preact/signals` 2.12.0, `idb` 8.0.4, `minisearch` 7.3.0, `marked` 18.4.4, `pdfmake` 0.3.16, `client-zip` 2.6.0, `pdfjs-dist` 6.5.438, `tesseract.js` 7.0.0, `tesseract.js-core` 7.0.0, `@tesseract.js-data/eng` 1.0.0, `@huggingface/tokenizers` 0.2.0, `@mlc-ai/web-llm` 0.2.89 |
+| site | `marked`, `minisearch` |
+| dev | `typescript` 7.1.2, `vite` 8.4.5, `vitest` and `@vitest/coverage-v8` 5.1.2, `fake-indexeddb` 6.2.9, `@playwright/test` 1.66.1, `@axe-core/playwright` 4.14.1, `oxlint` 1.99.0, `oxlint-tsgolint` 7.1.2000, `prettier` 3.10.3, `ajv` 8.20.0, `git-cliff` 2.14.2, `@types/google.picker` 0.0.52, `@types/pdfmake` 0.3.6, `@types/chrome` 0.3.10, `@webgpu/types` 0.1.74, `@types/node` for Node 24 |
+
+## 15. Site
+
+- `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`. Navigation, search index and sitemap derive from it. A page with `when: calendar` (or `gmail`) is left out when that build flag is off.
+- `site/generated/*.ts` default-exports `() => { path, frontMatter, markdown }[]`, and the build collects them with a glob: record types from the registry, the changelog from `CHANGELOG.md`, and `/privacy/`.
+- `/privacy/` is put together from `site/privacy/<topic>.md`. Each fragment has `title`, `order`, an optional `when`, and `changes: [{ date, text }]`, which together form the page's change list. The package that adds a data flow adds or edits its fragment.
+- `site/interactive/<slug>/page.ts` exports `{ title, body, policy? }` and `main.ts` is its script.
+- The homepage and security pages are Markdown with a small set of layout classes.
+- Screenshots in docs come from `pnpm report` output copied to `site/content/images/`.
+
+## 16. Supporting types
+
+```ts
+export interface VaultRef { id: string; name: string; driveId: string | null; role: 'owner' | 'full' | 'partial' }
+export interface VaultFolder { id: string; name: string; pageId: string; order: number; slot: string | null; accountId: string | null; can: Capabilities }
+export interface Capabilities { canEdit: boolean; canTrash: boolean; canDelete: boolean; canShare: boolean; canAddChildren: boolean }
+export interface NewItem { id?: string; name: string; parents: string[]; mimeType?: string; originalFilename?: string; appProperties?: Record<string, string> }
+export interface ItemUpdate { name?: string; appProperties?: Record<string, string | null>; trashed?: boolean; addParents?: string[]; removeParents?: string[] }
+export interface Change { fileId: string; removed: boolean; file?: DriveItem }
+export interface Revision { id: string; modifiedTime: string; keepForever: boolean; lastModifyingUser?: { displayName: string; permissionId: string } }
+export interface Permission { id: string; type: 'user' | 'group' | 'domain' | 'anyone'; role: string; emailAddress?: string; displayName?: string; expirationTime?: string; inherited: boolean }
+export interface NewPermission { type: 'user' | 'anyone'; role: 'reader' | 'writer' | 'fileOrganizer'; emailAddress?: string; emailMessage?: string; notify?: boolean; expirationTime?: string }
+export interface PermissionUpdate { role?: string; expirationTime?: string | null }  // null clears it
+export interface Feed { status: ReadonlySignal<'idle' | 'syncing' | 'waiting' | 'offline'>; rebuild(): Promise<void>; poll(): Promise<void>; ingest(ids: string[]): Promise<{ found: string[]; missing: string[] }>; stop(): void }
+export interface Log { append(e: ActivityEvent): Promise<void>; read(): Promise<ActivityEvent[]>; flush(): Promise<void> }
+export interface Overruled { fileId: string; path: string[]; mine: Register; theirs: Register }
+export interface OutboxEntry { fileId: string; patch: Json; create?: NewItem; uploadedAt?: string; head?: string; createdAt: string }
+export interface BlobMeta { vaultId: string; md5: string; size: number; usedAt: string; critical: boolean }
+export interface Locks { run<T>(name: string, fn: () => Promise<T>, o?: { ifAvailable?: boolean }): Promise<T | undefined> }
+export interface Found { kind: 'date' | 'iban' | 'vin' | 'mrz' | 'swift' | 'sortcode'; value: string; start: number; end: number; warning?: string }
+export interface GmailSettings { lookBack: { mode: 'years'; years: 1 | 2 } | { mode: 'range'; from: string; to: string } | { mode: 'new' }; list: { mode: 'allow' | 'block'; senders: string[] }; suffix: string | null; seenTo: string | null; since: string }
+```
+
+`FakeUser` is `{ email, permissionId, workspace, canCreateDrives }`. Types not listed here are private to the module that exports them.
