@@ -1,12 +1,12 @@
 import type { DocType, FieldDef, PageType } from '@deedbox/registry';
 import { categoryOf, docType } from '@deedbox/registry';
 import { normaliseField } from '@deedbox/registry/fields.ts';
-import { fieldsOf, fitted, valueText } from '../../forms/values.ts';
+import { covered, fieldsOf, fitted, valueText } from '../../forms/values.ts';
 import { live } from '../../sync/registers.ts';
 import { readField } from '../../vault/fieldLock.ts';
 import type { FieldRead } from '../../vault/fieldLock.ts';
 import type { FieldValue, PageDoc } from '../../vault/formats.ts';
-import type { ValuePath } from '../../vault/history.ts';
+import type { PastValue } from '../../vault/history.ts';
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { typeName } from './names.ts';
@@ -52,20 +52,25 @@ export function homeless(page: Page, next: PageType): FieldDef[] {
 }
 
 /** Any value that the record holds or held, with the field to show it as. */
-export function shownAs(path: ValuePath, value: FieldValue, page: Page): [FieldDef, FieldValue] {
+export function shownAs(
+  { path, register }: PastValue,
+  value: FieldValue,
+  page: Page,
+): [FieldDef, FieldValue] {
   const [first] = path;
   if (first === 'type') return [{ key: first, label: '', kind: 'text' }, typeName(value as string)];
   if (first !== 'fields') return [{ key: first, label: '', kind: 'multiline' }, value];
+  const [, key] = path;
   const { declared, other } = fieldsOf(page.type, page.doc);
-  const def = [...declared, ...other].find(({ key }) => key === path[1]);
-  return [def ? fitted(def, value) : inferred(path[1], value, page), value];
+  const def = [...declared, ...other].find((field) => field.key === key);
+  const shown = def ? fitted(def, value) : inferred(key, value);
+  // A tombstone holds no value, but it still tells that the last one was sensitive.
+  return [covered(shown, register, page.doc.fields[key]), value];
 }
 
 /** For a field that the record no longer has. */
-function inferred(key: string, value: FieldValue, page: Page): FieldDef {
-  const register = { ...page.doc.fields[key], v: value, t: '', by: '' };
-  delete register.del;
-  const fields = { [key]: register } as PageDoc['fields'];
+function inferred(key: string, value: FieldValue): FieldDef {
+  const fields = { [key]: { v: value, t: '', by: '' } } as PageDoc['fields'];
   const [def] = fieldsOf(null, { fields }).other;
   return def ?? { key, label: key, kind: 'text' };
 }

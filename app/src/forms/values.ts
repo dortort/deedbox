@@ -4,7 +4,7 @@ import { normaliseField } from '@deedbox/registry/fields.ts';
 import { formatDate, formatMoney, formatNumber } from '../i18n/format.ts';
 import { registryLabel } from '../i18n/messages.ts';
 import { live } from '../sync/registers.ts';
-import type { Address, FieldValue, Money, PageDoc, Share } from '../vault/formats.ts';
+import type { Address, FieldValue, Money, PageDoc, Register, Share } from '../vault/formats.ts';
 import { addressLines, countryName } from './names.ts';
 import { decimalText, parseDecimal } from './numbers.ts';
 import { t } from './strings.ts';
@@ -30,12 +30,18 @@ function spelledOut(key: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
 }
 
-function undeclared(key: string, value: FieldValue | null, sensitive: boolean): FieldDef {
+function undeclared(key: string, value: FieldValue | null): FieldDef {
   const known = allFields.filter((field) => field.key === key);
   const def = known.find((field) => value === null || normaliseField(field, value) !== null);
   const label = (def ?? known[0])?.label ?? spelledOut(key);
   const kind = value === null ? 'text' : kindOf(value);
-  return { ...(def ?? { key, label, kind }), ...(sensitive && { sensitive }) };
+  return def ?? { key, label, kind };
+}
+
+/** A value stays sensitive where it once was, whatever the field says that it is shown in now. */
+export function covered(def: FieldDef, ...registers: (Register<unknown> | undefined)[]): FieldDef {
+  const isSecret = registers.some((register) => register?.sensitive || register?.e);
+  return isSecret ? { ...def, sensitive: true } : def;
 }
 
 /** The fields of its type, and those it kept from another type or from a newer build. */
@@ -43,17 +49,19 @@ export function fieldsOf(
   type: PageType | null,
   doc: Pick<PageDoc, 'fields'>,
 ): { declared: FieldDef[]; other: FieldDef[] } {
-  const declared = type?.fields ?? [];
+  const registers = live(doc.fields);
+  const declared = (type?.fields ?? []).map((def) => covered(def, registers[def.key]));
   const keys = new Set(declared.map(({ key }) => key));
-  const other = Object.entries(live(doc.fields)).flatMap(([key, { v, e, sensitive }]) =>
-    keys.has(key) || (v === null && !e) ? [] : [undeclared(key, v, sensitive ?? e !== undefined)],
-  );
+  const other = Object.entries(registers).flatMap(([key, register]) => {
+    const { v, e } = register;
+    return keys.has(key) || (v === null && !e) ? [] : [covered(undeclared(key, v), register)];
+  });
   return { declared, other };
 }
 
 export function fieldLabel(key: string, type: PageType | null = null): string {
   const def = type?.fields.find((field) => field.key === key);
-  return registryLabel((def ?? undeclared(key, null, false)).label);
+  return registryLabel((def ?? undeclared(key, null)).label);
 }
 
 function shareText({ name, percent }: Share): string {
