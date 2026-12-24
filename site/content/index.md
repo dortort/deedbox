@@ -1,9 +1,9 @@
 ---
-title: "Deedbox: your household's records, in your own Google Drive"
-summary: Deedbox keeps a household's policies, passports, deeds and contacts in the household's own Google Drive. No Deedbox server holds a copy.
+title: "Deedbox: your household’s records, in your own Google Drive"
+summary: Deedbox keeps a household’s policies, passports, deeds and contacts in the household’s own Google Drive. No Deedbox server holds a copy.
 ---
 
-# Your household's records, in your own Google Drive
+# Your household’s records, in your own Google Drive
 
 Deedbox is a web app for the papers a household cannot afford to lose: passports, insurance policies, deeds, wills, contracts and the people to call about them.
 

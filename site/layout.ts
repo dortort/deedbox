@@ -89,7 +89,7 @@ ${o.scripts.map((src) => `<script type="module" src="${src}"></script>`).join('\
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header>${link('/', 'Deedbox', o.path)}<a class="button" href="/app/">Open Deedbox</a></header>
+<header><a class="brand" href="/"${o.path === '/' ? ' aria-current="page"' : ''}><img src="/app/icon.svg" alt="" width="28" height="28">Deedbox</a><a class="button" href="/app/">Open Deedbox</a></header>
 <div class="${inDocs ? 'docs' : 'page'}">
 ${inDocs ? `<nav aria-label="Documentation">${SEARCH}${navigation(o.pages, o.path)}</nav>` : ''}
 <main id="main" tabindex="-1">
