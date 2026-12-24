@@ -64,8 +64,19 @@ export type SyncDeps = Pick<App, 'auth' | 'cache' | 'clock' | 'drive' | 'http' |
 /** How long an uploaded edit waits for its last check. One that was never sent waits for ever. */
 const CHECK_LIFE = 30 * 86_400_000;
 
-/** `vaultId` is the cache partition: the vault's ID, or 'private' for the private store. */
-export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
+/** An edit that was saved so much later was held up. */
+const LATE_MS = 60_000;
+
+/**
+ * `vaultId` is the cache partition: the vault's ID, or 'private' for the private store. `onLate`
+ * hears of each save of an edit that was made some time before, as after a new sign-in.
+ */
+export function createDocs(
+  d: SyncDeps,
+  vaultId: string,
+  items: Items,
+  onLate: (fileId: string) => void = () => {},
+): Docs {
   const { auth, cache, clock, http, locks } = d;
   const states = new Map<string, Signal<DocState>>();
   const settling = new Map<string, (() => void)[]>();
@@ -190,6 +201,8 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
       return wake(clock.now() + RETRY_MS);
     }
     noteLosses(fileId, patch, saved.value);
+    const madeAt = Math.min(...entries.map(({ createdAt }) => Date.parse(createdAt)));
+    if (saved.wrote && clock.now() - madeAt > LATE_MS) onLate(fileId);
 
     const confirmed = sent && !saved.wrote;
     await exclusively(items, async () => {

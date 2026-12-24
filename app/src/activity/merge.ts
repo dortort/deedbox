@@ -32,6 +32,9 @@ const BURST = 10 * MINUTE;
 /** A letter is saved again and again, and only the first time is logged. */
 const SITTING = 12 * 60 * MINUTE;
 
+/** Says that an edit which another event tells about reached Drive late. Nobody needs to see it. */
+const SAVED = 'record.save';
+
 const time = ({ t }: ActivityEvent) => Date.parse(t);
 
 /** Every ID in the data of an event, among other texts. */
@@ -52,6 +55,7 @@ function explains(e: ActivityEvent, trace: Trace): boolean {
   const later = Date.parse(trace.modifiedAt) - time(e);
   if (e.type === 'letter.save' && e.file === trace.id && later >= 0 && later < SITTING) return true;
   if (Math.abs(later) > MATCH) return false;
+  if (e.type === SAVED) return trace.kind === 'record';
   // Of a file, only what is done to its whole record changes it too.
   const isDirect = e.file === trace.id || e.created?.includes(trace.id);
   return trace.kind === 'record' || isDirect === true || e.type.startsWith('page.');
@@ -155,7 +159,7 @@ export function groupEvents(events: readonly ActivityEvent[]): Entry[] {
   /** The last entry of each record or file, which another change of the same kind goes on with. */
   const last = new Map<string, Entry>();
   for (const event of events) {
-    if (steps.has(event.id)) continue;
+    if (steps.has(event.id) || event.type === SAVED) continue;
     const { file, page, type } = event;
     const subject = page ?? file ?? '';
     const before = last.get(subject);
