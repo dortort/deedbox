@@ -1,8 +1,8 @@
 import { registry } from '@deedbox/registry';
 import type { VNode } from 'preact';
-import { useId, useState } from 'preact/hooks';
-import { Button } from '../../ui/Button.tsx';
+import { useState } from 'preact/hooks';
 import { Dialog } from '../../ui/Dialog.tsx';
+import { FormDialog } from '../../ui/FormDialog.tsx';
 import { Icon, iconName } from '../../ui/Icon.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
 import type { OpenVault } from '../../vault/open.ts';
@@ -46,28 +46,10 @@ export default function NewRecordDialog(p: {
   close: (pageId: string | null) => void;
 }): VNode {
   const { categories, vault } = p;
-  const formId = useId();
   const [type, setType] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isMissing, setMissing] = useState(false);
   const [only] = categories;
-
-  const create = async () => {
-    if (busy || type === null) return;
-    if (!title.trim()) {
-      setError(t('nameMissing'));
-      return;
-    }
-    setBusy(true);
-    try {
-      p.close(await createPage(vault, { type, title }));
-    } catch (cause) {
-      console.warn(cause);
-      setError(t('somethingFailed'));
-      setBusy(false);
-    }
-  };
 
   if (type === null) {
     const name =
@@ -82,41 +64,29 @@ export default function NewRecordDialog(p: {
     );
   }
   return (
-    <Dialog
+    <FormDialog
       key="name"
       title={typeName(type)}
+      submit={t('create')}
+      failed={t('somethingFailed')}
+      validate={() => {
+        setMissing(!title.trim());
+        return title.trim() !== '';
+      }}
+      onSubmit={async () => p.close(await createPage(vault, { type, title }))}
       onClose={() => p.close(null)}
-      actions={
-        <>
-          <Button onClick={() => setType(null)}>{t('back')}</Button>
-          <Button variant="primary" type="submit" form={formId} busy={busy}>
-            {t('create')}
-          </Button>
-        </>
-      }
+      back={{ label: t('back'), run: () => setType(null) }}
     >
-      <form
-        id={formId}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void create();
-        }}
-      >
-        <TextInput
-          label={t('name')}
-          help={t('nameHelp')}
-          error={error}
-          required
-          autofocus
-          autocomplete="off"
-          value={title}
-          onChange={(value) => {
-            setTitle(value);
-            setError(null);
-          }}
-        />
-      </form>
-    </Dialog>
+      <TextInput
+        label={t('name')}
+        help={t('nameHelp')}
+        error={isMissing && !title.trim() ? t('nameMissing') : null}
+        required
+        autofocus
+        autocomplete="off"
+        value={title}
+        onChange={setTitle}
+      />
+    </FormDialog>
   );
 }
