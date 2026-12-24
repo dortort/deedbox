@@ -35,29 +35,41 @@ test('refuses to run inside another page', async ({ page, site }) => {
 test('neither the page nor a worker it starts can reach an unlisted host', async ({
   allowErrors,
   app,
+  inPage,
   page,
+  site,
 }) => {
   allowErrors(/collector\.example.*Content Security Policy/);
+  const urls = [UNLISTED, 'https://www.googleapis.com/drive/v3/about?fields=user'];
+  site.replace(
+    '/app/probe.js',
+    `const ask = (url) => fetch(url).then(() => 'answered', () => 'refused');
+    postMessage(await Promise.all(${JSON.stringify(urls)}.map(ask)));`,
+  );
   await app.open();
-  const reached = await page.evaluate(async (unlisted) => {
-    const tryAll = `Promise.all(${JSON.stringify([unlisted, 'https://www.googleapis.com/drive/v3/about?fields=user'])}
-      .map((url) => fetch(url).then(() => 'answered', () => 'refused')))`;
-    // As spawnWorker() starts them: only a blob worker inherits the policy of the page.
-    const source = `${tryAll}.then((results) => postMessage(results));`;
-    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-    const worker = new Worker(url, { type: 'module' });
-    const inWorker = await new Promise<string[]>((resolve) => {
-      worker.addEventListener('message', ({ data }) => resolve(data as string[]));
-    });
-    const inPage = await fetch(unlisted).then(
-      () => 'answered',
-      () => 'refused',
-    );
-    return { inPage, inWorker };
-  }, UNLISTED);
+  const worker = await inPage<typeof import('@deedbox/app/src/core/spawnWorker.ts')>(
+    'app/src/core/spawnWorker.ts',
+  );
+  const inWorker = await worker.evaluate(
+    ({ spawnWorker }) =>
+      new Promise((resolve, reject) => {
+        // Relative to the page, as the build writes it.
+        const started = spawnWorker('probe.js');
+        started.addEventListener('message', ({ data }) => resolve(data));
+        started.addEventListener('error', () => reject(new Error('the worker did not start')));
+      }),
+  );
+  const onPage = await page.evaluate(
+    (url) =>
+      fetch(url).then(
+        () => 'answered',
+        () => 'refused',
+      ),
+    UNLISTED,
+  );
   // Google answers that a token is missing, which is an answer. The proxy saw nothing of the other
   // host, or the fixtures would fail this test.
-  expect(reached).toEqual({ inPage: 'refused', inWorker: ['refused', 'answered'] });
+  expect({ onPage, inWorker }).toEqual({ onPage: 'refused', inWorker: ['refused', 'answered'] });
 });
 
 test('refuses a chunk that is not the one that was built', async ({ allowErrors, page, site }) => {
