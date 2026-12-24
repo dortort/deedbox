@@ -243,6 +243,7 @@ export interface GoogleRequest {
   query?: Record<string, string | number | boolean | undefined>;
   headers?: Record<string, string>; json?: unknown; body?: BodyInit;
   signal?: AbortSignal; timeoutMs?: number;     // default 30000
+  deadline?: number;                            // by the clock; covers every wait, and a write is then sent once
   token?: string;                               // Gmail; default auth.token()
 }
 export interface Http { json<T>(r: GoogleRequest): Promise<T>; blob(r: GoogleRequest): Promise<Blob>; send(r: GoogleRequest): Promise<Response>;
@@ -254,6 +255,7 @@ export class GoogleError extends Error { kind: GoogleErrorKind; status: number; 
 - 401: invalidate, wait for a token, replay once. A request that brought its own `token` is not replayed.
 - 429, 5xx, 403 `rateLimitExceeded` or `userRateLimitExceeded`: full jitter, base 1 s, cap 32 s, 6 tries. `sharingRateLimitExceeded` is not retried.
 - 404, 403 `appNotAuthorizedToFile` and 403 `insufficientFilePermissions` map to `no-access`.
+- `deadline` ends the wait for a sign-in, for a free place, between tries and for the answer, as `offline`. A write with a deadline is never replayed, neither after a 401 nor after a 5xx, because its content may be out of date by then. It is not sent at all when a device wakes up after the deadline.
 - No answer, or none within `timeoutMs`, is `offline` and is not retried. `timeoutMs` ends when the response starts, except for `json()`, so a large download is not cut off.
 - At most six requests at once; uploads have their own pool of two.
 - `Date` response headers feed `serverOffset()`, used for stamps. They have whole seconds, so they only bound the offset, and it stays 0 while both clocks agree to the second. It belongs to the client, not the module, so that tests can hold several people with different clocks.
@@ -264,17 +266,17 @@ export class GoogleError extends Error { kind: GoogleErrorKind; status: number; 
 export interface Drive {
   about(): Promise<About>;                                   // user, storageQuota, canCreateDrives
   setResourceKeys(keys: ReadonlyMap<string, string>): void;   // sent as X-Goog-Drive-Resource-Keys for these file IDs
-  get(id: string): Promise<DriveItem>;
+  get(id: string, o?: { deadline?: number }): Promise<DriveItem>;
   list(q: string, opts?: { driveId?: string; space?: 'drive' | 'appDataFolder'; orderBy?: string; trashed?: true }): AsyncIterable<DriveItem>;
   ids(count: number, space?: 'drive' | 'appDataFolder'): Promise<string[]>;
   createFolder(m: NewItem): Promise<DriveItem>;
-  createText(m: NewItem, text: string): Promise<DriveItem>;
-  replaceText(id: string, text: string, mimeType: string): Promise<DriveItem>;
+  createText(m: NewItem, text: string, o?: { deadline?: number }): Promise<DriveItem>;
+  replaceText(id: string, text: string, mimeType: string, o?: { deadline?: number }): Promise<DriveItem>;
   update(id: string, m: ItemUpdate): Promise<DriveItem>;     // name, appProperties, trashed, addParents, removeParents
   copy(id: string, m: NewItem): Promise<DriveItem>;
   createShortcut(m: NewItem, targetId: string): Promise<DriveItem>;
   delete(id: string): Promise<void>;
-  content(id: string, opts?: { revisionId?: string; signal?: AbortSignal }): Promise<Blob>;
+  content(id: string, opts?: { revisionId?: string; signal?: AbortSignal; deadline?: number }): Promise<Blob>;
   startPageToken(driveId?: string): Promise<string>;
   changes(token: string, driveId?: string): Promise<{ changes: Change[]; next?: string; newStart?: string }>;
   revisions(id: string): Promise<Revision[]>;
@@ -602,13 +604,14 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs;
 
 Flush, per file, under Web Lock `doc:<fileId>`:
 
+0. Every round has 30 seconds from here to the end of its upload, whatever it has to wait for. Then it is given up.
 1. Read `headRevisionId` (or `md5Checksum` if absent), then the content.
 2. `next = merge(upcast(remote), patch)`. If nothing changes, go to 5.
-3. Upload, abort at 30 s, keep the returned head.
+3. Upload once and keep the returned head. After a 429 or a 5xx, wait and go to 1, at most six times. After a 401, give up the lock, wait for the sign-in and start again.
 4. Read the head. If it moved and the patch is not covered, repeat from 1, at most 5 times, then report `waiting`.
 5. At least 60 s later, in this tab or the next one, read the content again. Drop the outbox entry only if the patch is covered; otherwise go to 2. Entries expire after 30 days.
 
-`state` is `saved` from step 4 on, `waiting` while the network, the sign-in or a newer schema holds up a save. A tab waits for its token before it takes a lock, so that it never holds up a tab that can save. A passing error is retried after 30 s. `flush` does not wait for a sign-in.
+`state` is `saved` from step 4 on, `waiting` while the network, the sign-in or a newer schema holds up a save. A tab waits for its token before it takes a lock, so that it never holds up a tab that can save. A passing error is retried after 30 s. Content that was merged before a wait is never uploaded after it, because it would erase what others have saved and confirmed meanwhile. `flush` does not wait for a sign-in.
 
 Autosave: text inputs call `edit` after 2 s idle and on blur.
 

@@ -10,7 +10,7 @@ Drive v3 has no conditional write. The spec's read, merge, upload, check loop st
 
 - Every mergeable value is a register `{v, t, by}`; collections are maps keyed by ID. One generic `merge(a, b)` serves every JSON document.
 - Later `t` wins, then `by`, then canonical JSON of the whole register. Where the kinds of node differ, a fixed rank decides (register, object, array or scalar, missing), which keeps the merge associative. `t = max(now + server offset, replaced t + 1 ms)`. A delete is a tombstone, purged after 90 days.
-- A patch goes to an IndexedDB outbox first and leaves it only when a check at least 60 seconds after the upload finds it covered. Uploads abort at 30 seconds.
+- A patch goes to an IndexedDB outbox first and leaves it only when a check at least 60 seconds after the upload finds it covered. An upload must end within 30 seconds of the read it was merged with. Waiting for a sign-in, a free connection or another try counts, so a refused upload is merged again instead of repeated.
 - A write that others build on (a new folder ID, a new field key) waits until that check has passed, then uses the winning value.
 - Values that change for different reasons are separate registers: order, removal, reminder state and account numbers are not part of the file, reminder and account entries.
 - Merge reports registers where the local value lost, so the UI can offer it back.
