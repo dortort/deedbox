@@ -1,3 +1,4 @@
+import { pageType } from '@deedbox/registry';
 import type { Repeat } from '@deedbox/registry/fields.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { testFieldLock } from '../../../test/fieldLock.ts';
@@ -46,7 +47,7 @@ function record(o: Spec = {}): Page {
     reminderState: o.state ? { r1: reg(o.state) } : {},
   };
   const { title = 'Passport of Anna', type = 'identity.passport', category = 'identity' } = o;
-  return { id: 'anna', title, type, category, doc } as unknown as Page;
+  return { id: 'anna', title, type: pageType(type) ?? null, category, doc } as unknown as Page;
 }
 
 const URL = 'https://app.example/';
@@ -180,16 +181,47 @@ describe('sensitive values', () => {
     expect((await eventFor(page))?.summary).toBe('Pay (hidden)');
   });
 
-  it('that are locked give the same text on every device, open or not', async () => {
+  it('that are locked keep every typed text back, on every device alike', async () => {
     fieldLock.value = testFieldLock();
-    const e = await sealValue('anna', 'passportNumber', NUMBER);
-    const page = record({ ...copies, fields: { passportNumber: reg(null, { e }) } });
-    const open = await texts(page);
+    const e = await sealValue('anna', 'passportNumber', 'C01X00T47');
+    const sealed = (reminder: Partial<Reminder>) =>
+      record({
+        title: 'Passport C01X00T47',
+        type: 'family.person',
+        category: 'family',
+        fields: { passportNumber: reg(null, { e }) },
+        reminder,
+      });
+    const typed = sealed({ title: 'Renew C01X00T47', notes: 'Door code 4711' });
+    const open = await texts(typed);
     fieldLock.value = null;
-    expect(await texts(page)).toBe(open);
+    expect(await texts(typed)).toBe(open);
     expect(open).toBe(
-      'Renew (hidden)\nRecord: Passport (hidden)\n\nOpen in Deedbox: https://app.example/#/p/anna',
+      'Reminder: Family member\nRecord: Family member\n\nOpen in Deedbox: https://app.example/#/p/anna',
     );
+    // What Deedbox itself has written repeats nothing.
+    expect(await texts(sealed({ title: 'Renew passport' }))).toMatch(/^Renew passport\n/);
+  });
+
+  it('do not get there from another record either', async () => {
+    const sam = { ...record({ fields: { passportNumber: reg('C01X00T47') } }), id: 'sam' };
+    const other = record({
+      title: 'Clearwater C01X00T47',
+      reminder: { title: 'Renew C01X00T47', notes: 'Saw C01X00T47' },
+    });
+    const textOf = async (...pages: Page[]) => {
+      const found = [...(await wantedEvents('v1', pages, URL)).values()];
+      return found.map(({ event }) => `${event.summary}\n${event.description}`).join('\n');
+    };
+    expect(await textOf(sam, other)).not.toContain('C01X00T47');
+
+    fieldLock.value = testFieldLock();
+    const e = await sealValue('sam', 'passportNumber', 'C01X00T47');
+    sam.doc.fields['passportNumber'] = reg(null, { e });
+    const open = await textOf(sam, other);
+    fieldLock.value = null;
+    expect(open).not.toContain('C01X00T47');
+    expect(await textOf(sam, other)).toBe(open);
   });
 
   it('of the Passwords category say nothing at all', async () => {

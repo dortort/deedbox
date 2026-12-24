@@ -1,7 +1,7 @@
 import type { FieldDef } from '@deedbox/registry';
-import { createCovers } from '../../ask/cover.ts';
+import { coverValue, createCovers } from '../../ask/cover.ts';
 import type { Cover } from '../../ask/cover.ts';
-import { HIDDEN, hideNumbers } from '../../ask/hidden.ts';
+import { HIDDEN } from '../../ask/hidden.ts';
 import { valueText } from '../../forms/values.ts';
 import type { PdfRun } from '../../pdf/doc.ts';
 import { openSealed, readAccountNumber, readField } from '../../vault/fieldLock.ts';
@@ -18,7 +18,7 @@ export interface Contents {
   keepLocked: boolean;
 }
 
-type Words = Pick<Cover, 'name' | 'prose'>;
+type Words = Pick<Cover, 'name' | 'prose' | 'contact'>;
 
 /** Every value and text of the household, as the summary may show it. */
 export interface Texts {
@@ -32,15 +32,14 @@ export interface Texts {
   hasLocked(): boolean;
 }
 
-/** Texts that somebody has typed, unlike a date or a choice. */
-const TYPED = new Set(['text', 'multiline', 'list']);
-
-const plain: Words = { name: (text) => text, prose: (text) => text };
+const same = (text: string) => text;
+const plain: Words = { name: same, prose: same, contact: same };
 const readable = (text: string) => text.replaceAll(HIDDEN, t('leftOutText'));
 
-const translated = ({ name, prose }: Words): Words => ({
+const translated = ({ contact, name, prose }: Words): Words => ({
   name: (text) => readable(name(text)),
   prose: (text) => readable(prose(text)),
+  contact: (text) => readable(contact(text)),
 });
 
 /** Opens what is sealed first, as far as this device can. */
@@ -62,10 +61,8 @@ export async function createTexts(v: OpenVault, o: Contents): Promise<Texts> {
   }
 
   const ofPage = (page: Page | undefined) => (covers ? translated(covers.ofPage(page)) : plain);
-  const part = (page: Page, def: FieldDef, text: string) => {
-    if (!covers) return text;
-    return TYPED.has(def.kind) ? ofPage(page).name(text) : readable(hideNumbers(text));
-  };
+  const part = (page: Page, def: FieldDef, text: string) =>
+    covers ? readable(coverValue(covers.ofPage(page), def, text)) : text;
   return {
     ofPage,
     part,

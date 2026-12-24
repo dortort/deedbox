@@ -1,8 +1,9 @@
 import type { Repeat } from '@deedbox/registry/fields.ts';
-import { HIDDEN, hide, hideLong, hideNumbers, secretsOf } from '../../ask/hidden.ts';
+import { HIDDEN, hideLong, hideNumbers, hiderOf, isDistinct, secretsOf } from '../../ask/hidden.ts';
 import { addDays } from '../../core/dates.ts';
 import { canonicalJson } from '../../core/json.ts';
 import type { EventInput } from '../../google/calendar.ts';
+import { registryLabel } from '../../i18n/messages.ts';
 import type { Reminder } from '../../vault/formats.ts';
 import type { Page } from '../../vault/model.ts';
 import { openReminders } from '../open.ts';
@@ -53,25 +54,44 @@ interface EventText {
   lines: string[];
 }
 
+type Cover = (text: string) => string;
+
+const isSealed = ({ doc }: Page): boolean =>
+  [...Object.values(doc.fields), ...Object.values(doc.accountNumbers)].some(
+    ({ e, del }) => e !== undefined && !del,
+  );
+
 /**
  * Devices where a record is locked must write the same as those where it is open, or they would
- * overwrite each other for ever. So a record with sealed values counts as locked everywhere.
+ * overwrite each other for ever. So sealed values count as locked everywhere, and nothing is sent
+ * that somebody has typed into a record that has some: a copy of them could not be recognised.
  */
-function textOf(page: Page, { title, notes }: Reminder): EventText {
+function coverOf(page: Page, hideElsewhere: Cover): Cover {
+  const hide = hiderOf(secretsOf(page, 'unsealed'));
+  return (text) => hideElsewhere(hide(hideNumbers(text))).replaceAll(HIDDEN, t('eventHidden'));
+}
+
+/** For copies of the sensitive values of one record in the texts of another. */
+function coverElsewhere(pages: readonly Page[]): Cover {
+  const hide = hiderOf(pages.flatMap((page) => secretsOf(page, 'unsealed')).filter(isDistinct));
+  return pages.some(isSealed) ? (text) => hideLong(hide(text)) : hide;
+}
+
+function textOf(page: Page, { title, notes }: Reminder, hideElsewhere: Cover): EventText {
   if (page.category === 'passwords') {
     return { summary: t('eventSecret'), lines: [t('eventSecretHelp')] };
   }
-  const { fields, accountNumbers } = page.doc;
-  const isSealed = [...Object.values(fields), ...Object.values(accountNumbers)].some(
-    ({ e, del }) => e !== undefined && !del,
-  );
-  const secrets = isSealed ? [] : secretsOf(page);
-  const cover = (text: string) => {
-    const covered = hide(hideNumbers(text), secrets);
-    return (isSealed ? hideLong(covered) : covered).replaceAll(HIDDEN, t('eventHidden'));
-  };
+  if (isSealed(page)) {
+    const type = page.type ? registryLabel(page.type.label) : t('eventLocked');
+    const isOurs = page.type?.reminders.some((rule) => rule.title === title);
+    return {
+      summary: isOurs ? title : t('eventReminder', { type }),
+      lines: [t('eventRecord', { title: type })],
+    };
+  }
+  const cover = coverOf(page, hideElsewhere);
   const lines = [t('eventRecord', { title: cover(page.title) })];
-  if (notes && !isSealed) lines.push('', cover(notes));
+  if (notes) lines.push('', cover(notes));
   return { summary: cover(title), lines };
 }
 
@@ -79,8 +99,9 @@ async function wantedEvent(
   page: Page,
   { reminder, next }: ReturnType<typeof openReminders>[number],
   url: string,
+  hideElsewhere: Cover,
 ): Promise<WantedEvent> {
-  const { summary, lines } = textOf(page, reminder);
+  const { summary, lines } = textOf(page, reminder, hideElsewhere);
   const recurrence = recurrenceOf(reminder.due, reminder.repeat);
   const overrides = reminder.notify.map((notice) => ({
     method: 'email' as const,
@@ -104,15 +125,22 @@ async function wantedEvent(
 /** By event ID, for everything in the household that is still to be done. */
 export async function wantedEvents(
   vaultId: string,
-  pages: Iterable<Page>,
+  given: Iterable<Page>,
   appUrl: string,
 ): Promise<Map<string, WantedEvent>> {
-  const all = Array.from(pages, (page) =>
+  const pages = [...given];
+  const hideElsewhere = coverElsewhere(pages);
+  const all = pages.map((page) =>
     openReminders(page).map(
       async (open) =>
         [
           await eventId(vaultId, page.id, open.id),
-          await wantedEvent(page, open, `${appUrl}#/p/${encodeURIComponent(page.id)}`),
+          await wantedEvent(
+            page,
+            open,
+            `${appUrl}#/p/${encodeURIComponent(page.id)}`,
+            hideElsewhere,
+          ),
         ] as const,
     ),
   );

@@ -18,14 +18,16 @@ export default {
     'Anything that you have added to this calendar yourself in Google Calendar is deleted too.',
   deleted: 'The calendar has been deleted.',
   disclosureData:
-    'Google receives the title, the date and the notes of each reminder, and the name of its record. Deedbox leaves out values it hides on the screen, and says nothing about records in Passwords.',
+    'Google receives the title, the date and the notes of each reminder, and the name of its record. Deedbox leaves out values it hides on the screen. For a record with locked fields, Google only learns what kind of record it is, and for one in Passwords only that there is a reminder.',
   disclosureMail:
     'The emails come from Google at the start of the day, also while Deedbox is closed. Others in your household turn this on for themselves.',
   disclosurePermission:
     'Google asks you to let Deedbox make a calendar of its own. It cannot see your other calendars.',
   eventHidden: '(hidden)',
   eventLink: 'Open in Deedbox: {url}',
+  eventLocked: 'a record with locked fields',
   eventRecord: 'Record: {title}',
+  eventReminder: 'Reminder: {type}',
   eventSecret: 'Reminder in Passwords',
   eventSecretHelp: 'Open Deedbox to see what it is about.',
   failed: 'The last update did not work. Deedbox tries again when something changes.',
