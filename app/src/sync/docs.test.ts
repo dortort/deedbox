@@ -87,6 +87,23 @@ describe('edit', () => {
     expect(s.docs.state(PAGE).value).toBe('saved');
   });
 
+  it('adopts a register as it is, unless what is there is newer', async () => {
+    const [old, mid, late] = ['2026-01-01', '2026-02-01', '2026-03-01'];
+    const s = setup({ doc: { schema: 1, fields: { a: reg(1, mid), b: reg(1, mid) } } });
+    await s.docs.edit({ fileId: PAGE }, (e) => e.adopt(['fields', 'a'], reg(2, old)));
+    expect(await pending(s)).toEqual([]);
+    await s.docs.edit({ fileId: PAGE }, (e) => {
+      e.adopt(['fields', 'a'], reg(2, late));
+      e.adopt(['fields', 'b'], { ...reg(null, late), del: true });
+      e.adopt(['fields', 'c'], reg(3, old));
+    });
+    expect(s.docs.get<Doc>(PAGE)?.fields).toEqual({
+      a: reg(2, late),
+      b: { ...reg(null, late), del: true },
+      c: reg(3, old),
+    });
+  });
+
   it('stores a sealed value in place of the plain one', async () => {
     const s = setup();
     const e = { k: 'k', n: 'n', c: 'c' };

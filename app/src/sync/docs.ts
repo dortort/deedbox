@@ -38,6 +38,8 @@ export interface Editor {
   /** With `e`, the sealed value is stored and `v` is not. */
   set(path: string[], v: Json, extra?: RegisterExtra): void;
   del(path: string[]): void;
+  /** Brings a register as it is, with the time and person it has, so what is newer still wins. */
+  adopt(path: string[], register: Register): void;
 }
 
 export interface RegisterExtra {
@@ -92,22 +94,28 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
     if (!covers(merge(current, patch), also)) patch = merge(patch ?? schema, also);
     let seen = merge(current, patch);
 
+    function put(path: string[], register: Register): void {
+      const node = register as unknown as Json;
+      const nested = path.reduceRight((inner, key) => Object.fromEntries([[key, inner]]), node);
+      if (covers(seen, nested)) return;
+      patch = merge(patch ?? schema, nested);
+      seen = merge(seen, nested);
+    }
+
     function write(path: string[], by: string, content: Content): void {
       const before = registerAt(seen, path);
       if (before && sameContent(before, content)) return;
       const now = clock.now() + http.serverOffset();
       // Later than the value it replaces, whatever the clocks say.
       const t = new Date(Math.max(now, (Date.parse(before?.t ?? '') || 0) + 1)).toISOString();
-      const register = { ...content, t, by } as unknown as Json;
-      const nested = path.reduceRight((inner, key) => Object.fromEntries([[key, inner]]), register);
-      patch = merge(patch ?? schema, nested);
-      seen = merge(seen, nested);
+      put(path, { ...content, t, by });
     }
 
     change({
       set: (path, v, { by = me(), e, ...extra } = {}) =>
         write(path, by, e ? { v: null, ...extra, e } : { v, ...extra }),
       del: (path) => write(path, me(), { v: null, del: true }),
+      adopt: put,
     });
     return patch ?? null;
   }
