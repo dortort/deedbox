@@ -51,6 +51,7 @@ export default {
   historyNow: 'Now',
   historySame: 'The title, type, details and notes were the same as now.',
   historyThen: 'Then',
+  importContacts: 'Import contacts',
   listView: 'List',
   loading: 'Loading…',
   mine: 'Yours: ',

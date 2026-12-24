@@ -6,7 +6,7 @@ import { registryLabel } from '../../i18n/messages.ts';
 import { attempt } from '../../shell/attempt.ts';
 import { Link } from '../../shell/router.ts';
 import { Badge } from '../../ui/Badge.tsx';
-import { Button } from '../../ui/Button.tsx';
+import { Button, buttonClass } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
 import { Icon, iconName } from '../../ui/Icon.tsx';
 import { SortableList } from '../../ui/SortableList.tsx';
@@ -136,10 +136,18 @@ function CategoryPages(p: { vault: OpenVault; category: Category }): VNode {
     );
     void attempt(() => reorderPages(vault, category.id, all));
   };
-  const create = (
-    <Button variant="primary" icon="add" onClick={() => void newRecord(vault, category.id)}>
-      {t('newRecord')}
-    </Button>
+  const create = mayCreate && (
+    <div class={styles.buttons}>
+      {category.id === 'contacts' && (
+        <Link href="/contacts/import" class={buttonClass()}>
+          <Icon name="upload" />
+          {t('importContacts')}
+        </Link>
+      )}
+      <Button variant="primary" icon="add" onClick={() => void newRecord(vault, category.id)}>
+        {t('newRecord')}
+      </Button>
+    </div>
   );
 
   return (
@@ -149,7 +157,7 @@ function CategoryPages(p: { vault: OpenVault; category: Category }): VNode {
           <h1>{categoryName(category.id)}</h1>
           <p class={styles.intro}>{registryLabel(category.intro)}</p>
         </div>
-        {mayCreate && active.length > 0 && create}
+        {active.length > 0 && create}
       </header>
       {active.length > 0 ? (
         <div class={styles.toolbar}>
@@ -165,11 +173,7 @@ function CategoryPages(p: { vault: OpenVault; category: Category }): VNode {
           )}
         </div>
       ) : (
-        <EmptyState
-          icon={iconName(category.icon)}
-          title={t('categoryEmpty')}
-          action={mayCreate && create}
-        >
+        <EmptyState icon={iconName(category.icon)} title={t('categoryEmpty')} action={create}>
           <p>
             {vault.role === 'partial' && !mayCreate
               ? t('categoryNothingShared')

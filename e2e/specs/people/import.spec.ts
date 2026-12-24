@@ -40,8 +40,9 @@ test('contacts come in from a vCard file, without those already there @mobile', 
   seed,
 }) => {
   await seed(me, HOUSEHOLD);
-  await app.open('/contacts/import');
+  await app.open('/c/contacts');
   await app.signIn();
+  await page.getByRole('link', { name: 'Import contacts' }).click();
   await expect(app.heading).toHaveText('Import contacts');
   await app.axe();
   const file = { name: 'contacts.vcf', mimeType: 'text/vcard', buffer: Buffer.from(CARDS) };
