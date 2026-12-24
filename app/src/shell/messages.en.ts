@@ -50,7 +50,6 @@ export default {
   newVersion: 'This household was changed by a newer version of Deedbox. Reload to update.',
   notFound: 'Page not found',
   notFoundHelp: 'There is nothing at this address.',
-  notNow: 'Not now',
   notShared: 'Not shared with you',
   notSharedHelp: 'The household has not shared this part with you. Its owner can change that.',
   openInDrive: 'Open the folder in Google Drive',

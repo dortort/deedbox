@@ -4,7 +4,6 @@ export default {
   cancel: 'Cancel',
   close: 'Close',
   chooseOption: 'Choose…',
-  clear: 'Clear',
   copied: 'Copied',
   copy: 'Copy {label}',
   copyFailed: 'Could not copy',
