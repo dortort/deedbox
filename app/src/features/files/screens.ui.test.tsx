@@ -7,6 +7,7 @@ import { GoogleError } from '../../google/http.ts';
 import { closeDialogs, DialogHost } from '../../shell/dialogs.tsx';
 import { route, startRouter } from '../../shell/router.ts';
 import { ToastHost } from '../../shell/toasts.tsx';
+import { Card } from '../../ui/Card.tsx';
 import * as ops from '../../vault/ops/files.ts';
 import { filesVault } from '../../vault/ops/files.testing.ts';
 import feature from './feature.ts';
@@ -220,7 +221,12 @@ describe('the files of a record', () => {
     const home = household(o);
     const Shown = () => {
       const found = home.v.model.pages.value.get('home');
-      return found ? <FilesPanel vault={home.v} page={found} /> : null;
+      if (!found) return null;
+      return (
+        <Card title="Files">
+          <FilesPanel vault={home.v} page={found} />
+        </Card>
+      );
     };
     show(home, <Shown />);
     return home;
