@@ -12,6 +12,7 @@ import { live } from '../../sync/registers.ts';
 import { fieldLock } from '../../vault/fieldLock.ts';
 import type { ActivityEvent } from '../../vault/formats.ts';
 import type { ValuePath } from '../../vault/history.ts';
+import { missingDocuments } from '../../vault/missing.ts';
 import type { Page } from '../../vault/model.ts';
 import { openVault } from '../../vault/open.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -23,7 +24,6 @@ import {
   homeless,
   isOtherCategory,
   misfitOf,
-  missingDocuments,
   shownAs,
   uploadAddress,
 } from './details.ts';
