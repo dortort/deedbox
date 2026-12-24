@@ -11,7 +11,9 @@ import { openVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { archivePage, editPage, trashPage } from '../vault/ops/pages.ts';
 import { prefsOf } from '../vault/privateStore.ts';
+import { updateAutoReminders } from './autoJob.ts';
 import {
+  householdsWithCalendar,
   leftCalendars,
   mirrorReminders,
   removeCalendar,
@@ -360,6 +362,45 @@ describe('a calendar that is gone from Google', () => {
     await mirror(v);
     expect(events()[0]?.body['start']).toEqual({ date: '2027-06-01' });
   });
+});
+
+it('has one event for a date in a record, from whichever device it is entered', async () => {
+  const laptop = await device();
+  await turnOnCalendar(laptop);
+  const phone = await device();
+  const setDate = async (v: OpenVault, date: string | null) => {
+    await editPage(v, 'home', (e) => e.field('renewalDate', date));
+    await v.docs.flush();
+  };
+  const jobs = async (...all: OpenVault[]) => {
+    for (const v of all) {
+      await v.feed.poll();
+      await updateAutoReminders(v, new AbortController().signal);
+      await mirror(v);
+      await v.docs.flush();
+    }
+  };
+  await setDate(laptop, '2027-04-12');
+  await jobs(laptop, phone, laptop);
+  expect(calendars()).toHaveLength(1);
+  expect(events().map(({ body }) => body['start'])).toEqual([{ date: '2027-04-12' }]);
+  await setDate(phone, '2027-05-14');
+  await jobs(phone, laptop, phone);
+  expect(events().map(({ body }) => body['start'])).toEqual([{ date: '2027-05-14' }]);
+  await setDate(laptop, null);
+  await jobs(laptop, phone);
+  expect(events()).toEqual([]);
+});
+
+it('knows the households that a person has a calendar for', async () => {
+  const v = await device();
+  expect(await householdsWithCalendar(v.app)).toEqual([]);
+  await turnOnCalendar(v);
+  // This device has not heard of it.
+  const other = await w.app(ann);
+  expect(await householdsWithCalendar(other)).toEqual([v.id]);
+  await removeCalendar(v.app, v.id);
+  expect(await householdsWithCalendar(other)).toEqual([]);
 });
 
 describe('removeCalendar', () => {

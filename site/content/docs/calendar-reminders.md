@@ -39,7 +39,7 @@ The title, the date and the notes of a reminder, the name of its record and a li
 
 In **Settings**, select **Turn off…** and then **Delete calendar**. This deletes the calendar and everything in it, and the emails stop. Your reminders stay in Deedbox.
 
-Do this before you select **Disconnect Deedbox**. Afterwards Deedbox no longer knows the calendar, and you have to delete it in Google Calendar yourself.
+**Disconnect Deedbox** deletes the calendar too. If that does not work, Deedbox says so before it disconnects. Afterwards it no longer knows the calendar, and you have to delete it in Google Calendar yourself.
 
 ## If something is not right
 
