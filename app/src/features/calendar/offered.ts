@@ -1,5 +1,5 @@
 import { calendarOf, offerOf } from '../../reminders/calendar/state.ts';
-import { openReminders } from '../../reminders/calendar/open.ts';
+import { openReminders } from '../../reminders/open.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { prefsOf } from '../../vault/privateStore.ts';
 

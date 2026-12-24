@@ -1,10 +1,11 @@
 import { docType, registry } from '@deedbox/registry';
 import type { Category } from '@deedbox/registry';
-import { nextOccurrence, today } from '../../core/dates.ts';
+import { today } from '../../core/dates.ts';
 import { fieldLabel } from '../../forms/values.ts';
 import { formatDate, formatInstant } from '../../i18n/format.ts';
 import { registryLabel } from '../../i18n/messages.ts';
 import type { PdfBlock, PdfRun } from '../../pdf/doc.ts';
+import { openReminders } from '../../reminders/open.ts';
 import { live } from '../../sync/registers.ts';
 import type { AccessDoc, Member, ScopeItem } from '../../vault/formats.ts';
 import { missingDocuments } from '../../vault/missing.ts';
@@ -114,13 +115,7 @@ export function checklistBlocks(
 export function reminderBlocks(h: Household, pages: readonly Page[]): PdfBlock[] {
   const now = today(h.v.app.clock.now());
   const open = pages.flatMap((page) =>
-    Object.entries(live(page.doc.reminders)).flatMap(([id, { v: reminder }]) => {
-      if (!reminder) return [];
-      const { due, repeat, title } = reminder;
-      const doneThrough = page.doc.reminderState[id]?.v?.doneThrough ?? null;
-      const next = nextOccurrence(due, repeat, doneThrough);
-      return next === null ? [] : [{ next, page, repeat, title }];
-    }),
+    openReminders(page).map(({ next, reminder }) => ({ ...reminder, next, page })),
   );
   if (open.length === 0) return [];
   return [

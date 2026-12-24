@@ -5,8 +5,7 @@ import type {
   ReadinessCondition,
   ReadinessItem,
 } from '@deedbox/registry/readiness.ts';
-import { nextOccurrence } from '../core/dates.ts';
-import { live } from '../sync/registers.ts';
+import { openReminders } from '../reminders/open.ts';
 import { readField } from '../vault/fieldLock.ts';
 import { documentTypesOn } from '../vault/missing.ts';
 import type { Model, Page } from '../vault/model.ts';
@@ -59,16 +58,7 @@ function onEach(pages: Page[], isMet: (page: Page) => boolean): Met {
 const hasField = (page: Page, keys: string[]) =>
   keys.some((key) => readField(page, key).state !== 'empty');
 
-function hasReminder({ doc }: Page): boolean {
-  return Object.entries(live(doc.reminders)).some(([id, { v: reminder }]) => {
-    const state = doc.reminderState[id]?.v;
-    return (
-      reminder !== null &&
-      !state?.muted &&
-      nextOccurrence(reminder.due, reminder.repeat, state?.doneThrough ?? null) !== null
-    );
-  });
-}
+const hasReminder = (page: Page) => openReminders(page).length > 0;
 
 function check(condition: ReadinessCondition, model: Facts, pages: Page[], answers: Answers): Met {
   const ofType = (types: string[]) => pages.filter(({ type }) => type && types.includes(type.id));

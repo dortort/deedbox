@@ -4,9 +4,10 @@ import { seedVault } from '../../test/seed.ts';
 import type { SeedRole } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
+import { updateAutoReminders } from '../reminders/autoJob.ts';
 import type { ScoreDoc } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
-import { createPage, trashPage } from '../vault/ops/pages.ts';
+import { createPage, editPage, trashPage } from '../vault/ops/pages.ts';
 import {
   answer,
   answersOf,
@@ -35,6 +36,12 @@ beforeEach(() => {
   w = world();
   ann = w.person('ann');
 });
+
+/** Whether an item of the score is done. */
+const isDone = (id: string) =>
+  scoreOf(v)
+    .areas.flatMap(({ items }) => items)
+    .find(({ item }) => item.id === id)?.done;
 
 const stored = () => Object.entries(w.json<ScoreDoc>(PATH).snapshots ?? {});
 /** The token is good for an hour, so a new day begins with a new sign-in. */
@@ -104,6 +111,16 @@ describe('the history of the score', () => {
     await keepSnapshot(v);
     expect(snapshotsOf(v)).toEqual([]);
   });
+});
+
+it('counts the reminder that a date brings with it, until it is muted', async () => {
+  await open([{ type: 'insurance.home', title: 'Home insurance', id: 'home' }]);
+  await editPage(v, 'home', (e) => e.field('renewalDate', '2027-04-12'));
+  expect(isDone('renewal-reminder')).toBe(0);
+  await updateAutoReminders(v, new AbortController().signal);
+  expect(isDone('renewal-reminder')).toBe(1);
+  await editPage(v, 'home', (e) => e.reminderState('auto:renewal', { muted: true }));
+  expect(isDone('renewal-reminder')).toBe(0);
 });
 
 describe('answers and hidden suggestions', () => {

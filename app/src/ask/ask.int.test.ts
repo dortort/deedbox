@@ -116,6 +116,22 @@ it('answers from records, documents and what is missing', async () => {
   ]);
 });
 
+it('says what a record still reminds of, and leaves out what somebody has muted', async () => {
+  const v = await open({ pages: [home] });
+  await editPage(v, 'home-insurance', (e) => {
+    const base = { due: '2027-05-14', notify: [], notes: '', repeat: 'NONE' as const, auto: null };
+    e.reminder('r1', { ...base, title: 'Pay the premium' });
+    e.reminder('r2', { ...base, title: 'Compare prices' });
+    e.reminderState('r2', { muted: true });
+  });
+  const { results } = await script(v, [
+    step(call('get_page', 'home-insurance')),
+    answer('In May.'),
+  ]);
+  expect(results[0]).toContain('Reminder on 2027-05-14: Pay the premium');
+  expect(results[0]).not.toContain('Compare prices');
+});
+
 async function summarise(v: OpenVault, id: string, summary: string): Promise<void> {
   const file = v.model.files.value.get(id);
   await editPage(v, file?.pageId ?? '', (e) => {
