@@ -1,11 +1,12 @@
 import { signal } from '@preact/signals';
+import { render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../test/ui.tsx';
 import type { App } from '../app.ts';
 import { readConfig } from '../config.ts';
 import { AccountMismatch, SignInError } from '../core/errors.ts';
-import type { ActionDef, NavEntry, RouteDef } from '../feature.ts';
+import type { ActionDef, NavEntry, PanelDef, RouteDef } from '../feature.ts';
 import type { Account, AuthState } from '../google/auth.ts';
 import type { JobState } from '../jobs/runner.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
@@ -18,10 +19,11 @@ const registered = vi.hoisted(() => ({
   routes: [] as RouteDef[],
   nav: [] as NavEntry[],
   actions: [] as ActionDef[],
+  panels: [] as PanelDef[],
 }));
 vi.mock('../features.ts', () => ({
   features: [registered],
-  panelsFor: () => [],
+  panelsFor: () => registered.panels,
   actionsFor: () => registered.actions,
 }));
 
@@ -100,6 +102,7 @@ afterEach(async () => {
   registered.routes = [];
   registered.nav = [];
   registered.actions = [];
+  registered.panels = [];
   vi.restoreAllMocks();
   await page.viewport(1024, 768);
 });
@@ -442,4 +445,35 @@ describe('banners', () => {
     state.value = expired;
     await expect.element(page.getByText(/background work/)).not.toBeInTheDocument();
   });
+});
+
+it('gives a banner of a feature room, unless it floats over the screen', async () => {
+  const top = () => heading('Stone household').element().getBoundingClientRect().top;
+  const { show } = setup({ vault: fakeVault() });
+  const root = show();
+  await expect.element(heading('Stone household')).toBeVisible();
+  const before = top();
+  const panel = (floats: boolean): PanelDef => ({
+    slot: 'banner',
+    id: 'test',
+    order: 100,
+    title: () => 'Test',
+    load: async () => ({
+      default: () => (
+        <p data-floating={floats || undefined} class={floats ? 'visually-hidden' : ''}>
+          {floats ? 'Floats' : 'Stands'}
+        </p>
+      ),
+    }),
+  });
+  registered.panels = [panel(true)];
+  render(null, root);
+  show();
+  await expect.element(page.getByText('Floats')).toBeInTheDocument();
+  expect(top()).toBe(before);
+  registered.panels = [panel(false)];
+  document.querySelectorAll('body > div').forEach((div) => render(null, div));
+  show();
+  await expect.element(page.getByText('Stands')).toBeVisible();
+  expect(top()).toBeGreaterThan(before);
 });

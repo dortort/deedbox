@@ -3,6 +3,7 @@
   gap: var(--space-2);
 }
 
-.banners:not(:empty) {
+/* A panel that floats over the screen takes no room here. */
+.banners:has(> :not([data-floating])) {
   margin-bottom: var(--space-5);
 }
