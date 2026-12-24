@@ -1,7 +1,7 @@
 ---
 title: Activity
 section: guides
-order: 375
+order: 380
 summary: See who in the household changed what and when, what came of a document you added, and what you opened yourself.
 ---
 

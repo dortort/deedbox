@@ -1,7 +1,7 @@
 ---
 title: Readiness score
 section: guides
-order: 550
+order: 540
 summary: See how much of what your family would need is in Deedbox, and what to add next.
 ---
 

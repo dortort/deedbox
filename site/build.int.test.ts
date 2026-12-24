@@ -104,6 +104,13 @@ it('publishes the Android link file only with a fingerprint', async () => {
   ]);
 });
 
+it('refuses two pages at one place of the navigation', async () => {
+  const page = (title: string) => `---\ntitle: ${title}\nsection: guides\norder: 200\n---\n`;
+  writeFileSync(join(root, 'content/docs/a.md'), page('A'));
+  writeFileSync(join(root, 'content/docs/b.md'), page('B'));
+  await expect(buildSite(out, root)).rejects.toThrow('/docs/a/ and /docs/b/');
+});
+
 it('refuses two pages at one address', async () => {
   writeFileSync(join(root, 'content/docs/types.md'), '---\ntitle: Types\n---\n');
   await expect(buildSite(out, root)).rejects.toThrow('two pages at /docs/types/');

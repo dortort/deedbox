@@ -1,7 +1,7 @@
 ---
 title: Install Deedbox and use it offline
 section: guides
-order: 600
+order: 700
 summary: How to add Deedbox to your phone or computer, what you can read without a connection, and what your browser may delete.
 ---
 
