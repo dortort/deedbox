@@ -279,6 +279,18 @@ describe('ingest', () => {
 });
 
 describe('ingest of what was there before', () => {
+  it('takes an item as Drive returned it, without asking again', async () => {
+    const s = setup();
+    const item = s.drive.put('a', 'x', tags('file'));
+    expect(await s.feed.ingest([item])).toEqual({ found: ['a'], missing: [] });
+    expect([s.seen(), s.steps]).toEqual([['a'], []]);
+    expect(await s.feed.ingest([{ ...item, trashed: true }])).toEqual({
+      found: [],
+      missing: ['a'],
+    });
+    expect(s.seen()).toEqual([]);
+  });
+
   it('drops what is gone or trashed, but not what is still to be created', async () => {
     const s = setup();
     for (const id of ['a', 'b', 'c']) s.drive.put(id, page(id), tags('record'));

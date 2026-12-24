@@ -21,8 +21,11 @@ export interface Feed {
   rebuild(): Promise<void>;
   /** Resolves without an error when the network or the sign-in is missing. `status` tells. */
   poll(): Promise<void>;
-  /** Fetches these items at once. What is gone or trashed leaves the cache. */
-  ingest(ids: string[]): Promise<{ found: string[]; missing: string[] }>;
+  /**
+   * Fetches these items at once, or takes them as Drive has just returned them. What is gone or
+   * trashed leaves the cache.
+   */
+  ingest(items: (string | DriveItem)[]): Promise<{ found: string[]; missing: string[] }>;
   stop(): void;
 }
 
@@ -237,12 +240,14 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
     rebuild: () => run(rebuildNow, false),
     poll,
 
-    async ingest(ids) {
+    async ingest(given) {
+      const ids = given.map((entry) => (typeof entry === 'string' ? entry : entry.id));
       const found: DriveItem[] = [];
       const missing: string[] = [];
-      const fetch = async (id: string) => {
+      const fetch = async (entry: string | DriveItem, i: number) => {
+        const id = ids[i] ?? '';
         try {
-          const item = await drive.get(id);
+          const item = typeof entry === 'string' ? await drive.get(entry) : entry;
           if (item.trashed) missing.push(id);
           else found.push(item);
         } catch (error) {
@@ -250,7 +255,7 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
           missing.push(id);
         }
       };
-      await Promise.all(ids.map(fetch));
+      await Promise.all(given.map(fetch));
       const { put, gone } = await read((await Promise.all(found.map(retag))).flat());
       const lost = new Set([...missing, ...gone]);
       const unsaved = await notYetCreated();
