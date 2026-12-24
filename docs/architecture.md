@@ -53,7 +53,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `uploads/` | Upload queue | M2 |
 | `preview/` | `<Preview>` and `loadPdf()` | M2 |
 | `vcard/` | Reads vCard 2.1, 3.0 and 4.0, writes 3.0 | M2 |
-| `household/` | Delete-household sequence | M2 |
+| `household/` | `delete.ts`, `rename.ts` | M2 |
 | `forms/` | Field input and display for every registry field kind | M2 |
 | `search/` | Index and query | M2 |
 | `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
@@ -130,7 +130,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Page sections: Details 100, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Account 700, About 800, Delete household 900; 300 to 600 are for later features. The screen draws the card and heading of each section. Page sections: Details 100, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -327,6 +327,21 @@ export interface Picker { pick(r: PickRequest): Promise<string[]> }   // [] when
 ```
 
 Picker must not open while a modal `dialog` is open. Its layout rules are in `ui/picker.css`.
+
+### Calendar
+
+```ts
+export interface Calendar {
+  calendars: { insert(c): Promise<CalendarInfo>; get(id): Promise<CalendarInfo>; delete(id): Promise<void> };
+  events: {
+    list(calendarId, window?): AsyncIterable<CalendarEvent>;  instances(calendarId, id, window?): AsyncIterable<CalendarEvent>;
+    insert(calendarId, event): Promise<CalendarEvent>;  patch(calendarId, id, event): Promise<CalendarEvent>;  delete(calendarId, id): Promise<void>;
+  };
+}
+export function createCalendar(app: Pick<App, 'http' | 'clock'>): Calendar;
+```
+
+Writes run one at a time. Creating a calendar is sent once and never retried, because nobody could find the calendar of a try whose answer was lost.
 
 ## 6. Data formats
 
@@ -938,8 +953,12 @@ changeMember(v, memberId, to: Pick<Member, 'role' | 'scope' | 'expiresAt'>): Pro
 endLink(v, linkId): Promise<void>;
 // app/src/reminders/calendar.ts (M4)
 removeCalendar(app, vaultId): Promise<boolean>;            // drops the prefs entry only after 2xx, 404 or 410
-// app/src/household/delete.ts (M2: trash root, prefs, cache; M5 puts endLink, removeMember and removeCalendar before the trash)
+// app/src/household/delete.ts (M2: trash root, then forget; M5 puts endLink, removeMember and removeCalendar before the trash)
 deleteHousehold(v, onStep): Promise<void>;
+forgetHousehold(app, id): Promise<void>;                   // closes it, wipes its cache, drops the prefs entry last
+finishDeletions(app): Promise<void>;                       // forgets trashed households, except the one that is open
+// app/src/household/rename.ts
+renameHousehold(v, name): Promise<void>;
 ```
 
 `reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`.
@@ -1027,6 +1046,8 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 - Layout: left rail from 900 px; below that, a bottom bar with Home, Search, Add, Ask, More.
 - `openDialog(load, props): Promise<Result | null>`, `confirm(options): Promise<boolean>`, `toast(message, { action? })` come from `shell/`: the first two from `dialogs.tsx`, the last from `toasts.tsx`.
 - `useHouseholds()` from `shell/households.ts` lists, opens, creates and leaves households. A feature that switches household uses it.
+- `<SignedIn>` from `shell/SignedIn.tsx` asks for a sign-in only. A screen with `needs: 'none'` that is about the person, such as Settings, wraps itself in it.
+- `locales()` from `i18n/messages.ts` lists the languages of the build. Settings offers a choice when there is more than one.
 - `launch` from `shell/launch.ts` holds what Drive's Open with or New menu asked for. The shell handles `create`; `open` stays in the signal until a feature takes it.
 - `OfflineMark` from `offline/OfflineMark.tsx` takes a `fileId` and stands beside each document that this device can show offline. The signal behind it is `onDevice` in `offline/copies.ts`.
 - `applyUpdate` takes the focus from the active field and waits half a second before it reloads. So a form that saves when a field loses the focus loses nothing.
@@ -1104,19 +1125,29 @@ Some specs need screens from two packages of one wave. Their owner writes them, 
 ### Platform checks
 
 ```ts
-// app/src/checks/probe.ts (M2)
+// app/src/checks/probe.ts. A `*.probe.ts` file has a list of these as its default export
 export interface Probe {
   id: string; decision: string;                 // '0004'
-  title: () => string; needs?: { calendar?: true; vault?: true; input?: () => string };
-  run(c: ProbeContext): Promise<ProbeResult>;
-  question?: () => string;                      // shown while 'waiting'; the person's yes or no decides
-  cleanup?(c: ProbeContext): Promise<void>;     // after the answer or Clean up, never straight after run
+  title: () => string; about: () => string;
+  needs?: { calendar?: true; vault?: true; input?: () => string; shared?: true; person?: true };   // none: automatic
+  run(c: ProbeContext): Promise<ProbeResult>;   // called inside the click
+  questions?: readonly { id: string; text: () => string; hour?: () => string }[];
+  cleanup?(c: ProbeContext): Promise<void>;     // after the last answer or Clean up, never straight after run
 }
-export type ProbeResult = { outcome: 'confirmed' | 'refused' | 'waiting' | 'failed'; detail: string; data?: Json };
-export interface ProbeContext { app: App; vault: OpenVault | null; folderId: string; input: string; state: Json; signal: AbortSignal }
+export interface ProbeResult { outcome: 'confirmed' | 'refused' | 'waiting' | 'failed'; detail: string; data?: Json; link?: string }
+export interface ProbeContext {
+  app: App; vault: OpenVault | null; input: string; shared: string;
+  state: Json; keep: (state: Json) => Promise<void>; folder: () => Promise<string>; signal: AbortSignal;
+}
 ```
 
-`features/checks` collects `import.meta.glob('/src/**/*.probe.ts')`, so a later package adds a probe beside its code. A waiting row and its `state` are kept in `prefs.json` under `ui['checks']`. The owning package tests its probe against the fake in the confirmed and the refused form. `docs/platform-checks.md` has a row for every "Live check" and "Device check" line in the decisions, naming the probe or the manual step, and a unit test compares the two.
+- `checks/all.ts` collects every `*.probe.ts`, so a later package adds a probe beside its code. Its texts go into `checks/messages.en.ts`.
+- `checks/runner.ts` keeps `{ folderId, rows }` in `prefs.json` under `ui['checks']`: the outcome, the redacted answer, the person's answers and `state` of each probe, so a waiting row survives a reload. A probe calls `keep` as soon as it has made something that nobody could find again, such as a calendar.
+- With questions, a probe returns `waiting`. All yes confirms, a single no refuses, and the last answer starts the clean-up. `hour` asks for an hour with the yes.
+- `folder()` makes "Deedbox checks" at the first call. It is deleted for good, without the trash, when the last row with something in it is cleaned up.
+- `needs.person` marks a probe that opens a window or waits for a step elsewhere, `needs.shared` one that runs where another person's link opened `/checks?shared=<file ID>`.
+- `redact.ts` removes addresses, links, IDs, names and what was typed before anything is stored, and again from the copied report.
+- The owning package tests its probe against the fake in the confirmed and the refused form. `docs/platform-checks.md` has a row for every "Live check" and "Device check" line in the decisions, naming the probe or the manual step, and a unit test compares it with the decisions and the probes.
 
 ## 14. Build, CI and release
 
@@ -1180,7 +1211,7 @@ All installed by the foundation, exact versions. Feature work does not edit `pac
 ## 15. Site
 
 - `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. A value that starts with `[`, `{` or `"` is JSON. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`, and `content/404.md` is `404.html`. Navigation, search index and sitemap derive from it. A page with `when: calendar` (or `gmail`) is left out when that build flag is off.
-- `site/generated/*.ts` default-exports `() => { path, frontMatter, markdown }[]`, and the build collects them with a glob: record types from the registry, the changelog from `CHANGELOG.md`, and `/privacy/`.
+- `site/generated/*.ts` default-exports `() => { path, frontMatter, markdown }[]`, and the build collects them with a glob: record types from the registry, the changelog from `CHANGELOG.md`, and `/privacy/`. They run in Node without Vite, so they read the registry's JSON files. `/changelog/` exists before the first release too, because the app links to it.
 - `/privacy/` is put together from `site/privacy/<topic>.md`. Each fragment has `title`, `order`, an optional `when`, and `changes: [{ date, text }]`, which together form the page's change list. The package that adds a data flow adds or edits its fragment.
 - `site/interactive/<slug>/page.ts` default-exports `{ title, body, policy? }`, where `policy: 'offline'` means `connect-src 'none'`, and `main.ts` is its script.
 - The homepage and security pages are Markdown with a small set of layout classes.
