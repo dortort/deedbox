@@ -151,6 +151,25 @@ describe('Menu', () => {
     await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
   });
 
+  it('takes a key that comes before the focus has moved into it', async () => {
+    mount(
+      <Menu
+        label="Actions"
+        items={[
+          { id: 'a', label: 'Rename', onSelect: nothing },
+          { id: 'b', label: 'Delete', onSelect: nothing },
+        ]}
+      />,
+    );
+    const button = page.getByRole('button', { name: 'Actions' });
+    const element = button.element() as HTMLElement;
+    element.focus();
+    element.click();
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(page.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+  });
+
   it('stays inside the window at the bottom right corner', async () => {
     const root = mount(
       <Menu label="Corner" items={[{ id: 'a', label: 'One', onSelect: nothing }]} />,
