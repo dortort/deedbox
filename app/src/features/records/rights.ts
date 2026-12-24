@@ -1,5 +1,6 @@
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { canAddTo } from '../../vault/rights.ts';
 import { readTags } from '../../vault/tags.ts';
 import { categoryById } from './names.ts';
 
@@ -14,18 +15,12 @@ export function canDelete(v: OpenVault, page: Page): boolean {
 }
 
 function canCreateIn(v: OpenVault, category: string): boolean {
-  if (!categoryById(category)?.types.length) return false;
-  return v.model
-    .items('category')
-    .some(
-      ({ appProperties, capabilities }) =>
-        readTags(appProperties)?.cat === category && capabilities.canAddChildren,
-    );
+  return canAddTo(v, category) && (categoryById(category)?.types.length ?? 0) > 0;
 }
 
 /** The categories in which this person can make a record. */
 export function openCategories(v: OpenVault, among: readonly string[]): string[] {
-  return v.editable.value ? among.filter((id) => canCreateIn(v, id)) : [];
+  return among.filter((id) => canCreateIn(v, id));
 }
 
 /** The order belongs to the household, not to a person. */

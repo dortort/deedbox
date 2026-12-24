@@ -1,18 +1,7 @@
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { changeType } from '../../vault/ops/pages.ts';
-
-/** The folder of a category, as far as this person can see it. */
-function categoryFolder(v: OpenVault, category: string) {
-  return v.model
-    .items('category')
-    .find(({ appProperties }) => appProperties?.['vf.cat'] === category);
-}
-
-export function canAddTo(v: OpenVault, category: string): boolean {
-  const canAdd = categoryFolder(v, category)?.capabilities.canAddChildren ?? false;
-  return v.editable.value && canAdd;
-}
+import { canAddTo } from '../../vault/rights.ts';
 
 /** The folder has to follow, so somebody who was given only the record cannot convert it. */
 export function canConvert(v: OpenVault, page: Page, category: 'family' | 'contacts'): boolean {

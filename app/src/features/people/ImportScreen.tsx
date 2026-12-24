@@ -12,7 +12,7 @@ import { Progress } from '../../ui/Progress.tsx';
 import { StickyFooter } from '../../ui/StickyFooter.tsx';
 import { parseCards } from '../../vcard/parse.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { canAddTo } from './convert.ts';
+import { canAddTo } from '../../vault/rights.ts';
 import type { Match } from './duplicates.ts';
 import { draftsOf, importDrafts } from './importCards.ts';
 import type { Draft } from './importCards.ts';

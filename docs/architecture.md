@@ -44,7 +44,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
-| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (expected documents that a record lacks), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
+| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (expected documents that a record lacks), `rights.ts` (`canAddTo(v, category)`), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
 | `shell/` | Frame, router, dialogs, toasts, sign-in, create household | M0 |
