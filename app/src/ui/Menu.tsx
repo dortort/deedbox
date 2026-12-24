@@ -18,7 +18,7 @@ export interface MenuItem {
 }
 
 export interface MenuProps {
-  /** Names the button, and shows on it unless there are children or iconOnly is set. */
+  /** Names the menu, and the button too unless it has children, whose text then names it. */
   label: string;
   icon?: IconName;
   iconOnly?: boolean;
@@ -62,7 +62,7 @@ export function Menu(p: MenuProps): VNode {
         ref={buttonRef}
         type="button"
         class={p.class ?? buttonClass(p.variant ?? 'quiet')}
-        aria-label={p.iconOnly || p.children ? p.label : undefined}
+        aria-label={p.iconOnly ? p.label : undefined}
         title={p.iconOnly ? p.label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
