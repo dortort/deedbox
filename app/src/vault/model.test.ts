@@ -108,6 +108,21 @@ describe('pages', () => {
     );
     expect([...pages.value.values()].map(({ title }) => title)).toEqual(['Rex']);
   });
+
+  it('are told apart from records whose document cannot be read', () => {
+    const unread = (id: string) => entry(`unread-${id}`, { kind: 'record', id, cat: 'family' });
+    const { unreadable } = model(
+      record(pageDoc('p1', { removed: { 'page-gone': reg(true) } })),
+      unread('p1'),
+      unread('p2'),
+      pageFolder('p2', { name: 'Biscuit', webViewLink: 'https://drive.google.com/p2' }),
+      unread('gone'),
+      pageFolder('gone'),
+    );
+    expect(unreadable.value).toMatchObject([
+      { id: 'p2', category: 'family', name: 'Biscuit', link: 'https://drive.google.com/p2' },
+    ]);
+  });
 });
 
 describe('files', () => {

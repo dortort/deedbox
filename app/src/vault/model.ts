@@ -15,6 +15,8 @@ export interface Model {
   pages: ReadonlySignal<ReadonlyMap<string, Page>>;
   files: ReadonlySignal<ReadonlyMap<string, VaultFile>>;
   folders: ReadonlySignal<ReadonlyMap<string, VaultFolder>>;
+  /** Records that are there, but whose document nobody can make sense of. */
+  unreadable: ReadonlySignal<readonly UnreadableRecord[]>;
   item(id: string): DriveItem | undefined;
   /** Everything of one kind, the oldest first. For documents that exist once, the first one counts. */
   items(kind: TagKind): readonly DriveItem[];
@@ -53,6 +55,16 @@ export interface VaultFolder {
   slot: string | null;
   accountId: string | null;
   can: Capabilities;
+}
+
+export interface UnreadableRecord {
+  id: string;
+  category: string;
+  /** As its folder is called in Drive. */
+  name: string;
+  /** The document itself. */
+  item: DriveItem;
+  link?: string;
 }
 
 interface Tagged {
@@ -158,6 +170,24 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
   const pages = computed(
     () => new Map([...everyPage.value].filter(([, { folderId }]) => !isRemoved(folderId))),
   );
+  const unreadable = computed(() => {
+    const found = new Map<string, UnreadableRecord>();
+    for (const { item, tags, doc } of all('record')) {
+      const id = tags.id ?? item.id;
+      const folder = all('page').find((page) => page.tags.id === id)?.item;
+      if (doc !== undefined || everyPage.value.has(id) || isRemoved(folder?.id ?? null)) continue;
+      const link = (folder ?? item).webViewLink;
+      const name = folder?.name ?? '';
+      const record = {
+        id,
+        category: categoryOf(tags.type ?? '')?.id ?? tags.cat ?? '',
+        name,
+        item,
+      };
+      if (!found.has(id)) found.set(id, { ...record, ...(link !== undefined && { link }) });
+    }
+    return [...found.values()];
+  });
   const isHidden = (pageId: string | null) =>
     pageId !== null && everyPage.value.has(pageId) && !pages.value.has(pageId);
 
@@ -229,6 +259,7 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
     pages,
     files,
     folders,
+    unreadable,
     item: (id) => items.value.get(id)?.item,
     items: (kind) => all(kind).map(({ item }) => item),
     system: systemDoc,
