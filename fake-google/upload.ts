@@ -106,9 +106,12 @@ export class Uploads {
   /** What Google keeps of a request that broke off: whole chunks of its first half. */
   interrupt(id: string, headers: Headers, body: Bytes): void {
     const session = this.#sessions.get(id);
-    if (!session || session.finished || /\*\//.test(headers.get('content-range') ?? '')) return;
+    const range = headers.get('content-range') ?? '';
+    if (!session || session.finished || /\*\//.test(range)) return;
     const half = Math.floor(body.length / 2 / CHUNK) * CHUNK;
-    session.received = concat(session.received, body.slice(0, half));
+    // A browser may repeat a whole request by itself, which then takes the place of the first one.
+    const from = Number(/^bytes (\d+)-/.exec(range)?.[1] ?? 0);
+    session.received = concat(session.received.slice(0, from), body.slice(0, half));
   }
 
   /** Answers a PUT to a session: the finished file, or 308 with what has arrived. */
