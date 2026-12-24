@@ -7,7 +7,7 @@ import { t } from './strings.ts';
 const REVOKE_MS = 60_000;
 
 /** Larger files go through Google Drive, which can carry on where a download broke off. */
-export const MAX_DOWNLOAD_BYTES = 500 * 1000 ** 2;
+export const MAX_DOWNLOAD_BYTES = 500 * 1024 ** 2;
 
 export function sizeOf(file: VaultFile): number {
   return Number(file.item.size ?? 0);

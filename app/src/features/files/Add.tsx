@@ -1,7 +1,9 @@
+import { MAX_FILE_BYTES } from '@deedbox/registry/validators.ts';
 import type { VNode } from 'preact';
 import { useEffect, useId } from 'preact/hooks';
 import { useApp } from '../../app.ts';
 import { panelsFor } from '../../features.ts';
+import { formatBytes } from '../../i18n/format.ts';
 import { Lazy } from '../../shell/Lazy.tsx';
 import { Link, navigate } from '../../shell/router.ts';
 import { ACCEPT } from '../../uploads/accept.ts';
@@ -19,7 +21,6 @@ import { addFiles } from './add.ts';
 import { checking } from './checking.ts';
 import { dropTarget } from './drop.ts';
 import { addHref, destOf, mayAdd, openPages, placeOf } from './places.ts';
-import { maxSize } from './limits.ts';
 import { t } from './strings.ts';
 import { UploadList } from './UploadList.tsx';
 import styles from './add.module.css';
@@ -112,7 +113,7 @@ function Zone(p: { vault: OpenVault; dest: FileDest; docType: string | null }): 
         </label>
       </div>
       <p class={styles.dropHint}>{t('dropHere')}</p>
-      <p class={styles.muted}>{t('typesTaken', { size: maxSize() })}</p>
+      <p class={styles.muted}>{t('typesTaken', { size: formatBytes(MAX_FILE_BYTES) })}</p>
     </div>
   );
 }
