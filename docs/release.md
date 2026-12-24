@@ -17,6 +17,18 @@ The `deploy` workflow then:
 
 The archive works only at this site's address, because the publisher's Google IDs are compiled in. To host a copy, build the tagged source with your own values.
 
+## The first release
+
+Nothing has been released yet. The first version is `v0.1.0`, which `pnpm release` works out by itself. It runs only on an up-to-date `main`, so what is on other branches has to be merged first. Then follow the steps above.
+
+These points of the owner's checklist must be done before the tag can go live. The rest can follow.
+
+1. GitHub: `main` as the default branch, GitHub Actions as the source of Pages, the `github-pages` environment for `v*` tags, and the four required repository variables. Without the variables the `deploy` workflow stops at its first job and names what is missing.
+2. Google: the production project with its three APIs, OAuth web client and API key, because three of the variables come from it. Set `VITE_CALENDAR` to `off`.
+3. Address: the verified domain, the DNS record and the custom domain. Without them the site is published, but not at the address its Google IDs are made for, so nobody can sign in.
+
+Afterwards submit brand verification, which needs the live homepage and privacy page.
+
 ## Go back to an earlier version
 
 ```sh
