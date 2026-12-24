@@ -24,7 +24,7 @@ export default {
   documentTitle: '{title} · Deedbox',
   expired: 'Google has ended this session. You can keep reading. New changes wait on this device.',
   expiresSoon: 'Your Google session ends in a few minutes.',
-  fileAccess: 'See and change the files Deedbox makes, and files you pick for it',
+  fileAccess: 'See and change files that Deedbox makes or you pick for it',
   fileAccessFull: 'See, change and delete all files in your Google Drive',
   fileAccessFullWhy: 'This copy of Deedbox was set up to work with your whole Drive.',
   fileAccessWhy: 'It cannot see anything else in your Drive.',

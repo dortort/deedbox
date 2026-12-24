@@ -10,6 +10,17 @@
   gap: var(--space-3);
 }
 
+@media (width < 480px) {
+  .buttons > * {
+    flex: 1 1 100%;
+  }
+}
+
+.progress {
+  margin-top: calc(-1 * var(--space-3));
+  color: var(--muted);
+}
+
 .invited {
   color: var(--muted);
 }

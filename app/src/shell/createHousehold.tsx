@@ -4,7 +4,6 @@ import { useApp } from '../app.ts';
 import type { VaultRef } from '../vault/open.ts';
 import { Banner } from '../ui/Banner.tsx';
 import { Button } from '../ui/Button.tsx';
-import { Spinner } from '../ui/Spinner.tsx';
 import { TextInput } from '../ui/TextInput.tsx';
 import { useHouseholds } from './households.ts';
 import { launch } from './launch.ts';
@@ -74,8 +73,12 @@ export function CreateHousehold(p: { vaults: readonly VaultRef[] }): VNode {
               {t('back')}
             </Button>
           )}
-          {busy && <Spinner label={t('creating')} />}
         </div>
+        {busy && (
+          <p role="status" class={styles.progress}>
+            {t('creating')}
+          </p>
+        )}
       </form>
       {p.vaults.length === 0 && <p class={styles.invited}>{t('invited')}</p>}
       <ScreenMark id="create" title={t('createTitle')} />

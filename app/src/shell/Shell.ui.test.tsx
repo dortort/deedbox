@@ -112,7 +112,7 @@ describe('sign in', () => {
     const { auth, show } = setup({ auth: { status: 'signed-out' } });
     show();
     await expect.element(heading('Your household’s records, in your own Drive')).toBeVisible();
-    await expect.element(page.getByText(/files you pick for it/)).toBeVisible();
+    await expect.element(page.getByText(/you pick for it/)).toBeVisible();
     await expect
       .element(page.getByRole('link', { name: 'What Deedbox does with your data' }))
       .toHaveAttribute('href', '/privacy/');
