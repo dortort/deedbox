@@ -2,6 +2,7 @@ import type { ComponentType } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../test/ui.tsx';
+import { GoogleError } from '../google/http.ts';
 import { Button } from '../ui/Button.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { attempt } from './attempt.ts';
@@ -76,6 +77,10 @@ describe('toasts', () => {
     expect(page.getByText('Could not save').query()).toBeNull();
     expect(await attempt(() => Promise.reject(new Error('offline')), 'Could not save')).toBe(false);
     await expect.element(page.getByText('Could not save')).toBeVisible();
+    await attempt(() => Promise.reject(new GoogleError('offline', 0, 'x')), 'Could not save');
+    await expect.element(page.getByText(/^That needs a connection to Google\./)).toBeVisible();
+    await attempt(() => Promise.reject(new Error('odd')));
+    await expect.element(page.getByText('That did not work. Try again.')).toBeVisible();
     warn.mockRestore();
   });
 

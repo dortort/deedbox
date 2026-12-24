@@ -1,9 +1,9 @@
 import { computed, effect } from '@preact/signals';
 import { useEffect, useMemo } from 'preact/hooks';
+import { attempt } from '../../shell/attempt.ts';
 import { toast } from '../../shell/toasts.tsx';
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { attempt } from './actions.ts';
 import { createDrafts } from './drafts.ts';
 import type { Drafts } from './drafts.ts';
 import { canEdit } from './rights.ts';
