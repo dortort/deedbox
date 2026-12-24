@@ -30,7 +30,7 @@ Were you invited to somebody else's household? Do not create one. Open the link 
 3. Fill in what you know. You can leave the rest empty.
 4. Add the document, as a PDF or a photo.
 
-Documents you do not want to sort yet can go to the **Inbox**.
+Documents you do not want to sort yet can go to the **Inbox**. You find them under **Files**, and can move them into a record later.
 
 [Record types](/docs/record-types/) lists what each kind of record can hold.
 
