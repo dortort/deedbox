@@ -227,6 +227,17 @@ describe('FieldValueView', () => {
     expect(root.textContent).toBe('javascript:alert(1)');
   });
 
+  it.each([
+    'javascript:0/(alert(1),1)',
+    'data:80/x',
+    'intent:80#Intent;scheme=x;end',
+    'JavaScript:8/%0aalert(1)',
+  ])('makes a web address of %s, and not what it says', async (value) => {
+    mount(<FieldValueView def={field('url')} value={value} />);
+    const link = page.getByRole('link').element() as HTMLAnchorElement;
+    expect(link.protocol).toBe('https:');
+  });
+
   it('gives the parts of a list and of an address their own lines', () => {
     const list = mount(<FieldValueView def={field('list')} value={['Bob', 'Rob']} />);
     expect(list.querySelectorAll('li')).toHaveLength(2);

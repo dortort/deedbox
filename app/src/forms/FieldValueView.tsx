@@ -1,4 +1,5 @@
 import type { FieldDef } from '@deedbox/registry';
+import { normaliseField } from '@deedbox/registry/fields.ts';
 import type { VNode } from 'preact';
 import { registryLabel } from '../i18n/messages.ts';
 import { Button } from '../ui/Button.tsx';
@@ -14,7 +15,6 @@ import styles from './forms.module.css';
 /** A value as people read it. A sensitive one stays hidden until they ask for it. */
 export function FieldValueView(p: { def: FieldDef; value: FieldValue }): VNode {
   const { value } = p;
-  // Also the guard for links: a value that is no web address is shown as text.
   const def = fitted(p.def, value);
   if (def.sensitive) {
     return <Masked label={registryLabel(def.label)} value={valueText(def, value)} />;
@@ -24,8 +24,10 @@ export function FieldValueView(p: { def: FieldDef; value: FieldValue }): VNode {
   if (def.kind === 'phone') return <a href={`tel:${text.replace(/[^\d+*#,;]/g, '')}`}>{text}</a>;
   if (def.kind === 'email') return <a href={`mailto:${text}`}>{text}</a>;
   if (def.kind === 'url') {
+    // What is stored may come from anywhere, and only this form of it is known to be a web address.
+    const href = normaliseField(def, value) as string;
     return (
-      <a href={text} target="_blank" rel="noopener noreferrer">
+      <a href={href} target="_blank" rel="noopener noreferrer">
         {webName(text)}
       </a>
     );
