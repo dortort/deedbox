@@ -1,30 +1,32 @@
 import { canonicalJson } from '../../core/json.ts';
 import { collect } from '../find.ts';
+import type { Register } from '../formats.ts';
 import type { VaultFolder } from '../model.ts';
 import type { OpenVault } from '../open.ts';
-import { resolveSides } from './connections.ts';
+import { laterSide, resolveSides } from './connections.ts';
 import type { Connection } from './connections.ts';
 import { moveFile, trashFolder } from './files.ts';
-import { writePage } from './record.ts';
 
-/** What each page lacks, by the ID of the page at the other end. */
-function findOneSided(v: OpenVault): Map<string, Map<string, Connection | null>> {
+/** What each record lacks, by the ID of the page at the other end. */
+function findOneSided(v: OpenVault): Map<string, Map<string, Register<Connection>>> {
   const pages = v.model.pages.peek();
-  const lacking = new Map<string, Map<string, Connection | null>>();
+  const lacking = new Map<string, Map<string, Register<Connection>>>();
   for (const page of pages.values()) {
     for (const [otherId, here] of Object.entries(page.doc.connections)) {
       const other = pages.get(otherId);
       if (!other) continue;
       const there = other.doc.connections[page.id];
-      const wanted = resolveSides(here, there);
+      const winner = laterSide(here, there);
+      if (!winner) continue;
       const isSame = (side: typeof here | undefined) =>
-        canonicalJson(resolveSides(side, undefined)) === canonicalJson(wanted);
+        canonicalJson(resolveSides(side, undefined)) ===
+        canonicalJson(resolveSides(winner, undefined));
       for (const [end, side, to] of [
         [page, here, otherId],
         [other, there, page.id],
       ] as const) {
         if (!end.can.canEdit || isSame(side)) continue;
-        lacking.set(end.id, (lacking.get(end.id) ?? new Map()).set(to, wanted));
+        lacking.set(end.recordId, (lacking.get(end.recordId) ?? new Map()).set(to, winner));
       }
     }
   }
@@ -32,10 +34,11 @@ function findOneSided(v: OpenVault): Map<string, Map<string, Connection | null>>
 }
 
 async function repairSides(v: OpenVault, signal: AbortSignal): Promise<void> {
-  for (const [pageId, connections] of findOneSided(v)) {
+  for (const [fileId, connections] of findOneSided(v)) {
     signal.throwIfAborted();
-    await writePage(v, pageId, (e) => {
-      for (const [to, connection] of connections) e.connection(to, connection);
+    // With its own time, or it would win against a change that a device offline has yet to send.
+    await v.docs.edit({ fileId }, (e) => {
+      for (const [to, register] of connections) e.adopt(['connections', to], register);
     });
   }
 }

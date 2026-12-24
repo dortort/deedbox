@@ -5,7 +5,7 @@ import type { World } from '../../../test/world.ts';
 import type { App } from '../../app.ts';
 import { createVault, openVault } from '../open.ts';
 import type { OpenVault, VaultRef } from '../open.ts';
-import { connect, disconnect } from './connections.ts';
+import { connect, connectionsOf, disconnect } from './connections.ts';
 import { repairConnections } from './connectionsRepair.ts';
 import { createFolder, uploadTo } from './files.ts';
 import { createPage } from './pages.ts';
@@ -78,6 +78,30 @@ describe('connections', () => {
     await repair();
     await saved();
     expect(writes()).toEqual([]);
+  });
+
+  it('leaves a removal standing that a device offline has made before the repair', async () => {
+    await connect(other, bee, rex);
+    await saved();
+    let isOffline = false;
+    const phone = await w.open(ann, ref, {
+      before() {
+        if (isOffline) throw new TypeError('fetch failed');
+      },
+    });
+    isOffline = true;
+    await disconnect(phone, bee, rex);
+    await saved();
+    await repair();
+    await saved();
+    expect(side(rex, bee)).toEqual({ auto: false });
+    isOffline = false;
+    await phone.feed.poll();
+    await saved();
+    await v.feed.poll();
+    for (const at of [v, phone]) {
+      expect(connectionsOf(at.model.pages.value, bee).get(rex)).toBeNull();
+    }
   });
 
   it('looks at Drive first, so that an old copy does not count as news', async () => {

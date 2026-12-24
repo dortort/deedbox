@@ -31,9 +31,14 @@ function valueOf(side: Side): Connection | null {
   return side && !side.del ? side.v : null;
 }
 
-/** Null when it was removed. Of two sides that differ, the one written later counts. */
+/** Of two sides that differ, the one written later counts. */
+export function laterSide(a: Side, b: Side): Side {
+  return merge(a as Json | undefined, b as Json | undefined) as Side;
+}
+
+/** Null when it was removed. */
 export function resolveSides(a: Side, b: Side): Connection | null {
-  return valueOf(merge(a as Json | undefined, b as Json | undefined) as Side);
+  return valueOf(laterSide(a, b));
 }
 
 /** By the ID of the other page, with null for the connections that somebody has removed. */
