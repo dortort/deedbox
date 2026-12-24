@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { expect, test as base } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 import type { SeedRole, VaultSpec } from '@deedbox/app/test/seed.ts';
@@ -48,7 +49,8 @@ interface Internal {
   time: {
     now: () => number;
     skip(ms: number, meanwhile: () => Promise<unknown>): Promise<void>;
-    still(): Promise<void>;
+    /** Runs one answer of Google, outside of any jump. */
+    answer: (body: () => Promise<Response>) => Promise<Response>;
   };
   recorder: Recorder | null;
   errors: { seen: string[]; allowed: RegExp[] };
@@ -64,6 +66,7 @@ interface WorkerFixtures {
 }
 
 const root = join(import.meta.dirname, '../..');
+const QUIET_MS = 200;
 const START = Date.parse('2027-03-01T09:00:00Z');
 
 // Both libraries carry on without the style they could not add.
@@ -119,24 +122,38 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
     const startedAt = performance.now();
     let skipped = 0;
     let skipping: Promise<unknown> = Promise.resolve();
+    let answering = 0;
+    let answeredAt = 0;
+    const busy = () => answering > 0 || performance.now() - answeredAt < QUIET_MS;
+    // A jump past the time limit of a request would make the app give it up and wait to try again.
+    async function quiet(): Promise<void> {
+      while (busy()) await setTimeout(20);
+    }
     await use({
       now: () => Math.round(START + skipped + performance.now() - startedAt),
       async skip(ms, meanwhile) {
+        await quiet();
         skipping = meanwhile().finally(() => (skipped += ms));
         await skipping;
       },
-      async still() {
+      async answer(body) {
+        // An answer from before the jump would tell a browser after it that its own clock is wrong.
         await skipping;
+        answering += 1;
+        try {
+          return await body();
+        } finally {
+          answering -= 1;
+          answeredAt = performance.now();
+        }
       },
     });
   },
 
   google: async ({ fake, time }, use) => {
     class Google extends FakeGoogle {
-      // An answer from before the jump would tell a browser after it that its own clock is wrong.
-      override async handle(request: Request): Promise<Response> {
-        await time.still();
-        return super.handle(request);
+      override handle(request: Request): Promise<Response> {
+        return time.answer(() => super.handle(request));
       }
     }
     const google = new Google({ now: time.now });
