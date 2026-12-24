@@ -20,29 +20,34 @@ export const requestUnlock: Signal<(() => Promise<boolean>) | null> = signal(nul
 /** Opened values live as long as the lock that opened them. */
 const memories = new WeakMap<
   FieldLock,
-  { opened: Signal<Map<string, Json>>; asked: Set<string> }
+  { opened: Signal<Map<string, Json>>; asked: Map<string, Promise<void>> }
 >();
 
 function memoryOf(lock: FieldLock) {
   let memory = memories.get(lock);
-  if (!memory) memories.set(lock, (memory = { opened: signal(new Map()), asked: new Set() }));
+  if (!memory) memories.set(lock, (memory = { opened: signal(new Map()), asked: new Map() }));
   return memory;
 }
 
-async function openInto(
-  lock: FieldLock,
-  id: string,
-  [scopeId, key, sealed]: Parameters<FieldLock['open']>,
-): Promise<void> {
+type Asked = Parameters<FieldLock['open']>;
+
+const idOf = ([scopeId, key, { k, n, c }]: Asked) => [scopeId, key, k, n, c].join('\0');
+
+/** Tries each value once. */
+function openInto(lock: FieldLock, given: Asked): Promise<void> {
   const { opened, asked } = memoryOf(lock);
-  if (asked.has(id)) return;
-  asked.add(id);
-  try {
-    const value = await lock.open(scopeId, key, sealed);
-    opened.value = new Map([...opened.peek(), [id, value]]);
-  } catch {
-    // Sealed with a key that is gone. It stays locked, and asking again would not help.
-  }
+  const id = idOf(given);
+  const open = async () => {
+    try {
+      const value = await lock.open(...given);
+      opened.value = new Map([...opened.peek(), [id, value]]);
+    } catch {
+      // Sealed with a key that is gone. It stays locked, and asking again would not help.
+    }
+  };
+  let opening = asked.get(id);
+  if (!opening) asked.set(id, (opening = open()));
+  return opening;
 }
 
 function read<T>(scopeId: string, key: string, register: Register<T> | undefined): FieldRead<T> {
@@ -51,11 +56,10 @@ function read<T>(scopeId: string, key: string, register: Register<T> | undefined
     return register.v === null ? { state: 'empty' } : { state: 'value', v: register.v };
   const lock = fieldLock.value;
   if (!lock) return { state: 'locked' };
-  const { k, n, c } = register.e;
-  const id = [scopeId, key, k, n, c].join('\0');
-  const value = memoryOf(lock).opened.value.get(id);
+  const given: Asked = [scopeId, key, register.e];
+  const value = memoryOf(lock).opened.value.get(idOf(given));
   if (value !== undefined) return { state: 'value', v: value as T };
-  void openInto(lock, id, [scopeId, key, register.e]);
+  void openInto(lock, given);
   return { state: 'locked' };
 }
 
@@ -70,6 +74,24 @@ export function numberKey(accountId: string): string {
 
 export function readAccountNumber(page: Page, accountId: string): FieldRead<string> {
   return read(page.id, numberKey(accountId), page.doc.accountNumbers[accountId]);
+}
+
+/**
+ * Waits until the sealed values of a record can be read. False when some of them stay locked, for
+ * whoever must know all of them, for example to find copies of them in a text.
+ */
+export async function openSealed({ id, doc }: Page): Promise<boolean> {
+  const { fields, accountNumbers } = doc;
+  const sealed = [
+    ...Object.entries(fields),
+    ...Object.entries(accountNumbers).map(([key, register]) => [numberKey(key), register] as const),
+  ].flatMap(([key, { del, e }]): Asked[] => (e && !del ? [[id, key, e]] : []));
+  if (sealed.length === 0) return true;
+  const lock = fieldLock.peek();
+  if (!lock) return false;
+  await Promise.all(sealed.map((given) => openInto(lock, given)));
+  const { opened } = memoryOf(lock);
+  return sealed.every((given) => opened.peek().has(idOf(given)));
 }
 
 export async function sealValue(scopeId: string, key: string, value: Json): Promise<Sealed> {
