@@ -105,7 +105,7 @@ describe('updates', () => {
     };
   }
 
-  it('the first install is no update; a later one waits for consent and then reloads once', async () => {
+  it('the first install is no update; a later one waits for consent, lets forms save and reloads once', async () => {
     const first = fakeContainer(false);
     await watchForUpdates(first.container, '/app/sw.js');
     first.find().become('installed');
@@ -121,7 +121,16 @@ describe('updates', () => {
     expect(worker.postMessage).not.toHaveBeenCalled();
 
     const reload = vi.fn();
-    applyUpdate(container, reload);
+    const field = document.body.appendChild(document.createElement('textarea'));
+    const save = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(worker.postMessage).not.toHaveBeenCalled();
+    });
+    field.addEventListener('blur', () => void save());
+    field.focus();
+    await applyUpdate(container, reload);
+    expect(save).toHaveBeenCalledOnce();
+    field.remove();
     expect(worker.postMessage).toHaveBeenCalledWith({ type: 'activate' });
     expect(reload).not.toHaveBeenCalled();
     container.dispatchEvent(new Event('controllerchange'));
@@ -130,7 +139,7 @@ describe('updates', () => {
 
     // Another tab has let the new version in, so this one only has to reload.
     worker.become('activated');
-    applyUpdate(container, reload);
+    await applyUpdate(container, reload);
     expect(reload).toHaveBeenCalledTimes(2);
 
     document.dispatchEvent(new Event('visibilitychange'));

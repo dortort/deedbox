@@ -6,6 +6,9 @@ export const updateReady: ReadonlySignal<boolean> = ready;
 
 let waiting: ServiceWorker | null = null;
 
+/** More than a form needs to put what it was left with into the outbox. */
+const SAVE_MS = 500;
+
 /** Registers the service worker and notices when a newer one waits for the person's consent. */
 export async function watchForUpdates(
   container: ServiceWorkerContainer,
@@ -32,7 +35,13 @@ export async function watchForUpdates(
 }
 
 /** Other tabs keep the old version until they are reloaded themselves. */
-export function applyUpdate(container: ServiceWorkerContainer, reload: () => void): void {
+export async function applyUpdate(
+  container: ServiceWorkerContainer,
+  reload: () => void,
+): Promise<void> {
+  // Forms save when they lose the focus, and a tap on a button does not take it away everywhere.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  await new Promise((resolve) => setTimeout(resolve, SAVE_MS));
   if (waiting?.state !== 'installed') {
     reload();
     return;
