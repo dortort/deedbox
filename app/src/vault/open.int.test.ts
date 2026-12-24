@@ -667,6 +667,13 @@ describe('an open household', () => {
     expect(events().map(({ type }) => type)).toEqual(['vault.settings', 'vault.export']);
   });
 
+  it('reports what two devices finish as one event, when it is given an ID', async () => {
+    const other = await w.open(ann, { ...v, name: 'Home' });
+    for (const on of [v, other]) on.log({ id: 'same', type: 'test.done' });
+    await w.clock.advance(11 * SECOND);
+    expect(events()).toMatchObject([{ id: 'same', type: 'test.done' }]);
+  });
+
   it('keeps events of one instant in the order they happened', async () => {
     const types = Array.from({ length: 8 }, (_, i) => `test.${i}`);
     for (const type of types) v.log({ type });
