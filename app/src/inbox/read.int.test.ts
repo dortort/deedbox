@@ -18,7 +18,7 @@ import { sharedWords } from '../suggest/embed.testing.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
 import { createVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
-import { trashFile, uploadTo } from '../vault/ops/files.ts';
+import { linkFile, trashFile, uploadTo } from '../vault/ops/files.ts';
 import { accept } from './accept.ts';
 import { editExtraction, extractionOf, stateOf, turnSuggestions } from './extraction.ts';
 import { buildPlan, clearDecision, LEFT_OUT, openField } from './plan.ts';
@@ -41,10 +41,14 @@ let sam: FakeUser;
 let ref: VaultRef;
 let v: OpenVault;
 
-async function start(inbox: VaultSpec['inbox'], o: Partial<DeviceOptions> = {}): Promise<void> {
+async function start(
+  inbox: VaultSpec['inbox'],
+  o: Partial<DeviceOptions> = {},
+  pages: VaultSpec['pages'] = [],
+): Promise<void> {
   w = world();
   sam = w.person('sam');
-  ref = await seedVault(w.google, sam, { name: 'Rivers', inbox: inbox ?? [] });
+  ref = await seedVault(w.google, sam, { name: 'Rivers', inbox: inbox ?? [], pages });
   v = await w.open(sam, ref, o);
 }
 
@@ -318,10 +322,6 @@ it('gives up on a file that ended the browser three times, until somebody asks',
   expect(docOf('scan.pdf')?.status?.v).toBe('ready');
 });
 
-describe('two devices', () => {
-  it('do not read the same file, unless one of them gave up', async () => {
-    await start([{ name: 'scan.pdf' }]);
-    const request = vi.fn(async () => {});
 it('does not count that somebody closed the household meanwhile', async () => {
   await start([{ name: 'scan.pdf' }], { name: 'laptop' });
   for (let n = 1; n <= 4; n += 1) {
@@ -359,6 +359,10 @@ it('keeps the documents of Passwords from the AI service', async () => {
   expect(ai.requests).toEqual([]);
 });
 
+describe('two devices', () => {
+  it('do not read the same file, unless one of them gave up', async () => {
+    await start([{ name: 'scan.pdf' }]);
+    const request = vi.fn(async () => {});
     const other = await w.open(sam, ref);
     Object.assign(other.app, { jobs: { peek: () => ({ request }) } });
     const stuck = deferred<never>();

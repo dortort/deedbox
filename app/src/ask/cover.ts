@@ -1,11 +1,11 @@
 import { extractionsOf } from '../inbox/extraction.ts';
 import { LEFT_OUT, openField } from '../inbox/plan.ts';
 import type { Field } from '../inbox/plan.ts';
+import { isInPasswords } from '../suggest/secrets.ts';
 import { live } from '../sync/registers.ts';
 import { openSealed } from '../vault/fieldLock.ts';
 import type { Page, VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
-import { readTags } from '../vault/tags.ts';
 import { HIDDEN, hide, hideLong, hideNumbers, secretsOf } from './hidden.ts';
 
 export interface Cover {
@@ -96,13 +96,13 @@ export function createCovers(v: OpenVault): Covers {
       waiting = new Map(await Promise.all(extractions));
     },
     ofPage: (page) => coverWith(ofPages(page ? [page] : []), page?.category === 'passwords'),
-    ofFile({ id, item, pageId }) {
+    ofFile(file) {
+      const { id, pageId } = file;
       const home = model.pages.peek().get(pageId ?? '');
       const pages = [...new Set([...(home ? [home] : []), ...(linked.get(id) ?? [])])];
-      const tag = home ? undefined : readTags(item.appProperties)?.cat;
-      const isSecret = [tag, ...pages.map(({ category }) => category)].includes('passwords');
       const suggestion = waiting.get(id);
-      return coverWith([...ofPages(pages), ...(suggestion ? [suggestion] : [])], isSecret);
+      const known = [...ofPages(pages), ...(suggestion ? [suggestion] : [])];
+      return coverWith(known, isInPasswords(v, file));
     },
   };
 }
