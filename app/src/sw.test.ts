@@ -7,7 +7,11 @@ const SHELL = [
   ['/app/', 'sha256-page'],
   ['/app/assets/boot-1.js', 'sha256-boot'],
 ] as const;
-const ON_USE = [['/app/vendor/pdfjs/worker.mjs', 'sha256-worker']] as const;
+const ON_USE = [
+  ['/app/assets/PageScreen-1.js', 'sha256-screen'],
+  ['/app/vendor/pdfjs/worker.mjs', 'sha256-worker'],
+  ['/app/vendor/tesseract/core.wasm', 'sha256-core'],
+] as const;
 
 type Listener = (event: unknown) => void;
 
@@ -129,4 +133,18 @@ it('takes over only when told to', async () => {
   expect(skipWaiting).not.toHaveBeenCalled();
   await dispatch('message', { data: { type: 'activate' } });
   expect(skipWaiting).toHaveBeenCalledOnce();
+});
+
+it('keeps every screen and the document viewer when told to, but not text recognition', async () => {
+  answer = (path) => new Response(path, { status: path.includes('PageScreen') ? 503 : 200 });
+  await dispatch('message', { data: { type: 'keep' } });
+  expect([...store.keys()]).toEqual(['/app/vendor/pdfjs/worker.mjs?sha256-worker']);
+
+  answer = (path) => new Response(path);
+  requests = [];
+  await dispatch('message', { data: { type: 'keep' } });
+  expect(requests).toEqual([{ path: '/app/assets/PageScreen-1.js', integrity: 'sha256-screen' }]);
+  requests = [];
+  expect(await get('/app/assets/PageScreen-1.js')).toBe('/app/assets/PageScreen-1.js');
+  expect(requests).toEqual([]);
 });

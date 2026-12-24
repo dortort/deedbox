@@ -48,25 +48,42 @@ async function removeOldFiles(): Promise<void> {
   );
 }
 
-async function serve(url: string, integrity: string, request: Request): Promise<Response> {
+/** Everything that shows a screen or a document. Text recognition is large and needs no place here. */
+const TO_SHOW = /^\/app\/(assets|vendor\/pdfjs)\//;
+
+async function keepToShow(): Promise<void> {
+  for (const [url, integrity] of FILES_ON_USE) {
+    // One file that fails must not keep the others away. It is cached on first use as before.
+    if (TO_SHOW.test(url)) await stored(url, integrity).catch(() => {});
+  }
+}
+
+async function stored(url: string, integrity: string): Promise<Response> {
   const cache = await caches.open(CACHE);
   const key = keyOf(url, integrity);
   const cached = await cache.match(key);
   if (cached) return cached;
-  // If the browser dropped the cached page, this version's page may be gone from the server too.
-  if (url === PAGE) return fetch(request);
   const response = await fetchVerified(url, integrity);
   await cache.put(key, response.clone());
   return response;
+}
+
+async function serve(url: string, integrity: string, request: Request): Promise<Response> {
+  // If the browser dropped the cached page, this version's page may be gone from the server too.
+  if (url === PAGE) {
+    const cache = await caches.open(CACHE);
+    return (await cache.match(keyOf(url, integrity))) ?? fetch(request);
+  }
+  return stored(url, integrity);
 }
 
 self.addEventListener('install', (event) => event.waitUntil(install()));
 self.addEventListener('activate', (event) => event.waitUntil(removeOldFiles()));
 
 self.addEventListener('message', (event) => {
-  if ((event.data as { type?: unknown } | null)?.type === 'activate') {
-    event.waitUntil(self.skipWaiting());
-  }
+  const type = (event.data as { type?: unknown } | null)?.type;
+  if (type === 'activate') event.waitUntil(self.skipWaiting());
+  if (type === 'keep') event.waitUntil(keepToShow());
 });
 
 self.addEventListener('fetch', (event) => {
