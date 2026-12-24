@@ -58,6 +58,7 @@ function secret<T>(read: FieldRead<T>, sensitive: boolean): Exported<T> | null {
 }
 
 /** The same value with each of its texts changed. */
+function mapTexts<T>(value: T, change: (text: string) => string): T;
 function mapTexts(value: unknown, change: (text: string) => string): unknown {
   if (typeof value === 'string') return change(value);
   if (Array.isArray(value)) return value.map((one) => mapTexts(one, change));
@@ -112,7 +113,7 @@ function recordOf(o: Exporting, page: Page, documents: ExportedDocument[]): obje
       return [
         {
           name: words.name(account.name),
-          service: account.serviceType,
+          service: words.name(account.serviceType),
           number: secret(readAccountNumber(page, accountId), o.sensitive),
           notes: words.prose(account.notes),
         },
@@ -185,7 +186,7 @@ export function contactsOf({ texts, v }: Exporting): string | null {
   if (contacts.length === 0) return null;
   return inOrder(contacts, v.model.vault.peek()?.order)
     .map((page) => {
-      const { name, prose } = texts.ofPage(page);
+      const { contact, name, prose } = texts.ofPage(page);
       const card = cardOf(page);
       return writeCard({
         ...card,
@@ -194,6 +195,10 @@ export function contactsOf({ texts, v }: Exporting): string | null {
         company: name(card.company),
         jobTitle: name(card.jobTitle),
         notes: prose(card.notes),
+        phones: card.phones.map(contact),
+        emails: card.emails.map(contact),
+        websites: card.websites.map(name),
+        addresses: card.addresses.map((address) => mapTexts(address, contact)),
       });
     })
     .join('');

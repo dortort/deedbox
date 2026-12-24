@@ -252,6 +252,35 @@ describe('the ZIP', () => {
     expect(pages.map((page) => page.text).join('\n')).not.toContain('533380006');
   }, 60_000);
 
+  it('leaves it out wherever it is repeated, also in the text of another record', async () => {
+    const company = {
+      id: 'water',
+      type: 'contacts.company',
+      title: 'Clearwater',
+      fields: { website: 'https://portal.example/a/99812345', phone: '+44 20 99812345' },
+      notes: 'Showed them passport 533380006',
+    };
+    const v = await open({ ...household, pages: [...(household.pages ?? []), company] });
+    await editPage(v, 'water', (e) => {
+      const name = 'Water 99812345';
+      e.account('a', { name, serviceType: name, folderId: null, notes: 'no 99812345' });
+      e.accountNumber('a', '99812345');
+    });
+    const { files, json, text } = await made(v, false);
+    const { pages } = await readPdf(
+      new Blob([new Uint8Array(files.get('Family summary.pdf') ?? [])]),
+    );
+    const pdf = pages.map((page) => page.text).join('\n');
+    for (const written of [pdf, text('Records.json'), text('Contacts.vcf')]) {
+      expect(written).not.toMatch(/99812345|533380006/);
+    }
+    expect(recordIn(json, 'water')).toMatchObject({
+      notes: 'Showed them passport (left out)',
+      accounts: [{ name: 'Water (left out)', service: 'Water (left out)' }],
+    });
+    expect(text('Contacts.vcf')).toContain('URL:https://portal.example/a/(left out)');
+  }, 60_000);
+
   it('shows what stays locked as locked', async () => {
     const v = await open();
     const [vault] = v.model.items('vaultdoc');

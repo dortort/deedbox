@@ -33,7 +33,7 @@ A reminder that repeats at the end of a month is sent on the last day of a short
 
 ## What Google Calendar receives
 
-The title, the date and the notes of a reminder, the name of its record and a link to it. Deedbox covers the values that it hides on the screen, such as passport numbers and account numbers, also when you have typed them into a note. If a record has locked fields, the notes of its reminders are left out. For a record in Passwords, the event only says that there is a reminder.
+The title, the date and the notes of a reminder, the name of its record and a link to it. Deedbox covers the values that it hides on the screen, such as passport numbers and account numbers, also when you have typed them into a note or into another record. If a record has locked fields, Deedbox could not find copies of them. The event then has no notes, and says which kind of record it is about instead of its name. A title that you have typed stays out too, so it reads for example “Reminder: Family member”. As soon as your household has a locked field, longer numbers and codes are covered in the reminders of other records as well. For a record in Passwords, the event only says that there is a reminder.
 
 ## Turn it off
 

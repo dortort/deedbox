@@ -156,6 +156,22 @@ describe('hidden values', () => {
     expect(all).not.toMatch(/533\s*380\s*006|NWBK/);
   });
 
+  it('never reach the model from another record either', async () => {
+    const v = await open({ pages: [anna, { ...home, notes: `Anna: ${PASSPORT}` }] });
+    await editPage(v, 'home-insurance', (e) => {
+      const about = { name: 'Portal', folderId: null, notes: '' };
+      e.account('a', { ...about, serviceType: 'Water 99812345' });
+      e.accountNumber('a', '99812345');
+    });
+    const { all, results } = await script(v, [
+      step(call('get_page', 'home-insurance')),
+      answer('Done.'),
+    ]);
+    expect(results[0]).toContain('Notes: Anna: (hidden)');
+    expect(results[0]).toContain('Account: Portal | Water (hidden)');
+    expect(all).not.toMatch(/533380006|99812345/);
+  });
+
   /** With locked fields on, and the passport number sealed by another tab or device. */
   async function sealed(spec: Partial<VaultSpec> = {}): Promise<OpenVault> {
     const v = await open({ pages: [anna], ...spec });

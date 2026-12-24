@@ -14,10 +14,10 @@ Deedbox can put your reminders in a calendar of its own in your Google Calendar.
 When it is on, Google Calendar receives for each open reminder:
 
 - its title, date, repetition and notes
-- the name of the record it belongs to, and a link that opens the record in Deedbox
+- the name of the record it belongs to, and a link that opens the record in Deedbox, with the ID of the record in it
 - when to send you an email about it
 
-The calendar has the name of your household. Deedbox covers the values that it hides on the screen, such as passport numbers and account numbers, also where they are repeated in a title or a note. It leaves out the notes of a reminder when its record has locked fields. A reminder in the category Passwords only says that there is one.
+The calendar has the name of your household. Deedbox covers the values that it hides on the screen, such as passport numbers and account numbers, also where they are repeated in a title or a note, or in another record. When a record has locked fields, Google receives none of the texts that somebody has typed into it, only its kind, such as “Family member”. Copies of locked values in other records cannot be told from other numbers, so longer numbers and codes are covered there too. For a reminder in the category Passwords, Google learns its date and repetition, and that there is one.
 
 The calendar belongs to your Google account, and Google sends its emails to you. Reminders that others in your household have made are in it too. They turn this on for themselves, for a calendar in their own account.
 

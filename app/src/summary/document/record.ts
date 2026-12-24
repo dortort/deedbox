@@ -51,7 +51,7 @@ function accountsOf({ texts }: Household, page: Page): PdfBlock[] {
       header: [t('account'), t('service'), t('number'), t('notes')],
       rows: accounts.map(({ id, name, notes, serviceType }) => [
         run(words.name(name)),
-        run(serviceType),
+        run(words.name(serviceType)),
         texts.accountNumber(page, id),
         run(words.prose(notes)),
       ]),

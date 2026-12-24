@@ -13,9 +13,9 @@ import { missingDocuments } from '../vault/missing.ts';
 import type { Page, VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { connectionsOf } from '../vault/ops/connections.ts';
-import { createCovers } from './cover.ts';
+import { coverValue, createCovers } from './cover.ts';
 import type { Cover } from './cover.ts';
-import { HIDDEN, hideNumbers } from './hidden.ts';
+import { HIDDEN } from './hidden.ts';
 import type { Citation } from './types.ts';
 
 export const TOOLS = ['search', 'get_page', 'read_file', 'list_gaps'] as const;
@@ -56,18 +56,13 @@ const line = (parts: readonly (string | null | undefined)[], ids: string[] = [])
   ids,
 });
 
-/** Texts that somebody has typed, unlike a date or a choice. */
-const TYPED = new Set(['text', 'multiline', 'list']);
-
 function detailsOf(page: Page, cover: Cover): Line[] {
   const { declared, other } = fieldsOf(page.type, page.doc);
   return [...declared, ...other].flatMap((def) => {
     const read = readField(page, def.key);
     if (read.state === 'empty') return [];
     if (read.state === 'locked' || def.sensitive) return [{ text: `${def.label}: ${HIDDEN}` }];
-    const text = valueText(def, read.v);
-    const shown = TYPED.has(def.kind) ? cover.name(text) : hideNumbers(text);
-    return [{ text: `${def.label}: ${shown}` }];
+    return [{ text: `${def.label}: ${coverValue(cover, def, valueText(def, read.v))}` }];
   });
 }
 
@@ -148,7 +143,7 @@ export function createTools(
       const { name, notes: about, serviceType } = account;
       const number = numbers[key] && `number ${HIDDEN}`;
       const note = cover.prose(oneLine(about));
-      return [line([`Account: ${cover.name(name)}`, serviceType, number, note])];
+      return [line([`Account: ${cover.name(name)}`, cover.name(serviceType), number, note])];
     });
     const reminders = openReminders(page).map(({ next, reminder }) => ({
       text: `Reminder on ${next}: ${cover.name(reminder.title)}`,
