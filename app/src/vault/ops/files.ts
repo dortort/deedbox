@@ -234,15 +234,17 @@ export async function renameFile(v: OpenVault, fileId: string, text: string): Pr
   const name = nameOf(text);
   const file = fileOf(v, fileId);
   if (!file.can.canEdit) throw noAccess('file is read-only');
-  if (name === file.item.name) return;
-  await relocate(v, fileId, { name });
-  v.log({
-    type: 'file.rename',
-    file: fileId,
-    ...(file.pageId !== null && { page: file.pageId }),
-  });
+  if (name !== file.item.name) {
+    await relocate(v, fileId, { name });
+    v.log({
+      type: 'file.rename',
+      file: fileId,
+      ...(file.pageId !== null && { page: file.pageId }),
+    });
+  }
   for (const shortcut of v.model.items('shortcut')) {
     if (shortcut.shortcutDetails?.targetId !== fileId || !shortcut.capabilities.canEdit) continue;
+    if (shortcut.name === name) continue;
     await relocate(v, shortcut.id, { name });
   }
 }
@@ -320,20 +322,43 @@ export async function renameFolder(v: OpenVault, folderId: string, text: string)
   v.log({ type: 'page.update', page: folder.pageId, data: { keys: ['folders'] } });
 }
 
+/** Safe to repeat after an interruption, as trashFile is. */
 export async function trashFolder(v: OpenVault, folderId: string): Promise<void> {
-  const { can, pageId } = folderOf(v, folderId);
-  const page = v.model.pages.peek().get(pageId);
-  const inside = [...v.model.files.peek().values()].filter((file) => file.folderId === folderId);
-  if (can.canTrash) {
-    await v.app.drive.update(folderId, { trashed: true });
-    await forgetTrashed(v, [folderId, ...inside.map(({ id }) => id)]);
-  } else {
-    if (!page?.can.canEdit) throw noAccess('folder is read-only');
-    await writePage(v, pageId, (e) => e.removed(folderId));
+  const { files, folders, pages } = v.model;
+  const folder = folders.peek().get(folderId);
+  const inside = folder
+    ? [...files.peek().values()].filter((file) => file.folderId === folderId).map(({ id }) => id)
+    : await trashedInside(v, folderId);
+  if (folder) {
+    const { can, pageId } = folder;
+    if (can.canTrash) {
+      await v.app.drive.update(folderId, { trashed: true });
+      await forgetTrashed(v, [folderId, ...inside]);
+    } else {
+      if (!pages.peek().get(pageId)?.can.canEdit) throw noAccess('folder is read-only');
+      await writePage(v, pageId, (e) => e.removed(folderId));
+    }
+    v.log({ type: 'page.update', page: pageId, data: { keys: ['folders'] } });
   }
-  v.log({ type: 'page.update', page: pageId, data: { keys: ['folders'] } });
-  if (page?.can.canEdit) await writePage(v, pageId, (e) => e.folder(folderId, null));
-  for (const { id } of inside) await forgetFile(v, id);
+  for (const { can, doc, id } of pages.peek().values()) {
+    const register = doc.folders[folderId];
+    if (can.canEdit && register && !register.del) {
+      await writePage(v, id, (e) => e.folder(folderId, null));
+    }
+  }
+  for (const id of inside) await forgetFile(v, id);
+}
+
+/** Drive still tells what was in a folder that an interrupted run has trashed. */
+async function trashedInside(v: OpenVault, folderId: string): Promise<string[]> {
+  const options = { trashed: true, ...(v.driveId !== null && { driveId: v.driveId }) } as const;
+  try {
+    const found = await collect(v.app.drive.list(`'${folderId}' in parents`, options));
+    return found.map(({ id }) => id);
+  } catch (error) {
+    if (isMissing(error)) return [];
+    throw error;
+  }
 }
 
 /** `ids` are file and folder IDs of the page, in their new order. */

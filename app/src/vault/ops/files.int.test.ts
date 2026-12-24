@@ -21,7 +21,7 @@ import {
   uploadTo,
 } from './files.ts';
 import type { FileDest } from './files.ts';
-import { createPage, editPage } from './pages.ts';
+import { changeType, createPage, editPage, restorePage, trashPage } from './pages.ts';
 
 const MINUTE = 60_000;
 const SLOW = 30_000;
@@ -504,6 +504,128 @@ describe('folders', () => {
     const { order } = w.json<PageDoc>('Home/Family/Bee/page.json');
     expect(order).toMatchObject({ [id]: { v: 0 }, [folderId]: { v: 1 } });
     expect(v.model.folders.value.get(folderId)?.order).toBe(1);
+  });
+});
+
+describe('when it died at any one request, it can be repeated:', () => {
+  let n = 0;
+  const pet = () => createPage(v, { type: 'family.pet', title: `Rex ${(n += 1)}` });
+  const inside = (path: string) => names(path).toSorted();
+
+  it('createFolder', { timeout: SLOW }, () =>
+    everywhere(
+      async () => (await app.drive.ids(1))[0] ?? '',
+      (at, id) => createFolder(at, bee, `Bank ${id}`, { id, accountId: 'x' }),
+      (id, fresh) => {
+        expect(fresh.model.folders.value.get(id)).toMatchObject({ pageId: bee, accountId: 'x' });
+        expect(inside(`Family/Bee/Bank ${id}`)).toEqual(['']);
+      },
+    ),
+  );
+
+  it.each([
+    ['a connection', { auto: false }],
+    ['the end of a connection', null],
+  ])('editPage with %s', { timeout: SLOW }, (_, connection) =>
+    everywhere(
+      async () => {
+        const id = await pet();
+        await editPage(v, id, (e) => e.connection(bee, { auto: true }));
+        return id;
+      },
+      (at, id) => editPage(at, id, (e) => e.connection(bee, connection)),
+      (id, fresh) => {
+        const register = fresh.model.pages.value.get(id)?.doc.connections[bee];
+        expect([register?.v, register?.del ?? false]).toEqual([connection, connection === null]);
+      },
+    ),
+  );
+
+  it('changeType', { timeout: SLOW }, () =>
+    everywhere(
+      async () => {
+        const id = await pet();
+        await upload(on(id));
+        return id;
+      },
+      (at, id) => changeType(at, id, 'contacts.person'),
+      (id, fresh) => {
+        const title = fresh.model.pages.value.get(id)?.title ?? '';
+        expect(fresh.model.pages.value.get(id)?.category).toBe('contacts');
+        expect(inside(`Family/${title}`)).toEqual([]);
+        expect(inside(`Contacts/${title}`)).toEqual(['', 'a.pdf', 'page.json']);
+        for (const path of inside(`Contacts/${title}`)) {
+          const tagged = w.file(`Home/Contacts/${title}${path && `/${path}`}`);
+          expect(tagged?.appProperties['vf.cat']).toBe('contacts');
+        }
+      },
+    ),
+  );
+
+  it('trashPage', { timeout: SLOW }, () =>
+    everywhere(
+      pet,
+      (at, id) => trashPage(at, id),
+      (id, fresh) => {
+        expect(fresh.model.pages.value.has(id)).toBe(false);
+        expect(inside(`Family/Rex ${n}`)).toEqual([]);
+      },
+    ),
+  );
+
+  it('restorePage', { timeout: SLOW }, () =>
+    everywhere(
+      async () => {
+        const id = await pet();
+        await saved();
+        await trashPage(v, id);
+        return id;
+      },
+      (at, id) => restorePage(at, id),
+      (id, fresh) => {
+        expect(fresh.model.pages.value.get(id)?.title).toBe(`Rex ${n}`);
+        expect(inside(`Family/Rex ${n}`)).toEqual(['', 'page.json']);
+      },
+    ),
+  );
+
+  it('renameFile', { timeout: SLOW }, () =>
+    everywhere(
+      async () => {
+        const id = await upload(on(bee));
+        await linkFile(v, id, home);
+        return id;
+      },
+      (at, id) => renameFile(at, id, `new ${id}.pdf`),
+      (id, fresh) => {
+        const shortcut = fresh.model
+          .items('shortcut')
+          .find(({ shortcutDetails }) => shortcutDetails?.targetId === id);
+        expect([file(id, fresh)?.item.name, shortcut?.name]).toEqual([
+          `new ${id}.pdf`,
+          `new ${id}.pdf`,
+        ]);
+      },
+    ),
+  );
+
+  it('trashFolder', { timeout: SLOW }, () => {
+    let filed = '';
+    return everywhere(
+      async () => {
+        const id = await createFolder(v, bee, `School ${(n += 1)}`, { accountId: 'x' });
+        filed = await upload({ to: 'page', pageId: bee, folderId: id });
+        await linkFile(v, filed, home);
+        return id;
+      },
+      (at, id) => trashFolder(at, id),
+      (id, fresh) => {
+        expect(w.google.files.get(id)?.trashed).toBe(true);
+        expect(fresh.model.folders.value.has(id)).toBe(false);
+        expect(fresh.model.pages.value.get(bee)?.doc.folders[id]).toMatchObject({ del: true });
+        expect([entry(bee, filed, fresh), entry(home, filed, fresh)]).toEqual([null, null]);
+      },
+    );
   });
 });
 

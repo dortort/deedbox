@@ -208,8 +208,11 @@ export function archivePage(v: OpenVault, pageId: string, archived: boolean): Pr
   return editPage(v, pageId, (e) => e.archived(archived));
 }
 
+/** Does nothing when the page is gone already, so that an interrupted run can be repeated. */
 export async function trashPage(v: OpenVault, pageId: string): Promise<void> {
-  const { can, folderId, recordId } = pageOf(v, pageId);
+  const page = v.model.pages.peek().get(pageId);
+  if (!page) return;
+  const { can, folderId, recordId } = page;
   if (folderId === null) throw noAccess('the folder of the page is not shared');
   if (!v.model.item(folderId)?.capabilities.canTrash) {
     if (!can.canEdit) throw noAccess('page is read-only');
