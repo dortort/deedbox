@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { hide, hideNumbers } from './hidden.ts';
+import { hide, hideLong, hideNumbers } from './hidden.ts';
 
 it('covers a value however it is spelt', () => {
   const secrets = ['533 380 006'];
@@ -27,4 +27,10 @@ it('covers bank account numbers and the coded lines of a passport', () => {
   expect(text).toMatch(/^Pay \(hidden\) now\./);
   expect(text).not.toMatch(/L898902C3|6016/);
   expect(text).toMatch(/End$/);
+});
+
+it('hideLong covers what may be the number of a paper, but not a date', () => {
+  expect(hideLong('Passport 533 380-006, from 2027-05-14, car of 2027')).toBe(
+    'Passport (hidden), from 2027-05-14, car of 2027',
+  );
 });

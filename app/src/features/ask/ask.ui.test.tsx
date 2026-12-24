@@ -211,7 +211,7 @@ it('saves a checklist and leads to the record', async () => {
 it('puts a file in the Inbox and proposes to file it from there', async () => {
   show([
     ({ messages }) => {
-      const id = /Added file (\S+): Bill\.pdf/.exec(messages.at(-1)?.content ?? '')?.[1] ?? '';
+      const id = /file (\S+) \| Bill\.pdf/.exec(messages.at(-1)?.content ?? '')?.[1] ?? '';
       return says('A bill for water.', { toFile: [id], citations: [{ id, page: 0 }] });
     },
   ]);

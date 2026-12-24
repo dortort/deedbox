@@ -46,3 +46,13 @@ export function hideNumbers(text: string): string {
     text,
   );
 }
+
+/**
+ * For the names of things in a record with locked values. Whether they repeat one cannot be told,
+ * so whatever may be a number of a paper goes. A date may stay.
+ */
+export function hideLong(text: string): string {
+  return text.replaceAll(/\d(?:[ .\-/]?\d){4,}/g, (found) =>
+    /^\d{4}-\d\d-\d\d$/.test(found) ? found : HIDDEN,
+  );
+}
