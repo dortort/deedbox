@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testFieldLock } from '../../test/fieldLock.ts';
 import { LockedFields } from '../core/errors.ts';
 import { settle } from '../core/testing.ts';
-import { fieldLock, readAccountNumber, readField, sealValue } from './fieldLock.ts';
+import { fieldLock, openSealed, readAccountNumber, readField, sealValue } from './fieldLock.ts';
 import type { Register } from './formats.ts';
 import type { Page } from './model.ts';
 
@@ -60,6 +60,28 @@ describe('readField', () => {
       await settle(2);
     }
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('openSealed', () => {
+  it('waits until everything can be read', async () => {
+    fieldLock.value = testFieldLock();
+    const sealed = page(
+      { a: reg(null, { e: await sealValue('p1', 'a', 'secret') }), b: reg('open') },
+      { n: reg(null, { e: await sealValue('p1', 'account/n/number', '12') }) },
+    );
+    expect(await openSealed(sealed)).toBe(true);
+    expect(readField(sealed, 'a')).toEqual({ state: 'value', v: 'secret' });
+    expect(readAccountNumber(sealed, 'n')).toEqual({ state: 'value', v: '12' });
+  });
+
+  it('tells when something stays locked', async () => {
+    fieldLock.value = testFieldLock();
+    const e = await sealValue('p2', 'a', 'secret');
+    expect(await openSealed(page({ a: reg(null, { e }) }))).toBe(false);
+    expect(await openSealed(page({ a: reg(null, { e, del: true }), b: reg('open') }))).toBe(true);
+    fieldLock.value = null;
+    expect(await openSealed(page({ a: reg(null, { e }) }))).toBe(false);
   });
 });
 
