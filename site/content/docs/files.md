@@ -5,8 +5,6 @@ order: 300
 summary: Add documents by dropping them or choosing them, keep them in records and folders, and read, print, download and delete them.
 ---
 
-# Files
-
 Every document you add is stored in the household's folder in Google Drive, unchanged. Deedbox shows it together with the record it belongs to.
 
 ## Add files
