@@ -112,6 +112,11 @@ describe('keepCopy', () => {
     expect([...onDevice.value].toSorted()).toEqual(['new', 'passport', 'will']);
   });
 
+  it('spares the documents used last when the disk is full', async () => {
+    expect(await keepCopy(cache, new Blob(), copy('new'), true)).toBe(true);
+    expect([...stored.keys()].toSorted()).toEqual(['new', 'passport', 'photo', 'will']);
+  });
+
   it('gives up when nothing else may go, and keeps the critical ones', async () => {
     disk = 20 * MB;
     expect(await keepCopy(cache, new Blob(), copy('new'), true)).toBe(false);
