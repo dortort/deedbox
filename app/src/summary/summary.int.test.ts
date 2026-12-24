@@ -8,6 +8,7 @@ import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { Json } from '../core/json.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
+import type { AccessDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { connect } from '../vault/ops/connections.ts';
 import { linkFile, renameFile, trashFile } from '../vault/ops/files.ts';
@@ -78,7 +79,13 @@ async function filled(as?: SeedRole): Promise<OpenVault> {
   const v = await open({}, as);
   await editPage(v, 'home', (e) => {
     const base = { notify: [], notes: '', auto: null };
-    e.reminder('late', { ...base, title: 'Pay HM-7731902', due: '2026-11-02', repeat: 'NONE' });
+    e.reminder('late', {
+      ...base,
+      notes: 'Quote HM-7731902',
+      title: 'Pay HM-7731902',
+      due: '2026-11-02',
+      repeat: 'NONE',
+    });
     e.reminder('yearly', { ...base, title: 'Renew', due: '2026-02-03', repeat: 'YEARLY' });
     e.reminderState('yearly', { doneThrough: '2026-02-03' });
     e.reminder('done', { ...base, title: 'Inventory', due: '2026-03-01', repeat: 'NONE' });
@@ -156,7 +163,7 @@ it('checks what is there, and lists reminders, contacts, the Inbox and archived 
     /Phone numbers and addresses Name Phone Email Address Clearwater \+44 20 7946 0000/,
   );
   expect(all).toMatch(
-    /Reminders .*Nov 2, 2026 overdue Pay HM-7731902 Home insurance Once .*Feb 3, 2027 Renew Home insurance Every year/,
+    /Reminders .*Nov 2, 2026 overdue Pay HM-7731902 Quote HM-7731902 Home insurance Once .*Feb 3, 2027 Renew Home insurance Every year/,
   );
   expect(all).not.toContain('Inventory');
   expect(all).not.toContain('Compare prices');
@@ -171,7 +178,7 @@ it('leaves out sensitive details, also where other texts repeat them', async () 
   expect(all).toMatch(/Passport number Left out/);
   expect(all).toMatch(/His passport is \(left out\), in the desk/);
   expect(all).toMatch(/Passport \(left out\)\.pdf/);
-  expect(all).toMatch(/Pay \(left out\)/);
+  expect(all).toMatch(/Pay \(left out\) Quote \(left out\)/);
   expect(all).toContain('are left out of this summary');
   expect(all).not.toContain('(hidden)');
 });
@@ -271,6 +278,23 @@ it('makes a new one after the last was deleted, and leaves a filed copy alone', 
 it.each<[string, (v: OpenVault) => Promise<unknown>]>([
   ['a value', (v) => editPage(v, 'sam', (e) => e.field('phone', '1'))],
   ['a deleted record', (v) => trashPage(v, 'old')],
+  [
+    'the name of the household',
+    (v) => {
+      const [file] = v.model.items('vaultdoc');
+      return v.docs.edit({ fileId: file?.id ?? '' }, (e) => e.set(['name'], 'Lakes'));
+    },
+  ],
+  [
+    'who has access',
+    async (v) => {
+      const [file] = v.model.items('access');
+      await v.docs.edit<AccessDoc>({ fileId: file?.id ?? '' }, (e, doc) => {
+        const me = doc?.members[v.me]?.v;
+        e.set(['members', v.me], { ...me, expiresAt: '2027-05-01T00:00:00.000Z' });
+      });
+    },
+  ],
   ['a file name', (v) => renameFile(v, idOf(v, 'Policy.pdf'), 'New.pdf')],
   ['a deleted document in the Inbox', (v) => trashFile(v, idOf(v, 'Scan 7.pdf'))],
 ])('is out of date after a change of %s', async (_, change) => {
