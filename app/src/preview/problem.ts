@@ -6,8 +6,9 @@ export class DocumentError extends Error {
   override name = 'DocumentError';
   problem: DocumentProblem;
 
-  constructor(problem: DocumentProblem) {
-    super(problem);
+  /** `cause` is for the console only. */
+  constructor(problem: DocumentProblem, cause?: unknown) {
+    super(problem, { cause });
     this.problem = problem;
   }
 }

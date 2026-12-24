@@ -1,9 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DocumentError } from '../preview/problem.ts';
 import { MAX_CHARS, MAX_OCR_PAGES, MAX_PAGES, createReader } from './read.ts';
 import type { ReadTools } from './read.ts';
-
-beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}));
 
 const LONG = 'Policy number HX-20481 of Sam Rivers, Ashford';
 const PDF = 'application/pdf';

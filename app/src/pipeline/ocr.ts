@@ -16,8 +16,7 @@ export function createOcr<Picture>(start: () => Promise<OcrEngine<Picture>>): Re
   const engine = createReusable({
     start: () =>
       start().catch((error: unknown) => {
-        console.warn(error);
-        throw new DocumentError('unavailable');
+        throw new DocumentError('unavailable', error);
       }),
     end: (running) => running.end(),
     idleMs: IDLE_MS,
