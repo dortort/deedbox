@@ -1,0 +1,5 @@
+/* A fixed height, so that the field stays where it is while the results change. */
+.body {
+  display: grid;
+  height: min(32rem, 65dvh);
+}

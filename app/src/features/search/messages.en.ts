@@ -1,0 +1,26 @@
+import type { Messages } from '../../i18n/messages.ts';
+
+export default {
+  allFiles: 'See all {n} files',
+  allRecords: 'See all {n} records',
+  archived: 'Archived',
+  commands: 'Actions',
+  field: 'Search records and files',
+  files: 'Files',
+  inbox: 'In the Inbox',
+  inside: 'Inside documents',
+  insideFailed: 'Google Drive could not be searched. Try again.',
+  insideNone: 'No other document contains “{query}”',
+  insideSearch: 'Search inside documents for “{query}”',
+  insideSearching: 'Searching inside documents…',
+  narrow: 'These are the best {n}. Type more to narrow the list down.',
+  nothing: 'No records or files match “{query}”.',
+  nothingHelp: 'Check the spelling, or use fewer words.',
+  placeholder: 'Names, details, notes…',
+  recent: 'Recent',
+  records: 'Records',
+  results: { one: '{n} result', other: '{n} results' },
+  shortcut: 'Press {keys} on any screen to search.',
+  start: 'Type to search your records and files. What you open shows here.',
+  title: 'Search',
+} as const satisfies Messages;

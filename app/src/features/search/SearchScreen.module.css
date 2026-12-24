@@ -1,0 +1,16 @@
+.screen {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.hint {
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (pointer: coarse) {
+  .hint {
+    display: none;
+  }
+}
