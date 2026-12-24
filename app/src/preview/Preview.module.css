@@ -74,6 +74,14 @@
   display: contents;
 }
 
+/* The words stay invisible, so the mark has to let the picture below it show through. */
+.words mark {
+  border-radius: 2px;
+  background: rgb(255 196 0 / 40%);
+  box-shadow: 0 0 0 2px rgb(255 196 0 / 40%);
+  color: transparent;
+}
+
 .words ::selection {
   background: rgb(31 111 235 / 30%);
 }

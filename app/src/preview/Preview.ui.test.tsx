@@ -9,7 +9,7 @@ import { downloadFile, downloadName } from './download.ts';
 import { MAX_PREVIEW_BYTES } from './kind.ts';
 import { MAX_PRINT_PAGES, printBlob } from './print.ts';
 import { Preview } from './Preview.tsx';
-import { samplePdf } from './testing.ts';
+import { drawnPdf, samplePdf, textAt } from './testing.ts';
 
 const { app } = filesVault({});
 const shown = (node: ComponentChild) => (
@@ -77,6 +77,53 @@ describe('a PDF', () => {
     await expect.element(page.getByText('Buildings (full value)')).toBeInTheDocument();
     mount(shown(<Preview blob={PDF} page={9} />), root);
     await expect.element(page.getByText('Claims')).toBeInTheDocument();
+  });
+
+  it('opens at the page of a quote, marks it where it stands, and scrolls to it', async () => {
+    const content = [textAt(64, 80, 'Policy number:'), textAt(300, 80, 'HX-20481.')].join('\n');
+    const long = new Blob([drawnPdf([{ content: '' }, { content, rotate: 180 }, { content }])]);
+    const pdf = new Blob([long], { type: 'application/pdf' });
+    const highlight = { page: 3, quote: 'Policy  number: HX-20481' };
+    const root = show(<Preview blob={pdf} page={1} highlight={highlight} />);
+    const marks = () => [...root.querySelectorAll('mark')];
+    await expect
+      .poll(() => marks().map((m) => m.textContent))
+      .toEqual(['Policy number', 'HX-20481']);
+    await expect.element(page.getByRole('combobox', { name: 'Page' })).toHaveValue('3');
+    const at = marks()[0]?.getBoundingClientRect();
+    const sheet = root.querySelector('canvas')?.getBoundingClientRect();
+    if (!at || !sheet) throw new Error('nothing drawn');
+    expect((at.bottom - sheet.top) / sheet.height).toBeCloseTo(1 - 80 / 842, 1);
+    expect(at.top).toBeGreaterThan(0);
+    expect(at.bottom).toBeLessThan(innerHeight);
+    await expectAccessible();
+
+    await userEvent.click(page.getByRole('button', { name: 'Previous page' }));
+    await expect.element(page.getByRole('combobox', { name: 'Page' })).toHaveValue('2');
+    await expect.poll(marks).toEqual([]);
+
+    mount(shown(<Preview blob={pdf} highlight={{ page: 3, quote: 'not in it' }} />), root);
+    await expect.element(page.getByRole('combobox', { name: 'Page' })).toHaveValue('3');
+    await expect.element(page.getByText('Policy number:')).toBeInTheDocument();
+    expect(marks()).toEqual([]);
+  });
+
+  it('does not scroll back to the quote when only its size changes', async () => {
+    const lines = ['Policy number HX-20481'];
+    const pdf = new Blob([samplePdf([{ title: 'Policy', lines }])], { type: 'application/pdf' });
+    const highlight = { page: 1, quote: 'HX-20481' };
+    const root = show(<Preview blob={pdf} highlight={highlight} />);
+    await expect.poll(() => root.querySelector('mark')).not.toBeNull();
+    const first = root.querySelector('mark');
+    scrollTo(0, 600);
+    const at = scrollY;
+    expect(at).toBeGreaterThan(0);
+    root.style.width = '900px';
+    await expect
+      .poll(() => root.querySelector('mark') !== first && !!root.querySelector('mark'))
+      .toBe(true);
+    expect(scrollY).toBeGreaterThan(at / 2);
+    root.style.width = '';
   });
 
   it('that is damaged says so and offers the file', async () => {
