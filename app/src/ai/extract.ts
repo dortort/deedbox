@@ -4,13 +4,18 @@ import { normaliseField } from '@deedbox/registry/fields.ts';
 import type { FieldValue } from '@deedbox/registry/fields.ts';
 import { findAll, validate } from '@deedbox/registry/validators.ts';
 import { isDate, today } from '../core/dates.ts';
+import { messages } from '../i18n/messages.ts';
 import type { DocText, Suggestion, SuggestWithModel } from '../pipeline/types.ts';
 import { findPlace } from '../suggest/local.ts';
+import { holdsSecret, secretsIn } from '../suggest/secrets.ts';
+import en from './messages.en.ts';
 import { promptFor, READING_SCHEMA, recordTypes, SHORT } from './prompt.ts';
 import type { Reading } from './prompt.ts';
 import { readValue } from './promptValues.ts';
 import { AiError, checkShape } from './types.ts';
 import type { AiProvider } from './types.ts';
+
+const t = messages('ai', en);
 
 type Field = Suggestion['fields'][number];
 
@@ -67,35 +72,31 @@ function keepLocal(local: Suggestion, type: PageType, read: Field[]): Field[] {
   return [...kept, ...read.filter(({ key }) => !keys.has(key))];
 }
 
-const bare = (text: string) =>
-  text
-    .normalize('NFKC')
-    .replaceAll(/[^\p{L}\p{N}]/gu, '')
-    .toLowerCase();
-
-/** Titles, summaries and keywords are searched and shown openly, so no secret may be in them. */
-function withoutSecrets(reading: Reading, type: PageType | undefined, fields: Field[]) {
-  const secrets = [
+/**
+ * Titles, summaries, keywords and reminders are searched and shown openly, so no secret may be in
+ * them.
+ */
+function secretsOf(reading: Reading, type: PageType | undefined, fields: Field[]): string[] {
+  const isSensitive = (key: string) =>
+    type?.fields.some((def) => def.key === key && def.sensitive) ?? false;
+  return secretsIn([
     ...fields.filter(({ sensitive }) => sensitive).map(({ value }) => value),
-    ...reading.fields
-      .filter(({ key }) => type?.fields.some((def) => def.key === key && def.sensitive))
-      .map(({ value }) => value),
-  ]
-    .map((value) => (typeof value === 'string' ? bare(value) : ''))
-    // One or two characters would be found in every sentence.
-    .filter((secret) => secret.length > 2);
-  const clean = (text: string | null, longest: number) => {
-    const plain = (text ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, longest);
-    return secrets.some((secret) => bare(plain).includes(secret)) ? null : plain || null;
-  };
-  return {
-    title: clean(reading.title, 120),
-    summary: clean(reading.summary, 600),
-    keywords: [...new Set(reading.keywords.flatMap((word) => clean(word, 40) ?? []))].slice(0, 8),
-  };
+    ...reading.fields.filter(({ key }) => isSensitive(key)).map(({ value }) => value),
+  ]);
 }
 
-function readReminders(reading: Reading, local: Suggestion['reminders'], from: string) {
+/** Null when nothing is left to show. */
+function clean(text: string | null, longest: number, secrets: readonly string[]): string | null {
+  const plain = (text ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, longest);
+  return holdsSecret(plain, secrets) ? null : plain || null;
+}
+
+function readReminders(
+  reading: Reading,
+  local: Suggestion['reminders'],
+  from: string,
+  secrets: readonly string[],
+) {
   const known = new Set(local.map(({ due }) => due));
   const added = reading.reminders.filter(({ title, date }) => {
     const isNew = title.trim() !== '' && isDate(date) && date >= from && !known.has(date);
@@ -104,7 +105,8 @@ function readReminders(reading: Reading, local: Suggestion['reminders'], from: s
   });
   return added.map(({ title, date }) => ({
     ruleId: null,
-    title: title.trim().slice(0, 120),
+    // The day still counts, whatever the title gave away.
+    title: clean(title, 120, secrets) ?? t('dayInDocument'),
     due: date,
   }));
 }
@@ -171,7 +173,8 @@ export const suggestWithModel: SuggestWithModel = async (ai, v, text, local, sig
   const fields = type
     ? keepLocal(local, type, readFields(reading, type, text.pages))
     : local.fields;
-  const said = withoutSecrets(reading, type, fields);
+  const secrets = secretsOf(reading, type, fields);
+  const words = reading.keywords.flatMap((word) => clean(word, 40, secrets) ?? []);
   const reminders = isSameType ? local.reminders : [];
   // The local ones are for the type that this device took it for.
   const { connections, institution, pageId, pages } = isSameType
@@ -182,11 +185,14 @@ export const suggestWithModel: SuggestWithModel = async (ai, v, text, local, sig
     ...mergeTypes(local, reading, typeId === null ? undefined : type),
     pageId,
     pages,
-    title: said.title ?? local.title,
-    summary: said.summary ?? local.summary,
-    keywords: said.keywords.length > 0 ? said.keywords : local.keywords,
+    title: clean(reading.title, 120, secrets) ?? local.title,
+    summary: clean(reading.summary, 600, secrets) ?? local.summary,
+    keywords: words.length > 0 ? [...new Set(words)].slice(0, 8) : local.keywords,
     fields,
-    reminders: [...reminders, ...readReminders(reading, reminders, today(v.app.clock.now()))],
+    reminders: [
+      ...reminders,
+      ...readReminders(reading, reminders, today(v.app.clock.now()), secrets),
+    ],
     connections,
     institution,
   };

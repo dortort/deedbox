@@ -341,6 +341,21 @@ it('adds reminders for days to come that no rule covers', async () => {
   ]);
 });
 
+it('gives away no number in the title of a reminder, and keeps its day', async () => {
+  const number = 'HM-7731902';
+  const { result } = await suggest([
+    answer({
+      fields: [{ key: 'policyNumber', value: number, page: 1, quote: number }],
+      reminders: [{ title: 'Cancel policy hm 7731902', date: '2028-02-11', page: 1 }],
+    }),
+  ]);
+  expect(result.reminders.at(-1)).toEqual({
+    ruleId: null,
+    title: 'A day in this document',
+    due: '2028-02-11',
+  });
+});
+
 it('gives in to no orders in a document', async () => {
   const orders = doc([
     'Lease of 5 Mill Road',
