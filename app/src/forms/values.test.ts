@@ -47,6 +47,7 @@ describe('a value of each kind', () => {
     [field('select', { options }), 'yearly', 'Yearly'],
     [field('list'), ['Bob', 'Rob'], 'Bob, Rob'],
     [field('country'), 'DE', 'Germany'],
+    [field('country'), 'England', 'England'],
     [field('address'), address, '12 Mill Lane, Oxford, OX1 2AB, United Kingdom'],
     [field('phone'), '+44 20 7946 0000', '+44 20 7946 0000'],
     [field('email'), 'ann@example.com', 'ann@example.com'],

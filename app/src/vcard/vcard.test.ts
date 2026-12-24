@@ -328,6 +328,20 @@ describe('cardOf', () => {
     });
   });
 
+  it('leaves out what is stored in a form that does not fit', () => {
+    const address = {
+      lines: ['1 Quay'],
+      city: 'Hull',
+      region: '',
+      postcode: '',
+      country: 'England',
+    };
+    const fields = { address, email: 'nobody', website: 'not a site', birthDate: 'May' };
+    const card = cardOf(page('contacts.person', fields, null));
+    const fitting = { lines: ['1 Quay'], city: 'Hull', region: '', postcode: '', country: '' };
+    expect(card).toEqual({ ...BLANK, name: 'Zoë', addresses: [fitting] });
+  });
+
   it('of a company, and of one with nothing in it', () => {
     expect(cardOf(page('contacts.company', { website: 'https://a.example/' }, null))).toEqual({
       ...BLANK,
