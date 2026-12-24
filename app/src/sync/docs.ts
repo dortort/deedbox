@@ -39,7 +39,7 @@ export interface Editor {
   set(path: string[], v: Json, extra?: RegisterExtra): void;
   del(path: string[]): void;
   /** Brings a register as it is, with the time and person it has, so what is newer still wins. */
-  adopt(path: string[], register: Register): void;
+  adopt(path: string[], register: Register<unknown>): void;
 }
 
 export interface RegisterExtra {
@@ -94,7 +94,7 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
     if (!covers(merge(current, patch), also)) patch = merge(patch ?? schema, also);
     let seen = merge(current, patch);
 
-    function put(path: string[], register: Register): void {
+    function put(path: string[], register: Register<unknown>): void {
       const node = register as unknown as Json;
       const nested = path.reduceRight((inner, key) => Object.fromEntries([[key, inner]]), node);
       if (covers(seen, nested)) return;

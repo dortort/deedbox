@@ -117,7 +117,7 @@ function collect(change: (e: PageEditor) => void, strays: VaultFile[], by: strin
       if (doc?.files?.[stray.id]) return;
       const entry = defaultEntry(stray);
       files.set(stray.id, entry);
-      e.adopt(['files', stray.id], { v: entry as unknown as Json, t: entry.addedAt, by });
+      e.adopt(['files', stray.id], { v: entry, t: entry.addedAt, by });
     });
   }
 
