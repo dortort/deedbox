@@ -128,6 +128,8 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
           logLevel: 'error',
           build: { lib, write: false },
         } as const;
+        // The server of `load` leaves this at development, and Vite would build development code.
+        process.env.NODE_ENV = 'production';
         const [made] = [await build(o)].flat();
         if (!made || !('output' in made)) throw new Error(`${path} was not built`);
         const [script, ...others] = made.output;
