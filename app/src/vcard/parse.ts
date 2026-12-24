@@ -96,7 +96,7 @@ function charactersOf(value: string, params: Property['params']): string {
   const bytes: number[] = [];
   for (const [part, hex] of value.matchAll(/=([\dA-F]{2})|[^=]+|=/gi)) {
     if (hex) bytes.push(Number.parseInt(hex, 16));
-    else bytes.push(...new TextEncoder().encode(part));
+    else for (const byte of new TextEncoder().encode(part)) bytes.push(byte);
   }
   const raw = new Uint8Array(bytes);
   const [charset] = params.get('CHARSET') ?? [];
@@ -159,10 +159,21 @@ function addressOf(value: string): Address | null {
   return normalised('address', parts) as Address | null;
 }
 
-/** '' for a date without its year, which is all that some address books keep. */
-function dateOf(value: string): string {
-  const [, year, month, day] = /^(\d{4})-?(\d{2})-?(\d{2})(?:T|$)/.exec(value.trim()) ?? [];
-  return (normalised('date', `${year}-${month}-${day}`) as string | null) ?? '';
+function birthOf(properties: readonly Property[]): Pick<Card, 'birthDate' | 'birthday'> {
+  let birthday = '';
+  for (const { name, value, params } of properties) {
+    if (name !== 'BDAY') continue;
+    const [, year = '--', month, day] =
+      /^(\d{4}|--)-?(\d{2})-?(\d{2})(?:T|$)/.exec(value.trim()) ?? [];
+    // Apple writes a year that stands for none, and names it beside the date.
+    const isYearless = year === '--' || params.get('X-APPLE-OMIT-YEAR')?.includes(year);
+    // Checked against a leap year, so that a 29 February counts.
+    const date = `${isYearless ? '2000' : year}-${month}-${day}`;
+    if (normalised('date', date) === null) continue;
+    if (!isYearless) return { birthDate: date, birthday: '' };
+    birthday ||= `${month}-${day}`;
+  }
+  return { birthDate: '', birthday };
 }
 
 /** Structured names go family, given, additional, prefix, suffix. */
@@ -214,7 +225,7 @@ function cardFrom(properties: readonly Property[]): Card | null {
       all('URL').map((value) => normalised('url', unescape(value)) as string | null),
     ),
     addresses: all('ADR').flatMap((value) => addressOf(value) ?? []),
-    birthDate: all('BDAY').map(dateOf).find(Boolean) ?? '',
+    ...birthOf(properties),
     notes: all('NOTE').map(unescape).join('\n\n'),
   };
 }
