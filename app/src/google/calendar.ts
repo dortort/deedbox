@@ -42,6 +42,7 @@ export interface Calendar {
   calendars: {
     insert(c: Omit<CalendarInfo, 'id'>): Promise<CalendarInfo>;
     get(id: string): Promise<CalendarInfo>;
+    patch(id: string, change: Partial<Omit<CalendarInfo, 'id'>>): Promise<CalendarInfo>;
     delete(id: string): Promise<void>;
   };
   events: {
@@ -83,6 +84,7 @@ export function createCalendar({ http, clock }: Pick<App, 'http' | 'clock'>): Ca
         // Sent once: nobody could find the calendar of a try whose answer was lost.
         write(() => ({ method: 'POST', url: API, json, deadline: clock.now() + WRITE_MS })),
       get: (id) => http.json({ url: calendarUrl(id) }),
+      patch: (id, json) => write(() => ({ method: 'PATCH', url: calendarUrl(id), json })),
       delete: (id) => write(() => ({ method: 'DELETE', url: calendarUrl(id) })),
     },
     events: {

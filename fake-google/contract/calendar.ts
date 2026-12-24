@@ -48,6 +48,12 @@ export function calendarContract(target: () => Target): void {
       expect(list.status).toBe(403);
     });
 
+    it('takes a new name and keeps the rest', async () => {
+      const json = { summary: 'Deedbox contract, renamed' };
+      const { body } = await send(me(), 'PATCH', url(), { json });
+      expect(body).toMatchObject({ ...json, id: calendar, timeZone: 'Europe/Berlin' });
+    });
+
     it('answers 404 once deleted', async () => {
       const json = { summary: 'Short lived' };
       const { body } = await send(me(), 'POST', `${CALENDAR}/calendars`, { json });

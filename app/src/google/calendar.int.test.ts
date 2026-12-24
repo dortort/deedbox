@@ -34,10 +34,15 @@ async function all(events: AsyncIterable<CalendarEvent>): Promise<CalendarEvent[
 
 const make = () => calendar.calendars.insert({ summary: 'Reminders', timeZone: 'Europe/London' });
 
-it('makes, reads and deletes a calendar', async () => {
+it('makes, reads, renames and deletes a calendar', async () => {
   const { id } = await make();
   expect(await calendar.calendars.get(id)).toMatchObject({
     summary: 'Reminders',
+    timeZone: 'Europe/London',
+  });
+  await calendar.calendars.patch(id, { summary: 'Hill reminders' });
+  expect(await calendar.calendars.get(id)).toMatchObject({
+    summary: 'Hill reminders',
     timeZone: 'Europe/London',
   });
   await calendar.calendars.delete(id);
