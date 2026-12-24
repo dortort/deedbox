@@ -15,7 +15,7 @@ You find the history in three places, always with the newest first:
 - On a screen of its own. Open Search and choose **Show activity**.
 - On a record, under **Recent activity**. That list has only what is about this record, its files and its connections.
 
-Several changes that a person makes to one record within a few minutes are one entry, with the number of changes beside the time. Select the arrow of an entry to open its record or file. Names from Passwords are never shown here.
+Several changes that a person makes to one record within a few minutes are one entry, with the number of changes beside the time. Select the arrow of an entry to open its record or file. The history does not store the names of records and files in Passwords.
 
 You can choose what happened, a person and a record to shorten the list. **Show earlier activity** goes further back.
 
