@@ -82,6 +82,7 @@ test('Export everything @report @mobile', async ({
   await seed(me, household);
   await app.open('/');
   await app.signIn();
+  await expect(app.heading).toHaveText('Rivers household');
   const section = page.getByRole('region', { name: 'Export' });
   const start = section.getByRole('button', { name: 'Export as ZIP' });
 
