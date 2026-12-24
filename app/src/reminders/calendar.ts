@@ -127,6 +127,8 @@ export async function mirrorReminders(
     if (calendarId === null) return;
     // What this device has not heard of yet could undo what another device has put there.
     await feed.poll();
+    if (feed.status.peek() !== 'idle')
+      throw new Error('The household could not be brought up to date');
     const wanted = await events();
     const calendar = createCalendar(app);
     try {
