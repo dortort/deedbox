@@ -102,7 +102,7 @@ export default {
   suggestions: 'You could ask',
   askNext: 'What is coming up for {title}?',
   askMissing: 'Which documents are missing for {title}?',
-  askCover: 'What does {title} cover?',
+  askCover: 'What is covered by {title}?',
   askFile: 'What are the main points of {name}?',
   askChecklist: 'Make a checklist of the documents I still have to find.',
 } as const;

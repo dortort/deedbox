@@ -143,7 +143,7 @@ it('suggests questions about what is in the household', async () => {
   expect(suggestions(v)).toEqual([
     'What is coming up for Anna?',
     'Which documents are missing for Anna?',
-    'What does House cover?',
+    'What is covered by House?',
     'Make a checklist of the documents I still have to find.',
   ]);
   await archivePage(v, 'late', true);
