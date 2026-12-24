@@ -216,7 +216,7 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
       context.on('weberror', (error) => errors.seen.push(String(error.error().stack)));
       const page = await context.newPage();
       await recorder?.film(page, email.slice(0, email.indexOf('@')));
-      return { user, context, page, app: new AppPage(page, user, site.origin) };
+      return { user, context, page, app: new AppPage(page, user, site.origin, recorder !== null) };
     });
     await recorder?.finish();
     await Promise.all(contexts.map((context) => context.close()));

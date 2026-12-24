@@ -1,6 +1,15 @@
 import { expect, test } from '../../support/fixtures.ts';
 
-test('Keep a record @report @mobile', async ({ app, chapter, google, me, page, picture, seed }) => {
+test('Keep a record @report @mobile', async ({
+  app,
+  chapter,
+  google,
+  me,
+  page,
+  picture,
+  record,
+  seed,
+}) => {
   // Ten chapters take their time when they are recorded.
   test.slow();
   await seed(me, {
@@ -150,6 +159,9 @@ test('Keep a record @report @mobile', async ({ app, chapter, google, me, page, p
     await expect(page.getByRole('link', { name: /Grey hatchback/ })).toBeHidden();
     expect(folderNames()).not.toContain('Grey hatchback');
     const toast = page.getByRole('status').filter({ hasText: 'is in the trash' });
+    await expect(toast).toBeVisible();
+    await picture('The record is in the trash');
+    if (record) await page.waitForTimeout(2000);
     await toast.getByRole('button', { name: 'Undo' }).last().click();
     await expect(app.heading).toHaveText('Grey hatchback');
     expect(folderNames()).toContain('Grey hatchback');
