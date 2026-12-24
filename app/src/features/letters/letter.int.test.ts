@@ -199,6 +199,28 @@ it('writes a new file when the letter went to the trash', async () => {
   expect(written()).toEqual({ 'Letter.md': 'Two' });
 });
 
+it('goes on in a new file when the letter is deleted right after a save', async () => {
+  const isAsked = (r: Request) => r.method === 'GET' && r.url.includes('/revisions');
+  let isDue = false;
+  const { mine, theirs } = await two({
+    async before(r) {
+      if (!isDue || !isAsked(r)) return;
+      isDue = false;
+      await mine.app.drive.delete(only().id);
+    },
+  });
+  const letter = await open(theirs);
+  await write(letter, 'One');
+  const first = only();
+  isDue = true;
+  await write(letter, 'Two');
+  expect(isDue).toBe(false);
+  expect(letter.isUnsaved()).toBe(false);
+  await write(letter, 'Three');
+  expect(letter.fileId.value).not.toBe(first.id);
+  expect(written()).toEqual({ 'Letter.md': 'Three' });
+});
+
 /** Cuts the connection at each request in turn, and saves again on a new one. Counts the failures. */
 async function cutOff(answered: boolean, first: string): Promise<number> {
   let failed = 0;
