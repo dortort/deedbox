@@ -4,7 +4,7 @@ import type { OpenVault } from '../vault/open.ts';
 import { writeTags } from '../vault/tags.ts';
 import { buildSummary } from './build.ts';
 import type { SummaryOptions } from './build.ts';
-import { hashOf, savedSummary, sourceOf } from './state.ts';
+import { hashOf, rootSummaries, savedSummary, sourceOf } from './state.ts';
 
 export const SUMMARY_NAME = 'Family summary.pdf';
 
@@ -14,6 +14,19 @@ async function present(v: OpenVault) {
   const found = await findTagged(v, { kind: 'file', src: 'summary' });
   await v.feed.ingest([...found, ...(known ? [known.id] : [])]);
   return savedSummary(v);
+}
+
+/**
+ * Two devices that save at the same time each make a file. All of them keep the oldest, and each
+ * takes away what it can of the others.
+ */
+async function onlyOne(v: OpenVault, made: string): Promise<string> {
+  const kept = await present(v);
+  for (const { can, id } of rootSummaries(v)) {
+    if (id === kept?.id || !can.canTrash) continue;
+    await v.feed.ingest([await v.app.drive.update(id, { trashed: true })]);
+  }
+  return kept?.id ?? made;
 }
 
 /**
@@ -50,7 +63,7 @@ export async function saveSummary(
     const [id = ''] = await drive.ids(1);
     const create = { id, name: SUMMARY_NAME, parents: [v.id], appProperties };
     await v.feed.ingest([await uploadFile(upload, create, file, { signal })]);
-    return id;
+    return onlyOne(v, id);
   })) as string;
   v.log({ type: 'summary.save', file: saved });
   return saved;

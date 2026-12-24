@@ -10,13 +10,14 @@ export function isSummary({ item }: VaultFile): boolean {
   return readTags(item.appProperties)?.src === 'summary';
 }
 
-/** The one at the top of the household. A copy that somebody has filed in a record stays as it is. */
-export function savedSummary(v: OpenVault): VaultFile | null {
-  const found = [...v.model.files.value.values()].filter(
-    (file) => isSummary(file) && file.item.parents?.includes(v.id),
-  );
-  return found.toSorted((a, b) => oldestFirst(a.item, b.item))[0] ?? null;
+/** At the top of the household. A copy that somebody has filed in a record stays as it is. */
+export function rootSummaries(v: OpenVault): VaultFile[] {
+  return [...v.model.files.value.values()]
+    .filter((file) => isSummary(file) && file.item.parents?.includes(v.id))
+    .toSorted((a, b) => oldestFirst(a.item, b.item));
 }
+
+export const savedSummary = (v: OpenVault): VaultFile | null => rootSummaries(v)[0] ?? null;
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
 
