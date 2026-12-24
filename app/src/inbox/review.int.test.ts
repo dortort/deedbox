@@ -174,7 +174,7 @@ describe('without one clear answer', () => {
       ],
     });
     const { decision, draft } = look(unsure);
-    expect(draft).toMatchObject({ docType: null, target: null });
+    expect(draft).toMatchObject({ docType: null, target: null, title: 'scan' });
     expect(decision).toBeNull();
     expect(withType(draft, 'insurance.policy', unsure)).toMatchObject({
       docType: 'insurance.policy',
