@@ -4,6 +4,7 @@ const HOUSEHOLD = {
   name: 'Rivers household',
   pages: [
     {
+      id: 'priya',
       type: 'contacts.person',
       title: 'Priya Nair',
       fields: { email: 'priya@example.com', phone: '01632 960 111' },
@@ -67,4 +68,35 @@ test('contacts come in from a vCard file, without those already there @mobile', 
   await page.getByLabel('Choose vCard files').setInputFiles(file);
   await expect(page.getByText(/^Same (name|phone) as/)).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Import 0 contacts' })).toBeDisabled();
+});
+
+test('a message of the app leaves the import button free @mobile', async ({
+  app,
+  me,
+  page,
+  seed,
+}) => {
+  await seed(me, HOUSEHOLD);
+  await app.open('/p/priya');
+  await app.signIn();
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /more|actions/i })
+    .first()
+    .click();
+  await page.getByRole('menuitem', { name: 'Move to Family' }).click();
+  const message = page.getByText(/^Priya Nair is now a family member/);
+  await expect(message).toBeVisible();
+  await page.evaluate(() => (location.hash = '#/contacts/import'));
+  const names = Array.from({ length: 12 }, (_, i) => `BEGIN:VCARD\nFN:Person ${i}\nEND:VCARD\n`);
+  const buffer = Buffer.from(names.join(''));
+  await page
+    .getByLabel('Choose vCard files')
+    .setInputFiles({ name: 'contacts.vcf', mimeType: 'text/vcard', buffer });
+  const button = page.getByRole('button', { name: 'Import 12 contacts' });
+  await expect(button).toBeInViewport();
+  const [above, below] = await Promise.all([message.boundingBox(), button.boundingBox()]);
+  expect((above?.y ?? 0) + (above?.height ?? 0)).toBeLessThan(below?.y ?? 0);
+  await button.click();
+  await expect(page.getByText('12 contacts imported')).toBeVisible();
 });

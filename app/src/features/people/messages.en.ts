@@ -11,6 +11,7 @@ export default {
     other: '{n} cards could not be read and are left out.',
   },
   noneFound: 'No contacts were found. Choose a file that ends in .vcf.',
+  unreadable: 'The file could not be read. Check that it is still there, then choose it again.',
   found: { one: '{n} contact found', other: '{n} contacts found' },
   selectAll: 'Select all',
   likelyKnown: 'Contacts you probably have already are not selected.',

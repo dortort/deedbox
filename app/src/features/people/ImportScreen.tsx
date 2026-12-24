@@ -9,6 +9,7 @@ import { Card } from '../../ui/Card.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Dropzone } from '../../ui/Dropzone.tsx';
 import { Progress } from '../../ui/Progress.tsx';
+import { StickyFooter } from '../../ui/StickyFooter.tsx';
 import { parseCards } from '../../vcard/parse.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { canAddTo } from './convert.ts';
@@ -28,7 +29,7 @@ const REASON = {
 const hint = ({ reason, name }: Match) => t(REASON[reason], { name });
 
 type State =
-  | { kind: 'empty'; hasFailed: boolean }
+  | { kind: 'empty'; problem?: 'noneFound' | 'unreadable' }
   | { kind: 'preview'; drafts: Draft[]; unreadable: number }
   | { kind: 'running'; total: number }
   | { kind: 'done'; imported: number; left: Draft[]; hasFailed: boolean };
@@ -53,11 +54,18 @@ function Row(p: { draft: Draft; checked: boolean; onChange: (isOn: boolean) => v
 }
 
 function Import({ vault: v }: { vault: OpenVault }): VNode {
-  const [state, setState] = useState<State>({ kind: 'empty', hasFailed: false });
+  const [state, setState] = useState<State>({ kind: 'empty' });
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [done, setDone] = useState(0);
   const stopRef = useRef(new AbortController());
+  const stepRef = useRef<HTMLDivElement>(null);
+  const shownRef = useRef(state.kind);
   useEffect(() => () => stopRef.current.abort(), []);
+  // What had the focus went with the step before this one.
+  useEffect(() => {
+    if (shownRef.current !== state.kind) stepRef.current?.focus();
+    shownRef.current = state.kind;
+  }, [state.kind]);
 
   const read = async (files: File[]) => {
     const results = await Promise.all(
@@ -72,7 +80,7 @@ function Import({ vault: v }: { vault: OpenVault }): VNode {
     setState(
       drafts.length > 0
         ? { kind: 'preview', drafts, unreadable }
-        : { kind: 'empty', hasFailed: true },
+        : { kind: 'empty', problem: 'noneFound' },
     );
   };
 
@@ -103,99 +111,107 @@ function Import({ vault: v }: { vault: OpenVault }): VNode {
       label={label}
       accept=".vcf,.vcard,text/vcard"
       multiple
-      onFiles={(f) => void read(f)}
+      onFiles={(files) =>
+        void read(files).catch((error: unknown) => {
+          console.warn(error);
+          setState({ kind: 'empty', problem: 'unreadable' });
+        })
+      }
     />
   );
 
-  if (state.kind === 'empty') {
-    return (
-      <>
-        <p>{t('importIntro')}</p>
-        {state.hasFailed && <Banner tone="danger">{t('noneFound')}</Banner>}
-        {choose(t('choose'))}
-      </>
-    );
-  }
-  if (state.kind === 'running') {
-    const { total } = state;
-    return (
-      <Card>
-        <Progress label={t('importing', { done, total })} value={done} max={total} />
-        <div>
-          <Button onClick={() => stopRef.current.abort()}>{t('stop')}</Button>
-        </div>
-      </Card>
-    );
-  }
-  if (state.kind === 'done') {
-    const { imported, left, hasFailed } = state;
-    return (
-      <>
-        {imported > 0 && <Banner tone="ok">{t('imported', { n: imported })}</Banner>}
-        {left.length > 0 && (
-          <Banner
-            tone={hasFailed ? 'danger' : 'warn'}
-            action={
-              <Button onClick={() => void run(left, imported)}>
-                {hasFailed ? t('tryAgain') : t('goOn')}
-              </Button>
-            }
-          >
-            {t(hasFailed ? 'notImported' : 'stopped', { n: left.length })}
-          </Banner>
-        )}
-        <div class={styles.buttons}>
-          <Button variant="primary" onClick={() => navigate('/c/contacts')}>
-            {t('showContacts')}
-          </Button>
-          <Button onClick={() => setState({ kind: 'empty', hasFailed: false })}>
-            {t('importMore')}
-          </Button>
-        </div>
-      </>
-    );
-  }
-
-  const { drafts, unreadable } = state;
-  const wanted = drafts.filter(({ id }) => chosen.has(id));
   const toggle = (id: string, isOn: boolean) =>
     setChosen(new Set(isOn ? [...chosen, id] : [...chosen].filter((other) => other !== id)));
+  const step = () => {
+    if (state.kind === 'empty') {
+      return (
+        <>
+          <p>{t('importIntro')}</p>
+          {state.problem && <Banner tone="danger">{t(state.problem)}</Banner>}
+          {choose(t('choose'))}
+        </>
+      );
+    }
+    if (state.kind === 'running') {
+      const { total } = state;
+      return (
+        <Card>
+          <Progress label={t('importing', { done, total })} value={done} max={total} />
+          <div>
+            <Button onClick={() => stopRef.current.abort()}>{t('stop')}</Button>
+          </div>
+        </Card>
+      );
+    }
+    if (state.kind === 'done') {
+      const { imported, left, hasFailed } = state;
+      return (
+        <>
+          {imported > 0 && <Banner tone="ok">{t('imported', { n: imported })}</Banner>}
+          {left.length > 0 && (
+            <Banner
+              tone={hasFailed ? 'danger' : 'warn'}
+              action={
+                <Button onClick={() => void run(left, imported)}>
+                  {hasFailed ? t('tryAgain') : t('goOn')}
+                </Button>
+              }
+            >
+              {t(hasFailed ? 'notImported' : 'stopped', { n: left.length })}
+            </Banner>
+          )}
+          <div class={styles.buttons}>
+            <Button variant="primary" onClick={() => navigate('/c/contacts')}>
+              {t('showContacts')}
+            </Button>
+            <Button onClick={() => setState({ kind: 'empty' })}>{t('importMore')}</Button>
+          </div>
+        </>
+      );
+    }
+
+    const { drafts, unreadable } = state;
+    const wanted = drafts.filter(({ id }) => chosen.has(id));
+    return (
+      <>
+        {unreadable > 0 && <Banner tone="warn">{t('notReadable', { n: unreadable })}</Banner>}
+        <Card title={t('found', { n: drafts.length })}>
+          {drafts.some(({ match }) => match?.isLikely) && (
+            <p class={styles.muted}>{t('likelyKnown')}</p>
+          )}
+          <Checkbox
+            label={t('selectAll')}
+            checked={wanted.length === drafts.length}
+            onChange={(isOn) => setChosen(new Set(isOn ? drafts.map(({ id }) => id) : []))}
+          />
+          <ul class={styles.list}>
+            {drafts.map((draft) => (
+              <Row
+                key={draft.id}
+                draft={draft}
+                checked={chosen.has(draft.id)}
+                onChange={(isOn) => toggle(draft.id, isOn)}
+              />
+            ))}
+          </ul>
+        </Card>
+        <StickyFooter>
+          <Button
+            variant="primary"
+            disabled={wanted.length === 0}
+            onClick={() => void run(wanted, 0)}
+          >
+            {t('importCount', { n: wanted.length })}
+          </Button>
+          <Button onClick={() => setState({ kind: 'empty' })}>{t('chooseOther')}</Button>
+        </StickyFooter>
+      </>
+    );
+  };
   return (
-    <>
-      {unreadable > 0 && <Banner tone="warn">{t('notReadable', { n: unreadable })}</Banner>}
-      <Card title={t('found', { n: drafts.length })}>
-        {drafts.some(({ match }) => match?.isLikely) && (
-          <p class={styles.muted}>{t('likelyKnown')}</p>
-        )}
-        <Checkbox
-          label={t('selectAll')}
-          checked={wanted.length === drafts.length}
-          onChange={(isOn) => setChosen(new Set(isOn ? drafts.map(({ id }) => id) : []))}
-        />
-        <ul class={styles.list}>
-          {drafts.map((draft) => (
-            <Row
-              key={draft.id}
-              draft={draft}
-              checked={chosen.has(draft.id)}
-              onChange={(isOn) => toggle(draft.id, isOn)}
-            />
-          ))}
-        </ul>
-      </Card>
-      <div class={styles.footer}>
-        <Button
-          variant="primary"
-          disabled={wanted.length === 0}
-          onClick={() => void run(wanted, 0)}
-        >
-          {t('importCount', { n: wanted.length })}
-        </Button>
-        <Button onClick={() => setState({ kind: 'empty', hasFailed: false })}>
-          {t('chooseOther')}
-        </Button>
-      </div>
-    </>
+    <div ref={stepRef} role="group" aria-label={t('importTitle')} tabIndex={-1} class={styles.step}>
+      {step()}
+    </div>
   );
 }
 
