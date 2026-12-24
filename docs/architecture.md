@@ -122,11 +122,13 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 } }[keyof ActionTargets];
 ```
 
-`features.ts` runs `import.meta.glob('./features/*/feature.ts', { eager: true, import: 'default' })` and exports `features`, `panelsFor(slot, props)` and `actionsFor(target, props)`, sorted by `order` then `id`. Duplicate IDs or paths throw at start, and a unit test loads the real set. `feature.ts` files must stay light: screens and heavy modules load through `import()`.
+`features.ts` runs `import.meta.glob('./features/*/feature.ts', { eager: true, import: 'default' })` and exports `features`, `panelsFor(slot, props)` and `actionsFor(target, props)`, sorted by `order` then `id`. Duplicate IDs or paths throw at start, and a unit test loads the real set. `feature.ts` files must stay light: screens and heavy modules load through `import()`. Home is the exception: it is part of the shell, because everybody starts there and lazy chunks are not cached during a first visit.
 
 `start` is for behaviour that belongs to a tab, not to a screen or a vault job: the palette shortcut, recents and view history from the `route` signal, service-worker updates, the window drop handler and idle locks. It must read `app.vault` as a signal, since no vault may be open yet.
 
-`features/search` owns the whole command palette: its `start` binds Cmd/Ctrl+K, and the palette and `/search` are one component that lists recents, live results and `commands` from every feature. The shell has no palette code.
+`features/search` owns the whole command palette: its `start` binds Cmd/Ctrl+K, and the palette and `/search` are one component that lists recents, live results and `commands` from every feature. The shell has no palette code. A command shows while `when` allows it and every word typed begins a word of its title or keywords, so a title that repeats the query always shows. It runs after the palette has closed.
+
+Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
 Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Page sections: Details 100, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
@@ -159,6 +161,7 @@ Query contracts, used in place of importing another feature:
 
 - `/add?page=&folder=&slot=&docType=`: no `page` means the Inbox.
 - `/scan?page=&folder=&slot=&replace=`: `replace` is the file ID a new scan takes the place of.
+- `/search?q=`: the words to search for.
 
 The router matches literal segments before parameters. `navigate(path, { replace })`, `route` (signal) and `<Link href>` come from `shell/router.ts`.
 
@@ -537,7 +540,7 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 | `chat-<id>.json` | `{ schema, kind:'chat', id, vaultId, title: Register<string>, turns: { [n]: Register<{ role, text, citations }> } }` |
 | `ai.json` | `{ schema, kind:'ai', provider: Register<string\|null>, model: Register<string>, key: Register<string> }` |
 
-`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, and `log(name)`. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
+`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, and `home.start.` followed by `twoStep`, `install` or `hidden`. The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, and `log(name)`. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
 
 ### Local storage and IndexedDB
 
@@ -787,6 +790,18 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 | `offline` | open, change | | M2 |
 | `connections-repair` (also merges folders that two devices made for one slot) | open | | M2 |
 | `seal` (records with unsealed sensitive values) | open, change | `grants` | M6 |
+
+### Search
+
+```ts
+// search/index.ts
+export type SearchResult = { kind: 'page'; page: Page } | { kind: 'file'; file: VaultFile };
+export function searchIndex(v: Pick<OpenVault, 'model'>): { search(query: string): SearchResult[]; toJSON(): unknown }; // one per household
+// search/inside.ts
+export function searchInside(v: OpenVault, query: string, signal: AbortSignal): Promise<VaultFile[]>;                    // Drive's fullText
+```
+
+`search` returns the best first and archived records last. It brings the index up to date before it answers and reads the model as signals, so a component that calls it while rendering follows every change. `search/documents.ts` decides what is indexed, and nothing sensitive, sealed or undeclared may get in there.
 
 ## 9. Registry, reading and suggestions
 

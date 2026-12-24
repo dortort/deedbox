@@ -8,7 +8,7 @@ The spec stores the search index in IndexedDB.
 
 ## Decision
 
-- `minisearch` 7.3.0, built from decrypted records at open and updated in place. It is not stored.
+- `minisearch` 7.3.0, built from decrypted records at the first search and brought up to date before each one, so that opening a household does not wait for it. It is not stored.
 - Only fields the registry declares and does not mark sensitive are indexed.
 - Drive's `fullText` query is offered as "Search inside documents" when online.
 
