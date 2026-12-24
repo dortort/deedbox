@@ -331,6 +331,13 @@ describe('a renewal', () => {
     expect(inbox.map(({ name }) => typeOf(name))).toEqual(types);
   });
 
+  it('keeps a reminder quiet that somebody did not want', async () => {
+    await accept(v, inboxId(), { ...renewal, reminders: [] });
+    const doc = docOf('Volvo V60');
+    expect(doc?.reminders).toEqual({});
+    expect(doc?.reminderState['auto:renewal']?.v).toEqual({ doneThrough: null, muted: true });
+  });
+
   it('gives the reminder that the rules of the record would add', async () => {
     await accept(v, inboxId(), renewal);
     const page = v.model.pages.value.get('volvo');

@@ -177,8 +177,19 @@ async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): 
       return [key, { title, notify, repeat, notes: '', auto: ruleId, ...known, due }];
     }),
   );
+  const isNew = (key: string) => !live(doc.reminders)[key] && !doc.reminderState[key]?.v;
+  const unwanted = type.reminders
+    .filter(
+      (rule) =>
+        fields.some(({ key }) => key === rule.field) &&
+        !plan.reminders.some(({ ruleId }) => ruleId === rule.id),
+    )
+    .map((rule) => `auto:${rule.id}`)
+    .filter(isNew);
   await editPage(v, page.id, (e) => {
     for (const { key, value } of fields) e.field(key, value, { src: fileId, by: 'pipeline' });
+    // The date calls for a reminder, which would otherwise come by itself.
+    for (const key of unwanted) e.reminderState(key, { muted: true });
     e.file(fileId, {
       summary: plan.summary,
       keywords: plan.keywords,
