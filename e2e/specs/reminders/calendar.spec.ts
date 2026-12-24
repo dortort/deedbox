@@ -5,14 +5,13 @@ test('Reminders in Google Calendar @report @mobile', async ({
   app,
   chapter,
   google,
-  load,
   me,
   page,
   picture,
   seed,
 }) => {
   test.setTimeout(90_000);
-  const ref = await seed(me, {
+  await seed(me, {
     name: 'Rivers household',
     pages: [
       {
@@ -24,50 +23,33 @@ test('Reminders in Google Calendar @report @mobile', async ({
       { type: 'property.vehicle', title: 'Volvo V60', id: 'car' },
     ],
   });
-  /** Sam's phone, which has the same household open. */
-  const changeOnPhone = async (renewalDate: string) => {
-    const { openApp } = await load<typeof import('@deedbox/app/test/device.ts')>('/test/device.ts');
-    const { testClock } =
-      await load<typeof import('@deedbox/app/src/core/testing.ts')>('/src/core/testing.ts');
-    const { openVault } =
-      await load<typeof import('@deedbox/app/src/vault/open.ts')>('/src/vault/open.ts');
-    const { editPage } =
-      await load<typeof import('@deedbox/app/src/vault/ops/pages.ts')>('/src/vault/ops/pages.ts');
-    const clock = testClock(await page.evaluate(() => Date.now()));
-    const v = await openVault(await openApp(google, me.user, { clock }), ref);
-    await editPage(v, 'home', (e) => {
-      e.field('renewalDate', renewalDate);
-      e.reminder('auto:renewal', {
-        title: 'Policy renewal',
-        due: renewalDate,
-        notify: ['P7D', 'P0D'],
-        repeat: 'NONE',
-        notes: '',
-        auto: 'renewal',
-      });
-    });
-    await editPage(v, 'car', (e) =>
-      e.reminder('tax', {
-        title: 'Pay the vehicle tax',
-        due: '2027-05-31',
-        notify: ['P0D'],
-        repeat: 'YEARLY',
-        notes: 'By direct debit from the joint account',
-        auto: null,
-      }),
-    );
-    await v.docs.flush();
-    v.feed.stop();
-  };
   const main = page.getByRole('main');
   const renewal = main.getByRole('listitem').filter({ hasText: 'Policy renewal' });
   const calendars = () => google.calendars(me.user);
   const renewalDay = () =>
     calendars()[0]?.events.find(({ body }) => body['summary'] === 'Policy renewal')?.body['start'];
-  await changeOnPhone('2027-04-12');
 
   await app.open();
   await app.signIn();
+
+  await chapter(
+    'The renewal date of a policy has brought a reminder, and Sam adds another',
+    async () => {
+      await app.goto('/p/home');
+      const section = main.getByRole('region', { name: 'Reminders', exact: true });
+      await expect(section.getByText('Policy renewal')).toBeVisible();
+      await app.goto('/p/car');
+      await section.getByRole('button', { name: 'Add reminder' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('What to remember').fill('Pay the vehicle tax');
+      await dialog.getByLabel('Date', { exact: true }).fill('2027-05-31');
+      await dialog.getByLabel('Repeat').selectOption({ label: 'Every year' });
+      await dialog.getByLabel('Notes').fill('By direct debit from the joint account');
+      await dialog.getByRole('button', { name: 'Add reminder' }).click();
+      await expect(section.getByText('Pay the vehicle tax')).toBeVisible();
+      await app.goto('/');
+    },
+  );
 
   await chapter('Home offers to put the reminders into Google Calendar', async () => {
     const card = main.getByRole('region', { name: 'Calendar reminders' });
@@ -100,16 +82,22 @@ test('Reminders in Google Calendar @report @mobile', async ({
     await expect(main).toContainText('Repeats: yearly');
   });
 
-  await chapter('The insurer moves the renewal to May, which Sam enters on the phone', async () => {
-    await app.open('/p/home');
-    await app.signIn();
-    await expect(main).toContainText('12 Apr 2027');
-    await changeOnPhone('2027-05-14');
-    await advance(31_000);
-    await expect(main).toContainText('14 May 2027');
-    await advance(4000);
-    await expect.poll(renewalDay).toEqual({ date: '2027-05-14' });
-  });
+  await chapter(
+    'The insurer moves the renewal to May, which Sam enters in the record',
+    async () => {
+      await app.open('/p/home');
+      await app.signIn();
+      const details = main.getByRole('region', { name: 'Details', exact: true });
+      await details.getByRole('button', { name: 'Edit details' }).click();
+      await details.getByLabel('Renewal date').fill('2027-05-14');
+      await details.getByRole('button', { name: 'Done' }).click();
+      const section = main.getByRole('region', { name: 'Reminders', exact: true });
+      await expect(section.getByText('14 May 2027')).toBeVisible();
+      await section.scrollIntoViewIfNeeded();
+      await advance(4000);
+      await expect.poll(renewalDay).toEqual({ date: '2027-05-14' });
+    },
+  );
 
   await chapter('The event in Google Calendar has moved with it', async () => {
     await page.goto('https://calendar.google.com/');
