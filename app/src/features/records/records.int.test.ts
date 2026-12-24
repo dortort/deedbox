@@ -11,6 +11,7 @@ import { actionsFor, panelsFor } from '../../features.ts';
 import { live } from '../../sync/registers.ts';
 import { fieldLock } from '../../vault/fieldLock.ts';
 import type { ActivityEvent } from '../../vault/formats.ts';
+import type { ValuePath } from '../../vault/history.ts';
 import type { Page } from '../../vault/model.ts';
 import { openVault } from '../../vault/open.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -179,18 +180,26 @@ describe('details', () => {
     vi.stubGlobal('navigator', { languages: ['en-GB'] });
     expect(highlights(page(v))).toEqual(['Acme', '14 Sept 2027']);
     expect(highlights(page(v, 'house'))).toEqual([]);
+    const ref = { fileId: page(v).recordId };
+    await v.docs.edit(ref, (e) => e.set(['fields', 'insurer'], 'Secret', { sensitive: true }));
+    expect(highlights(page(v))).toEqual(['14 Sept 2027']);
   });
 
   it('shows a value of any time as its field does', async () => {
     const v = await open();
-    const show = (...[path, value]: [Parameters<typeof shownAs>[0], string | number]) =>
-      shownAs(path, value, page(v));
+    const show = (path: ValuePath, value: string, extra?: object) =>
+      shownAs({ path, register: { v: value, t: '', by: '', ...extra } }, value, page(v));
     expect(show(['type'], 'insurance.home')[1]).toBe('Home insurance');
     expect(show(['notes'], 'x')[0].kind).toBe('multiline');
     expect(show(['fields', 'policyNumber'], 'P')[0]).toMatchObject({ sensitive: true });
     expect(show(['fields', 'renewalDate'], 'soon')[0].kind).toBe('text');
     expect(show(['fields', 'breed'], 'Beagle')[0]).toMatchObject({ label: 'Breed' });
     expect(show(['fields', 'passportNumber'], 'X')[0]).toMatchObject({ sensitive: true });
+    for (const key of ['insurer', 'breed', 'gateCode']) {
+      const path: ValuePath = ['fields', key];
+      expect(show(path, 'X')[0].sensitive).toBeUndefined();
+      expect(show(path, 'X', { sensitive: true })[0]).toMatchObject({ sensitive: true });
+    }
   });
 });
 
@@ -287,6 +296,17 @@ describe('drafts', () => {
     expect(field(v, 'plate')).toBe('XY99 ZZZ');
     expect(page(v).doc.notes.v ?? '').toBe('');
     expect(await drafts.finish()).toBeNull();
+  });
+
+  it('brings back what its field cannot hold', async () => {
+    const v = await open();
+    const ref = { fileId: page(v).recordId };
+    await v.docs.edit(ref, (e) => e.set(['fields', 'renewalDate'], 'next spring'));
+    const drafts = createDrafts(v, CAR);
+    drafts.put(['fields', 'renewalDate'], '2027-04-01');
+    const changes = await drafts.finish();
+    await changes?.undo();
+    expect(field(v, 'renewalDate')).toBe('next spring');
   });
 
   it('keeps what could not be saved, says why, and saves it later', async () => {

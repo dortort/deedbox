@@ -91,6 +91,7 @@ interface FieldCall {
   value: FieldValue | null;
   src?: string;
   by?: 'pipeline';
+  restore?: Register;
 }
 
 /** Everything that was called on a `PageEditor`, in one place and with the last call winning. */
@@ -220,7 +221,7 @@ export async function writeRecord(
   const write = async (
     path: [string, string],
     scopeKey: string,
-    { value, ...extra }: FieldCall,
+    { value, restore: _, ...extra }: FieldCall,
     before: Register | undefined,
     sensitive: boolean,
   ) => {
@@ -241,8 +242,12 @@ export async function writeRecord(
   };
   for (const [key, call] of calls.fields) {
     const before = doc?.fields?.[key] as Register | undefined;
-    const value = call.value === null ? null : normal(type, key, call.value);
-    await write(['fields', key], key, { ...call, value }, before, isSensitive(type, key, before));
+    const { restore } = call;
+    const { value: given } = call;
+    const value = given === null || restore ? given : normal(type, key, given);
+    const wasSensitive = Boolean(restore?.sensitive || restore?.e);
+    const sensitive = wasSensitive || isSensitive(type, key, before);
+    await write(['fields', key], key, { ...call, value }, before, sensitive);
   }
   for (const [id, value] of calls.numbers) {
     const before = doc?.accountNumbers?.[id];
