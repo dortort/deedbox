@@ -328,11 +328,16 @@ describe('calendar.google.com', () => {
       start: { date: '2027-05-01' },
       end: { date: '2027-05-02' },
       recurrence: ['RRULE:FREQ=YEARLY'],
-      reminders: { useDefault: false, overrides: [{ method: 'email', minutes: 10_080 }] },
+      reminders: {
+        useDefault: false,
+        overrides: [10_080, 0].map((minutes) => ({ method: 'email', minutes })),
+      },
     });
     const { html } = await browser.visit('https://calendar.google.com/');
     expect(html).toContain('<h2>Reminders <1></h2>');
-    expect(html).toContain('2027-05-01 · Repeats: yearly · Email 7 days before<p>One<br>Two');
+    expect(html).toContain(
+      '2027-05-01 · Repeats: yearly · Email 7 days before · Email on the day<p>One<br>Two',
+    );
     expect(html.indexOf('Renew')).toBeLessThan(html.indexOf('Later'));
   });
 });
