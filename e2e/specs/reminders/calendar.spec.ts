@@ -47,11 +47,11 @@ test('Reminders in Google Calendar @report @mobile', async ({
       await dialog.getByLabel('Notes').fill('By direct debit from the joint account');
       await dialog.getByRole('button', { name: 'Add reminder' }).click();
       await expect(section.getByText('Pay the vehicle tax')).toBeVisible();
-      await app.goto('/');
     },
   );
 
   await chapter('Home offers to put the reminders into Google Calendar', async () => {
+    await app.goto('/');
     const card = main.getByRole('region', { name: 'Calendar reminders' });
     await expect(card.getByRole('button', { name: 'Turn on' })).toBeVisible();
     await expect(card).toContainText('at the start of the day');
