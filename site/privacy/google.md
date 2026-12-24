@@ -5,20 +5,11 @@ order: 200
 
 You sign in with Google, and your browser then talks to Google directly. The publisher never receives your Google data, your password or your sign-in token.
 
-### What is stored, and where
-
-| Data | Where it is kept | Seen by the publisher |
-|---|---|---|
-| Records, documents and who they are shared with | A folder in your Google Drive | No |
-| Your personal settings | Deedbox's private app data in your Google Drive | No |
-| A copy of your records for faster loading | This browser, encrypted | No |
-| Your sign-in token | The memory of the open tab, for about an hour | No |
-
 ### Permissions the app asks for
 
 | Permission | Why |
 |---|---|
-| `https://www.googleapis.com/auth/drive.file` | To create your household's folder and to read and change the files in it. It covers only files that Deedbox created and files that you pick or open with Deedbox. |
+| `https://www.googleapis.com/auth/drive.file` | To create your household's folder and to read and change the files in it. It covers only files that Deedbox created and files that you pick or open with Deedbox. When you pick files, Google shows its own file picker. Deedbox learns only which files you chose. |
 | `https://www.googleapis.com/auth/drive.appdata` | To keep your personal settings in a private area of your Drive that other apps cannot read. |
 | `https://www.googleapis.com/auth/drive.install` | To offer Deedbox in Google Drive's "Open with" and "New" menus. |
 
@@ -41,9 +32,3 @@ The use of information received from Google Workspace scopes will adhere to the 
 - Deedbox uses Google data only to provide the features you see in the app.
 - Deedbox does not sell your data, use it for advertising, or use it to judge credit or for lending.
 - Deedbox does not use your data to create, train or improve AI models.
-
-### Ending access and deleting your data
-
-- Signing out deletes the copy in this browser.
-- To end the app's access to your account, choose Disconnect in Deedbox, or remove Deedbox on your [Google permissions page](https://myaccount.google.com/permissions).
-- To delete your records, delete the household's folder in Google Drive.
