@@ -177,7 +177,7 @@ it('says whose documents go to the service, and which never do', () => {
   const text = disclosures(def('anthropic', 'ready', fakeProvider([]))).join(' ');
   expect(text).toContain('also what others have added and what is there already');
   expect(text).toContain('when somebody has it read again or replaces it');
-  expect(text).toContain('Documents in Passwords are never sent');
+  expect(text).toContain('Documents in Passwords and saved Family summaries are never sent');
 });
 
 it('says that what Ask looks up goes to the service too', () => {

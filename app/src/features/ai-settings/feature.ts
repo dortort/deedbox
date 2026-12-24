@@ -8,7 +8,7 @@ export default defineFeature({
     {
       slot: 'settings.section',
       id: 'ai',
-      order: 300,
+      order: 350,
       title: () => t('title'),
       load: () => import('./AiPanel.tsx'),
     },

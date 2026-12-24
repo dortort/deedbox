@@ -11,7 +11,7 @@ export default {
   aboutLocal: 'The text of your documents stays on this device.',
   aboutRouter: 'OpenRouter passes the text on to the company that runs the model.',
   aboutText:
-    'Deedbox reads what waits in the Inbox of your household, also what others have added and what is there already. The text of each of these documents goes from your browser to {host}, with the names, numbers and amounts in it. So does the text of a filed document when somebody has it read again or replaces it. Documents in Passwords are never sent.',
+    'Deedbox reads what waits in the Inbox of your household, also what others have added and what is there already. The text of each of these documents goes from your browser to {host}, with the names, numbers and amounts in it. So does the text of a filed document when somebody has it read again or replaces it. Documents in Passwords and saved Family summaries are never sent.',
   aboutWebgpu:
     'The model is about 1 GB. Your browser downloads it once from huggingface.co and keeps it.',
   aboutWriting:
