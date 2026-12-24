@@ -6,6 +6,336 @@
   "icon": "resources",
   "order": 1100,
   "intro": "Letters, instructions and wishes for the people who will need them.",
-  "types": [],
-  "documents": []
+  "types": [
+    {
+      "id": "resources.letter",
+      "label": "Letter",
+      "hints": [
+        "letter to my family",
+        "to my children",
+        "dear",
+        "open this when",
+        "with all my love"
+      ],
+      "fields": [
+        {
+          "key": "recipients",
+          "label": "Meant for",
+          "kind": "list",
+          "primary": true,
+          "help": "For the record only. Deedbox does not send it to anybody."
+        },
+        {
+          "key": "author",
+          "label": "Written by",
+          "kind": "text"
+        },
+        {
+          "key": "writtenDate",
+          "label": "Written on",
+          "kind": "date"
+        },
+        {
+          "key": "openWhen",
+          "label": "When to open it",
+          "kind": "text",
+          "primary": true
+        }
+      ],
+      "expects": ["resources.letter-document"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        },
+        {
+          "type": "family.person",
+          "label": "Written by",
+          "byField": "author"
+        }
+      ],
+      "identifiers": []
+    },
+    {
+      "id": "resources.instructions",
+      "label": "Instructions",
+      "hints": ["instructions", "what to do if", "who to call", "checklist", "house rules"],
+      "fields": [
+        {
+          "key": "topic",
+          "label": "Topic",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "recipients",
+          "label": "Meant for",
+          "kind": "list",
+          "primary": true,
+          "help": "For the record only. Deedbox does not send it to anybody."
+        },
+        {
+          "key": "author",
+          "label": "Written by",
+          "kind": "text"
+        },
+        {
+          "key": "writtenDate",
+          "label": "Written on",
+          "kind": "date"
+        },
+        {
+          "key": "contacts",
+          "label": "Who to call",
+          "kind": "list"
+        },
+        {
+          "key": "reviewDate",
+          "label": "Next review",
+          "kind": "date"
+        }
+      ],
+      "expects": ["resources.instructions-document"],
+      "reminders": [
+        {
+          "id": "review",
+          "field": "reviewDate",
+          "title": "Review the instructions",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Who to call",
+          "byField": "contacts"
+        },
+        {
+          "type": "family.person",
+          "label": "Who to call",
+          "byField": "contacts"
+        }
+      ],
+      "identifiers": []
+    },
+    {
+      "id": "resources.funeral-wishes",
+      "label": "Funeral wishes",
+      "hints": [
+        "funeral wishes",
+        "burial",
+        "cremation",
+        "memorial service",
+        "prepaid funeral plan"
+      ],
+      "fields": [
+        {
+          "key": "person",
+          "label": "Whose wishes these are",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "arrangement",
+          "label": "Arrangement",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "burial",
+              "label": "Burial"
+            },
+            {
+              "value": "cremation",
+              "label": "Cremation"
+            },
+            {
+              "value": "donation",
+              "label": "Donation to science"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "place",
+          "label": "Place",
+          "kind": "text"
+        },
+        {
+          "key": "ceremony",
+          "label": "Ceremony",
+          "kind": "multiline"
+        },
+        {
+          "key": "readings",
+          "label": "Music and readings",
+          "kind": "list"
+        },
+        {
+          "key": "funeralHome",
+          "label": "Funeral home",
+          "kind": "text"
+        },
+        {
+          "key": "planNumber",
+          "label": "Funeral plan number",
+          "kind": "text"
+        },
+        {
+          "key": "prepaid",
+          "label": "Already paid",
+          "kind": "money"
+        },
+        {
+          "key": "recipients",
+          "label": "Meant for",
+          "kind": "list",
+          "primary": true,
+          "help": "For the record only. Deedbox does not send it to anybody."
+        }
+      ],
+      "expects": ["resources.funeral-plan"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Whose wishes these are",
+          "byField": "person"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Funeral home",
+          "byField": "funeralHome"
+        },
+        {
+          "type": "family.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        }
+      ],
+      "identifiers": ["planNumber"]
+    },
+    {
+      "id": "resources.eulogy",
+      "label": "Eulogy",
+      "hints": ["eulogy", "in loving memory", "celebration of life", "remembering"],
+      "fields": [
+        {
+          "key": "about",
+          "label": "About",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "speaker",
+          "label": "Speaker",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "serviceDate",
+          "label": "Day of the service",
+          "kind": "date"
+        },
+        {
+          "key": "servicePlace",
+          "label": "Place of the service",
+          "kind": "text"
+        },
+        {
+          "key": "recipients",
+          "label": "Meant for",
+          "kind": "list",
+          "primary": true,
+          "help": "For the record only. Deedbox does not send it to anybody."
+        }
+      ],
+      "expects": ["resources.eulogy-document"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "About",
+          "byField": "about"
+        },
+        {
+          "type": "family.person",
+          "label": "Speaker",
+          "byField": "speaker"
+        },
+        {
+          "type": "family.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Meant for",
+          "byField": "recipients"
+        }
+      ],
+      "identifiers": []
+    }
+  ],
+  "documents": [
+    {
+      "id": "resources.letter-document",
+      "label": "Personal letter",
+      "pageTypes": ["resources.letter"],
+      "hints": ["dear", "with all my love", "when you read this", "handwritten letter"]
+    },
+    {
+      "id": "resources.instructions-document",
+      "label": "Instruction sheet",
+      "pageTypes": ["resources.instructions"],
+      "hints": ["in case of emergency", "step by step", "who to call", "checklist"]
+    },
+    {
+      "id": "resources.funeral-plan",
+      "label": "Funeral plan",
+      "pageTypes": ["resources.funeral-wishes"],
+      "hints": ["prepaid funeral plan", "burial plot", "cemetery deed", "cremation authorisation"],
+      "anchors": ["funeral plan", "cemetery deed"]
+    },
+    {
+      "id": "resources.eulogy-document",
+      "label": "Eulogy text",
+      "pageTypes": ["resources.eulogy"],
+      "hints": ["eulogy", "in loving memory", "we are gathered here"],
+      "anchors": ["\\beulogy\\b"]
+    },
+    {
+      "id": "resources.family-history",
+      "label": "Family history",
+      "pageTypes": ["resources.letter", "resources.instructions"],
+      "hints": ["family tree", "ancestors", "born in", "recipe"],
+      "anchors": ["family (tree|history)"]
+    }
+  ]
 }

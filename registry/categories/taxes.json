@@ -6,6 +6,248 @@
   "icon": "taxes",
   "order": 600,
   "intro": "Tax returns and the papers behind them, one record for each year.",
-  "types": [],
-  "documents": []
+  "types": [
+    {
+      "id": "taxes.year",
+      "label": "Tax year",
+      "hints": ["tax return", "income tax", "tax year", "taxable income", "tax authority"],
+      "fields": [
+        {
+          "key": "year",
+          "label": "Year",
+          "kind": "number",
+          "primary": true
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "country",
+          "primary": true
+        },
+        {
+          "key": "region",
+          "label": "State or region",
+          "kind": "text"
+        },
+        {
+          "key": "people",
+          "label": "People",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "collecting",
+              "label": "Collecting papers"
+            },
+            {
+              "value": "filed",
+              "label": "Filed"
+            },
+            {
+              "value": "assessed",
+              "label": "Assessed"
+            },
+            {
+              "value": "closed",
+              "label": "Closed"
+            }
+          ]
+        },
+        {
+          "key": "dueDate",
+          "label": "Return due",
+          "kind": "date"
+        },
+        {
+          "key": "filedDate",
+          "label": "Filed on",
+          "kind": "date"
+        },
+        {
+          "key": "paymentDue",
+          "label": "Payment due",
+          "kind": "date"
+        },
+        {
+          "key": "income",
+          "label": "Taxable income",
+          "kind": "money"
+        },
+        {
+          "key": "taxPaid",
+          "label": "Tax paid",
+          "kind": "money"
+        },
+        {
+          "key": "refund",
+          "label": "Refund",
+          "kind": "money"
+        },
+        {
+          "key": "taxReference",
+          "label": "Tax reference",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "preparer",
+          "label": "Tax adviser",
+          "kind": "text"
+        },
+        {
+          "key": "keepUntil",
+          "label": "Keep the papers until",
+          "kind": "date"
+        }
+      ],
+      "expects": ["taxes.return", "taxes.assessment", "taxes.wage-statement"],
+      "folders": ["Income", "Deductions", "Return and assessment"],
+      "reminders": [
+        {
+          "id": "return-due",
+          "field": "dueDate",
+          "title": "File tax return",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "payment-due",
+          "field": "paymentDue",
+          "title": "Pay tax",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "keep-until",
+          "field": "keepUntil",
+          "title": "Tax papers may be thrown away",
+          "notify": ["P0D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Taxpayer",
+          "byField": "people"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Tax adviser",
+          "byField": "preparer"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Tax adviser",
+          "byField": "preparer"
+        },
+        {
+          "type": "employment.employer",
+          "label": "Employer"
+        },
+        {
+          "type": "business.company",
+          "label": "Business"
+        }
+      ],
+      "identifiers": []
+    }
+  ],
+  "documents": [
+    {
+      "id": "taxes.return",
+      "label": "Tax return",
+      "pageTypes": ["taxes.year"],
+      "hints": [
+        "tax return",
+        "self assessment",
+        "Form 1040",
+        "filing status",
+        "income tax declaration"
+      ],
+      "anchors": ["(income )?tax return", "form 1040\\b", "self assessment"]
+    },
+    {
+      "id": "taxes.assessment",
+      "label": "Tax assessment",
+      "pageTypes": ["taxes.year"],
+      "hints": ["notice of assessment", "tax calculation", "amount due or refund", "tax decision"],
+      "anchors": ["notice of (re)?assessment", "tax calculation"]
+    },
+    {
+      "id": "taxes.wage-statement",
+      "label": "Wage and tax statement",
+      "pageTypes": ["taxes.year"],
+      "hints": [
+        "wage and tax statement",
+        "Form W-2",
+        "P60 end of year certificate",
+        "statement of remuneration paid",
+        "tax withheld"
+      ],
+      "anchors": [
+        "wage and tax statement",
+        "form w-?2\\b",
+        "\\bp60\\b",
+        "statement of remuneration paid"
+      ]
+    },
+    {
+      "id": "taxes.income-statement",
+      "label": "Other income statement",
+      "pageTypes": ["taxes.year"],
+      "hints": [
+        "Form 1099",
+        "interest income",
+        "dividend income",
+        "rental income",
+        "self-employment"
+      ],
+      "anchors": ["form 1099"]
+    },
+    {
+      "id": "taxes.loan-interest",
+      "label": "Interest paid",
+      "pageTypes": ["taxes.year"],
+      "hints": ["mortgage interest statement", "Form 1098", "interest paid on your loan"],
+      "anchors": ["form 1098", "mortgage interest statement"]
+    },
+    {
+      "id": "taxes.donation",
+      "label": "Donation receipt",
+      "pageTypes": ["taxes.year"],
+      "hints": [
+        "charitable donation",
+        "registered charity",
+        "thank you for your gift",
+        "tax-deductible contribution"
+      ],
+      "anchors": ["(donation|gift aid) (receipt|declaration)", "charitable (donation|contribution)"]
+    },
+    {
+      "id": "taxes.deduction",
+      "label": "Deductible expense",
+      "pageTypes": ["taxes.year"],
+      "hints": ["medical expenses", "childcare costs", "work expenses", "tax-deductible"]
+    },
+    {
+      "id": "taxes.payment",
+      "label": "Proof of payment",
+      "pageTypes": ["taxes.year"],
+      "hints": ["tax payment", "payment confirmation", "estimated tax", "instalment of tax"],
+      "anchors": ["(tax payment|estimated tax) (receipt|confirmation|voucher)"]
+    },
+    {
+      "id": "taxes.letter",
+      "label": "Letter from the tax authority",
+      "pageTypes": ["taxes.year"],
+      "hints": ["internal revenue service", "revenue and customs", "tax office", "your tax affairs"]
+    }
+  ]
 }

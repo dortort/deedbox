@@ -6,6 +6,312 @@
   "icon": "business",
   "order": 800,
   "intro": "Businesses the household owns, with their formation papers and owners.",
-  "types": [],
-  "documents": []
+  "types": [
+    {
+      "id": "business.company",
+      "label": "Business",
+      "hints": [
+        "company registration",
+        "articles of incorporation",
+        "limited company",
+        "partnership",
+        "employer identification number"
+      ],
+      "fields": [
+        {
+          "key": "legalName",
+          "label": "Registered name",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "aliases",
+          "label": "Trading names",
+          "kind": "list",
+          "help": "Used to match documents."
+        },
+        {
+          "key": "structure",
+          "label": "Structure",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "sole",
+              "label": "Sole trader"
+            },
+            {
+              "value": "partnership",
+              "label": "Partnership"
+            },
+            {
+              "value": "limited",
+              "label": "Limited liability company"
+            },
+            {
+              "value": "corporation",
+              "label": "Corporation"
+            },
+            {
+              "value": "nonprofit",
+              "label": "Non-profit"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "owners",
+          "label": "Owners",
+          "kind": "shares",
+          "primary": true
+        },
+        {
+          "key": "taxId",
+          "label": "Tax ID",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "vatNumber",
+          "label": "VAT or sales tax number",
+          "kind": "text"
+        },
+        {
+          "key": "registrationNumber",
+          "label": "Registration number",
+          "kind": "text"
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "country"
+        },
+        {
+          "key": "region",
+          "label": "State or region",
+          "kind": "text"
+        },
+        {
+          "key": "formedDate",
+          "label": "Formed on",
+          "kind": "date"
+        },
+        {
+          "key": "directors",
+          "label": "Directors or managers",
+          "kind": "list"
+        },
+        {
+          "key": "registeredAgent",
+          "label": "Registered agent",
+          "kind": "text"
+        },
+        {
+          "key": "address",
+          "label": "Address",
+          "kind": "address"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "kind": "email"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        },
+        {
+          "key": "financialYearEnd",
+          "label": "Financial year ends",
+          "kind": "text"
+        },
+        {
+          "key": "annualReportDue",
+          "label": "Annual report due",
+          "kind": "date"
+        },
+        {
+          "key": "licenceNumber",
+          "label": "Licence number",
+          "kind": "text"
+        },
+        {
+          "key": "licenceExpires",
+          "label": "Licence expires",
+          "kind": "date"
+        },
+        {
+          "key": "accountant",
+          "label": "Accountant",
+          "kind": "text"
+        }
+      ],
+      "expects": ["business.formation", "business.owners-agreement", "business.tax-id-letter"],
+      "folders": ["Formation", "Finance", "Contracts"],
+      "reminders": [
+        {
+          "id": "annual-report",
+          "field": "annualReportDue",
+          "title": "File annual report",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        },
+        {
+          "id": "licence-expiry",
+          "field": "licenceExpires",
+          "title": "Renew business licence",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Owner",
+          "byField": "owners"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Owner",
+          "byField": "owners"
+        },
+        {
+          "type": "family.person",
+          "label": "Director",
+          "byField": "directors"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Accountant",
+          "byField": "accountant"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Accountant",
+          "byField": "accountant"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Registered agent",
+          "byField": "registeredAgent"
+        }
+      ],
+      "identifiers": ["taxId", "registrationNumber", "vatNumber"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "business.formation",
+      "label": "Formation document",
+      "pageTypes": ["business.company"],
+      "hints": [
+        "articles of incorporation",
+        "articles of organization",
+        "certificate of incorporation",
+        "certificate of formation",
+        "memorandum of association"
+      ],
+      "anchors": [
+        "(articles|certificate) of (incorporation|organi[sz]ation|formation)",
+        "memorandum of association"
+      ]
+    },
+    {
+      "id": "business.owners-agreement",
+      "label": "Agreement between owners",
+      "pageTypes": ["business.company"],
+      "hints": [
+        "operating agreement",
+        "partnership agreement",
+        "shareholders agreement",
+        "bylaws",
+        "articles of association"
+      ],
+      "anchors": [
+        "operating agreement",
+        "partnership agreement",
+        "shareholders[’']? agreement",
+        "articles of association",
+        "\\bbylaws\\b"
+      ]
+    },
+    {
+      "id": "business.tax-id-letter",
+      "label": "Tax ID letter",
+      "pageTypes": ["business.company"],
+      "hints": [
+        "employer identification number",
+        "VAT registration certificate",
+        "tax registration"
+      ],
+      "anchors": ["employer identification number", "VAT registration certificate"]
+    },
+    {
+      "id": "business.licence",
+      "label": "Business licence",
+      "pageTypes": ["business.company"],
+      "hints": ["business licence", "business license", "trade permit", "authorised to operate"],
+      "anchors": ["business licen[cs]e"]
+    },
+    {
+      "id": "business.annual-report",
+      "label": "Annual report",
+      "pageTypes": ["business.company"],
+      "hints": [
+        "annual report",
+        "annual return",
+        "confirmation statement",
+        "statement of information"
+      ],
+      "anchors": ["annual (report|return)", "confirmation statement"]
+    },
+    {
+      "id": "business.accounts",
+      "label": "Accounts",
+      "pageTypes": ["business.company"],
+      "hints": ["balance sheet", "profit and loss", "income statement", "cash flow"],
+      "anchors": ["(balance sheet|profit and loss)"]
+    },
+    {
+      "id": "business.share-certificate",
+      "label": "Certificate of ownership",
+      "pageTypes": ["business.company"],
+      "hints": [
+        "membership certificate",
+        "member interest",
+        "number of shares",
+        "holder of shares"
+      ],
+      "anchors": ["membership (interest )?certificate"]
+    },
+    {
+      "id": "business.minutes",
+      "label": "Minutes or resolution",
+      "pageTypes": ["business.company"],
+      "hints": ["minutes of the meeting", "board resolution", "resolved that"],
+      "anchors": ["minutes of (the|a) (annual |board )*meeting", "board resolution"]
+    },
+    {
+      "id": "business.contract",
+      "label": "Business contract",
+      "pageTypes": ["business.company"],
+      "hints": [
+        "customer agreement",
+        "supplier agreement",
+        "statement of work",
+        "non-disclosure agreement"
+      ],
+      "anchors": ["statement of work", "non-disclosure agreement"]
+    }
+  ]
 }

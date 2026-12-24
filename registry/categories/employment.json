@@ -6,6 +6,268 @@
   "icon": "employment",
   "order": 700,
   "intro": "Employers, contracts, pay and benefits.",
-  "types": [],
-  "documents": []
+  "types": [
+    {
+      "id": "employment.employer",
+      "label": "Employer",
+      "hints": [
+        "employer",
+        "employment contract",
+        "salary",
+        "job offer",
+        "human resources",
+        "payroll"
+      ],
+      "fields": [
+        {
+          "key": "employer",
+          "label": "Employer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "person",
+          "label": "Who works there",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "jobTitle",
+          "label": "Job title",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "workKind",
+          "label": "Kind of work",
+          "kind": "select",
+          "options": [
+            {
+              "value": "full-time",
+              "label": "Full time"
+            },
+            {
+              "value": "part-time",
+              "label": "Part time"
+            },
+            {
+              "value": "contract",
+              "label": "Contract"
+            },
+            {
+              "value": "internship",
+              "label": "Internship or training"
+            },
+            {
+              "value": "volunteer",
+              "label": "Volunteer"
+            }
+          ]
+        },
+        {
+          "key": "employeeNumber",
+          "label": "Employee number",
+          "kind": "text"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "endDate",
+          "label": "End date",
+          "kind": "date"
+        },
+        {
+          "key": "contractEnds",
+          "label": "Contract ends",
+          "kind": "date"
+        },
+        {
+          "key": "pay",
+          "label": "Pay",
+          "kind": "money"
+        },
+        {
+          "key": "payFrequency",
+          "label": "Pay is for",
+          "kind": "select",
+          "options": [
+            {
+              "value": "hour",
+              "label": "An hour"
+            },
+            {
+              "value": "week",
+              "label": "A week"
+            },
+            {
+              "value": "two-weeks",
+              "label": "Two weeks"
+            },
+            {
+              "value": "month",
+              "label": "A month"
+            },
+            {
+              "value": "year",
+              "label": "A year"
+            }
+          ]
+        },
+        {
+          "key": "manager",
+          "label": "Manager",
+          "kind": "text"
+        },
+        {
+          "key": "hrPhone",
+          "label": "Personnel phone",
+          "kind": "phone"
+        },
+        {
+          "key": "hrEmail",
+          "label": "Personnel email",
+          "kind": "email"
+        },
+        {
+          "key": "address",
+          "label": "Workplace",
+          "kind": "address"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        },
+        {
+          "key": "benefits",
+          "label": "Benefits",
+          "kind": "multiline"
+        },
+        {
+          "key": "awardVests",
+          "label": "Next share award vests",
+          "kind": "date"
+        }
+      ],
+      "expects": ["employment.contract", "employment.payslip", "employment.benefits"],
+      "folders": ["Contract", "Pay", "Benefits"],
+      "reminders": [
+        {
+          "id": "contract-end",
+          "field": "contractEnds",
+          "title": "Employment contract ends",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "award-vests",
+          "field": "awardVests",
+          "title": "Share award vests",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Who works there",
+          "byField": "person"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Employer",
+          "byField": "employer"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Manager",
+          "byField": "manager"
+        },
+        {
+          "type": "finance.retirement",
+          "label": "Retirement account"
+        }
+      ],
+      "identifiers": ["employeeNumber"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "employment.contract",
+      "label": "Employment contract",
+      "pageTypes": ["employment.employer"],
+      "hints": [
+        "employment contract",
+        "contract of employment",
+        "notice period",
+        "terms of employment"
+      ],
+      "anchors": ["employment (contract|agreement)", "contract of employment"]
+    },
+    {
+      "id": "employment.offer",
+      "label": "Offer letter",
+      "pageTypes": ["employment.employer"],
+      "hints": ["offer letter", "pleased to offer you the position", "starting salary"],
+      "anchors": ["(job )?offer letter", "offer of employment"]
+    },
+    {
+      "id": "employment.payslip",
+      "label": "Payslip",
+      "pageTypes": ["employment.employer"],
+      "hints": ["payslip", "pay stub", "earnings statement", "net pay", "gross pay"],
+      "anchors": ["pay ?slip", "pay ?stub", "earnings statement"]
+    },
+    {
+      "id": "employment.benefits",
+      "label": "Benefits summary",
+      "pageTypes": ["employment.employer"],
+      "hints": ["employee benefits", "benefits enrolment", "health plan", "paid leave"],
+      "anchors": ["(employee benefits|benefits enrol?lment)"]
+    },
+    {
+      "id": "employment.share-award",
+      "label": "Share award",
+      "pageTypes": ["employment.employer"],
+      "hints": ["stock option", "restricted stock units", "grant notice", "vesting schedule"],
+      "anchors": ["(stock option|restricted stock unit|share award)"]
+    },
+    {
+      "id": "employment.review",
+      "label": "Performance review",
+      "pageTypes": ["employment.employer"],
+      "hints": ["performance review", "appraisal meeting", "objectives", "rating"],
+      "anchors": ["performance review"]
+    },
+    {
+      "id": "employment.reference",
+      "label": "Reference",
+      "pageTypes": ["employment.employer"],
+      "hints": ["letter of recommendation", "reference letter", "to whom it may concern"],
+      "anchors": ["(letter of recommendation|(employment )?reference letter)"]
+    },
+    {
+      "id": "employment.leaving",
+      "label": "Leaving papers",
+      "pageTypes": ["employment.employer"],
+      "hints": [
+        "termination letter",
+        "resignation",
+        "severance agreement",
+        "redundancy",
+        "certificate of employment"
+      ],
+      "anchors": ["(severance|separation) agreement", "(notice of )?termination of employment"]
+    },
+    {
+      "id": "employment.licence",
+      "label": "Professional licence",
+      "pageTypes": ["employment.employer"],
+      "hints": ["professional licence", "registration as a", "continuing education", "certified"],
+      "anchors": ["professional licen[cs]e"]
+    }
+  ]
 }

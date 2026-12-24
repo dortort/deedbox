@@ -6,6 +6,1554 @@
   "icon": "finance",
   "order": 200,
   "intro": "Accounts, cards, loans and investments.",
-  "types": [],
-  "documents": []
+  "types": [
+    {
+      "id": "finance.checking",
+      "label": "Checking or current account",
+      "group": "Bank accounts",
+      "hints": ["checking account", "current account", "debit card", "overdraft", "direct debit"],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Institution",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "accountNumber",
+          "label": "Account number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "accountHolders",
+          "label": "Account holders",
+          "kind": "list"
+        },
+        {
+          "key": "iban",
+          "label": "IBAN",
+          "kind": "text",
+          "sensitive": true,
+          "validator": "iban"
+        },
+        {
+          "key": "swift",
+          "label": "SWIFT or BIC code",
+          "kind": "text",
+          "validator": "swift"
+        },
+        {
+          "key": "sortCode",
+          "label": "Sort code",
+          "kind": "text",
+          "validator": "sortcode"
+        },
+        {
+          "key": "routingNumber",
+          "label": "Routing or bank code",
+          "kind": "text"
+        },
+        {
+          "key": "debitCardExpires",
+          "label": "Debit card expires",
+          "kind": "date"
+        },
+        {
+          "key": "openedDate",
+          "label": "Opened on",
+          "kind": "date"
+        },
+        {
+          "key": "balance",
+          "label": "Balance",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Balance on",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.statement", "finance.account-opening"],
+      "reminders": [
+        {
+          "id": "debit-card-expiry",
+          "field": "debitCardExpires",
+          "title": "Debit card expires",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Institution",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Account holder",
+          "byField": "accountHolders"
+        }
+      ],
+      "identifiers": ["iban", "accountNumber"]
+    },
+    {
+      "id": "finance.savings",
+      "label": "Savings account",
+      "group": "Bank accounts",
+      "hints": [
+        "savings account",
+        "fixed deposit",
+        "certificate of deposit",
+        "interest earned",
+        "notice account"
+      ],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Institution",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "accountNumber",
+          "label": "Account number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "accountHolders",
+          "label": "Account holders",
+          "kind": "list"
+        },
+        {
+          "key": "iban",
+          "label": "IBAN",
+          "kind": "text",
+          "sensitive": true,
+          "validator": "iban"
+        },
+        {
+          "key": "swift",
+          "label": "SWIFT or BIC code",
+          "kind": "text",
+          "validator": "swift"
+        },
+        {
+          "key": "sortCode",
+          "label": "Sort code",
+          "kind": "text",
+          "validator": "sortcode"
+        },
+        {
+          "key": "routingNumber",
+          "label": "Routing or bank code",
+          "kind": "text"
+        },
+        {
+          "key": "interestRate",
+          "label": "Interest rate",
+          "kind": "percent"
+        },
+        {
+          "key": "maturityDate",
+          "label": "Fixed term ends",
+          "kind": "date"
+        },
+        {
+          "key": "openedDate",
+          "label": "Opened on",
+          "kind": "date"
+        },
+        {
+          "key": "balance",
+          "label": "Balance",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Balance on",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.statement"],
+      "reminders": [
+        {
+          "id": "term-end",
+          "field": "maturityDate",
+          "title": "Fixed term ends",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Institution",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Account holder",
+          "byField": "accountHolders"
+        }
+      ],
+      "identifiers": ["iban", "accountNumber"]
+    },
+    {
+      "id": "finance.money-market",
+      "label": "Money market account",
+      "group": "Bank accounts",
+      "hints": [
+        "money market account",
+        "money market deposit",
+        "money market fund",
+        "annual percentage yield"
+      ],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Institution",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "accountNumber",
+          "label": "Account number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "accountHolders",
+          "label": "Account holders",
+          "kind": "list"
+        },
+        {
+          "key": "iban",
+          "label": "IBAN",
+          "kind": "text",
+          "sensitive": true,
+          "validator": "iban"
+        },
+        {
+          "key": "swift",
+          "label": "SWIFT or BIC code",
+          "kind": "text",
+          "validator": "swift"
+        },
+        {
+          "key": "sortCode",
+          "label": "Sort code",
+          "kind": "text",
+          "validator": "sortcode"
+        },
+        {
+          "key": "routingNumber",
+          "label": "Routing or bank code",
+          "kind": "text"
+        },
+        {
+          "key": "interestRate",
+          "label": "Interest rate",
+          "kind": "percent"
+        },
+        {
+          "key": "openedDate",
+          "label": "Opened on",
+          "kind": "date"
+        },
+        {
+          "key": "balance",
+          "label": "Balance",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Balance on",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.statement"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Institution",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Account holder",
+          "byField": "accountHolders"
+        }
+      ],
+      "identifiers": ["iban", "accountNumber"]
+    },
+    {
+      "id": "finance.brokerage",
+      "label": "Brokerage account",
+      "group": "Investments and assets",
+      "hints": [
+        "brokerage account",
+        "securities account",
+        "stocks and shares",
+        "portfolio",
+        "holdings",
+        "dividends"
+      ],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Institution",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "accountNumber",
+          "label": "Account number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "accountHolders",
+          "label": "Account holders",
+          "kind": "list"
+        },
+        {
+          "key": "adviser",
+          "label": "Adviser",
+          "kind": "text"
+        },
+        {
+          "key": "beneficiaries",
+          "label": "Beneficiaries",
+          "kind": "shares"
+        },
+        {
+          "key": "openedDate",
+          "label": "Opened on",
+          "kind": "date"
+        },
+        {
+          "key": "balance",
+          "label": "Balance",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Balance on",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.statement", "finance.trade-confirmation"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Institution",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Account holder",
+          "byField": "accountHolders"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Adviser",
+          "byField": "adviser"
+        },
+        {
+          "type": "family.person",
+          "label": "Beneficiary",
+          "byField": "beneficiaries"
+        }
+      ],
+      "identifiers": ["accountNumber"]
+    },
+    {
+      "id": "finance.crypto",
+      "label": "Crypto account or wallet",
+      "group": "Investments and assets",
+      "hints": [
+        "cryptocurrency",
+        "bitcoin",
+        "ethereum",
+        "wallet address",
+        "crypto exchange",
+        "hardware wallet"
+      ],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Exchange or wallet",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "walletKind",
+          "label": "Kind",
+          "kind": "select",
+          "options": [
+            {
+              "value": "exchange",
+              "label": "Account at an exchange"
+            },
+            {
+              "value": "hardware",
+              "label": "Hardware wallet"
+            },
+            {
+              "value": "software",
+              "label": "Software wallet"
+            },
+            {
+              "value": "paper",
+              "label": "Paper wallet"
+            }
+          ]
+        },
+        {
+          "key": "assets",
+          "label": "Currencies held",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "walletAddress",
+          "label": "Public address",
+          "kind": "text"
+        },
+        {
+          "key": "accountHolders",
+          "label": "Account holders",
+          "kind": "list"
+        },
+        {
+          "key": "balance",
+          "label": "Value",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Value on",
+          "kind": "date"
+        },
+        {
+          "key": "keyLocation",
+          "label": "Where the keys are kept",
+          "kind": "multiline",
+          "sensitive": true,
+          "help": "Say where to find the device or recovery phrase. Do not write the phrase itself here."
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.crypto-record"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Exchange",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Account holder",
+          "byField": "accountHolders"
+        }
+      ],
+      "identifiers": ["walletAddress"]
+    },
+    {
+      "id": "finance.retirement",
+      "label": "Retirement account",
+      "group": "Investments and assets",
+      "hints": [
+        "pension",
+        "retirement plan",
+        "individual retirement account",
+        "401(k)",
+        "superannuation",
+        "pension statement"
+      ],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Provider",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "accountNumber",
+          "label": "Account or member number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "accountHolder",
+          "label": "Account holder",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "planKind",
+          "label": "Kind",
+          "kind": "select",
+          "options": [
+            {
+              "value": "workplace",
+              "label": "Workplace plan"
+            },
+            {
+              "value": "personal",
+              "label": "Personal plan"
+            },
+            {
+              "value": "state",
+              "label": "State pension"
+            },
+            {
+              "value": "annuity",
+              "label": "Annuity"
+            }
+          ]
+        },
+        {
+          "key": "employer",
+          "label": "Employer",
+          "kind": "text"
+        },
+        {
+          "key": "beneficiaries",
+          "label": "Beneficiaries",
+          "kind": "shares"
+        },
+        {
+          "key": "payoutDate",
+          "label": "Payments start",
+          "kind": "date"
+        },
+        {
+          "key": "openedDate",
+          "label": "Opened on",
+          "kind": "date"
+        },
+        {
+          "key": "balance",
+          "label": "Balance",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Balance on",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.statement", "finance.beneficiary-form"],
+      "reminders": [
+        {
+          "id": "payout-start",
+          "field": "payoutDate",
+          "title": "Retirement payments start",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Provider",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Account holder",
+          "byField": "accountHolder"
+        },
+        {
+          "type": "employment.employer",
+          "label": "Employer",
+          "byField": "employer"
+        },
+        {
+          "type": "family.person",
+          "label": "Beneficiary",
+          "byField": "beneficiaries"
+        }
+      ],
+      "identifiers": ["accountNumber"]
+    },
+    {
+      "id": "finance.asset-account",
+      "label": "Asset account",
+      "group": "Investments and assets",
+      "hints": [
+        "education savings plan",
+        "health savings account",
+        "custodial account",
+        "trust account",
+        "escrow account"
+      ],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Institution",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "purpose",
+          "label": "Purpose",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "education",
+              "label": "Education"
+            },
+            {
+              "value": "health",
+              "label": "Health"
+            },
+            {
+              "value": "child",
+              "label": "For a child"
+            },
+            {
+              "value": "trust",
+              "label": "Held in trust"
+            },
+            {
+              "value": "disability",
+              "label": "Disability savings"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "accountNumber",
+          "label": "Account number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "accountHolders",
+          "label": "Account holders",
+          "kind": "list"
+        },
+        {
+          "key": "beneficiaries",
+          "label": "Beneficiaries",
+          "kind": "shares"
+        },
+        {
+          "key": "openedDate",
+          "label": "Opened on",
+          "kind": "date"
+        },
+        {
+          "key": "balance",
+          "label": "Balance",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Balance on",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.statement"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Institution",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Account holder",
+          "byField": "accountHolders"
+        },
+        {
+          "type": "family.person",
+          "label": "Beneficiary",
+          "byField": "beneficiaries"
+        },
+        {
+          "type": "legal.trust",
+          "label": "Trust"
+        }
+      ],
+      "identifiers": ["accountNumber"]
+    },
+    {
+      "id": "finance.other-asset",
+      "label": "Other financial asset",
+      "group": "Investments and assets",
+      "hints": [
+        "savings bond",
+        "bond certificate",
+        "share certificate",
+        "promissory note",
+        "royalties",
+        "private investment"
+      ],
+      "fields": [
+        {
+          "key": "assetKind",
+          "label": "Kind",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "bond",
+              "label": "Bond"
+            },
+            {
+              "value": "private-shares",
+              "label": "Shares in a private company"
+            },
+            {
+              "value": "loan-given",
+              "label": "Money lent to somebody"
+            },
+            {
+              "value": "royalties",
+              "label": "Royalties"
+            },
+            {
+              "value": "collectible-fund",
+              "label": "Fund or syndicate"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "issuer",
+          "label": "Issuer or debtor",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "referenceNumber",
+          "label": "Certificate or reference number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "owners",
+          "label": "Owners",
+          "kind": "shares"
+        },
+        {
+          "key": "acquiredDate",
+          "label": "Acquired on",
+          "kind": "date"
+        },
+        {
+          "key": "purchasePrice",
+          "label": "Purchase price",
+          "kind": "money"
+        },
+        {
+          "key": "value",
+          "label": "Value",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "valueDate",
+          "label": "Value on",
+          "kind": "date"
+        },
+        {
+          "key": "maturityDate",
+          "label": "Matures on",
+          "kind": "date"
+        },
+        {
+          "key": "certificateLocation",
+          "label": "Where the original is kept",
+          "kind": "text"
+        }
+      ],
+      "expects": ["finance.certificate"],
+      "reminders": [
+        {
+          "id": "maturity",
+          "field": "maturityDate",
+          "title": "Investment matures",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Issuer",
+          "byField": "issuer"
+        },
+        {
+          "type": "family.person",
+          "label": "Owner",
+          "byField": "owners"
+        },
+        {
+          "type": "business.company",
+          "label": "Business",
+          "byField": "issuer"
+        }
+      ],
+      "identifiers": ["referenceNumber"]
+    },
+    {
+      "id": "finance.credit-card",
+      "label": "Credit card",
+      "group": "Cards and loans",
+      "hints": ["credit card", "minimum payment", "credit limit", "card ending in", "annual fee"],
+      "fields": [
+        {
+          "key": "institution",
+          "label": "Issuer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "network",
+          "label": "Card network",
+          "kind": "select",
+          "options": [
+            {
+              "value": "visa",
+              "label": "Visa"
+            },
+            {
+              "value": "mastercard",
+              "label": "Mastercard"
+            },
+            {
+              "value": "amex",
+              "label": "American Express"
+            },
+            {
+              "value": "discover",
+              "label": "Discover"
+            },
+            {
+              "value": "unionpay",
+              "label": "UnionPay"
+            },
+            {
+              "value": "jcb",
+              "label": "JCB"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "cardNumber",
+          "label": "Card number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "cardholders",
+          "label": "Cardholders",
+          "kind": "list"
+        },
+        {
+          "key": "expires",
+          "label": "Expires",
+          "kind": "date",
+          "primary": true,
+          "help": "Use the last day of the month on the card."
+        },
+        {
+          "key": "creditLimit",
+          "label": "Credit limit",
+          "kind": "money"
+        },
+        {
+          "key": "interestRate",
+          "label": "Interest rate",
+          "kind": "percent"
+        },
+        {
+          "key": "annualFee",
+          "label": "Yearly fee",
+          "kind": "money"
+        },
+        {
+          "key": "paymentDay",
+          "label": "Day of the month it is paid",
+          "kind": "number"
+        },
+        {
+          "key": "rewards",
+          "label": "Rewards programme",
+          "kind": "text"
+        },
+        {
+          "key": "lostCardPhone",
+          "label": "Phone for a lost card",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.statement", "finance.card-agreement"],
+      "reminders": [
+        {
+          "id": "card-expiry",
+          "field": "expires",
+          "title": "Credit card expires",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Issuer",
+          "byField": "institution"
+        },
+        {
+          "type": "family.person",
+          "label": "Cardholder",
+          "byField": "cardholders"
+        }
+      ],
+      "identifiers": ["cardNumber"]
+    },
+    {
+      "id": "finance.mortgage",
+      "label": "Mortgage",
+      "group": "Cards and loans",
+      "hints": [
+        "mortgage",
+        "home loan",
+        "deed of trust",
+        "remortgage",
+        "escrow",
+        "repayment mortgage"
+      ],
+      "fields": [
+        {
+          "key": "lender",
+          "label": "Lender",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "loanNumber",
+          "label": "Loan number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "borrowers",
+          "label": "Borrowers",
+          "kind": "list"
+        },
+        {
+          "key": "propertyAddress",
+          "label": "Property",
+          "kind": "address"
+        },
+        {
+          "key": "originalAmount",
+          "label": "Amount borrowed",
+          "kind": "money"
+        },
+        {
+          "key": "balance",
+          "label": "Amount owed",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Amount owed on",
+          "kind": "date"
+        },
+        {
+          "key": "interestRate",
+          "label": "Interest rate",
+          "kind": "percent"
+        },
+        {
+          "key": "rateKind",
+          "label": "Kind of rate",
+          "kind": "select",
+          "options": [
+            {
+              "value": "fixed",
+              "label": "Fixed"
+            },
+            {
+              "value": "variable",
+              "label": "Variable"
+            },
+            {
+              "value": "mixed",
+              "label": "Fixed, then variable"
+            }
+          ]
+        },
+        {
+          "key": "fixedUntil",
+          "label": "Fixed rate ends",
+          "kind": "date"
+        },
+        {
+          "key": "payment",
+          "label": "Regular payment",
+          "kind": "money"
+        },
+        {
+          "key": "paymentDay",
+          "label": "Day of the month it is paid",
+          "kind": "number"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "endDate",
+          "label": "Last payment",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.loan-agreement", "finance.loan-statement"],
+      "reminders": [
+        {
+          "id": "fixed-rate-end",
+          "field": "fixedUntil",
+          "title": "Fixed mortgage rate ends",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "last-payment",
+          "field": "endDate",
+          "title": "Last loan payment",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Lender",
+          "byField": "lender"
+        },
+        {
+          "type": "family.person",
+          "label": "Borrower",
+          "byField": "borrowers"
+        },
+        {
+          "type": "property.real-estate",
+          "label": "Property"
+        }
+      ],
+      "identifiers": ["loanNumber"]
+    },
+    {
+      "id": "finance.auto-loan",
+      "label": "Auto loan",
+      "group": "Cards and loans",
+      "hints": ["auto loan", "car finance", "vehicle loan", "hire purchase", "vehicle lease"],
+      "fields": [
+        {
+          "key": "lender",
+          "label": "Lender",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "loanNumber",
+          "label": "Loan number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "borrowers",
+          "label": "Borrowers",
+          "kind": "list"
+        },
+        {
+          "key": "vehicle",
+          "label": "Vehicle",
+          "kind": "text"
+        },
+        {
+          "key": "vin",
+          "label": "Vehicle identification number",
+          "kind": "text",
+          "validator": "vin"
+        },
+        {
+          "key": "originalAmount",
+          "label": "Amount borrowed",
+          "kind": "money"
+        },
+        {
+          "key": "balance",
+          "label": "Amount owed",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Amount owed on",
+          "kind": "date"
+        },
+        {
+          "key": "interestRate",
+          "label": "Interest rate",
+          "kind": "percent"
+        },
+        {
+          "key": "rateKind",
+          "label": "Kind of rate",
+          "kind": "select",
+          "options": [
+            {
+              "value": "fixed",
+              "label": "Fixed"
+            },
+            {
+              "value": "variable",
+              "label": "Variable"
+            },
+            {
+              "value": "mixed",
+              "label": "Fixed, then variable"
+            }
+          ]
+        },
+        {
+          "key": "payment",
+          "label": "Regular payment",
+          "kind": "money"
+        },
+        {
+          "key": "paymentDay",
+          "label": "Day of the month it is paid",
+          "kind": "number"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "endDate",
+          "label": "Last payment",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.loan-agreement", "finance.loan-statement"],
+      "reminders": [
+        {
+          "id": "last-payment",
+          "field": "endDate",
+          "title": "Last loan payment",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Lender",
+          "byField": "lender"
+        },
+        {
+          "type": "family.person",
+          "label": "Borrower",
+          "byField": "borrowers"
+        },
+        {
+          "type": "property.vehicle",
+          "label": "Vehicle",
+          "byField": "vehicle"
+        }
+      ],
+      "identifiers": ["loanNumber", "vin"]
+    },
+    {
+      "id": "finance.student-loan",
+      "label": "Student loan",
+      "group": "Cards and loans",
+      "hints": ["student loan", "education loan", "loan servicer", "tuition", "deferment"],
+      "fields": [
+        {
+          "key": "lender",
+          "label": "Lender",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "loanNumber",
+          "label": "Loan number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "borrowers",
+          "label": "Borrowers",
+          "kind": "list"
+        },
+        {
+          "key": "school",
+          "label": "School or university",
+          "kind": "text"
+        },
+        {
+          "key": "program",
+          "label": "Loan programme",
+          "kind": "text"
+        },
+        {
+          "key": "originalAmount",
+          "label": "Amount borrowed",
+          "kind": "money"
+        },
+        {
+          "key": "balance",
+          "label": "Amount owed",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "balanceDate",
+          "label": "Amount owed on",
+          "kind": "date"
+        },
+        {
+          "key": "interestRate",
+          "label": "Interest rate",
+          "kind": "percent"
+        },
+        {
+          "key": "rateKind",
+          "label": "Kind of rate",
+          "kind": "select",
+          "options": [
+            {
+              "value": "fixed",
+              "label": "Fixed"
+            },
+            {
+              "value": "variable",
+              "label": "Variable"
+            },
+            {
+              "value": "mixed",
+              "label": "Fixed, then variable"
+            }
+          ]
+        },
+        {
+          "key": "repaymentStarts",
+          "label": "Repayment starts",
+          "kind": "date"
+        },
+        {
+          "key": "payment",
+          "label": "Regular payment",
+          "kind": "money"
+        },
+        {
+          "key": "paymentDay",
+          "label": "Day of the month it is paid",
+          "kind": "number"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "endDate",
+          "label": "Last payment",
+          "kind": "date"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["finance.loan-agreement", "finance.loan-statement"],
+      "reminders": [
+        {
+          "id": "repayment-start",
+          "field": "repaymentStarts",
+          "title": "Student loan repayment starts",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "last-payment",
+          "field": "endDate",
+          "title": "Last loan payment",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Lender",
+          "byField": "lender"
+        },
+        {
+          "type": "family.person",
+          "label": "Borrower",
+          "byField": "borrowers"
+        }
+      ],
+      "identifiers": ["loanNumber"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "finance.statement",
+      "label": "Account statement",
+      "pageTypes": [
+        "finance.checking",
+        "finance.savings",
+        "finance.money-market",
+        "finance.brokerage",
+        "finance.retirement",
+        "finance.asset-account",
+        "finance.credit-card"
+      ],
+      "hints": [
+        "account statement",
+        "statement period",
+        "opening balance",
+        "closing balance",
+        "transactions"
+      ],
+      "anchors": ["(account|bank|credit card|portfolio) statement"]
+    },
+    {
+      "id": "finance.account-opening",
+      "label": "Account opening papers",
+      "pageTypes": [
+        "finance.checking",
+        "finance.savings",
+        "finance.money-market",
+        "finance.brokerage",
+        "finance.retirement",
+        "finance.asset-account"
+      ],
+      "hints": [
+        "account opening",
+        "signature card",
+        "terms of your account",
+        "welcome to your new account"
+      ],
+      "anchors": ["account opening (form|confirmation|agreement)"]
+    },
+    {
+      "id": "finance.trade-confirmation",
+      "label": "Trade confirmation",
+      "pageTypes": ["finance.brokerage"],
+      "hints": ["trade confirmation", "contract note", "shares bought", "settlement date"],
+      "anchors": ["trade confirmation", "contract note"]
+    },
+    {
+      "id": "finance.crypto-record",
+      "label": "Crypto record",
+      "pageTypes": ["finance.crypto"],
+      "hints": ["transaction history", "wallet export", "bitcoin", "ethereum", "exchange account"]
+    },
+    {
+      "id": "finance.beneficiary-form",
+      "label": "Account beneficiary form",
+      "pageTypes": ["finance.brokerage", "finance.retirement", "finance.asset-account"],
+      "hints": [
+        "beneficiary nomination",
+        "nominated beneficiary",
+        "expression of wish",
+        "transfer on death"
+      ],
+      "anchors": ["expression of wish", "beneficiary nomination"]
+    },
+    {
+      "id": "finance.certificate",
+      "label": "Bond or share certificate",
+      "pageTypes": ["finance.other-asset"],
+      "hints": ["share certificate", "bond certificate", "stock certificate", "promissory note"],
+      "anchors": ["(share|stock|bond) certificate"]
+    },
+    {
+      "id": "finance.card-agreement",
+      "label": "Card agreement",
+      "pageTypes": ["finance.credit-card"],
+      "hints": ["cardholder agreement", "credit agreement", "annual percentage rate"],
+      "anchors": ["card(holder)? agreement"]
+    },
+    {
+      "id": "finance.loan-agreement",
+      "label": "Loan agreement",
+      "pageTypes": ["finance.mortgage", "finance.auto-loan", "finance.student-loan"],
+      "hints": [
+        "loan agreement",
+        "mortgage offer",
+        "principal amount",
+        "repayment schedule",
+        "borrower and lender"
+      ],
+      "anchors": ["(loan|finance|hire purchase) agreement", "mortgage (offer|deed)"]
+    },
+    {
+      "id": "finance.loan-statement",
+      "label": "Loan statement",
+      "pageTypes": ["finance.mortgage", "finance.auto-loan", "finance.student-loan"],
+      "hints": [
+        "loan statement",
+        "outstanding balance",
+        "principal and interest",
+        "next payment due",
+        "annual mortgage statement"
+      ],
+      "anchors": ["(loan|mortgage) statement"]
+    },
+    {
+      "id": "finance.payoff-letter",
+      "label": "Payoff letter",
+      "pageTypes": ["finance.mortgage", "finance.auto-loan", "finance.student-loan"],
+      "hints": ["loan paid in full", "payoff amount", "settlement figure", "release of lien"],
+      "anchors": ["paid in full", "payoff (letter|statement)"]
+    }
+  ]
 }

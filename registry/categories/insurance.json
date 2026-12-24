@@ -151,6 +151,10 @@
           "type": "contacts.person",
           "label": "Agent",
           "byField": "agentName"
+        },
+        {
+          "type": "property.real-estate",
+          "label": "Insured property"
         }
       ],
       "identifiers": ["policyNumber"]
@@ -289,6 +293,10 @@
           "type": "contacts.person",
           "label": "Agent",
           "byField": "agentName"
+        },
+        {
+          "type": "property.real-estate",
+          "label": "Insured property"
         }
       ],
       "identifiers": ["policyNumber"]
@@ -444,6 +452,11 @@
           "type": "family.person",
           "label": "Driver",
           "byField": "drivers"
+        },
+        {
+          "type": "property.vehicle",
+          "label": "Vehicle",
+          "byField": "vehicle"
         },
         {
           "type": "contacts.person",

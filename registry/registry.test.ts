@@ -67,6 +67,153 @@ describe('registry', () => {
   });
 });
 
+describe('what a household can record', () => {
+  const idsIn = (category: string) =>
+    types.flatMap(({ id }) =>
+      id.startsWith(`${category}.`) ? [id.slice(category.length + 1)] : [],
+    );
+
+  it.each([
+    ['family', ['person', 'pet', 'marriage']],
+    [
+      'finance',
+      [
+        'checking',
+        'savings',
+        'money-market',
+        'brokerage',
+        'crypto',
+        'retirement',
+        'asset-account',
+        'other-asset',
+        'credit-card',
+        'mortgage',
+        'auto-loan',
+        'student-loan',
+      ],
+    ],
+    ['property', ['real-estate', 'vehicle', 'valuable', 'domain']],
+    ['legal', ['will', 'trust', 'power-of-attorney', 'health-directive', 'agreement']],
+    ['taxes', ['year']],
+    ['employment', ['employer']],
+    ['business', ['company']],
+    ['passwords', ['code', 'pin', 'access', 'login']],
+    ['contacts', ['person', 'company']],
+    ['resources', ['letter', 'instructions', 'funeral-wishes', 'eulogy']],
+  ])('%s has %j', (category, expected) => {
+    expect(idsIn(category)).toEqual(expected);
+  });
+
+  it.each([
+    ['family.person', 'aliases', 'list'],
+    ['family.pet', 'aliases', 'list'],
+    ['business.company', 'owners', 'shares'],
+    ['business.company', 'taxId', 'text'],
+    ['passwords.code', 'owner', 'text'],
+    ['passwords.pin', 'owner', 'text'],
+    ['passwords.access', 'owner', 'text'],
+    ['resources.letter', 'recipients', 'list'],
+    ['resources.instructions', 'recipients', 'list'],
+  ])('%s has a field %s of the kind %s', (type, key, kind) => {
+    expect(pageType(type)?.fields).toContainEqual(expect.objectContaining({ key, kind }));
+  });
+
+  it('offers folders for the life records of people and pets', () => {
+    expect(pageType('family.person')?.folders).toContain('Life records');
+    expect(pageType('family.pet')?.folders).toContain('Health');
+  });
+
+  it('masks what opens an account or a door, and what identifies a person', () => {
+    const masked = types.flatMap(({ id, fields }) =>
+      fields.flatMap(({ key, sensitive }) => (sensitive ? [`${id}/${key}`] : [])),
+    );
+    expect(masked).toEqual(
+      expect.arrayContaining([
+        'family.person/passportNumber',
+        'finance.checking/accountNumber',
+        'finance.checking/iban',
+        'finance.credit-card/cardNumber',
+        'finance.mortgage/loanNumber',
+        'legal.trust/taxId',
+        'property.domain/transferCode',
+        'business.company/taxId',
+        'passwords.code/code',
+        'passwords.pin/pin',
+        'passwords.access/instructions',
+        'passwords.login/password',
+      ]),
+    );
+  });
+
+  it.each([
+    ['family.person', 'passportExpires'],
+    ['finance.credit-card', 'expires'],
+    ['property.vehicle', 'registrationExpires'],
+    ['property.vehicle', 'warrantyExpires'],
+    ['property.valuable', 'warrantyExpires'],
+    ['property.domain', 'expires'],
+    ['legal.power-of-attorney', 'expires'],
+    ['business.company', 'licenceExpires'],
+    ['taxes.year', 'dueDate'],
+  ])('%s reminds of %s', (type, field) => {
+    expect(pageType(type)?.reminders.map((rule) => rule.field)).toContain(field);
+  });
+});
+
+describe('document types', () => {
+  it('keeps the critical ones on every device', () => {
+    const kept = documents.filter(({ offline }) => offline).map(({ id }) => id);
+    expect(kept.toSorted()).toEqual([
+      'family.birth-certificate',
+      'family.citizenship-certificate',
+      'family.driving-licence',
+      'family.health-card',
+      'family.national-id',
+      'family.passport',
+      'family.residence-permit',
+      'family.social-security-card',
+      'insurance.card',
+      'insurance.declarations',
+      'insurance.policy',
+      'legal.codicil',
+      'legal.health-directive-document',
+      'legal.power-of-attorney-document',
+      'legal.trust-certificate',
+      'legal.trust-document',
+      'legal.will-document',
+      'property.vehicle-registration',
+    ]);
+  });
+
+  const settledBy = (text: string) =>
+    documents.flatMap(({ id, anchors = [] }) =>
+      anchors.some((anchor) => new RegExp(anchor, 'i').test(text)) ? [id] : [],
+    );
+
+  it.each([
+    ['P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<', 'family.passport'],
+    ['P<D<<MUSTERMANN<<ERIKA<<<<<<<<<<<<<<<<<<<<<<', 'family.passport'],
+    ['This is the LAST WILL AND TESTAMENT of Ann Lee', 'legal.will-document'],
+    ['Lasting Power of Attorney', 'legal.power-of-attorney-document'],
+    ['THIS DECLARATION OF TRUST is made on', 'legal.trust-document'],
+    ['Form W-2 Wage and Tax Statement', 'taxes.wage-statement'],
+    ['P60 End of Year Certificate', 'taxes.wage-statement'],
+    ['Notice of Assessment 2026', 'taxes.assessment'],
+    ['Vehicle Registration Certificate (V5C)', 'property.vehicle-registration'],
+    ['Certificate of Incorporation of a Private Limited Company', 'business.formation'],
+    ['MORTGAGE STATEMENT', 'finance.loan-statement'],
+  ])('knows %j as %s', (text, id) => {
+    expect(settledBy(text)).toEqual([id]);
+  });
+
+  it('settles nothing by a phrase that names another type', () => {
+    const wrong = documents.flatMap(({ id, label, hints }) =>
+      [label, ...hints].flatMap((phrase) => settledBy(phrase).filter((other) => other !== id)),
+    );
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe.each(categories)('category $id', (category) => {
   it('fits the schema', () => {
     validateCategory(category);
