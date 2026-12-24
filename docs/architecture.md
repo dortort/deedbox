@@ -650,7 +650,7 @@ export interface Model {
   item(id: string): DriveItem | undefined;
   items(kind: TagKind): readonly DriveItem[];   // everything of one kind, the oldest first
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>; // 'manifest' is this person's own
-  locked: ReadonlySignal<boolean>;              // vault.json has locks, or the own manifest says so
+  locked: ReadonlySignal<boolean>;              // vault.json has locks, the own manifest says so, or neither can be read
 }
 export interface Page { id: string; doc: PageDoc; type: PageType | null; category: string; title: string; recordId: string; folderId: string | null; can: Capabilities; modifiedAt: string }
 export interface VaultFile { id: string; item: DriveItem; pageId: string | null; folderId: string | null; entry: FileEntry | null; status: 'inbox' | 'filed'; can: Capabilities }
