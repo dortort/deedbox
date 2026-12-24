@@ -94,6 +94,9 @@ it('says where files are', () => {
   expect(placeOf(v, { to: 'inbox' })).toBe('the Inbox');
   const apart = { ...fileIn(v, 'photo'), pageId: 'hidden' };
   expect(placeOfFile(v, apart)).toBe('Shared with you');
+  const { item } = fileIn(v, 'photo');
+  const summary = { ...apart, pageId: null, item: { ...item, parents: [v.id] } };
+  expect(placeOfFile(v, summary)).toBe('Stone household');
   expect(linkedPages(v, 'photo').map(({ id }) => id)).toEqual(['car']);
   expect(linkedPages(v, 'letter')).toEqual([]);
 });
