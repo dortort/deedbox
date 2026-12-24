@@ -121,27 +121,28 @@ export function Combobox(p: ComboboxProps): VNode {
             />
             <div
               ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-label={field.label}
               popover="manual"
               class={styles.popover}
               // The field must keep the focus while an option is pressed.
               onMouseDown={(event) => event.preventDefault()}
             >
-              <div id={listId} role="listbox" aria-label={field.label}>
-                {open &&
-                  matches.map((option, index) => (
-                    <div
-                      key={option.value}
-                      id={optionId(index)}
-                      role="option"
-                      aria-selected={index === active}
-                      class={styles.option}
-                      onClick={() => choose(option.value)}
-                    >
-                      {option.label}
-                      {option.hint && <span class={styles.hint}>{option.hint}</span>}
-                    </div>
-                  ))}
-              </div>
+              {open &&
+                matches.map((option, index) => (
+                  <div
+                    key={option.value}
+                    id={optionId(index)}
+                    role="option"
+                    aria-selected={index === active}
+                    class={styles.option}
+                    onClick={() => choose(option.value)}
+                  >
+                    {option.label}
+                    {option.hint && <span class={styles.hint}>{option.hint}</span>}
+                  </div>
+                ))}
               {matches.length === 0 && (
                 <p class={styles.none} aria-hidden="true">
                   {t('noMatches')}
