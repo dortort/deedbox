@@ -42,6 +42,14 @@ A record can have folders, one level deep. Some records suggest a folder, for ex
 - To see a file in two records, select **Also show in…**. The file stays where it is. **Remove from this record** takes it off the second record again.
 - To rename a file, select **Rename…**. Its details keep the original name.
 
+## Say what a document is
+
+Open the menu of a file and select **Document type…**, or open the file and select **Change** beside **Document type**. Choose for example Passport or Policy. You can do this for every file you can edit, also for one in the Inbox.
+
+The type does three things. A record no longer suggests to add a document it has. **Files** can be filtered by it. And [important documents](/docs/install-and-offline/) are kept on your devices, so that you can read them without a connection.
+
+A file you put into a folder that Deedbox suggests, for example for the policy document, gets the type of that folder if it has none.
+
 ## Find a file
 
 **Files** lists every document you can see. Search the names and summaries, sort the list, or filter it by category, document type, person and status. The list can also be shown as cards, and Deedbox remembers which one you prefer.

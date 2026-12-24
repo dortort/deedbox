@@ -41,7 +41,9 @@ export default function File(p: { params: Record<string, string> }): VNode {
     );
   }
   const target = { vault, file, page: vault.model.pages.value.get(file.pageId ?? '') ?? null };
-  const first = actionsFor('file', target).filter(({ id }) => FIRST.includes(id));
+  const actions = actionsFor('file', target);
+  const first = actions.filter(({ id }) => FIRST.includes(id));
+  const typing = actions.find(({ id }) => id === 'type');
   return (
     <div class={styles.screen}>
       <header class={styles.header}>
@@ -64,7 +66,7 @@ export default function File(p: { params: Record<string, string> }): VNode {
         <section aria-label={t('preview')}>
           <Preview file={file} />
         </section>
-        <Facts vault={vault} file={file} />
+        <Facts vault={vault} file={file} onType={typing && (() => void typing.run(target))} />
       </div>
     </div>
   );
@@ -91,13 +93,30 @@ function sourceName(source: string): string {
   return Object.hasOwn(names, source) ? (names[source] ?? '') : '';
 }
 
-function Facts(p: { vault: OpenVault; file: VaultFile }): VNode {
-  const { vault, file } = p;
+function Facts(p: {
+  vault: OpenVault;
+  file: VaultFile;
+  /** Opens the choice of the type. None for those who cannot change it. */
+  onType: (() => void) | undefined;
+}): VNode {
+  const { file, onType, vault } = p;
   const { item } = file;
   const entry = file.entry ?? defaultEntry(file);
   const also = linkedPages(vault, file.id);
   const facts: [string, ComponentChildren][] = [
-    [t('documentType'), typeName(entry.docType)],
+    [
+      t('documentType'),
+      onType ? (
+        <span key="type" class={styles.type}>
+          {typeName(entry.docType) || <span class={styles.muted}>{t('noType')}</span>}
+          <Button variant="quiet" aria-label={t('changeType')} onClick={onType}>
+            {t('change')}
+          </Button>
+        </span>
+      ) : (
+        typeName(entry.docType)
+      ),
+    ],
     [t('summary'), entry.summary],
     [t('location'), <Place key="place" vault={vault} file={file} />],
     [

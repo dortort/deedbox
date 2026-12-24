@@ -26,7 +26,7 @@ You can read every record of a household that you have opened on this device bef
 - **Important documents, kept without asking.** Passports, birth certificates, national ID cards, driving licences, health cards, residence permits, citizenship and social security documents; insurance policies, declarations pages and insurance cards; wills and codicils, trust deeds and certificates, powers of attorney and living wills; vehicle registrations.
 - **Documents you have opened on this device.**
 
-Deedbox goes by the document type, so a passport that is filed without a type is kept only after you have opened it. Documents that are kept are marked **Available offline**. When one is replaced in Google Drive, Deedbox downloads the new version the next time it is online.
+Deedbox goes by the document type, so a passport that is filed without a type is kept only after you have opened it. To set the type, open the file and select **Change** beside **Document type**. Documents that are kept are marked **Available offline**. When one is replaced in Google Drive, Deedbox downloads the new version the next time it is online.
 
 Documents over 20 MB are not kept. When all kept documents together pass 500 MB, or the device is full, Deedbox removes those you have not used for the longest time, and important ones last. This affects only the copies on your device, never the files in Google Drive.
 

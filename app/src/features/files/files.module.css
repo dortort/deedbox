@@ -252,6 +252,14 @@
   overflow-wrap: anywhere;
 }
 
+.type {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 @media (width >= 600px) {
   .find {
     grid-template-columns: 1fr 12rem;
