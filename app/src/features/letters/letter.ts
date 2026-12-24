@@ -45,6 +45,18 @@ interface Base {
   text: string;
 }
 
+/** A save, between the version it was made from and the one it has made. */
+interface Unchecked {
+  id: string;
+  before: Base;
+  after: string;
+}
+
+interface Slipped {
+  author: string;
+  text: string;
+}
+
 const headOf = (item: DriveItem | undefined) => item?.headRevisionId ?? item?.md5Checksum ?? '';
 
 const copyName = (name: string) => t('versionName', { name: name || t('somebody') });
@@ -66,7 +78,7 @@ export function createLetter(v: OpenVault, pageId: string, given: string | null 
   /** What was sent last, for when the answer got lost. */
   let sent: string | null = null;
   /** A save that has not been compared with those of other people yet. */
-  let unchecked: { id: string; before: Base; after: string } | null = null;
+  let unchecked: Unchecked | null = null;
   /** New files whose upload may have worked although nobody heard of it. */
   const starting = new Map<string, { id: string; text: string }>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -170,19 +182,29 @@ export function createLetter(v: OpenVault, pageId: string, given: string | null 
     isLogged = true;
   }
 
-  /** Brings back what somebody else saved between the look at the file and the upload. */
-  async function check(): Promise<void> {
-    if (!unchecked) return;
-    const { id, before, after } = unchecked;
-    const revisions = await drive.revisions(id);
-    const between = revisions[revisions.findIndex((revision) => revision.id === after) - 1];
-    if (between && between.id !== before.head) {
+  /** What somebody else saved between the look at the file and the upload. */
+  async function slippedIn({ id, before, after }: Unchecked): Promise<Slipped | null> {
+    try {
+      const revisions = await drive.revisions(id);
+      const between = revisions[revisions.findIndex((revision) => revision.id === after) - 1];
+      if (!between || between.id === before.head) return null;
       // Of the versions before the last, Drive hands out only those it was told to keep.
       if (!between.keepForever) await drive.keepRevision(id, between.id, true);
-      const theirs = await contentOf(id, between.id);
-      if (![before.text, base?.text, sent].includes(theirs)) {
-        await start('theirs', theirs, copyName(between.lastModifyingUser?.displayName ?? ''));
-      }
+      const author = between.lastModifyingUser?.displayName ?? '';
+      return { author, text: await contentOf(id, between.id) };
+    } catch (cause) {
+      // Whoever deleted the file has deleted its versions too. The next words make a new one.
+      if (isMissing(cause)) return null;
+      throw cause;
+    }
+  }
+
+  /** Brings back what somebody else saved in the middle of a save. */
+  async function check(): Promise<void> {
+    if (!unchecked) return;
+    const found = await slippedIn(unchecked);
+    if (found && ![unchecked.before.text, base?.text, sent].includes(found.text)) {
+      await start('theirs', found.text, copyName(found.author));
     }
     unchecked = null;
   }
