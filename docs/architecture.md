@@ -999,7 +999,7 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 
 `openDevice(google, user, { clock })` in `app/test/device.ts` gives an integration test the real clients and cache of one signed-in person. `testClock().advance(ms)` runs what is due.
 
-Gate: 90% lines and 85% branches over `app/src/**/*.ts`, `registry/**/*.ts`, `scripts/csp.ts`, excluding `*.tsx` and the browser-only files below, which are listed one by one in the Vitest configuration. The report prints coverage per directory. A file that still contains a `not implemented` body is left out, so the gate starts for each file when it is written.
+Gate: 90% lines and 85% branches over `app/src/**/*.ts`, `registry/**/*.ts`, `scripts/csp.ts`, excluding `*.tsx` and the browser-only files below, which are listed one by one in the Vitest configuration. The report prints coverage per directory.
 
 | Excluded | Covered by |
 |---|---|
@@ -1105,7 +1105,7 @@ export interface ProbeContext { app: App; vault: OpenVault | null; folderId: str
 
 `tested-tree.ts` finds the merged pull request of the commit through `gh api`, compares the tree hash of its head with `HEAD^{tree}`, and checks that `check` and `e2e` succeeded there. The ruleset requires branches to be up to date, so after a rebase merge the trees are equal.
 
-Triggers: `pull_request`, push to `main`, `workflow_call`. Superseded runs cancel. `permissions: contents: read`; `main` adds `pull-requests: read` and `checks: read`. Cached: pnpm store, and `.cache/assets` keyed by the hash of `scripts/assets/**`.
+Triggers: `pull_request`, push to `main`, `workflow_call`. Superseded runs cancel. `permissions: contents: read`; `main` adds `pull-requests: read` and `checks: read`. Only the pnpm store is cached. A pull request that changes nothing but Markdown at the root, the licence or `docs/` skips `e2e`.
 
 `deploy.yml`: on `v*` tags, and on dispatch with the input `tag` for a rollback. A dispatch from a branch only starts the workflow again on that tag, because the environment admits tags only. Guard (ref is a version tag on `main`, required variables are set), `ci.yml`, then `deploy` (Pages, environment `github-pages`) and, on push only, `publish` (release with attested zips).
 
@@ -1115,7 +1115,6 @@ Action pins:
 |---|---|---|
 | `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `pnpm/setup` | v3.2.0 | `731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1` |
-| `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 | `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | `actions/upload-pages-artifact` | v5.0.1 | `184611a949513b20f61dfa428290541c8711cfdf` |
