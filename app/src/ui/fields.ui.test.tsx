@@ -132,6 +132,13 @@ it('Combobox filters without regard to accents and chooses with the keyboard', a
   await expect.element(input).toHaveAttribute('aria-expanded', 'false');
 });
 
+it('Combobox has no options while it is closed, because a form can hold many long lists', async () => {
+  const root = mount(<People />);
+  expect(root.querySelectorAll('[role=option]')).toHaveLength(0);
+  await userEvent.click(page.getByRole('combobox', { name: 'Person' }));
+  expect(root.querySelectorAll('[role=option]').length).toBeGreaterThan(1);
+});
+
 it('Combobox chooses with the mouse, gives up a search on Escape and clears when emptied', async () => {
   const onChange = vi.fn();
   mount(<People onChange={onChange} />);

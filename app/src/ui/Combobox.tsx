@@ -127,19 +127,20 @@ export function Combobox(p: ComboboxProps): VNode {
               onMouseDown={(event) => event.preventDefault()}
             >
               <div id={listId} role="listbox" aria-label={field.label}>
-                {matches.map((option, index) => (
-                  <div
-                    key={option.value}
-                    id={optionId(index)}
-                    role="option"
-                    aria-selected={index === active}
-                    class={styles.option}
-                    onClick={() => choose(option.value)}
-                  >
-                    {option.label}
-                    {option.hint && <span class={styles.hint}>{option.hint}</span>}
-                  </div>
-                ))}
+                {open &&
+                  matches.map((option, index) => (
+                    <div
+                      key={option.value}
+                      id={optionId(index)}
+                      role="option"
+                      aria-selected={index === active}
+                      class={styles.option}
+                      onClick={() => choose(option.value)}
+                    >
+                      {option.label}
+                      {option.hint && <span class={styles.hint}>{option.hint}</span>}
+                    </div>
+                  ))}
               </div>
               {matches.length === 0 && (
                 <p class={styles.none} aria-hidden="true">
