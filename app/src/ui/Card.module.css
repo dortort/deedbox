@@ -1,5 +1,7 @@
 .card {
   display: grid;
+  /* Beside a taller card, the content stays together. */
+  align-content: start;
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-4);
