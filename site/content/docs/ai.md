@@ -19,6 +19,17 @@ If your browser can run a model itself, **Settings** also offers to read on this
 
 Each service bills you for what it reads. A usual document costs a few cents at most.
 
+## What is read
+
+While the service is on, it receives the text of:
+
+- every document that this device reads in the Inbox. The Inbox belongs to the whole household, so that includes what others have added, and what waited there before you turned the service on.
+- a filed document for which you or somebody else chooses **Read again** or **Replace scan…**.
+
+Documents in **Passwords** are never sent. Put them directly into their record instead of the Inbox, because Deedbox cannot know what they are before they are filed.
+
+If another member of your household uses a service, their device may read a document that you have added to the Inbox. Its text then goes to their service.
+
 ## Turn it on
 
 1. Open **Settings** and find **Reading documents with AI**.
