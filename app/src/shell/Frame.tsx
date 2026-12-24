@@ -40,7 +40,8 @@ function isCurrent(href: string, path: string): boolean {
   return path === href || (href !== '/' && path.startsWith(`${href}/`));
 }
 
-async function signOut(households: Households): Promise<void> {
+/** Asks first when changes would be lost. */
+export async function signOut(households: Households): Promise<void> {
   const n = await households.unsaved();
   if (n > 0) {
     const sure = await confirm({
