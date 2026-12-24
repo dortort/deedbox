@@ -567,6 +567,18 @@ describe('archive, trash and restore', () => {
     expect(await types()).toEqual(['page.archive', 'page.restore']);
   });
 
+  it('goes at once, also right after it was made', async () => {
+    const made = await createPage(v, { type: 'family.pet', title: 'Tom' });
+    await w.clock.advance(5000);
+    expect(w.file('Home/Family/Tom/page.json')).toBeDefined();
+    await trashPage(v, made);
+    expect(v.model.pages.value.has(made)).toBe(false);
+    await w.clock.advance(5 * 60_000);
+    expect(v.model.pages.value.has(made)).toBe(false);
+    await restorePage(v, made);
+    expect(v.model.pages.value.get(made)?.title).toBe('Tom');
+  });
+
   it('trashes a page of one own with its files, and restores it', async () => {
     await trashPage(v, rex);
     expect([page(rex), v.model.files.value.get(file)]).toEqual([undefined, undefined]);
