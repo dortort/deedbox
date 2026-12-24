@@ -42,9 +42,12 @@ function page(spec: Spec): Page {
 }
 
 function run(rules: Readiness, pages: Page[], answers: Answers = {}, files: VaultFile[] = []) {
+  const filed = pages.flatMap((one) =>
+    Object.keys(one.doc.files).map((id) => ({ id, pageId: one.id }) as VaultFile),
+  );
   const model = {
     pages: signal(new Map(pages.map((one) => [one.id, one]))),
-    files: signal(new Map(files.map((one) => [one.id, one]))),
+    files: signal(new Map([...filed, ...files].map((one) => [one.id, one]))),
   };
   return compute(rules, model, answers);
 }
