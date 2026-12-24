@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { MAX_FILE_BYTES } from '@deedbox/registry/validators.ts';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
 import { AppContext } from '../../app.ts';
+import { panelsFor } from '../../features.ts';
 import { closeDialogs, DialogHost } from '../../shell/dialogs.tsx';
 import { navigate, route, startRouter } from '../../shell/router.ts';
 import { ToastHost } from '../../shell/toasts.tsx';
@@ -274,13 +275,15 @@ describe('files on their way', () => {
   it('show on every screen, one by one if asked', async () => {
     setup();
     navigate('/settings');
-    expect(page.getByRole('region', { name: 'Files being added' }).query()).toBeNull();
+    const shows = () => panelsFor('banner', { vault: null }, [feature]).length;
+    expect(shows()).toBe(0);
     items().value = [
       item(1, { status: 'uploading', sent: 500 }),
       item(2, {}),
       item(3, { status: 'failed', problem: 'quota' }),
       item(4, { status: 'done', sent: 1000, fileId: 'old' }),
     ];
+    expect(shows()).toBe(1);
     await expect.element(page.getByLabelText('Adding 2 files')).toHaveAttribute('value', '1500');
     await press('Show each file');
     await expect.element(page.getByText('500 bytes of 1 kB')).toBeVisible();
