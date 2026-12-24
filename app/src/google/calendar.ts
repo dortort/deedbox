@@ -20,7 +20,8 @@ export interface EventInput {
   /** Exclusive: an event of one day ends on the next. */
   end: EventTime;
   transparency?: 'transparent';
-  recurrence?: string[];
+  /** Null in a patch ends a series. */
+  recurrence?: string[] | null;
   reminders?: { useDefault: false; overrides: { method: 'email'; minutes: number }[] };
   extendedProperties?: { private: Record<string, string> };
   source?: { title: string; url: string };
