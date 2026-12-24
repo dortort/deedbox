@@ -4,6 +4,7 @@ import { createApp } from './app.ts';
 import type { App } from './app.ts';
 import { config } from './config.ts';
 import { createLocks } from './core/locks.ts';
+import { followConnection } from './core/online.ts';
 import { features, startFeatures } from './features.ts';
 import { loadGis, requestToken, revokeToken } from './google/gis.ts';
 import { createPicker } from './google/picker.ts';
@@ -51,6 +52,7 @@ export async function boot(root: Element): Promise<void> {
     jobs: features.flatMap((feature) => feature.jobs ?? []),
   });
 
+  followConnection(window, () => navigator.onLine);
   startRouter(features.flatMap((feature) => feature.routes ?? []));
   followPreferences(app);
   pollWhileVisible(app);
