@@ -29,7 +29,7 @@ export interface Households {
   create(name: string): Promise<void>;
   /** Shows the form for a new household. */
   startCreating(): void;
-  /** Looks again, and shows the list even when there is only one. */
+  /** Looks again, and shows the list even when there is only one. With none, it asks for one. */
   choose(): Promise<void>;
   retry(): Promise<void>;
   /** Edits on this device that Drive does not have yet. */
@@ -134,7 +134,7 @@ export function createHouseholds(
       }
       const last = found.find((ref) => ref.id === lastId);
       const only = found.length === 1 ? found[0] : undefined;
-      if (o.list) phase.value = { kind: 'choose', vaults: found };
+      if (o.list && found.length > 0) phase.value = { kind: 'choose', vaults: found };
       else if (last) await open(last);
       else if (lastId) phase.value = { kind: 'missing', name: null, vaults: found };
       else if (only) await open(only);

@@ -100,6 +100,13 @@ describe('after sign-in', () => {
     expect(again.app.vault.value?.id).toBe('v2');
   });
 
+  it('asks for a new household when there is none to choose from', async () => {
+    const { households } = setup({ session: { account: ann, vaultId: 'gone' } });
+    await settled(households, 'missing');
+    await households.choose();
+    expect(households.phase.value).toEqual({ kind: 'create', vaults: [] });
+  });
+
   it('says so when the last household is gone, and does not offer to replace it silently', async () => {
     const { households } = setup({ session: { account: ann, vaultId: 'gone' } });
     await settled(households, 'missing');
