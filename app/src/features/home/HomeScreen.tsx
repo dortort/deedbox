@@ -1,10 +1,13 @@
 import type { VNode } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { useApp } from '../../app.ts';
+import type { PanelDef } from '../../feature.ts';
 import { panelsFor } from '../../features.ts';
 import { registryLabel } from '../../i18n/messages.ts';
 import { householdName } from '../../shell/households.ts';
 import { Lazy } from '../../shell/Lazy.tsx';
 import { Link, navigate } from '../../shell/router.ts';
+import { focusHeading } from '../../shell/Screen.tsx';
 import { buttonClass } from '../../ui/Button.tsx';
 import { Card } from '../../ui/Card.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
@@ -41,6 +44,28 @@ function Categories(p: { vault: OpenVault }): VNode {
         ))}
       </ul>
     </section>
+  );
+}
+
+type HomePanel = Extract<PanelDef, { slot: 'home.card' }>;
+
+/** A card can go away because of a button in it. The focus then goes on to the card after it. */
+function HomeCard(p: { card: HomePanel; vault: OpenVault }): VNode {
+  const { card, vault } = p;
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const own = ref.current;
+    return () => {
+      if (!own?.contains(document.activeElement)) return;
+      focusHeading(own.nextElementSibling?.querySelector('h2') ?? document.querySelector('h1'));
+    };
+  }, []);
+  return (
+    <div ref={ref} class={styles.card}>
+      <Card title={card.title()}>
+        <Lazy load={card.load} props={{ vault }} />
+      </Card>
+    </div>
   );
 }
 
@@ -86,9 +111,7 @@ export default function HomeScreen(p: { query: URLSearchParams }): VNode | null 
       {cards.length > 0 && (
         <div class={styles.cards}>
           {cards.map((card) => (
-            <Card key={card.id} title={card.title()}>
-              <Lazy load={card.load} props={{ vault }} />
-            </Card>
+            <HomeCard key={card.id} card={card} vault={vault} />
           ))}
         </div>
       )}

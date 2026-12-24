@@ -14,7 +14,8 @@ import HomeScreen from './HomeScreen.tsx';
 const registered = vi.hoisted(() => ({ panels: [] as PanelDef[], routes: [] as RouteDef[] }));
 vi.mock('../../features.ts', () => ({
   features: [registered],
-  panelsFor: (slot: keyof SlotProps) => registered.panels.filter((panel) => panel.slot === slot),
+  panelsFor: (slot: keyof SlotProps) =>
+    registered.panels.filter((panel) => panel.slot === slot && (panel.when?.({} as never) ?? true)),
 }));
 
 const panel = (slot: 'home.tab' | 'home.card', id: string, title: string): PanelDef => ({
@@ -97,6 +98,25 @@ it('names the household and leads to its folder and categories', async () => {
   await expect.element(page.getByRole('link', { name: 'Taxes No records yet' })).toBeVisible();
   await expect.element(start).toBeVisible();
   await expectAccessible();
+});
+
+it('moves the focus on when a card goes away because of its button', async () => {
+  const leaving = (id: string): PanelDef => {
+    const isShown = signal(true);
+    const Leave = () => (
+      <button type="button" onClick={() => (isShown.value = false)}>
+        Close {id}
+      </button>
+    );
+    const load = async () => ({ default: Leave });
+    return { ...panel('home.card', id, id), when: () => isShown.value, load };
+  };
+  registered.panels = [leaving('one'), panel('home.card', 'two', 'two'), leaving('three')];
+  setup().show();
+  await userEvent.click(page.getByRole('button', { name: 'Close one' }));
+  await expect.element(page.getByRole('heading', { name: 'two' })).toHaveFocus();
+  await userEvent.click(page.getByRole('button', { name: 'Close three' }));
+  await expect.element(page.getByRole('heading', { level: 1 })).toHaveFocus();
 });
 
 describe('getting started', () => {

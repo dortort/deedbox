@@ -22,6 +22,10 @@
   gap: var(--space-4);
 }
 
+.card {
+  display: grid;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
