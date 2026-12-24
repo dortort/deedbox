@@ -93,5 +93,5 @@ export default async function potion(outDir: string, cacheDir: string): Promise<
     writeFileSync(join(target, matrixPart(n)), matrix.subarray(n * size, (n + 1) * size));
   }
   writeFileSync(join(target, MODEL.tokenizer), tokenizer);
-  writeFileSync(join(outDir, 'LICENSE.txt'), LICENCE);
+  writeFileSync(join(target, 'LICENSE.txt'), LICENCE);
 }
