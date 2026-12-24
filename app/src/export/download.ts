@@ -80,7 +80,7 @@ export async function download(
       if (!isLostConnection(error)) throw error;
       tries = hasArrived ? 1 : tries + 1;
       if (online.peek()) {
-        if (tries === TRIES) throw error;
+        if (tries === TRIES) throw new GoogleError('offline', 0, 'network');
         await backoff(clock, tries, signal);
       } else {
         tries = 0;
