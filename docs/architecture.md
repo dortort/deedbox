@@ -59,7 +59,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
 | `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `cover.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
-| `activity/` | `merge.ts` (derived entries, grouping), `reader.ts` (logs and their archives), `household.ts`, `views.ts` (private view history), `visits.ts` (follows what is opened) | M4 |
+| `activity/` | `merge.ts` (derived entries, grouping), `reader.ts` (logs and their archives), `household.ts`, `views.ts` (private view history), `visits.ts` (follows what is opened), `names.ts` (the names an entry may show, none from Passwords) | M4 |
 | `reminders/` | `auto.ts` rules (M3), `schedule.ts` due dates, `open.ts` what a record still reminds of, `autoJob.ts` automatic reminders, Calendar mirror | M3, M4 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
@@ -1368,7 +1368,7 @@ All installed by the foundation, exact versions. Feature work does not edit `pac
 
 ## 15. Site
 
-- `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. A value that starts with `[`, `{` or `"` is JSON. The title becomes the `h1`, except on the homepage. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`, and `content/404.md` is `404.html`. Navigation, search index and sitemap derive from it. A page with `when: calendar` (or `gmail`) is left out when that build flag is off.
+- `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. A value that starts with `[`, `{` or `"` is JSON. The title becomes the `h1`, except on the homepage. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`, and `content/404.md` is `404.html`. Navigation, search index and sitemap derive from it. Two pages of a section cannot have the same order. A page with `when: calendar` (or `gmail`) is left out when that build flag is off.
 - `site/generated/*.ts` default-exports `() => { path, frontMatter, markdown }[]`, and the build collects them with a glob: record types from the registry, the changelog from `CHANGELOG.md`, and `/privacy/`. They run in Node without Vite, so they read the registry's JSON files. `/changelog/` exists before the first release too, because the app links to it.
 - `/privacy/` is put together from `site/privacy/<topic>.md`. Each fragment has `title`, `order`, an optional `when`, and `changes: [{ date, text }]`, which together form the page's change list. The package that adds a data flow adds or edits its fragment.
 - `site/interactive/<slug>/page.ts` default-exports `{ title, body, policy? }`, where `policy: 'offline'` means `connect-src 'none'`, and `main.ts` is its script.
