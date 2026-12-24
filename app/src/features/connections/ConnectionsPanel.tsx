@@ -1,4 +1,5 @@
 import type { ComponentChildren, VNode } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { categoryOf } from '@deedbox/registry';
 import type { SlotProps } from '../../feature.ts';
 import { registryLabel } from '../../i18n/messages.ts';
@@ -17,6 +18,8 @@ import { linkedPages, openProposals, suggestionId } from './listing.ts';
 import type { Linked } from './listing.ts';
 import { t } from './strings.ts';
 import styles from './ConnectionsPanel.module.css';
+
+const ADD = '[data-add]';
 
 function Entry(p: {
   page: Page | null;
@@ -47,9 +50,24 @@ export default function ConnectionsPanel({ vault: v, page }: SlotProps['page.sec
   const linked = linkedPages(v, page.id);
   const proposals = canEdit ? openProposals(v, page.id) : [];
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  /** Takes the focus once a button is gone with its row. */
+  const nextRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (nextRef.current === null || document.activeElement !== document.body) return;
+    panelRef.current?.querySelector<HTMLElement>(nextRef.current)?.focus();
+    nextRef.current = null;
+  });
+  const act = async (next: string, work: () => Promise<unknown>, failed = t('failed')) => {
+    nextRef.current = next;
+    const isDone = await attempt(work, failed);
+    if (!isDone) nextRef.current = null;
+    return isDone;
+  };
+
   const remove = async ({ id, page: other, connection }: Linked) => {
     const title = other?.title ?? t('hidden');
-    if (!(await attempt(() => disconnect(v, page.id, id), t('failed')))) return;
+    if (!(await act(ADD, () => disconnect(v, page.id, id)))) return;
     const { label } = connection;
     // Not as an automatic one, which would never come back after a person has removed it.
     const undo = () => connect(v, page.id, id, label === undefined ? {} : { label });
@@ -59,7 +77,7 @@ export default function ConnectionsPanel({ vault: v, page }: SlotProps['page.sec
   };
 
   return (
-    <div class={styles.panel}>
+    <div ref={panelRef} class={styles.panel}>
       {linked.length === 0 ? (
         <p class={styles.muted}>{canEdit ? t('empty') : t('emptyReadOnly')}</p>
       ) : (
@@ -80,6 +98,7 @@ export default function ConnectionsPanel({ vault: v, page }: SlotProps['page.sec
       {canEdit && (
         <div>
           <Button
+            data-add
             icon="add"
             onClick={() => void openDialog(() => import('./AddConnection.tsx'), { vault: v, page })}
           >
@@ -97,9 +116,8 @@ export default function ConnectionsPanel({ vault: v, page }: SlotProps['page.sec
                 <Button
                   aria-label={t('connectTo', { title: other.title })}
                   onClick={() =>
-                    void attempt(
-                      () => connect(v, page.id, pageId, { auto: true, label }),
-                      t('failed'),
+                    void act(`a[href="#/p/${pageId}"]`, () =>
+                      connect(v, page.id, pageId, { auto: true, label }),
                     )
                   }
                 >
@@ -110,7 +128,8 @@ export default function ConnectionsPanel({ vault: v, page }: SlotProps['page.sec
                     variant="quiet"
                     aria-label={t('dismiss', { title: other.title })}
                     onClick={() =>
-                      void attempt(
+                      void act(
+                        ADD,
                         () => dismiss(v, suggestionId(page.id, pageId)),
                         t('dismissFailed'),
                       )

@@ -72,6 +72,7 @@ it('removes one after which both records are still there, and can undo it', asyn
   await userEvent.click(button('Remove the connection to House policy'));
   await expect.element(page.getByText(/Both records are still there/)).toBeVisible();
   expect(between('house', 'sam')).toBeNull();
+  await expect.element(button('Add connection')).toHaveFocus();
   expect(v.model.pages.value.size).toBe(4);
   await userEvent.click(button('Undo'));
   await expect.element(page.getByRole('link', { name: 'House policy' })).toBeVisible();
@@ -84,10 +85,12 @@ it('offers what the details name, to connect or to dismiss on both records', asy
   await userEvent.click(button('Connect Aviva plc'));
   await expect.element(page.getByText('Suggested')).not.toBeInTheDocument();
   expect(between('aviva', 'house')).toEqual({ auto: true, label: 'Insurer' });
+  await expect.element(page.getByRole('link', { name: 'Aviva plc' })).toHaveFocus();
 
   await editPage(v, 'house', (e) => e.field('policyholder', 'Sam Rivers'));
   await userEvent.click(button('Dismiss the suggestion Sam Rivers'));
   await expect.element(page.getByText('Suggested')).not.toBeInTheDocument();
+  await expect.element(button('Add connection')).toHaveFocus();
   show('sam');
   await expect.element(page.getByText(/^Connect this record/)).toBeVisible();
   expect(button('Connect House policy').query()).toBeNull();
