@@ -59,7 +59,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
 | `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `cover.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
-| `reminders/` | `auto.ts` rules (M3), schedules, Calendar mirror | M3, M4 |
+| `reminders/` | `auto.ts` rules (M3), `schedule.ts` due dates, `autoJob.ts` automatic reminders, Calendar mirror | M3, M4 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
 | `features/<name>/` | Screens and registration | M2 to M6 |
@@ -464,7 +464,9 @@ export interface ServiceAccount { name: string; serviceType: string; folderId: s
 - A connection is written on both pages. If the sides differ, the newer register wins and the other side is repaired when editable. The repair copies the register with its time, so a later removal from a device that was offline still wins. An ID that does not resolve shows as "Hidden item".
 - A field the type does not declare appears under Other details.
 - `src` on a field is the file it came from.
-- `due` is the first occurrence and never moves when a reminder is done. The next one is the first occurrence after `doneThrough`, counted from the day of `due`, so month ends do not drift. A `due` moved past `doneThrough` is open again.
+- `due` is the first occurrence and never moves when a reminder is done. The next one is the first occurrence after `doneThrough`, counted from the day of `due`, so month ends do not drift. A `due` moved past `doneThrough` is open again. Marking as done covers every occurrence that has passed.
+- An automatic reminder has `auto` set to the ID of its rule and stands under `auto:<ruleId>`. Its `due` always follows the field, so nobody edits it by hand; title, notes, `notify` and `repeat` belong to people once they change them. While its field has a date it can be muted but not removed, because the tombstone goes after 90 days and the job would add it again. Clearing the field removes the reminder and keeps its `reminderState`. A reminder whose rule the type does not declare is left alone and is edited like any other.
+- A reminder always belongs to a record. Those for the whole household go into one of type `resources.instructions` with a derived ID, so that two devices do not make two.
 - Values that change for different reasons are separate registers (`order`, `removed`, `reminderState`, `accountNumbers`), so unrelated edits never overwrite each other.
 
 ### Field values
@@ -772,7 +774,8 @@ export interface PageEditor {
   title(v: string): void; notes(v: string): void; type(v: string): void; archived(v: boolean): void;
   field(key: string, v: FieldValue | null, o?: { src?: string; by?: 'pipeline'; restore?: Register }): void; // restore: an earlier value, kept as it was
   connection(pageId: string, v: { auto: boolean; label?: string } | null): void;
-  reminder(id: string, v: Reminder | null): void; reminderState(id: string, patch: Partial<ReminderState>): void;
+  reminder(id: string, v: Reminder | null, o?: { from?: Register<unknown> }): void; // from: the date it was derived from, whose time it bears
+  reminderState(id: string, patch: Partial<ReminderState>): void;
   file(fileId: string, patch: Partial<FileEntry> | null): void; removed(fileId: string): void;
   folder(folderId: string, v: { slot?: string; accountId?: string } | null): void;
   order(id: string, position: number): void;
@@ -781,6 +784,8 @@ export interface PageEditor {
 ```
 
 `editPage` collects the calls, normalises field values, marks sensitive ones from the registry and seals them when locked fields are on, then writes one patch. A value that does not fit its field rejects with `RangeError` instead of clearing it. Sensitive values never enter `extracted`. It then renames or moves the folder of the page and updates its tags, and logs what changed: `page.update` once with the changed keys, and the types for reminders, connections, archive and type. Features must never call `docs.edit` on a page document.
+
+A reminder written with `from` takes the time and author of that register, unless the reminder that is there is newer: then it is written with the time of now, like any other. Two devices that derive a reminder from the same date therefore write the same register, and an edit that somebody made offline after the date changed still wins.
 
 `vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature; screens that need a sealed value call it. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. `openSealed(page): Promise<boolean>` waits until every sealed value of a record is open, and is false when one stays locked; whoever looks for copies of the values in a text must call it first. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
 
@@ -823,7 +828,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 | `gmail` | open | | M6 |
 | `inbox-accept` (finish an interrupted accept, trash extractions nobody needs) | open | | M3 |
 | `inbox-read` | open, change | `gmail` | M3 |
-| `auto-reminders` | open, change | | M4 |
+| `auto-reminders` (`needs: 'any'`, so that a member who sees only some records keeps those in step; passes over what this person cannot edit) | open, change | | M4 |
 | `calendar` | open, change | `auto-reminders` | M4 |
 | `score` | open, change | | M4 |
 | `offline` | open, change | | M2 |
@@ -917,7 +922,7 @@ Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`sugge
 - `slotFor(pageType, docType)` in `suggest/records.ts` says which slot of the record a document goes to.
 - `institution` is a name from `registry/institutions.json`, and only while no company record has it. `newCompany(name)` in `suggest/institutions.ts` gives the record to propose.
 
-`reminders/auto.ts` holds the one rule function, `autoReminders(type: PageType, fields): { ruleId; title; due; notify; repeat }[]`, built in M3 for suggestions and used by the `auto-reminders` job in M4. Accepting writes a reminder with a `ruleId` under `auto:<ruleId>` with `auto` set, so the job finds it and adds no second one. Only a reminder a model proposed gets a UUID.
+`reminders/auto.ts` holds the one rule function, `autoReminders(type: PageType, fields): { ruleId; title; due; notify; repeat }[]`, built in M3 for suggestions and used by the `auto-reminders` job in M4. Accepting writes a reminder with a `ruleId` under `auto:<ruleId>` with `auto` set, so the job finds it and adds no second one. A reminder that somebody unticked while its date was filed is muted under that key, so the job does not bring it up. Only a reminder a model proposed gets a UUID.
 
 ### Uploads, preview and PDF
 
