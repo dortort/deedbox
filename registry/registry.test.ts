@@ -73,6 +73,7 @@ describe('registry', () => {
     expect(insurance).toHaveLength(12);
     for (const { slots, reminders, identifiers } of insurance) {
       expect(slots?.map(({ id }) => id)).toEqual(['policy']);
+      expect(slots?.[0]?.accepts).toContain('insurance.renewal');
       expect(reminders).toHaveLength(1);
       expect(identifiers).toEqual(['policyNumber']);
     }
