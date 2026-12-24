@@ -69,7 +69,7 @@
 .files,
 .suggestions,
 .chats,
-.toFile,
+.answer .toFile,
 .steps ul,
 .sources ul,
 .turns ol {
