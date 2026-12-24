@@ -1,5 +1,5 @@
 import type { ComponentChildren, VNode } from 'preact';
-import { useId, useRef } from 'preact/hooks';
+import { useEffect, useId, useRef } from 'preact/hooks';
 import { Badge } from './Badge.tsx';
 import styles from './Tabs.module.css';
 
@@ -20,6 +20,13 @@ export function Tabs(p: {
 }): VNode {
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
+
+  // On a phone the list is wider than the screen, and an address can choose any tab.
+  useEffect(() => {
+    listRef.current
+      ?.querySelector('[aria-selected=true]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [p.selected]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const at = p.tabs.findIndex((tab) => tab.id === p.selected);
