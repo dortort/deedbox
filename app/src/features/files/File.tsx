@@ -20,7 +20,7 @@ import styles from './files.module.css';
 /** The ones to have at hand. All of them are in the menu too. */
 const FIRST = ['download', 'print'];
 
-export default function File(p: { params: Record<string, string> }): VNode {
+export default function File(p: { params: Record<string, string>; query: URLSearchParams }): VNode {
   const vault = useApp().vault.value;
   const file = vault?.model.files.value.get(p.params.fileId ?? '');
   if (!vault || !file) {
@@ -64,7 +64,7 @@ export default function File(p: { params: Record<string, string> }): VNode {
       </header>
       <div class={styles.viewer}>
         <section aria-label={t('preview')}>
-          <Preview file={file} />
+          <Preview file={file} page={Number(p.query.get('page')) || 1} />
         </section>
         <Facts vault={vault} file={file} onType={typing && (() => void typing.run(target))} />
       </div>

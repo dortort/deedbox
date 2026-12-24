@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
 import { AppContext } from '../../app.ts';
 import { GoogleError } from '../../google/http.ts';
+import { samplePdf } from '../../preview/testing.ts';
 import { closeDialogs, DialogHost } from '../../shell/dialogs.tsx';
 import { route, startRouter } from '../../shell/router.ts';
 import { ToastHost } from '../../shell/toasts.tsx';
@@ -332,7 +333,7 @@ describe('the files of a record', () => {
 describe('one file', () => {
   it('shows what is known about it', async () => {
     const home = household({ content: () => Promise.reject(new GoogleError('offline', 0, 'x')) });
-    show(home, <File params={{ fileId: 'ticket' }} />);
+    show(home, <File params={{ fileId: 'ticket' }} query={new URLSearchParams()} />);
     await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Ticket.pdf');
     await expect.element(page.getByText(/You are offline/)).toBeVisible();
     const facts = page.getByRole('region', { name: 'Details' });
@@ -342,10 +343,17 @@ describe('one file', () => {
     await expectAccessible();
   });
 
+  it('opens at the page that the address names', async () => {
+    const pdf = samplePdf(['One', 'Two', 'Three'].map((title) => ({ title, lines: [] })));
+    const home = household({ content: async () => new Blob([pdf], { type: 'application/pdf' }) });
+    show(home, <File params={{ fileId: 'ticket' }} query={new URLSearchParams('page=2')} />);
+    await expect.element(page.getByRole('combobox', { name: 'Page' })).toHaveValue('2');
+  });
+
   it('is renamed, moved and shown in a second record', async () => {
     const { linkFile, moveFile, renameFile } = vi.mocked(ops);
     const home = household({ content: async () => new Blob(['x']) });
-    show(home, <File params={{ fileId: 'policy' }} />);
+    show(home, <File params={{ fileId: 'policy' }} query={new URLSearchParams()} />);
     await expect.element(page.getByText('HX-20481.pdf')).toBeVisible();
     await choose('Policy.pdf', 'Rename…');
     await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), 'Schedule.pdf');
@@ -376,7 +384,7 @@ describe('one file', () => {
     const home = household({ content: async () => new Blob(['x']) });
     history.replaceState(null, '', '#/f/ticket');
     dispatchEvent(new HashChangeEvent('hashchange'));
-    show(home, <File params={{ fileId: 'ticket' }} />);
+    show(home, <File params={{ fileId: 'ticket' }} query={new URLSearchParams()} />);
     await choose('Ticket.pdf', 'Delete');
     await expect.element(page.getByText(/disappears from the other records/)).toBeVisible();
     await submit('Cancel');
@@ -390,7 +398,7 @@ describe('one file', () => {
   it('gets its type from its menu or its details', async () => {
     const { setFileType } = vi.mocked(ops);
     const home = household({ content: async () => new Blob(['x']) });
-    show(home, <File params={{ fileId: 'policy' }} />);
+    show(home, <File params={{ fileId: 'policy' }} query={new URLSearchParams()} />);
     const facts = page.getByRole('region', { name: 'Details' });
     await expect.element(facts).toMatchTextContent(/Document type\s*Policy/);
     await choose('Policy.pdf', 'Document type…');
@@ -418,7 +426,7 @@ describe('one file', () => {
 
   it('shows its type without a way to change it to those who can only read', async () => {
     const files = [{ id: 'scan', entry: { docType: 'family.passport' }, dest: HOME, can: NO }];
-    show(household({ files }), <File params={{ fileId: 'scan' }} />);
+    show(household({ files }), <File params={{ fileId: 'scan' }} query={new URLSearchParams()} />);
     await expect.element(page.getByText('Passport', { exact: true })).toBeVisible();
     expect(button('Change the document type').query()).toBeNull();
     await userEvent.click(button(/^Actions for/));
@@ -426,7 +434,7 @@ describe('one file', () => {
   });
 
   it('that is gone leads back to the others', async () => {
-    show(household(), <File params={{ fileId: 'unknown' }} />);
+    show(household(), <File params={{ fileId: 'unknown' }} query={new URLSearchParams()} />);
     await expect.element(page.getByRole('heading', { level: 1 })).toMatchTextContent(/not here/);
     await expect
       .element(page.getByRole('link', { name: 'Go to Files' }))
