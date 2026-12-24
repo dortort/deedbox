@@ -18,6 +18,7 @@ import {
   reorderFiles,
   trashFile,
   trashFolder,
+  unlinkFile,
   uploadTo,
 } from './files.ts';
 import type { FileDest } from './files.ts';
@@ -208,6 +209,26 @@ describe('uploadTo', () => {
     }
   });
 
+  it('stores the bytes as they are, under another name than the original', async () => {
+    const bytes = crypto.getRandomValues(new Uint8Array(60_000));
+    const scan = new File([bytes], 'scan.pdf', { type: 'application/pdf' });
+    const id = await uploadTo(v, on(bee), scan, { source: 'upload', name: 'scan (2024).pdf' });
+    expect(file(id)?.item).toMatchObject({ name: 'scan (2024).pdf', originalFilename: 'scan.pdf' });
+    await moveFile(v, id, on(home));
+    await renameFile(v, id, 'Policy.pdf');
+    expect(file(id)?.item.originalFilename).toBe('scan.pdf');
+    const stored = await app.drive.content(id);
+    expect(new Uint8Array(await stored.arrayBuffer())).toEqual(bytes);
+  });
+
+  it('leaves one file when it is repeated under the same ID', async () => {
+    const [id = ''] = await app.drive.ids(1);
+    const scan = new File(['x'], 'a.pdf', { type: 'application/pdf' });
+    for (let i = 0; i < 2; i++) await uploadTo(v, on(bee), scan, { source: 'upload', id });
+    expect(names('Family/Bee')).toEqual(['', 'a.pdf', 'page.json']);
+    expect(entry(bee, id)?.source).toBe('upload');
+  });
+
   it('stops when it is told to', async () => {
     const signal = AbortSignal.abort();
     const run = uploadTo(v, INBOX, new File(['x'], 'a'), { source: 'upload', signal });
@@ -378,6 +399,19 @@ describe('linkFile', () => {
     expect(entry(home, id)).not.toHaveProperty('linkedFrom');
     expect(entry(home, id)).not.toHaveProperty('shortcutId');
     expect(shortcuts()).toEqual([]);
+  });
+
+  it('can be taken back, which leaves the file where it is filed', async () => {
+    const id = await upload(on(bee));
+    await linkFile(v, id, home);
+    await unlinkFile(v, id, home);
+    expect(shortcuts()).toEqual([]);
+    expect(entry(home, id)).toBeNull();
+    expect(entry(bee, id)).not.toBeNull();
+    expect(w.google.files.get(id)?.trashed).toBe(false);
+    await unlinkFile(v, id, bee);
+    expect(entry(bee, id)).not.toBeNull();
+    expect((await events()).at(-1)).toMatchObject({ type: 'page.update', page: home });
   });
 
   it('ends when the file goes back to the Inbox or into the trash', async () => {
