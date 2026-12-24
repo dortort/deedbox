@@ -66,6 +66,7 @@
         "app/src/google/http.ts",
         "app/src/vault/content.ts",
         "app/src/ai/**",
+        "app/src/pdf/fonts.ts",
         "app/src/sw.ts"
       ],
       "rules": {
