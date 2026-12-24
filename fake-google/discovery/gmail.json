@@ -1,0 +1,219 @@
+{
+  "revision": "20261214",
+  "base": "https://gmail.googleapis.com/",
+  "methods": {
+    "users.getProfile": {
+      "verb": "GET",
+      "path": "gmail/v1/users/{userId}/profile",
+      "scopes": [
+        "https://mail.google.com/",
+        "https://www.googleapis.com/auth/gmail.compose",
+        "https://www.googleapis.com/auth/gmail.metadata",
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.readonly"
+      ],
+      "params": {},
+      "response": "Profile"
+    },
+    "users.messages.attachments.get": {
+      "verb": "GET",
+      "path": "gmail/v1/users/{userId}/messages/{messageId}/attachments/{id}",
+      "scopes": [
+        "https://mail.google.com/",
+        "https://www.googleapis.com/auth/gmail.addons.current.message.action",
+        "https://www.googleapis.com/auth/gmail.addons.current.message.readonly",
+        "https://www.googleapis.com/auth/gmail.messages",
+        "https://www.googleapis.com/auth/gmail.messages.readonly",
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.readonly"
+      ],
+      "params": {},
+      "response": "MessagePartBody"
+    },
+    "users.messages.get": {
+      "verb": "GET",
+      "path": "gmail/v1/users/{userId}/messages/{id}",
+      "scopes": [
+        "https://mail.google.com/",
+        "https://www.googleapis.com/auth/gmail.addons.current.message.action",
+        "https://www.googleapis.com/auth/gmail.addons.current.message.metadata",
+        "https://www.googleapis.com/auth/gmail.addons.current.message.readonly",
+        "https://www.googleapis.com/auth/gmail.messages",
+        "https://www.googleapis.com/auth/gmail.messages.readonly",
+        "https://www.googleapis.com/auth/gmail.metadata",
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.readonly"
+      ],
+      "params": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "minimal",
+            "full",
+            "raw",
+            "metadata"
+          ]
+        }
+      },
+      "response": "Message"
+    },
+    "users.messages.list": {
+      "verb": "GET",
+      "path": "gmail/v1/users/{userId}/messages",
+      "scopes": [
+        "https://mail.google.com/",
+        "https://www.googleapis.com/auth/gmail.messages",
+        "https://www.googleapis.com/auth/gmail.messages.readonly",
+        "https://www.googleapis.com/auth/gmail.metadata",
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.readonly"
+      ],
+      "params": {
+        "includeSpamTrash": {
+          "type": "boolean"
+        },
+        "maxResults": {
+          "type": "integer"
+        },
+        "pageToken": {
+          "type": "string"
+        },
+        "q": {
+          "type": "string"
+        }
+      },
+      "response": "ListMessagesResponse"
+    }
+  },
+  "schemas": {
+    "ListMessagesResponse": {
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "Message"
+          }
+        },
+        "resultSizeEstimate": {
+          "type": "integer",
+          "format": "uint32"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      }
+    },
+    "Message": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "labelIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "historyId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "internalDate": {
+          "type": "string",
+          "format": "int64"
+        },
+        "sizeEstimate": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "payload": {
+          "$ref": "MessagePart"
+        }
+      }
+    },
+    "MessagePart": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "MessagePart"
+          }
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "$ref": "MessagePartHeader"
+          }
+        },
+        "partId": {
+          "type": "string"
+        },
+        "body": {
+          "$ref": "MessagePartBody"
+        }
+      }
+    },
+    "MessagePartBody": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "format": "byte"
+        },
+        "size": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "attachmentId": {
+          "type": "string"
+        }
+      }
+    },
+    "MessagePartHeader": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "threadsTotal": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "historyId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "emailAddress": {
+          "type": "string"
+        },
+        "messagesTotal": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    }
+  }
+}

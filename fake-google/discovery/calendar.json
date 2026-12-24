@@ -1,0 +1,475 @@
+{
+  "revision": "20261216",
+  "base": "https://www.googleapis.com/calendar/v3/",
+  "methods": {
+    "calendarList.list": {
+      "verb": "GET",
+      "path": "users/me/calendarList",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.calendarlist",
+        "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+        "https://www.googleapis.com/auth/calendar.readonly"
+      ],
+      "params": {},
+      "response": "CalendarList"
+    },
+    "calendars.delete": {
+      "verb": "DELETE",
+      "path": "calendars/{calendarId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.calendars"
+      ],
+      "params": {}
+    },
+    "calendars.get": {
+      "verb": "GET",
+      "path": "calendars/{calendarId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.calendars",
+        "https://www.googleapis.com/auth/calendar.calendars.readonly",
+        "https://www.googleapis.com/auth/calendar.readonly"
+      ],
+      "params": {},
+      "response": "Calendar"
+    },
+    "calendars.insert": {
+      "verb": "POST",
+      "path": "calendars",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.calendars"
+      ],
+      "params": {},
+      "request": "Calendar",
+      "response": "Calendar"
+    },
+    "calendars.patch": {
+      "verb": "PATCH",
+      "path": "calendars/{calendarId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.calendars"
+      ],
+      "params": {},
+      "request": "Calendar",
+      "response": "Calendar"
+    },
+    "events.delete": {
+      "verb": "DELETE",
+      "path": "calendars/{calendarId}/events/{eventId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.events.owned"
+      ],
+      "params": {
+        "sendUpdates": {
+          "type": "string",
+          "enum": [
+            "all",
+            "externalOnly",
+            "none"
+          ]
+        }
+      }
+    },
+    "events.get": {
+      "verb": "GET",
+      "path": "calendars/{calendarId}/events/{eventId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.events.freebusy",
+        "https://www.googleapis.com/auth/calendar.events.owned",
+        "https://www.googleapis.com/auth/calendar.events.owned.readonly",
+        "https://www.googleapis.com/auth/calendar.events.public.readonly",
+        "https://www.googleapis.com/auth/calendar.events.readonly",
+        "https://www.googleapis.com/auth/calendar.readonly"
+      ],
+      "params": {},
+      "response": "Event"
+    },
+    "events.insert": {
+      "verb": "POST",
+      "path": "calendars/{calendarId}/events",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.events.owned"
+      ],
+      "params": {
+        "sendUpdates": {
+          "type": "string",
+          "enum": [
+            "all",
+            "externalOnly",
+            "none"
+          ]
+        }
+      },
+      "request": "Event",
+      "response": "Event"
+    },
+    "events.instances": {
+      "verb": "GET",
+      "path": "calendars/{calendarId}/events/{eventId}/instances",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.events.freebusy",
+        "https://www.googleapis.com/auth/calendar.events.owned",
+        "https://www.googleapis.com/auth/calendar.events.owned.readonly",
+        "https://www.googleapis.com/auth/calendar.events.public.readonly",
+        "https://www.googleapis.com/auth/calendar.events.readonly",
+        "https://www.googleapis.com/auth/calendar.readonly"
+      ],
+      "params": {
+        "maxResults": {
+          "type": "integer"
+        },
+        "pageToken": {
+          "type": "string"
+        },
+        "timeMax": {
+          "type": "string"
+        },
+        "timeMin": {
+          "type": "string"
+        }
+      },
+      "response": "Events"
+    },
+    "events.list": {
+      "verb": "GET",
+      "path": "calendars/{calendarId}/events",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.events.freebusy",
+        "https://www.googleapis.com/auth/calendar.events.owned",
+        "https://www.googleapis.com/auth/calendar.events.owned.readonly",
+        "https://www.googleapis.com/auth/calendar.events.public.readonly",
+        "https://www.googleapis.com/auth/calendar.events.readonly",
+        "https://www.googleapis.com/auth/calendar.readonly"
+      ],
+      "params": {
+        "maxResults": {
+          "type": "integer"
+        },
+        "orderBy": {
+          "type": "string",
+          "enum": [
+            "startTime",
+            "updated"
+          ]
+        },
+        "pageToken": {
+          "type": "string"
+        },
+        "privateExtendedProperty": {
+          "type": "string",
+          "repeated": true
+        },
+        "showDeleted": {
+          "type": "boolean"
+        },
+        "singleEvents": {
+          "type": "boolean"
+        },
+        "timeMax": {
+          "type": "string"
+        },
+        "timeMin": {
+          "type": "string"
+        },
+        "updatedMin": {
+          "type": "string"
+        }
+      },
+      "response": "Events"
+    },
+    "events.patch": {
+      "verb": "PATCH",
+      "path": "calendars/{calendarId}/events/{eventId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.events.owned"
+      ],
+      "params": {
+        "sendUpdates": {
+          "type": "string",
+          "enum": [
+            "all",
+            "externalOnly",
+            "none"
+          ]
+        }
+      },
+      "request": "Event",
+      "response": "Event"
+    },
+    "events.update": {
+      "verb": "PUT",
+      "path": "calendars/{calendarId}/events/{eventId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/calendar.app.created",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.events.owned"
+      ],
+      "params": {
+        "sendUpdates": {
+          "type": "string",
+          "enum": [
+            "all",
+            "externalOnly",
+            "none"
+          ]
+        }
+      },
+      "request": "Event",
+      "response": "Event"
+    }
+  },
+  "schemas": {
+    "Calendar": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "timeZone": {
+          "type": "string"
+        }
+      }
+    },
+    "CalendarList": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "CalendarListEntry"
+          }
+        }
+      }
+    },
+    "CalendarListEntry": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "accessRole": {
+          "type": "string"
+        },
+        "primary": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "htmlLink": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "start": {
+          "$ref": "EventDateTime"
+        },
+        "end": {
+          "$ref": "EventDateTime"
+        },
+        "recurrence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recurringEventId": {
+          "type": "string"
+        },
+        "originalStartTime": {
+          "$ref": "EventDateTime"
+        },
+        "transparency": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "iCalUID": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "reminders": {
+          "type": "object",
+          "properties": {
+            "overrides": {
+              "type": "array",
+              "items": {
+                "$ref": "EventReminder"
+              }
+            },
+            "useDefault": {
+              "type": "boolean"
+            }
+          }
+        },
+        "extendedProperties": {
+          "type": "object",
+          "properties": {
+            "shared": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "private": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "EventDateTime": {
+      "type": "object",
+      "properties": {
+        "timeZone": {
+          "type": "string"
+        },
+        "dateTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "EventReminder": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "Events": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "accessRole": {
+          "type": "string"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "Event"
+          }
+        }
+      }
+    }
+  }
+}

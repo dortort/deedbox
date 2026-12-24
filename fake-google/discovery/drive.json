@@ -1,0 +1,991 @@
+{
+  "revision": "20261215",
+  "base": "https://www.googleapis.com/drive/v3/",
+  "methods": {
+    "about.get": {
+      "verb": "GET",
+      "path": "about",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {},
+      "response": "About"
+    },
+    "changes.getStartPageToken": {
+      "verb": "GET",
+      "path": "changes/startPageToken",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "driveId": {
+          "type": "string"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "response": "StartPageToken"
+    },
+    "changes.list": {
+      "verb": "GET",
+      "path": "changes",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "driveId": {
+          "type": "string"
+        },
+        "includeItemsFromAllDrives": {
+          "type": "boolean"
+        },
+        "includeRemoved": {
+          "type": "boolean"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "pageToken": {
+          "type": "string",
+          "required": true
+        },
+        "spaces": {
+          "type": "string"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "response": "ChangeList"
+    },
+    "drives.create": {
+      "verb": "POST",
+      "path": "drives",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive"
+      ],
+      "params": {
+        "requestId": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "request": "Drive",
+      "response": "Drive"
+    },
+    "drives.delete": {
+      "verb": "DELETE",
+      "path": "drives/{driveId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive"
+      ],
+      "params": {}
+    },
+    "drives.get": {
+      "verb": "GET",
+      "path": "drives/{driveId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {},
+      "response": "Drive"
+    },
+    "drives.list": {
+      "verb": "GET",
+      "path": "drives",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "pageSize": {
+          "type": "integer"
+        },
+        "pageToken": {
+          "type": "string"
+        }
+      },
+      "response": "DriveList"
+    },
+    "drives.update": {
+      "verb": "PATCH",
+      "path": "drives/{driveId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive"
+      ],
+      "params": {},
+      "request": "Drive",
+      "response": "Drive"
+    },
+    "files.copy": {
+      "verb": "POST",
+      "path": "files/{fileId}/copy",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.photos.readonly"
+      ],
+      "params": {
+        "keepRevisionForever": {
+          "type": "boolean"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "request": "File",
+      "response": "File"
+    },
+    "files.create": {
+      "verb": "POST",
+      "path": "files",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {
+        "keepRevisionForever": {
+          "type": "boolean"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "request": "File",
+      "response": "File",
+      "upload": true
+    },
+    "files.delete": {
+      "verb": "DELETE",
+      "path": "files/{fileId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      }
+    },
+    "files.generateIds": {
+      "verb": "GET",
+      "path": "files/generateIds",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {
+        "count": {
+          "type": "integer"
+        },
+        "space": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "response": "GeneratedIds"
+    },
+    "files.get": {
+      "verb": "GET",
+      "path": "files/{fileId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "response": "File"
+    },
+    "files.list": {
+      "verb": "GET",
+      "path": "files",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "corpora": {
+          "type": "string"
+        },
+        "driveId": {
+          "type": "string"
+        },
+        "includeItemsFromAllDrives": {
+          "type": "boolean"
+        },
+        "orderBy": {
+          "type": "string"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "pageToken": {
+          "type": "string"
+        },
+        "q": {
+          "type": "string"
+        },
+        "spaces": {
+          "type": "string"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "response": "FileList"
+    },
+    "files.update": {
+      "verb": "PATCH",
+      "path": "files/{fileId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.scripts"
+      ],
+      "params": {
+        "addParents": {
+          "type": "string"
+        },
+        "keepRevisionForever": {
+          "type": "boolean"
+        },
+        "removeParents": {
+          "type": "string"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "request": "File",
+      "response": "File",
+      "upload": true
+    },
+    "permissions.create": {
+      "verb": "POST",
+      "path": "files/{fileId}/permissions",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {
+        "emailMessage": {
+          "type": "string"
+        },
+        "sendNotificationEmail": {
+          "type": "boolean"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "request": "Permission",
+      "response": "Permission"
+    },
+    "permissions.delete": {
+      "verb": "DELETE",
+      "path": "files/{fileId}/permissions/{permissionId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      }
+    },
+    "permissions.get": {
+      "verb": "GET",
+      "path": "files/{fileId}/permissions/{permissionId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "response": "Permission"
+    },
+    "permissions.list": {
+      "verb": "GET",
+      "path": "files/{fileId}/permissions",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "pageSize": {
+          "type": "integer"
+        },
+        "pageToken": {
+          "type": "string"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "response": "PermissionList"
+    },
+    "permissions.update": {
+      "verb": "PATCH",
+      "path": "files/{fileId}/permissions/{permissionId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {
+        "removeExpiration": {
+          "type": "boolean"
+        },
+        "supportsAllDrives": {
+          "type": "boolean"
+        }
+      },
+      "request": "Permission",
+      "response": "Permission"
+    },
+    "revisions.delete": {
+      "verb": "DELETE",
+      "path": "files/{fileId}/revisions/{revisionId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {}
+    },
+    "revisions.get": {
+      "verb": "GET",
+      "path": "files/{fileId}/revisions/{revisionId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {},
+      "response": "Revision"
+    },
+    "revisions.list": {
+      "verb": "GET",
+      "path": "files/{fileId}/revisions",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.meet.readonly",
+        "https://www.googleapis.com/auth/drive.metadata",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/drive.photos.readonly",
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "params": {
+        "pageSize": {
+          "type": "integer"
+        },
+        "pageToken": {
+          "type": "string"
+        }
+      },
+      "response": "RevisionList"
+    },
+    "revisions.update": {
+      "verb": "PATCH",
+      "path": "files/{fileId}/revisions/{revisionId}",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "params": {},
+      "request": "Revision",
+      "response": "Revision"
+    }
+  },
+  "schemas": {
+    "About": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "user": {
+          "$ref": "User"
+        },
+        "storageQuota": {
+          "type": "object",
+          "properties": {
+            "usageInDriveTrash": {
+              "type": "string",
+              "format": "int64"
+            },
+            "limit": {
+              "type": "string",
+              "format": "int64"
+            },
+            "usage": {
+              "type": "string",
+              "format": "int64"
+            },
+            "usageInDrive": {
+              "type": "string",
+              "format": "int64"
+            }
+          }
+        },
+        "canCreateDrives": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Change": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "changeType": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "removed": {
+          "type": "boolean"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "file": {
+          "$ref": "File"
+        },
+        "driveId": {
+          "type": "string"
+        }
+      }
+    },
+    "ChangeList": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "newStartPageToken": {
+          "type": "string"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "Change"
+          }
+        }
+      }
+    },
+    "Drive": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "createdTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "restrictions": {
+          "type": "object",
+          "properties": {
+            "domainUsersOnly": {
+              "type": "boolean"
+            },
+            "driveMembersOnly": {
+              "type": "boolean"
+            },
+            "sharingFoldersRequiresOrganizerPermission": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "DriveList": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "drives": {
+          "type": "array",
+          "items": {
+            "$ref": "Drive"
+          }
+        }
+      }
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "originalFilename": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "parents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "appProperties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "size": {
+          "type": "string",
+          "format": "int64"
+        },
+        "md5Checksum": {
+          "type": "string"
+        },
+        "sha256Checksum": {
+          "type": "string"
+        },
+        "headRevisionId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "format": "int64"
+        },
+        "createdTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "modifiedTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "explicitlyTrashed": {
+          "type": "boolean"
+        },
+        "ownedByMe": {
+          "type": "boolean"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "User"
+          }
+        },
+        "lastModifyingUser": {
+          "$ref": "User"
+        },
+        "driveId": {
+          "type": "string"
+        },
+        "webViewLink": {
+          "type": "string"
+        },
+        "webContentLink": {
+          "type": "string"
+        },
+        "thumbnailLink": {
+          "type": "string"
+        },
+        "hasThumbnail": {
+          "type": "boolean"
+        },
+        "shortcutDetails": {
+          "type": "object",
+          "properties": {
+            "targetId": {
+              "type": "string"
+            },
+            "targetMimeType": {
+              "type": "string"
+            }
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "canAddChildren": {
+              "type": "boolean"
+            },
+            "canCopy": {
+              "type": "boolean"
+            },
+            "canDelete": {
+              "type": "boolean"
+            },
+            "canDisableInheritedPermissions": {
+              "type": "boolean"
+            },
+            "canDownload": {
+              "type": "boolean"
+            },
+            "canEdit": {
+              "type": "boolean"
+            },
+            "canEnableInheritedPermissions": {
+              "type": "boolean"
+            },
+            "canListChildren": {
+              "type": "boolean"
+            },
+            "canModifyContent": {
+              "type": "boolean"
+            },
+            "canMoveItemOutOfDrive": {
+              "type": "boolean"
+            },
+            "canMoveItemWithinDrive": {
+              "type": "boolean"
+            },
+            "canReadRevisions": {
+              "type": "boolean"
+            },
+            "canRename": {
+              "type": "boolean"
+            },
+            "canShare": {
+              "type": "boolean"
+            },
+            "canTrash": {
+              "type": "boolean"
+            },
+            "canUntrash": {
+              "type": "boolean"
+            }
+          }
+        },
+        "permissionIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "Permission"
+          }
+        },
+        "hasAugmentedPermissions": {
+          "type": "boolean"
+        },
+        "inheritedPermissionsDisabled": {
+          "type": "boolean"
+        },
+        "isAppAuthorized": {
+          "type": "boolean"
+        },
+        "shared": {
+          "type": "boolean"
+        },
+        "writersCanShare": {
+          "type": "boolean"
+        },
+        "spaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "FileList": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "File"
+          }
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "incompleteSearch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "GeneratedIds": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "space": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      }
+    },
+    "Permission": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "emailAddress": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "expirationTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "allowFileDiscovery": {
+          "type": "boolean"
+        },
+        "view": {
+          "type": "string"
+        },
+        "inheritedPermissionsDisabled": {
+          "type": "boolean"
+        },
+        "permissionDetails": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "inherited": {
+                "type": "boolean"
+              },
+              "inheritedFrom": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "permissionType": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "PermissionList": {
+      "type": "object",
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "Permission"
+          }
+        },
+        "kind": {
+          "type": "string"
+        }
+      }
+    },
+    "Revision": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "modifiedTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "keepForever": {
+          "type": "boolean"
+        },
+        "lastModifyingUser": {
+          "$ref": "User"
+        },
+        "originalFilename": {
+          "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "format": "int64"
+        },
+        "md5Checksum": {
+          "type": "string"
+        }
+      }
+    },
+    "RevisionList": {
+      "type": "object",
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "$ref": "Revision"
+          }
+        }
+      }
+    },
+    "StartPageToken": {
+      "type": "object",
+      "properties": {
+        "startPageToken": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "me": {
+          "type": "boolean"
+        },
+        "permissionId": {
+          "type": "string"
+        },
+        "emailAddress": {
+          "type": "string"
+        },
+        "photoLink": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
