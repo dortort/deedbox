@@ -12,7 +12,7 @@ import { DocumentError } from '../preview/problem.ts';
 import { autoReminders } from '../reminders/auto.ts';
 import { loadModel } from '../suggest/embed.ts';
 import { suggestLocal } from '../suggest/local.ts';
-import { coverQuotes } from '../suggest/secrets.ts';
+import { coverQuotes, isInPasswords } from '../suggest/secrets.ts';
 import { isMissing, isPassing, revision } from '../sync/converge.ts';
 import { openContent } from '../vault/content.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
@@ -264,7 +264,9 @@ async function read(
   // The name alone may say what it is.
   const local = await suggestLocal(v, text, item.name);
   if (problem !== null) return { suggestion: local, status: 'failed', error: problem };
-  if (!ai || text.pages.length === 0) return { suggestion: local, status: 'ready', error: null };
+  if (!ai || text.pages.length === 0 || isInPasswords(v, file)) {
+    return { suggestion: local, status: 'ready', error: null };
+  }
   try {
     const suggestion = await suggestWithModel(ai, v, text, local, signal);
     return { suggestion: withRules(suggestion), status: 'ready', error: null };

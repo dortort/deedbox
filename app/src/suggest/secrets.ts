@@ -1,4 +1,7 @@
 import type { Suggestion } from '../pipeline/types.ts';
+import type { VaultFile } from '../vault/model.ts';
+import type { OpenVault } from '../vault/open.ts';
+import { readTags } from '../vault/tags.ts';
 
 type Field = Suggestion['fields'][number];
 
@@ -35,4 +38,15 @@ export function coverQuotes(fields: readonly Field[]): Field[] {
       ? { ...field, quote: null }
       : field,
   );
+}
+
+/** Whether a file belongs to a record of the category Passwords. No service ever reads those. */
+export function isInPasswords({ model }: OpenVault, { id, item, pageId }: VaultFile): boolean {
+  const pages = model.pages.peek();
+  const home = pages.get(pageId ?? '');
+  if ((home?.category ?? readTags(item.appProperties)?.cat) === 'passwords') return true;
+  return [...pages.values()].some(({ category, doc }) => {
+    const link = doc.files[id];
+    return category === 'passwords' && link !== undefined && !link.del;
+  });
 }
