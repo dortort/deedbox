@@ -11,6 +11,8 @@ export default {
   },
   closeTitle: 'Close the household with unsaved changes?',
   delete: 'Delete household',
+  deleteCalendars:
+    'If somebody has turned on Calendar reminders, Google Calendar goes on sending them emails. Each person, you too, has to open Deedbox and delete their own calendar when Deedbox offers it.',
   deleteFailed: 'The household could not be deleted. Check your connection and try again.',
   deleteOthers:
     'Files that other people own stay in their Google Drive. Google only lets an owner delete a file.',

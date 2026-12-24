@@ -71,6 +71,7 @@ export default function DeleteDialog(p: {
         <li>{t('deleteTrash')}</li>
         <li>{t('deleteOthers')}</li>
         <li>{t('deleteStays')}</li>
+        {vault.app.config.calendar && <li>{t('deleteCalendars')}</li>}
       </ul>
       {step === null ? (
         <form
