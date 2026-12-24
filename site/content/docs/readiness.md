@@ -11,7 +11,7 @@ If something happened to you, would your family find the will, the policy and th
 
 The score has eight areas: people and identity, money, insurance, home and property, legal and wishes, work and business, digital access, and emergency and legacy. Open an area to see what counts in it and what is done.
 
-Some things are done when a record exists, others when a detail is filled in, a document is filed or a reminder is set. If something concerns several records, such as a passport for each person, every record counts for its share.
+Some things are done when a record exists, a letter to your family once something is written in it, others when a detail is filled in, a document is filed or a reminder is set. If something concerns several records, such as a passport for each person, every record counts for its share.
 
 | Score | What it means |
 |---|---|
