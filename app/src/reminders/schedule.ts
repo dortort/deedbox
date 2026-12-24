@@ -38,10 +38,18 @@ export function complete({ due, repeat }: Timed, state: Done, today: string): st
   }
 }
 
-/** The new `doneThrough` that opens the last occurrence again. */
-export function reopen({ due }: Timed, state: Done): string | null {
+/**
+ * The new `doneThrough` that opens the last occurrence again. That may lie well before the old one,
+ * when somebody has changed the date or the repetition since.
+ */
+export function reopen({ due, repeat }: Timed, state: Done): string | null {
   const done = state?.doneThrough ?? null;
-  return done === null || done <= due ? null : addDays(done, -1);
+  if (done === null || repeat === 'NONE') return null;
+  let before = addDays(done, -1);
+  while (before >= due && (nextOccurrence(due, repeat, before) ?? due) > done) {
+    before = addDays(before, -1);
+  }
+  return before < due ? null : before;
 }
 
 export type When = 'overdue' | 'week' | 'month' | 'later' | 'done';
