@@ -5,7 +5,6 @@ import { canonicalJson } from '../../core/json.ts';
 import type { Json } from '../../core/json.ts';
 import { GoogleError } from '../../google/http.ts';
 import type { DocRef, Editor, RegisterExtra } from '../../sync/docs.ts';
-import { live } from '../../sync/registers.ts';
 import { fieldLock, numberKey, sealValue } from '../fieldLock.ts';
 import type { FieldValue, FileEntry, PageDoc, Register } from '../formats.ts';
 import type { Page, VaultFile } from '../model.ts';
@@ -204,7 +203,6 @@ export async function writeRecord(
   await check?.(calls);
   const type = calls.type ?? oldType;
   const doc = v.docs.get<PageDoc>(ref.fileId);
-  if (calls.type !== undefined) coverNewlySensitive(calls, type, doc);
 
   const secret: Step[] = [];
   const write = async (
@@ -247,16 +245,6 @@ export async function writeRecord(
     for (const step of [...calls.steps, ...secret]) step(e, current);
   });
   return { before, after: v.docs.get<PageDoc>(ref.fileId) };
-}
-
-/** Fields that were public until now, but not in the type the page gets. */
-function coverNewlySensitive(calls: Calls, type: string, doc: PageDoc | undefined): void {
-  for (const [key, register] of Object.entries(live(doc?.fields ?? {}))) {
-    if (register.sensitive || register.v === null || calls.fields.has(key)) continue;
-    if (!pageType(type)?.fields.some((field) => field.key === key && field.sensitive)) continue;
-    const src = register.src === undefined ? {} : { src: register.src };
-    calls.fields.set(key, { value: register.v, ...src });
-  }
 }
 
 /** Sealing the same value again would look like a change. */

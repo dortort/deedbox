@@ -473,6 +473,12 @@ describe('changeType', () => {
     await expect(changeType(partial, id, 'contacts.person')).rejects.toMatchObject({
       kind: 'no-access',
     });
+    // Not into a category they can only read, either.
+    await w.share(app, w.file('Home/Contacts')?.id ?? '', 'reader', bob);
+    await partial.feed.ingest([w.file('Home/Contacts')?.id ?? '']);
+    await expect(changeType(partial, id, 'contacts.person')).rejects.toMatchObject({
+      message: expect.stringContaining('read-only'),
+    });
     await saved();
     expect(record('Family/Bee').type.v).toBe('family.person');
     await changeType(partial, id, 'family.pet');
