@@ -4,6 +4,8 @@ import type { DriveItem } from '../google/drive.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
 import { openCache } from './cache.ts';
 import type { BlobMeta, Cache, Draft } from './cache.ts';
+import { newKey } from './cacheKey.ts';
+import type { KeyRecord } from './cacheKey.ts';
 import { openDb, openIncoming } from './db.ts';
 
 let count = 0;
@@ -28,6 +30,13 @@ const draft = (id: string, createdAt: string, kind: Draft['kind'] = 'scan'): Dra
   meta: { page: 'secret' },
   parts: [new Blob(['secret'], { type: 'image/jpeg' })],
 });
+
+/** The cache of a tab in which somebody is signed in. */
+async function signedIn(name = freshName()): Promise<Cache> {
+  const cache = await openCache(name);
+  await cache.session.start({ account: ANN, vaultId: 'v' });
+  return cache;
+}
 
 async function hold(name: string, held: Draft): Promise<void> {
   const db = await openIncoming(name);
@@ -64,13 +73,13 @@ it('remembers the last session across a reopening', async () => {
   const name = freshName();
   const cache = await openCache(name);
   expect(await cache.session.get()).toBeNull();
-  await cache.session.set({ account: ANN, vaultId: 'v' });
+  await cache.session.start({ account: ANN, vaultId: 'v' });
   expect(await (await openCache(name)).session.get()).toEqual({ account: ANN, vaultId: 'v' });
 });
 
 describe('apply', () => {
   it('puts and removes items of one vault only', async () => {
-    const cache = await openCache(freshName());
+    const cache = await signedIn();
     await cache.apply('v', { put: [{ item: item('a') }, { item: item('b') }], remove: [] });
     await cache.apply('w', { put: [{ item: item('a') }], remove: [] });
     await cache.apply('v', { put: [{ item: item('b', 'new'), doc: [1] }], remove: ['a'] });
@@ -79,7 +88,7 @@ describe('apply', () => {
   });
 
   it('keeps the time of the last rebuild when only the cursor moves', async () => {
-    const cache = await openCache(freshName());
+    const cache = await signedIn();
     expect(await cache.cursor('v')).toBeNull();
     await cache.apply('v', { ...none, cursor: '1', rebuiltAt: 'then' });
     await cache.apply('v', { ...none, cursor: '2' });
@@ -87,7 +96,7 @@ describe('apply', () => {
   });
 
   it('queues, replaces and drops outbox entries, and never revives one', async () => {
-    const cache = await openCache(freshName());
+    const cache = await signedIn();
     await cache.apply('v', { ...none, outbox: patch('a') });
     await cache.apply('v', { ...none, outbox: patch('b') });
     const [a, b] = await cache.outbox('v');
@@ -101,7 +110,7 @@ describe('apply', () => {
   });
 
   it('keeps events until they are dropped', async () => {
-    const cache = await openCache(freshName());
+    const cache = await signedIn();
     await cache.apply('v', { ...none, events: [event('1'), event('2'), event('3')] });
     const [first, second] = await cache.events('v');
     await cache.dropEvents([first?.key ?? 0, second?.key ?? 0]);
@@ -111,7 +120,7 @@ describe('apply', () => {
 });
 
 it('keeps the bytes and the type of a file, and its plain facts for eviction', async () => {
-  const cache = await openCache(freshName());
+  const cache = await signedIn();
   await cache.sealBlob('f', new Blob(['abc'], { type: 'application/pdf' }), meta);
   const blob = await cache.blob('f');
   expect([await blob?.text(), blob?.type]).toEqual(['abc', 'application/pdf']);
@@ -122,7 +131,7 @@ it('keeps the bytes and the type of a file, and its plain facts for eviction', a
 
 it('stores no content in the clear', async () => {
   const name = freshName();
-  const cache = await openCache(name);
+  const cache = await signedIn(name);
   await fill(cache, 'v');
   await cache.putDraft(draft('d', '2027-01-01'));
   const db = await openDb(name);
@@ -134,20 +143,22 @@ it('stores no content in the clear', async () => {
   const dump = JSON.stringify(seen, show);
   expect(dump).toContain('"md5":"m"');
   expect(dump).not.toContain('secret');
-  expect((await db.get('session', 'key')) as CryptoKey).toMatchObject({ extractable: false });
+  expect(await db.get('session', 'key')).toMatchObject({ key: { extractable: false } });
 });
 
 it('under another key everything reads as absent, and the cursor goes too', async () => {
   const name = freshName();
-  const cache = await openCache(name);
+  const cache = await signedIn(name);
   await fill(cache, 'v');
-  await (await openDb(name)).delete('session', 'key');
+  const db = await openDb(name);
+  const { id } = (await db.get('session', 'key')) as KeyRecord;
+  await db.put('session', { ...(await newKey()), id }, 'key');
   expect(await contents(cache, 'v')).toEqual(EMPTY);
 });
 
 it('two tabs that start together agree on one key', async () => {
   const name = freshName();
-  const [one, two] = await Promise.all([openCache(name), openCache(name)]);
+  const [one, two] = await Promise.all([signedIn(name), signedIn(name)]);
   await Promise.all([
     one.apply('v', { put: [{ item: item('a') }], remove: [] }),
     two.apply('v', { put: [{ item: item('b') }], remove: [] }),
@@ -157,7 +168,7 @@ it('two tabs that start together agree on one key', async () => {
 
 describe('drafts', () => {
   it('come back by kind, oldest first, and stay until dropped', async () => {
-    const cache = await openCache(freshName());
+    const cache = await signedIn();
     await cache.putDraft(draft('new', '2027-02-01'));
     await cache.putDraft(draft('old', '2027-01-01'));
     await cache.putDraft(draft('other', '2027-01-01', 'shared'));
@@ -171,7 +182,7 @@ describe('drafts', () => {
   });
 
   it('survive the removal of a vault', async () => {
-    const cache = await openCache(freshName());
+    const cache = await signedIn();
     await cache.putDraft(draft('d', '2027-01-01'));
     await cache.wipe('v');
     expect(await cache.drafts('scan')).toHaveLength(1);
@@ -180,7 +191,7 @@ describe('drafts', () => {
   it('adopt a held file once, also when an earlier run stopped halfway', async () => {
     const name = freshName();
     await hold(name, draft('a', '2027-01-01', 'shared'));
-    const cache = await openCache(name);
+    const cache = await signedIn(name);
     expect(await cache.incomingCount()).toBe(1);
     await cache.putDraft(draft('a', '2027-01-01', 'shared'));
     await cache.adoptIncoming();
@@ -192,8 +203,7 @@ describe('drafts', () => {
 
 describe('wipe', () => {
   it('of one vault leaves the others and the session', async () => {
-    const cache = await openCache(freshName());
-    await cache.session.set({ account: ANN, vaultId: 'v' });
+    const cache = await signedIn();
     await fill(cache, 'v');
     await fill(cache, 'w');
     await cache.wipe('v');
@@ -202,19 +212,63 @@ describe('wipe', () => {
     expect(await cache.session.get()).not.toBeNull();
   });
 
-  it('of everything empties both databases, and the cache still works', async () => {
+  it('of everything empties both databases, and the cache works again after a sign-in', async () => {
     const name = freshName();
-    const cache = await openCache(name);
-    await cache.session.set({ account: ANN, vaultId: 'v' });
+    const cache = await signedIn(name);
     await fill(cache, 'v');
     await cache.putDraft(draft('d', '2027-01-01'));
     await hold(name, draft('h', '2027-01-01', 'shared'));
     await cache.wipe();
     const db = await openDb(name);
-    for (const store of db.objectStoreNames) expect(await db.count(store)).toBe(0);
+    const isEmpty = async () => {
+      for (const store of db.objectStoreNames) expect(await db.count(store)).toBe(0);
+    };
+    await isEmpty();
     expect(await cache.incomingCount()).toBe(0);
+    expect(await contents(cache, 'v')).toEqual(EMPTY);
+    await isEmpty();
+    await cache.session.start({ account: ANN, vaultId: 'v' });
     await fill(cache, 'v');
     expect(await contents(cache, 'v')).toEqual(FULL);
+  });
+});
+
+describe('after a sign-out', () => {
+  const writes: [string, (cache: Cache) => Promise<unknown>][] = [
+    ['items', (cache) => fill(cache, 'v')],
+    ['a file', (cache) => cache.sealBlob('f', new Blob(['secret']), meta)],
+    ['a draft', (cache) => cache.putDraft(draft('d', '2027-01-01'))],
+    ['the session', (cache) => cache.session.set({ account: ANN, vaultId: 'w' })],
+  ];
+
+  it.each(writes)('%s cannot be stored, not even by a write under way', async (_, write) => {
+    const name = freshName();
+    const [one, two] = [await signedIn(name), await signedIn(name)];
+    const pinned = one.pin();
+    // One that is quick enough is wiped with the rest.
+    const underWay = Promise.allSettled([one, two, pinned].map(write));
+    await one.wipe();
+    await underWay;
+    for (const cache of [one, two, pinned]) {
+      await expect(write(cache)).rejects.toMatchObject({ reason: 'signed-out' });
+    }
+    const db = await openDb(name);
+    for (const store of db.objectStoreNames) expect(await db.count(store)).toBe(0);
+    await one.session.start({ account: ANN, vaultId: 'v' });
+    await expect(write(pinned)).rejects.toMatchObject({ reason: 'signed-out' });
+    await write(one);
+    expect(await pinned.loadVault('v')).toEqual([]);
+  });
+
+  it('a shared file waits for the next sign-in', async () => {
+    const name = freshName();
+    await hold(name, draft('h', '2027-01-01', 'shared'));
+    const cache = await openCache(name);
+    await cache.adoptIncoming();
+    expect(await cache.incomingCount()).toBe(1);
+    await cache.session.start({ account: ANN, vaultId: null });
+    await cache.adoptIncoming();
+    expect(await cache.drafts('shared')).toHaveLength(1);
   });
 });
 

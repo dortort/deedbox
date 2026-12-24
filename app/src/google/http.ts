@@ -54,6 +54,11 @@ export class GoogleError extends Error {
   }
 }
 
+/** Also the reason of everything that a sign-out ends. */
+export function signedOut(): GoogleError {
+  return new GoogleError('unauthorized', 401, 'signed-out');
+}
+
 export type Fetch = typeof fetch;
 
 export interface HttpDeps {
@@ -61,6 +66,8 @@ export interface HttpDeps {
   clock: Clock;
   token(signal?: AbortSignal): Promise<string>;
   invalidate(token: string): void;
+  /** Aborted at the sign-out. What was asked for one person must not go out with a token of the next. */
+  session(): AbortSignal;
 }
 
 export const MAX_TRIES = 6;
@@ -122,6 +129,10 @@ function address(r: GoogleRequest): string {
   return url.href;
 }
 
+function withSignal(r: GoogleRequest, signal: AbortSignal): GoogleRequest {
+  return { ...r, signal: r.signal ? AbortSignal.any([r.signal, signal]) : signal };
+}
+
 function tooLate(): GoogleError {
   return new GoogleError('offline', 0, 'timeout');
 }
@@ -181,19 +192,20 @@ export function createHttp(d: HttpDeps): Http {
   }
 
   async function request<T>(
-    r: GoogleRequest,
+    asked: GoogleRequest,
     read: (response: Response, started: () => void) => Promise<T>,
   ): Promise<T> {
+    // One with its own token does not depend on who is signed in.
+    const r = asked.token === undefined ? withSignal(asked, d.session()) : asked;
     if (r.deadline === undefined) return tryAll(r, read);
     const late = new AbortController();
     const done = new AbortController();
-    const signal = r.signal ? AbortSignal.any([r.signal, late.signal]) : late.signal;
     d.clock.sleep(r.deadline - d.clock.now(), done.signal).then(
       () => late.abort(tooLate()),
       () => {},
     );
     try {
-      return await tryAll({ ...r, signal }, read);
+      return await tryAll(withSignal(r, late.signal), read);
     } finally {
       done.abort();
     }
@@ -211,6 +223,7 @@ export function createHttp(d: HttpDeps): Http {
       try {
         return await limit(() => attempt(r, token, read), r.signal);
       } catch (error) {
+        r.signal?.throwIfAborted();
         if (!(error instanceof GoogleError)) throw error;
         if (error.kind === 'unauthorized' && !replayed) {
           replayed = true;

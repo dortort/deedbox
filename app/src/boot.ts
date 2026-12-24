@@ -62,8 +62,11 @@ export async function boot(root: Element): Promise<void> {
   addEventListener('online', () => {
     if (googleLibrary.value === 'failed') void loadGoogle();
   });
-  // Files shared while the app was closed. They stay where they are when this fails.
-  cache.adoptIncoming().catch(console.warn);
+  const isSignedOut = computed(() => app.auth.state.value.status === 'signed-out');
+  effect(() => {
+    // Files shared while the app was closed. They stay where they are when this fails.
+    if (!isSignedOut.value) cache.adoptIncoming().catch(console.warn);
+  });
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     const url = `${import.meta.env.BASE_URL}sw.js`;
     watchForUpdates(navigator.serviceWorker, url).catch(console.warn);

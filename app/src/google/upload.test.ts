@@ -33,7 +33,11 @@ function setup(answers: Answer[], sessions: (string | null | Error)[] = []) {
   };
   const deps: UploadDeps = {
     http: http as unknown as Http,
-    auth: { token: async () => `t${token}`, invalidate: () => (token += 1) },
+    auth: {
+      token: async () => `t${token}`,
+      invalidate: () => (token += 1),
+      session: () => new AbortController().signal,
+    },
     clock: { ...testClock(), sleep: async (ms) => void sleeps.push(ms) },
     async put(r) {
       puts.push(r);

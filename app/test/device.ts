@@ -54,14 +54,20 @@ async function openBrowser(
   user: FakeUser,
   { before, after, ...o }: DeviceOptions,
 ): Promise<Browser> {
-  const fetch: Fetch = async (input, init) => {
-    init?.signal?.throwIfAborted();
-    const request = new Request(input, init);
+  const carryOut = async (request: Request) => {
     await before?.(request);
     const response = await google.handle(request);
     await after?.(request);
     return response;
   };
+  /** Like the one of a browser, it stops waiting when it is aborted, whatever Google does then. */
+  const fetch: Fetch = (input, init) =>
+    new Promise((resolve, reject) => {
+      const { signal } = init ?? {};
+      if (signal?.aborted) return reject(signal.reason);
+      signal?.addEventListener('abort', () => reject(signal.reason));
+      carryOut(new Request(input, init)).then(resolve, reject);
+    });
   const gis: Gis = {
     loadGis: async () => {},
     async requestToken({ scope }) {
@@ -92,6 +98,7 @@ export async function openDevice(
     clock,
     token: (signal) => auth.token(signal),
     invalidate: (token) => auth.invalidate(token),
+    session: () => auth.session(),
   });
   const auth: SyncDeps['auth'] = createAuth({
     config: readConfig({}),

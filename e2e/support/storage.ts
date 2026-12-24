@@ -40,7 +40,8 @@ export function readStorage(page: Page): Promise<Record<string, string>> {
       const db = await settled(indexedDB.open(name));
       if (db.objectStoreNames.contains('session')) {
         const session = db.transaction('session').objectStore('session');
-        cacheKey = (await settled(session.get('key'))) as CryptoKey | undefined;
+        const record = (await settled(session.get('key'))) as { key: CryptoKey } | undefined;
+        cacheKey = record?.key;
       }
       for (const store of db.objectStoreNames) {
         const all = db.transaction(store).objectStore(store);

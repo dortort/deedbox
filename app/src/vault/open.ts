@@ -111,9 +111,10 @@ export async function findVaults(app: App): Promise<VaultRef[]> {
 
 /** `members` are people who already have access, as everybody in a shared drive has. */
 export async function createVault(
-  app: App,
+  current: App,
   o: { name: string; parentId?: string; members?: Record<string, Member> },
 ): Promise<VaultRef> {
+  const app = forSession(current);
   const parent = o.parentId === undefined ? null : await app.drive.get(o.parentId);
   const driveId = parent?.driveId ?? null;
   // Taken first, so that the new household opens from the cache and the first poll finds the rest.
@@ -139,12 +140,17 @@ export async function createVault(
 }
 
 export async function openVault(app: App, ref: VaultRef): Promise<OpenVault> {
-  const v = await assemble(app, ref);
+  const v = await assemble(forSession(app), ref);
   void v.docs.flush().catch(() => {});
   // What is missing is made in the background. Whoever needs a folder before that waits for it.
   void completeVault(v).catch(() => {});
   void remember(v).catch(() => {});
   return v;
+}
+
+/** The household of one person must not follow into the session of the next. */
+function forSession(app: App): App {
+  return { ...app, cache: app.cache.pin() };
 }
 
 /** From the cache, or from Drive when the cache does not know the household. */

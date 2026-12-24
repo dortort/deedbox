@@ -65,6 +65,7 @@ export function createApp(deps: AppDeps): App {
     clock,
     token: (abort) => auth.token(abort),
     invalidate: (token) => auth.invalidate(token),
+    session: () => auth.session(),
   });
   const auth: Auth = createAuth({
     config,

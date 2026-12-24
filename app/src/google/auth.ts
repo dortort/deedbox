@@ -6,7 +6,7 @@ import { AccountMismatch, SignInError } from '../core/errors.ts';
 import type { Cache } from '../store/cache.ts';
 import type { DriveUser } from './drive.ts';
 import type { Gis, TokenResult } from './gis.ts';
-import { GoogleError } from './http.ts';
+import { GoogleError, signedOut } from './http.ts';
 import type { Http } from './http.ts';
 
 export type AuthState =
@@ -29,6 +29,8 @@ export interface Auth {
   hasScope(scope: 'calendar'): boolean;
   token(signal?: AbortSignal): Promise<string>;
   invalidate(token: string): void;
+  /** Aborted when this person signs out, in whichever tab. */
+  session(): AbortSignal;
   signOut(): Promise<void>;
   disconnect(): Promise<'revoked' | 'unconfirmed'>;
 }
@@ -46,6 +48,8 @@ export interface AuthDeps {
 
 const SCOPE = 'https://www.googleapis.com/auth/';
 const CALENDAR = `${SCOPE}calendar.app.created`;
+/** The tabs of a household talk over the same channel. */
+const SIGNED_OUT = 'signed-out';
 const ABOUT = 'https://www.googleapis.com/drive/v3/about';
 
 interface Waiter {
@@ -63,6 +67,11 @@ export function createAuth(d: AuthDeps): Auth {
   const waiters = new Set<Waiter>();
   let current: TokenResult | null = null;
   let scopes: string[] = [];
+  let session = new AbortController();
+  const tabs = new BroadcastChannel(cache.name);
+  tabs.addEventListener('message', ({ data }: MessageEvent<{ type: string }>) => {
+    if (data.type === SIGNED_OUT && state.value.status !== 'signed-out') leave();
+  });
 
   /** Must reach GIS without an await, or the browser blocks the popup. */
   function ask(extra: string[] = []): Promise<TokenResult> {
@@ -146,12 +155,20 @@ export function createAuth(d: AuthDeps): Auth {
     });
   }
 
-  async function forget(): Promise<void> {
+  function leave(): void {
     current = null;
     scopes = [];
-    state.value = { status: 'signed-out' };
+    session.abort(signedOut());
+    session = new AbortController();
     for (const waiter of waiters) waiter.reject(signedOut());
     waiters.clear();
+    state.value = { status: 'signed-out' };
+  }
+
+  async function forget(): Promise<void> {
+    leave();
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel has none
+    tabs.postMessage({ type: SIGNED_OUT });
     await cache.wipe();
   }
 
@@ -179,10 +196,11 @@ export function createAuth(d: AuthDeps): Auth {
         ...(hint !== undefined && { hint }),
       });
       const account = await check(result);
-      const session = await cache.session.get();
-      const same = session?.account.memberId === account.memberId;
-      if (session && !same) await cache.wipe();
-      await cache.session.set({ account, vaultId: same ? session.vaultId : null });
+      const last = await cache.session.get();
+      const same = last?.account.memberId === account.memberId;
+      if (last && !same) await forget();
+      else if (state.value.status !== 'signed-out' && !same) leave();
+      await cache.session.start({ account, vaultId: same ? last.vaultId : null });
       activate(result, account);
       return account;
     },
@@ -221,6 +239,8 @@ export function createAuth(d: AuthDeps): Auth {
 
     invalidate,
 
+    session: () => session.signal,
+
     signOut: forget,
 
     async disconnect() {
@@ -242,8 +262,4 @@ export function createAuth(d: AuthDeps): Auth {
       }
     },
   };
-}
-
-function signedOut(): GoogleError {
-  return new GoogleError('unauthorized', 401, 'signed-out');
 }

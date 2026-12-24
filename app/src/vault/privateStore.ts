@@ -97,7 +97,7 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
     const id = memberId.value;
     return untracked(() => ({
       id,
-      kept: shelf(d.cache),
+      kept: shelf(d.cache.pin()),
       unkept: shelf(memoryOnly()),
       logs: new Map(),
     }));
@@ -155,10 +155,10 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
     return { fileId: newId, create, base: { kind } };
   }
 
-  async function openLog(name: string): Promise<Log> {
-    const { cache, items } = person.peek().kept;
-    await adoptCached(person.peek().kept);
-    let item = copies(person.peek().kept, name)[0]?.item;
+  async function openLog({ kept }: Person, name: string): Promise<Log> {
+    const { cache, items } = kept;
+    await adoptCached(kept);
+    let item = copies(kept, name)[0]?.item;
     if (!item) {
       item = (await find(name)).toSorted(oldestFirst)[0];
       if (item) {
@@ -171,13 +171,13 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
       ? { fileId: item.id }
       : { fileId: (await drive.ids(1, SPACE))[0] ?? '', create };
     // A partition of its own, because everything queued in one goes to one file.
-    return createLog(d, { ...ref, vaultId: partitionOf(name), space: SPACE });
+    return createLog({ ...d, cache }, { ...ref, vaultId: partitionOf(name), space: SPACE });
   }
 
-  async function logOf(name: string): Promise<Log> {
-    const { logs } = person.peek();
+  async function logOf(name: string, now = person.peek()): Promise<Log> {
+    const { logs } = now;
     let log = logs.get(name);
-    if (!log) logs.set(name, (log = openLog(name)));
+    if (!log) logs.set(name, (log = openLog(now, name)));
     try {
       return await log;
     } catch (error) {
@@ -187,10 +187,11 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
   }
 
   /** What an earlier tab left. After this, documents and logs take care of themselves. */
-  async function sendLeftovers({ kept }: Person): Promise<void> {
-    await kept.docs.flush();
-    const logs = (await d.cache.withEvents()).filter((partition) => partition.startsWith(LOGS));
-    for (const partition of logs) await (await logOf(partition.slice(LOGS.length))).flush();
+  async function sendLeftovers(now: Person): Promise<void> {
+    const { cache, docs } = now.kept;
+    await docs.flush();
+    const logs = (await cache.withEvents()).filter((partition) => partition.startsWith(LOGS));
+    for (const partition of logs) await (await logOf(partition.slice(LOGS.length), now)).flush();
   }
 
   let served: Person | null = null;

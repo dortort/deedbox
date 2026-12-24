@@ -1,4 +1,5 @@
 import type { FakeGoogle } from '@deedbox/fake-google';
+import { AppPage } from '../../support/app.ts';
 import { expect, test } from '../../support/fixtures.ts';
 import { readStorage } from '../../support/storage.ts';
 
@@ -139,6 +140,23 @@ test('keeps the token out of every storage area, and leaves nothing behind after
   }
   await page.reload();
   await expect(app.heading).toHaveText('Your household’s records, in your own Drive');
+});
+
+test('signing out in one tab signs out the others', async ({ advance, app, context, me, page }) => {
+  const second = await context.newPage();
+  const other = new AppPage(second, me.user, new URL(page.url()).origin);
+  await other.open();
+  await other.google(second.getByRole('button', { name: 'Reconnect' }));
+  await expect(other.heading).toHaveText('Rivers household');
+
+  await app.signOut();
+  await expect(second.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  // Longer than the pause between two looks at the changes on Drive.
+  await advance(31_000);
+  const kept = async () =>
+    Object.keys(await readStorage(second)).filter((key) => key.startsWith('deedbox'));
+  expect(await kept()).toEqual([]);
+  await expect(second.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 });
 
 test('asks for every permission again when one was unticked', async ({ person }) => {

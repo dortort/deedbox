@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { deferred, settle, testClock } from '../core/testing.ts';
-import { createHttp, GoogleError } from './http.ts';
+import { createHttp, GoogleError, signedOut } from './http.ts';
 import type { Fetch, HttpDeps } from './http.ts';
 
 const FILES = 'https://www.googleapis.com/drive/v3/files';
@@ -33,8 +33,10 @@ function setup(answer: (n: number, r: Request) => Response | Promise<Response>) 
   let current = 'one';
   const token = vi.fn(async () => current);
   const invalidate = vi.fn((_token: string) => void (current = 'two'));
-  const http = createHttp({ fetch, clock: { ...clock, sleep }, token, invalidate });
-  return { http, requests, sleeps, token, invalidate, clock };
+  const person = new AbortController();
+  const session = () => person.signal;
+  const http = createHttp({ fetch, clock: { ...clock, sleep }, token, invalidate, session });
+  return { http, requests, sleeps, token, invalidate, clock, person };
 }
 
 it('sends the token, the query without undefined values and a JSON body', async () => {
@@ -167,6 +169,7 @@ it('tells a lost connection, a timeout and an abort apart', async () => {
     clock: testClock(),
     token: async () => 't',
     invalidate: () => {},
+    session: () => new AbortController().signal,
   });
   await expect(slow.json({ url: FILES, timeoutMs: 5 })).rejects.toMatchObject({
     kind: 'offline',
@@ -177,6 +180,24 @@ it('tells a lost connection, a timeout and an abort apart', async () => {
   await settle();
   abort.abort();
   await expect(stopped).rejects.toMatchObject({ name: 'AbortError' });
+});
+
+it('a sign-out ends what is under way, but not a request with a token of its own', async () => {
+  const { http, invalidate, person } = setup(
+    () =>
+      new Promise((_, reject) =>
+        person.signal.addEventListener('abort', () => reject(new Error('aborted'))),
+      ),
+  );
+  const [asked, own] = [http.json({ url: FILES }), http.json({ url: FILES, token: 'mine' })];
+  const results = Promise.allSettled([asked, own]);
+  await settle();
+  person.abort(signedOut());
+  expect(await results).toMatchObject([
+    { reason: { reason: 'signed-out' } },
+    { reason: { message: 'aborted' } },
+  ]);
+  expect(invalidate).not.toHaveBeenCalled();
 });
 
 describe('a deadline', () => {
@@ -209,6 +230,7 @@ describe('a deadline', () => {
               signal?.addEventListener('abort', () => reject(signal.reason)),
             ),
       invalidate: () => {},
+      session: () => new AbortController().signal,
     });
     const late = { kind: 'offline', reason: 'timeout' };
     const send = () => http.json({ ...write, deadline: clock.now() + 30_000 }).catch((e) => e);
@@ -226,7 +248,13 @@ describe('a deadline', () => {
   it('sends nothing when the device slept through it', async () => {
     const clock = testClock();
     const fetch = vi.fn(hang);
-    const http = createHttp({ fetch, clock, token: async () => 't', invalidate: () => {} });
+    const http = createHttp({
+      fetch,
+      clock,
+      token: async () => 't',
+      invalidate: () => {},
+      session: () => new AbortController().signal,
+    });
     const deadline = clock.now() + 30_000;
     const sent = http.json({ ...write, deadline });
     vi.spyOn(clock, 'now').mockReturnValue(deadline);

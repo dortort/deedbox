@@ -74,7 +74,7 @@ describe('openContent', () => {
   });
 
   it('is not stopped by a full disk, and does not keep large files', async () => {
-    vi.spyOn(app.cache, 'sealBlob').mockRejectedValue(new Error('quota'));
+    vi.spyOn(v.app.cache, 'sealBlob').mockRejectedValue(new Error('quota'));
     expect(await read()).toBe('first');
     vi.restoreAllMocks();
     const large = new Blob([new Uint8Array(20 * 1024 ** 2 + 1)]);

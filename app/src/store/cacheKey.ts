@@ -1,16 +1,21 @@
 import type { Db } from './db.ts';
 
-/** Read each time, never kept: another tab may have wiped the cache and made a new key. */
-export async function cacheKey(db: Db): Promise<CryptoKey> {
-  const known = await db.get('session', 'key');
-  if (known) return known as CryptoKey;
-  const made = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+/** A new one with each sign-in on a clean device, and gone with the sign-out in any tab. */
+export interface KeyRecord {
+  id: string;
+  key: CryptoKey;
+}
+
+export async function newKey(): Promise<KeyRecord> {
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
     'encrypt',
     'decrypt',
   ]);
-  const tx = db.transaction('session', 'readwrite');
-  const first = await tx.store.get('key');
-  if (!first) await tx.store.put(made, 'key');
-  await tx.done;
-  return (first as CryptoKey | undefined) ?? made;
+  return { id: crypto.randomUUID(), key };
+}
+
+/** Read each time, never kept, because another tab may have signed out. */
+export async function cacheKey(db: Db, id: string | null): Promise<CryptoKey | null> {
+  const record = (await db.get('session', 'key')) as KeyRecord | undefined;
+  return record?.id === id ? record.key : null;
 }

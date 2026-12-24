@@ -219,8 +219,8 @@ describe('an interrupted creation', () => {
     await expect(createVault(dying, { name: 'Home' })).rejects.toMatchObject({ kind: 'offline' });
     expect(w.tree()).toEqual(['Home']);
     const apps = [await w.app(ann), await w.app(ann)];
-    const refs = await Promise.all(apps.map(onlyVault));
-    const opened = await Promise.all(apps.map((app, i) => openVault(app, refs[i] ?? refs[0]!)));
+    const refs = await Promise.all(apps.map(async (app) => ({ app, found: await onlyVault(app) })));
+    const opened = await Promise.all(refs.map(({ app, found }) => openVault(app, found)));
     await w.clock.advance(5 * MINUTE);
     for (const v of opened) {
       await v.feed.poll();
@@ -576,12 +576,13 @@ describe('an open household', () => {
     await w.clock.advance(2 * MINUTE);
     const folderId = v.model.pages.value.get(page)?.folderId ?? '';
     const next = await w.app(ann, { name: app.cache.name, locks: app.locks });
-    const { loadVault } = next.cache;
-    next.cache.loadVault = async (id) => {
-      const loaded = await loadVault(id);
-      if (id === v.id) await w.clock.sleep(SECOND);
+    const cache = next.cache.pin();
+    const loadVault = async (id: string) => {
+      const loaded = await cache.loadVault(id);
+      await w.clock.sleep(SECOND);
       return loaded;
     };
+    next.cache.pin = () => ({ ...cache, loadVault });
     const opening = openVault(next, { ...v, name: 'Home' });
     await w.clock.advance(0);
     await app.drive.update(folderId, { trashed: true });

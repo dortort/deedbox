@@ -172,9 +172,9 @@ describe('createPage', () => {
     const input = { type: 'family.pet', title: 'Rex', id: 'same' };
     const make = () => Promise.all([createPage(one, input), createPage(two, input)]);
     isOnline = false;
-    const offline = expect(make()).rejects.toMatchObject({ kind: 'offline' });
+    const offline = make().catch((error: unknown) => error);
     await w.clock.advance(20_000);
-    await offline;
+    expect(await offline).toMatchObject({ kind: 'offline' });
     isOnline = true;
     const made = make();
     await w.clock.advance(3 * MINUTE);

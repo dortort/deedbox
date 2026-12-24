@@ -26,7 +26,7 @@ export type Put = (r: PutRequest) => Promise<PutResponse>;
 
 export interface UploadDeps {
   http: Http;
-  auth: Pick<Auth, 'token' | 'invalidate'>;
+  auth: Pick<Auth, 'token' | 'invalidate' | 'session'>;
   clock: Clock;
   put: Put;
 }
@@ -151,6 +151,12 @@ async function transfer(
   }
 }
 
+/** From the call on, because an upload may wait long for its turn. */
+function forSession({ auth }: UploadDeps, o: UploadOptions) {
+  const signal = auth.session();
+  return { ...o, signal: o.signal ? AbortSignal.any([o.signal, signal]) : signal };
+}
+
 export function uploadFile(
   d: UploadDeps,
   m: NewItem,
@@ -162,9 +168,11 @@ export function uploadFile(
     mimeType: m.mimeType ?? (file.type || 'application/octet-stream'),
     originalFilename: m.originalFilename ?? file.name,
   };
-  const create = () => transfer(d, { method: 'POST', url: filesUrl(), metadata }, file, o);
+  const { signal, ...options } = forSession(d, o);
+  const target: Target = { method: 'POST', url: filesUrl(), metadata };
+  const create = () => transfer(d, target, file, { ...options, signal });
   const get = (id: string) => createDrive(d.http).get(id);
-  return documents(() => createdBefore(m.id, create, get), o.signal);
+  return documents(() => createdBefore(m.id, create, get), signal);
 }
 
 export function replaceFile(
@@ -177,10 +185,9 @@ export function replaceFile(
     mimeType: file.type || 'application/octet-stream',
     originalFilename: file.name,
   };
-  return documents(
-    () => transfer(d, { method: 'PATCH', url: filesUrl(id), metadata }, file, o),
-    o.signal,
-  );
+  const options = forSession(d, o);
+  const target: Target = { method: 'PATCH', url: filesUrl(id), metadata };
+  return documents(() => transfer(d, target, file, options), options.signal);
 }
 
 export const xhrPut: Put = ({ method, url, headers, body, onProgress, signal }) =>

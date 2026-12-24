@@ -49,9 +49,10 @@ function setup(o: { account?: Account | null; session?: Session | null } = {}) {
   });
   let session = o.session ?? null;
   const cache = {
+    name: crypto.randomUUID(),
     session: {
       get: async () => session,
-      set: vi.fn(async (s: Session) => void (session = s)),
+      start: vi.fn(async (s: Session) => void (session = s)),
     },
     wipe: vi.fn(async () => void (session = null)),
   };
@@ -101,6 +102,26 @@ describe('signIn', () => {
     await other.auth.signIn();
     expect(other.cache.wipe).toHaveBeenCalledOnce();
     expect(other.session()).toMatchObject({ account: { memberId: 'bob' }, vaultId: null });
+  });
+
+  it('of another person ends everything of the one before', async () => {
+    const { auth, answers, session } = setup({
+      account: ANN,
+      session: { account: ANN, vaultId: 'v' },
+    });
+    const seen: string[] = [];
+    auth.state.subscribe(({ status }) => void seen.push(status));
+    const [waiting, before] = [auth.token(), auth.session()];
+    const refused = waiting.catch((error: unknown) => error);
+    answers.push({ token: 'bob-1' });
+    await auth.signIn();
+    expect(await refused).toMatchObject({ reason: 'signed-out' });
+    expect(before.aborted).toBe(true);
+    expect(auth.session().aborted).toBe(false);
+    expect(await auth.token()).toBe('bob-1');
+    // Whatever belongs to the first is closed before the second is there.
+    expect(seen).toEqual(['expired', 'signed-out', 'active']);
+    expect(session()?.account.memberId).toBe('bob');
   });
 
   it.each(['drive.file', 'drive.appdata'])('refuses a grant without %s', async (missing) => {
