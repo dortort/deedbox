@@ -175,12 +175,17 @@ function Group(p: {
   );
 }
 
+/** 1048.2 reads like a slip in an amount of money. */
+function amountText({ amount }: Money): string {
+  return decimalText(/\.\d$/.test(amount) ? `${amount}0` : amount);
+}
+
 function MoneyInput(p: FieldInputProps): VNode {
   const { def, value } = p;
   const usual = p.currency ?? regionCurrency();
   const known = value !== null && normaliseField(def, value) ? (value as Money) : null;
   const input = useTyped(p, {
-    amount: known ? decimalText(known.amount) : '',
+    amount: known ? amountText(known) : '',
     currency: known?.currency ?? usual,
   });
   const { amount, currency } = input.shown;

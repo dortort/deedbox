@@ -112,10 +112,10 @@ describe('FieldInput', () => {
     await userEvent.fill(currency, 'british pou');
     await userEvent.keyboard('{Enter}');
     expect(value.value).toBeNull();
-    await userEvent.fill(page.getByLabelText('Amount'), '1,250');
-    expect(value.value).toEqual({ amount: '1250', currency: 'GBP' });
+    await userEvent.fill(page.getByLabelText('Amount'), '1,250.5');
+    expect(value.value).toEqual({ amount: '1250.5', currency: 'GBP' });
     await leave();
-    await expect.element(page.getByLabelText('Amount')).toHaveValue('1250');
+    await expect.element(page.getByLabelText('Amount')).toHaveValue('1250.50');
     await userEvent.fill(page.getByLabelText('Amount'), 'lots');
     await leave();
     await expect
