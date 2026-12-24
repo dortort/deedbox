@@ -11,7 +11,7 @@ You find the Inbox in the menu and as a tab on Home. The number beside it says h
 
 ## How documents are read
 
-Deedbox reads documents on your device, two at a time, while it is open. It recognizes the text in scans and photos too. A scan can take a minute, and you can do something else meanwhile. If you use an [AI service](/docs/ai/), that service reads the text as well and usually finds more. The page about [AI and your documents](/privacy/ai/) says what it receives.
+Deedbox reads documents on your device, two at a time, while it is open. It recognizes the text in scans and photos too. A scan can take a minute, and you can do something else meanwhile. If you use an [AI service](/docs/ai/), that service reads the text as well and usually finds more. The [privacy policy](/privacy/#what-an-ai-service-receives) says what it receives.
 
 If several people or devices have the household open, only one of them reads each document.
 
