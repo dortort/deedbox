@@ -1,6 +1,6 @@
+import { GMAIL_HOST, narrowedPolicy } from '../../scripts/csp.ts';
 import { config } from './config.ts';
 import { launch, parseLaunch } from './shell/launch.ts';
-import { narrowedPolicy } from './shell/policy.ts';
 import { showNotice } from './shell/notice.ts';
 import { t } from './shell/strings.ts';
 import { applyStoredTheme } from './shell/theme.ts';
@@ -12,10 +12,14 @@ const root = document.querySelector('#app') ?? document.body;
 function narrowConnections(): void {
   const policy = document.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
-  policy.content = narrowedPolicy(localStorage.getItem('deedbox.ai'), {
-    gmail: config.gmailImport,
-    aiEndpoint: config.aiEndpoint,
-  });
+  policy.content = narrowedPolicy(
+    {
+      // Compared here, so that the public build does not even hold the address.
+      gmailHost: import.meta.env.VITE_GMAIL_IMPORT === 'on' ? GMAIL_HOST : null,
+      aiEndpoint: config.aiEndpoint,
+    },
+    localStorage.getItem('deedbox.ai'),
+  );
   document.head.append(policy);
 }
 

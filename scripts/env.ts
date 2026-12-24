@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { loadEnv } from 'vite';
+import { GMAIL_HOST } from './csp.ts';
 import type { PolicyOptions } from './csp.ts';
 import { git, root } from './lib.ts';
 
@@ -34,7 +35,7 @@ export function applyEnv(overrides: Readonly<Record<string, string>> = {}): void
 
 export function policyOptions(): PolicyOptions {
   return {
-    gmailImport: process.env['VITE_GMAIL_IMPORT'] === 'on',
+    gmailHost: process.env['VITE_GMAIL_IMPORT'] === 'on' ? GMAIL_HOST : null,
     aiEndpoint: process.env['VITE_AI_ENDPOINT'] || null,
   };
 }

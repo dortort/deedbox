@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { appPolicy, narrowedPolicy, policyHosts, sitePolicy } from './csp.ts';
+import { GMAIL_HOST, appPolicy, narrowedPolicy, policyHosts, sitePolicy } from './csp.ts';
 
 vi.mock('../app/src/ai/hosts.ts', () => ({
   aiHosts: {
@@ -8,8 +8,8 @@ vi.mock('../app/src/ai/hosts.ts', () => ({
   },
 }));
 
-const open = { gmailImport: false, aiEndpoint: null };
-const full = { gmailImport: true, aiEndpoint: 'https://ai.example.org:8443/v1' };
+const open = { gmailHost: null, aiEndpoint: null };
+const full = { gmailHost: GMAIL_HOST, aiEndpoint: 'https://ai.example.org:8443/v1' };
 
 function directive(policy: string, name: string): string[] {
   const found = policy.split('; ').find((part) => part.startsWith(`${name} `));
@@ -54,12 +54,16 @@ it('narrows the AI hosts to the provider that is on', () => {
   const google =
     "connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com/revoke";
   expect(narrowedPolicy(open, null)).toBe(`${google} https://accounts.google.com/gsi/`);
-  expect(narrowedPolicy(open, 'unknown')).toBe(narrowedPolicy(open, null));
+  for (const provider of ['unknown', 'constructor', 'custom', 'https://evil.example']) {
+    expect(narrowedPolicy(open, provider)).toBe(narrowedPolicy(open, null));
+  }
   expect(directive(narrowedPolicy(open, 'openai'), 'connect-src')).toContain(
     'https://api.openai.com',
   );
   expect(narrowedPolicy(open, 'openai')).not.toContain('huggingface');
-  expect(narrowedPolicy(full, null)).not.toContain('ai.example.org');
+  expect(narrowedPolicy(full, null)).toBe(
+    `${google} https://accounts.google.com/gsi/ https://gmail.googleapis.com`,
+  );
   expect(narrowedPolicy(full, 'custom')).toContain('https://ai.example.org:8443');
 });
 

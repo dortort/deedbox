@@ -157,7 +157,7 @@ export function checkDist(dir: string, o: Expected): string[] {
       ),
     );
   }
-  if (!o.gmailImport) {
+  if (!o.gmailHost) {
     for (const text of ['gmail.readonly', 'gmail.googleapis.com']) {
       if (code.includes(text)) problems.push(`the app contains "${text}"`);
     }

@@ -11,7 +11,7 @@ import { sri } from './lib.ts';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SCRIPT = `ask("${SCOPE}", "my-client")`;
 const expected: Expected = {
-  gmailImport: false,
+  gmailHost: null,
   aiEndpoint: null,
   calendar: false,
   ids: ['my-client'],

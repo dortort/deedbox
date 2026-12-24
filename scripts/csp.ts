@@ -1,11 +1,14 @@
 import { aiHosts } from '../app/src/ai/hosts.ts';
 
 export interface PolicyOptions {
-  gmailImport: boolean;
+  /** `GMAIL_HOST` where the build includes the import from Gmail. */
+  gmailHost: string | null;
   aiEndpoint: string | null;
 }
 
 type Directives = Record<string, readonly string[]>;
+
+export const GMAIL_HOST = 'https://gmail.googleapis.com';
 
 const GOOGLE_CONNECT = [
   'https://www.googleapis.com',
@@ -19,8 +22,8 @@ function serialise(directives: Directives): string {
     .join('; ');
 }
 
-function googleHosts({ gmailImport }: PolicyOptions): string[] {
-  return gmailImport ? [...GOOGLE_CONNECT, 'https://gmail.googleapis.com'] : GOOGLE_CONNECT;
+function googleHosts({ gmailHost }: PolicyOptions): string[] {
+  return gmailHost ? [...GOOGLE_CONNECT, gmailHost] : GOOGLE_CONNECT;
 }
 
 function customHosts({ aiEndpoint }: PolicyOptions): string[] {
