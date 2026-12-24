@@ -10,6 +10,7 @@ import { startFakeServer } from '@deedbox/fake-google/server.ts';
 import { build, createServer } from 'vite';
 import { AppPage } from './app.ts';
 import { Recorder } from './recorder.ts';
+import { betweenSaves, gateSaves } from './saves.ts';
 import { serveSite } from './site.ts';
 import type { Site } from './site.ts';
 
@@ -219,6 +220,7 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
       });
       contexts.push(context);
       await context.clock.install({ time: time.now() });
+      await gateSaves(context);
       context.on('console', (message) => {
         if (message.type() === 'error') {
           errors.seen.push(`${message.text()} (${message.location().url})`);
@@ -249,7 +251,11 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
   advance: async ({ browser, time }, use) => {
     await use(async (ms) => {
       const contexts = browser.contexts();
-      await time.skip(ms, () => Promise.all(contexts.map((c) => c.clock.fastForward(ms))));
+      const jump = () => Promise.all(contexts.map((c) => c.clock.fastForward(ms)));
+      // The app repeats a save that ran out of time only after half a minute, and no test waits
+      // that long. `quiet` does not notice one that has yet to send its first request.
+      const pages = contexts.flatMap((c) => c.pages());
+      await betweenSaves(pages, () => time.skip(ms, jump));
     });
   },
 
