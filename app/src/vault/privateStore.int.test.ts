@@ -255,6 +255,51 @@ describe('files', () => {
   });
 });
 
+describe('documents of one kind', () => {
+  type Titled = { title: { v: string } };
+  const titles = (store: PrivateStore) =>
+    [...store.docs<Titled>('chat-').value.value].map(([name, { title }]) => [name, title.v]);
+  const setTitle = (store: PrivateStore, name: string, title: string) =>
+    store.doc(name).edit((e) => e.set(['title'], title));
+
+  it('are read together, and again only where another device has changed them', async () => {
+    const phone = await open(ann);
+    await setTitle(phone.store, 'chat-a.json', 'A');
+    await setTitle(phone.store, 'chat-b.json', 'B');
+    await setTheme(phone.store, 'dark');
+    await clock.advance(0);
+    const laptop = await open(ann);
+    await laptop.store.docs('chat-').load();
+    expect(titles(laptop.store).toSorted()).toEqual([
+      ['chat-a.json', 'A'],
+      ['chat-b.json', 'B'],
+    ]);
+    expect(theme(laptop.store)).toBeUndefined();
+
+    await setTitle(phone.store, 'chat-a.json', 'A2');
+    await phone.store.remove('chat-b.json');
+    await clock.advance(0);
+    google.requests.length = 0;
+    await laptop.store.docs('chat-').load();
+    expect(titles(laptop.store)).toEqual([['chat-a.json', 'A2']]);
+    expect(google.requests.filter(({ url }) => url.includes('alt=media'))).toHaveLength(1);
+  });
+
+  it('come from this device without a connection, and fail only when there are none', async () => {
+    const name = 'laptop';
+    const first = await open(ann, { name });
+    await setTitle(first.store, 'chat-a.json', 'A');
+    await clock.advance(2 * MINUTE);
+    const isList = (r: Request) => r.url.includes('spaces=appDataFolder');
+    google.fail(isList, 'network', 1);
+    const again = await open(ann, { name });
+    await again.store.docs('chat-').load();
+    expect(titles(again.store)).toEqual([['chat-a.json', 'A']]);
+    google.fail(isList, 'network', 1);
+    await expect((await open(ann)).store.docs('chat-').load()).rejects.toThrow();
+  });
+});
+
 describe('logs', () => {
   const view = (id: string) => ({ id, t: '2027-01-01T00:00:00.000Z', by: 'ann', type: 'view' });
   const ids = async (store: PrivateStore, name = 'views.jsonl') =>

@@ -26,6 +26,11 @@ export interface PrivateStore {
     load(): Promise<T | undefined>;
     edit(change: (e: Editor, current: T | undefined) => void): Promise<void>;
   };
+  /** Every document whose name begins with this, by name. */
+  docs<T>(prefix: string): {
+    value: ReadonlySignal<ReadonlyMap<string, T>>;
+    load(): Promise<void>;
+  };
   log(name: string): Log;
   names(prefix: string): Promise<string[]>;
   remove(name: string): Promise<void>;
@@ -119,8 +124,12 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
     return found;
   }
 
-  async function fetch(s: Shelf, name: string): Promise<void> {
-    const { cache, items } = s;
+  /** Reads what is new. `isWanted` says which files `found` would list if they were there. */
+  async function refresh(
+    { cache, items }: Shelf,
+    found: DriveItem[],
+    isWanted: (name: string) => boolean,
+  ): Promise<void> {
     const read = async (item: DriveItem): Promise<CachedItem> => {
       const known = items.value.get(item.id);
       const isCurrent = known?.doc !== undefined && revision(known.item) === revision(item);
@@ -128,17 +137,22 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
       const text = await (await drive.content(item.id)).text();
       return { item, doc: upcast(JSON.parse(text) as Json) };
     };
-    const put = await Promise.all((await find(name)).map(read));
+    const put = await Promise.all(found.map(read));
     await exclusively(items, async () => {
       const merged = await withPending(cache, PARTITION, put);
-      const found = new Set(put.map(({ item }) => item.id));
+      const there = new Set(put.map(({ item }) => item.id));
       const unsaved = new Set((await cache.outbox(PARTITION)).map(({ fileId }) => fileId));
-      const gone = copies(s, name)
+      const gone = [...items.value.values()]
+        .filter(({ item }) => isWanted(item.name))
         .map(({ item }) => item.id)
-        .filter((id) => !found.has(id) && !unsaved.has(id));
+        .filter((id) => !there.has(id) && !unsaved.has(id));
       await cache.apply(PARTITION, { put: merged, remove: gone });
       show(items, merged, gone);
     });
+  }
+
+  async function fetch(s: Shelf, name: string): Promise<void> {
+    await refresh(s, await find(name), (other) => other === name);
   }
 
   async function refOf(s: Shelf, name: string): Promise<DocRef> {
@@ -274,6 +288,38 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
           await s.docs.flush();
           if (s.docs.state(fileId).peek() !== 'saved') {
             throw new GoogleError('offline', 0, `${name} is not saved`);
+          }
+        },
+      };
+    },
+
+    docs<T>(prefix: string) {
+      const isWanted = (name: string) => name.startsWith(prefix);
+      const read = ({ kept }: Person) => {
+        const names = new Set(Array.from(kept.items.value.values(), ({ item }) => item.name));
+        return new Map(
+          [...names].filter(isWanted).flatMap((name): [string, T][] => {
+            const value = valueOf<T>(kept, name);
+            return value === undefined ? [] : [[name, value]];
+          }),
+        );
+      };
+      return {
+        value: computed(() => read(person.value)),
+
+        async load() {
+          const { kept } = person.peek();
+          await adoptCached(kept);
+          if (auth.state.peek().status !== 'active') return;
+          try {
+            await refresh(
+              kept,
+              (await find()).filter(({ name }) => isWanted(name)),
+              isWanted,
+            );
+          } catch (error) {
+            const known = untracked(() => read(person.peek()));
+            if (known.size === 0 || !isPassing(error)) throw error;
           }
         },
       };
