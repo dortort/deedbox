@@ -1,10 +1,11 @@
+import { categoryOf, pageType } from '@deedbox/registry';
 import type { Category } from '@deedbox/registry';
 import type { VNode } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useApp } from '../../app.ts';
 import { registryLabel } from '../../i18n/messages.ts';
 import { attempt } from '../../shell/attempt.ts';
-import { Link } from '../../shell/router.ts';
+import { Link, navigate } from '../../shell/router.ts';
 import { Badge } from '../../ui/Badge.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
@@ -116,8 +117,13 @@ function GroupSection(p: {
   );
 }
 
-function CategoryPages(p: { vault: OpenVault; category: Category }): VNode {
-  const { category, vault } = p;
+function CategoryPages(p: {
+  vault: OpenVault;
+  category: Category;
+  /** A type from the address, to make a record of right away. */
+  wanted: string | null;
+}): VNode {
+  const { category, vault, wanted } = p;
   const [view, setView] = useView();
   const [arranging, setArranging] = useState(false);
   const own = [...vault.model.pages.value.values()].filter((page) => page.category === category.id);
@@ -128,6 +134,15 @@ function CategoryPages(p: { vault: OpenVault; category: Category }): VNode {
   const mayCreate = openCategories(vault, [category.id]).length > 0;
   const mayArrange = canReorder(vault) && groups.some(({ pages }) => pages.length > 1);
   const isArranging = arranging && mayArrange;
+  const isWanted =
+    mayCreate && wanted !== null && pageType(wanted) && categoryOf(wanted) === category;
+
+  useEffect(() => {
+    if (!isWanted) return;
+    // Back and a reload lead to the category, not to the dialog once more.
+    navigate(`/c/${category.id}`, { replace: true });
+    void newRecord(vault, category.id, wanted);
+  }, [isWanted, vault, category, wanted]);
 
   const reorder = (part: string[]) => {
     const all = rearranged(
@@ -200,7 +215,10 @@ function CategoryPages(p: { vault: OpenVault; category: Category }): VNode {
   );
 }
 
-export default function CategoryScreen(p: { params: Record<string, string> }): VNode {
+export default function CategoryScreen(p: {
+  params: Record<string, string>;
+  query: URLSearchParams;
+}): VNode {
   const vault = useApp().vault.value;
   const category = categoryById(p.params['category'] ?? '');
   if (!vault || !category) {
@@ -212,5 +230,12 @@ export default function CategoryScreen(p: { params: Record<string, string> }): V
     );
   }
   // The key drops what belongs to the other category, such as a half-made order.
-  return <CategoryPages key={category.id} vault={vault} category={category} />;
+  return (
+    <CategoryPages
+      key={category.id}
+      vault={vault}
+      category={category}
+      wanted={p.query.get('new')}
+    />
+  );
 }
