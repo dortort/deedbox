@@ -62,6 +62,11 @@ export function memoryDrive() {
         await hook('uploaded', id);
         return item;
       },
+      async update(id, { appProperties }) {
+        const { item, text } = read(id);
+        const tags = { ...item.appProperties, ...appProperties } as Record<string, string>;
+        return write(id, text, { appProperties: tags });
+      },
       async ids(count) {
         return Array.from({ length: count }, () => `new-${(ids += 1)}`);
       },

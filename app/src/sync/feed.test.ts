@@ -278,6 +278,59 @@ describe('ingest', () => {
   });
 });
 
+describe('ingest of what was there before', () => {
+  it('drops what is gone or trashed, but not what is still to be created', async () => {
+    const s = setup();
+    for (const id of ['a', 'b', 'c']) s.drive.put(id, page(id), tags('record'));
+    await s.feed.poll();
+    s.drive.remove('a');
+    s.drive.put('b', page('b'), { ...tags('record'), trashed: true });
+    const create = { name: 'new', parents: ['x'], ...tags('record') };
+    const createdAt = new Date(s.device.clock.now()).toISOString();
+    const outbox = { fileId: 'new', patch: {}, create, createdAt };
+    const item = { ...create, id: 'new' } as unknown as DriveItem;
+    await s.cache.apply('v', { put: [{ item }], remove: [], outbox });
+    s.items.value = new Map([...s.items.value, ['new', { item }]]);
+    await s.feed.ingest(['a', 'b', 'new']);
+    expect(s.seen()).toEqual(['c', 'new']);
+    expect((await s.cache.loadVault('v')).map((entry) => entry.item.id)).toEqual(['c', 'new']);
+  });
+});
+
+describe('ingest of a record without tags', () => {
+  const type = { v: 'family.pet', t: '2027', by: 'ann' };
+  const doc = { schema: 1, kind: 'page', id: 'p1', type };
+  const mimeType = 'application/vnd.deedbox.page+json';
+  const capabilities = { canEdit: true } as DriveItem['capabilities'];
+
+  it('writes them again from the content', async () => {
+    const s = setup();
+    s.drive.put('a', doc, { mimeType, capabilities });
+    await s.feed.ingest(['a']);
+    expect(s.items.value.get('a')?.item.appProperties).toEqual({
+      'vf.kind': 'record',
+      'vf.vault': 'v',
+      'vf.id': 'p1',
+      'vf.cat': 'family',
+      'vf.type': 'family.pet',
+    });
+    expect(s.items.value.get('a')?.doc).toEqual(doc);
+  });
+
+  it.each([
+    ['a record of another household', doc, { mimeType, capabilities, ...tags('record', 'w') }],
+    ['a record that is read-only', doc, { mimeType, capabilities: { canEdit: false } }],
+    ['another document', { kind: 'vault' }, { mimeType, capabilities }],
+    ['a damaged file', '{', { mimeType, capabilities }],
+    ['a file of another type', doc, { capabilities }],
+  ])('leaves %s alone', async (_, content, item) => {
+    const s = setup();
+    s.drive.put('a', content, item as Partial<DriveItem>);
+    await s.feed.ingest(['a']);
+    expect(s.seen()).toEqual([]);
+  });
+});
+
 describe('tabs', () => {
   it('one tab fetches and the others receive it, also when it was its own edit', async () => {
     const shared = {

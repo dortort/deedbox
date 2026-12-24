@@ -4,8 +4,10 @@ import type { Json } from '../core/json.ts';
 import type { Change, DriveItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import type { CachedItem } from '../store/cache.ts';
+import { PAGE_MIME } from '../vault/formats.ts';
+import type { PageDoc } from '../vault/formats.ts';
 import type { VaultRef } from '../vault/open.ts';
-import { TAG } from '../vault/tags.ts';
+import { readTags, recordTags, TAG, writeTags } from '../vault/tags.ts';
 import type { TagKind } from '../vault/tags.ts';
 import { isMissing, isPassing, revision } from './converge.ts';
 import type { Items, SyncDeps } from './docs.ts';
@@ -19,6 +21,7 @@ export interface Feed {
   rebuild(): Promise<void>;
   /** Resolves without an error when the network or the sign-in is missing. `status` tells. */
   poll(): Promise<void>;
+  /** Fetches these items at once. What is gone or trashed leaves the cache. */
   ingest(ids: string[]): Promise<{ found: string[]; missing: string[] }>;
   stop(): void;
 }
@@ -130,6 +133,28 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
     });
   }
 
+  /** Files that only this device knows of. */
+  async function notYetCreated(): Promise<Set<string>> {
+    const entries = await cache.outbox(ref.id);
+    return new Set(entries.filter(({ create }) => create).map(({ fileId }) => fileId));
+  }
+
+  /** A record of ours without its tags, which Drive keeps apart from the content. */
+  async function retag(item: DriveItem): Promise<DriveItem[]> {
+    if (belongs(item)) return [item];
+    const isOurs = item.mimeType === PAGE_MIME && !readTags(item.appProperties);
+    if (!isOurs || !item.capabilities.canEdit) return [];
+    let doc: PageDoc | null;
+    try {
+      doc = JSON.parse(await (await drive.content(item.id)).text()) as PageDoc | null;
+    } catch (error) {
+      if (isMissing(error) || error instanceof SyntaxError) return [];
+      throw error;
+    }
+    if (doc?.kind !== 'page') return [];
+    return [await drive.update(item.id, { appProperties: writeTags(recordTags(doc, ref.id)) })];
+  }
+
   async function rebuildNow(): Promise<void> {
     const before = [...items.value.keys()];
     // The token first, so that what changes during the listing is replayed.
@@ -146,9 +171,7 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
     }
     const { put, gone } = await read([...found.values()]);
     for (const id of gone) found.delete(id);
-    const unsaved = new Set(
-      (await cache.outbox(ref.id)).filter(({ create }) => create).map(({ fileId }) => fileId),
-    );
+    const unsaved = await notYetCreated();
     const remove = before.filter((id) => !found.has(id) && !unsaved.has(id));
     await commit(put, remove, { cursor, rebuiltAt: new Date(clock.now()).toISOString() });
   }
@@ -228,9 +251,13 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
         }
       };
       await Promise.all(ids.map(fetch));
-      const { put, gone } = await read(found.filter(belongs));
-      await commit(put, gone);
+      const { put, gone } = await read((await Promise.all(found.map(retag))).flat());
       const lost = new Set([...missing, ...gone]);
+      const unsaved = await notYetCreated();
+      await commit(
+        put,
+        [...lost].filter((id) => !unsaved.has(id)),
+      );
       return {
         found: ids.filter((id) => !lost.has(id)),
         missing: ids.filter((id) => lost.has(id)),
