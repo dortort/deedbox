@@ -14,4 +14,5 @@ export default async function tesseract(outDir: string): Promise<void> {
     join(modules, '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),
     join(outDir, 'eng.traineddata.gz'),
   );
+  cpSync(join(import.meta.dirname, 'tesseract-licences.txt'), join(outDir, 'LICENSES.txt'));
 }

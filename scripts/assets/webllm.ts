@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { cpSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { LIBRARY } from '../../app/src/ai/providers/webgpu/model.ts';
@@ -28,4 +28,5 @@ export default async function webllm(outDir: string, cacheDir: string): Promise<
   });
   const library = await pinnedFile(LIBRARY.url, LIBRARY.sha256, cacheDir);
   writeFileSync(join(outDir, LIBRARY.file), library);
+  cpSync(join(import.meta.dirname, 'webllm-licences.txt'), join(outDir, 'LICENSES.txt'));
 }
