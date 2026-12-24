@@ -41,9 +41,11 @@ describe('the directory of institutions', () => {
   });
 
   it.each(institutions.filter(({ phone }) => phone !== undefined))(
-    '$name has a phone number that can be called from anywhere',
+    '$name has a phone number in international form',
     ({ phone }) => {
-      expect(phone).toMatch(/^\+\d/);
+      // Ten digits after +1, and elsewhere groups of digits, without the 0 dialled inside a country.
+      expect(phone).toMatch(/^\+(?:1 [2-9]\d{2} [2-9]\d{2} \d{4}|[2-9]\d{0,2} [1-9]\d*( \d+)+)$/);
+      expect(phone?.replaceAll(/\D/g, '')).toMatch(/^\d{8,15}$/);
       expect(normaliseField(field('phone'), phone)).toBe(phone);
     },
   );
