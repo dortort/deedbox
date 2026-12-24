@@ -15,7 +15,7 @@ const copy = (fileId: string): Copy => ({
   fileId,
   vaultId: 'v',
   md5: fileId,
-  size: 1_500_000,
+  size: 1.5 * 1024 ** 2,
   usedAt: '2027-01-01T00:00:00.000Z',
   critical: true,
 });
@@ -24,7 +24,7 @@ const copies = signal<Copy[]>([]);
 const cache = { blobs: async () => copies.value } as unknown as Cache;
 
 function show(persisted: boolean, agrees = true) {
-  vi.spyOn(navigator.storage, 'estimate').mockResolvedValue({ usage: 9_000_000, quota: 1e9 });
+  vi.spyOn(navigator.storage, 'estimate').mockResolvedValue({ usage: 9 * 1024 ** 2, quota: 1e9 });
   vi.spyOn(navigator.storage, 'persisted').mockResolvedValue(persisted);
   const persist = vi.spyOn(navigator.storage, 'persist').mockResolvedValue(agrees);
   mount(

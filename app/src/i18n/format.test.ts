@@ -56,10 +56,11 @@ it('formats numbers with options', () => {
 it.each([
   [0, '0 bytes'],
   [1, '1 byte'],
-  [999, '999 bytes'],
-  [1000, '1 kB'],
-  [2_450_000, '2.5 MB'],
-  [5e15, '5,000 TB'],
+  [1023, '1,023 bytes'],
+  [1024, '1 kB'],
+  [2.45 * 1024 ** 2, '2.5 MB'],
+  [5 * 1024 ** 3, '5 GB'],
+  [5000 * 1024 ** 4, '5,000 TB'],
 ])('shows %d bytes as %s', (bytes, text) => {
   expect(formatBytes(bytes)).toBe(text);
 });

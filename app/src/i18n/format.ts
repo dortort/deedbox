@@ -36,9 +36,10 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
 
 const byteUnits = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
 
+/** In the units of Google Drive, where 1 GB has 1024 MB. */
 export function formatBytes(bytes: number): string {
-  const step = bytes < 1000 ? 0 : Math.min(Math.floor(Math.log10(bytes) / 3), 4);
-  return formatNumber(bytes / 1000 ** step, {
+  const step = bytes < 1024 ? 0 : Math.min(Math.floor(Math.log2(bytes) / 10), 4);
+  return formatNumber(bytes / 1024 ** step, {
     style: 'unit',
     unit: byteUnits[step] ?? 'byte',
     unitDisplay: step === 0 ? 'long' : 'short',

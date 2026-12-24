@@ -286,7 +286,7 @@ describe('files on their way', () => {
     vaultId: 'vault',
     dest: { to: 'inbox' },
     name: `${key}.pdf`,
-    size: 1000,
+    size: 1024,
     sent: 0,
     status: 'waiting',
     problem: null,
@@ -300,15 +300,15 @@ describe('files on their way', () => {
     const shows = () => panelsFor('banner', { vault: null }, [feature]).length;
     expect(shows()).toBe(0);
     items().value = [
-      item(1, { status: 'uploading', sent: 500 }),
+      item(1, { status: 'uploading', sent: 512 }),
       item(2, {}),
       item(3, { status: 'failed', problem: 'quota' }),
-      item(4, { status: 'done', sent: 1000, fileId: 'old' }),
+      item(4, { status: 'done', sent: 1024, fileId: 'old' }),
     ];
     expect(shows()).toBe(1);
-    await expect.element(page.getByLabelText('Adding 2 files')).toHaveAttribute('value', '1500');
+    await expect.element(page.getByLabelText('Adding 2 files')).toHaveAttribute('value', '1536');
     await press('Show each file');
-    await expect.element(page.getByText('500 bytes of 1 kB')).toBeVisible();
+    await expect.element(page.getByText('512 bytes of 1 kB')).toBeVisible();
     await expect.element(page.getByText('Your Google Drive is full.')).toBeVisible();
     await expect.element(page.getByRole('link', { name: '4.pdf' })).toBeVisible();
     await expectAccessible();
@@ -318,7 +318,7 @@ describe('files on their way', () => {
     expect(vi.mocked(cancel).mock.calls).toEqual([[1], [3]]);
     expect(vi.mocked(retry).mock.calls).toEqual([[3]]);
     navigate('/add');
-    expect(page.getByText('500 bytes of 1 kB').elements()).toHaveLength(1);
+    expect(page.getByText('512 bytes of 1 kB').elements()).toHaveLength(1);
   });
 
   it.each([

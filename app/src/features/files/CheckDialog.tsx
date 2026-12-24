@@ -1,12 +1,13 @@
+import { MAX_FILE_BYTES } from '@deedbox/registry/validators.ts';
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
+import { formatBytes } from '../../i18n/format.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
 import type { OpenVault } from '../../vault/open.ts';
 import type { Decision, Duplicate, Refused } from './add.ts';
 import { placeOfFile } from './places.ts';
-import { maxSize } from './limits.ts';
 import { t } from './strings.ts';
 import styles from './add.module.css';
 
@@ -24,7 +25,7 @@ export default function CheckDialog(p: {
   const [only] = duplicates.length === 1 ? duplicates : [];
   const reasons = {
     type: t('notAddedType'),
-    size: t('notAddedSize', { size: maxSize() }),
+    size: t('notAddedSize', { size: formatBytes(MAX_FILE_BYTES) }),
     unreadable: t('notAddedUnreadable'),
   };
   const where = ({ existing }: Duplicate) =>
@@ -96,7 +97,7 @@ export default function CheckDialog(p: {
           </ul>
           {refused.length > MOST_SHOWN && <p>{t('andMore', { n: refused.length - MOST_SHOWN })}</p>}
           {refused.some(({ why }) => why !== 'unreadable') && (
-            <p class={styles.muted}>{t('typesTaken', { size: maxSize() })}</p>
+            <p class={styles.muted}>{t('typesTaken', { size: formatBytes(MAX_FILE_BYTES) })}</p>
           )}
         </div>
       )}

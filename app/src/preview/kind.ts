@@ -13,7 +13,7 @@ const KINDS: Record<string, PreviewKind> = {
 };
 
 /** The whole file has to fit in memory to be shown. */
-export const MAX_PREVIEW_BYTES = 200 * 1000 ** 2;
+export const MAX_PREVIEW_BYTES = 200 * 1024 ** 2;
 
 export function previewKind(mimeType: string): PreviewKind | null {
   const type = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
