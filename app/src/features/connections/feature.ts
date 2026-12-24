@@ -1,14 +1,14 @@
+import { recordName } from '../../activity/names.ts';
 import { defineFeature } from '../../feature.ts';
 import type { ActivityEvent } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { t } from './strings.ts';
 
-const quoted = (name: string | undefined) => (name ? `“${name}”` : t('aRecord'));
-
 function ends({ title, page, data }: ActivityEvent, v: OpenVault) {
-  const pages = v.model.pages.value;
-  const titleOf = (id: unknown) => pages.get(String(id))?.title;
-  return { title: quoted(title ?? titleOf(page)), other: quoted(titleOf(data?.['id'])) };
+  return {
+    title: recordName(v, page, title) ?? t('aRecord'),
+    other: recordName(v, data?.['id']) ?? t('aRecord'),
+  };
 }
 
 export default defineFeature({

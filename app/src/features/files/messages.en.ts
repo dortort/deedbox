@@ -74,6 +74,7 @@ export default {
   eventMoved: 'moved {file} to {place}',
   eventMovedInbox: 'moved {file} back to the Inbox',
   eventRenamed: 'renamed a file to {file}',
+  eventRenamedUnnamed: 'renamed a file',
   eventTrashed: 'deleted {file}',
   failed: { one: '{n} file was not added', other: '{n} files were not added' },
   failedNoAccess: 'You can no longer add files here.',

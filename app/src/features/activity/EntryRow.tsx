@@ -29,7 +29,7 @@ function texts(value: unknown): string[] {
 
 function PageLink(p: { vault: OpenVault; page: Page }): VNode {
   const { id } = p.page;
-  return <Link href={`/p/${id}`}>{subjectName({ page: id } as ActivityEvent, p.vault)}</Link>;
+  return <Link href={`/p/${id}`}>{subjectName({ page: id }, p.vault)}</Link>;
 }
 
 function Part(p: { label: string; children: VNode[] }): VNode | null {

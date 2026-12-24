@@ -1,3 +1,4 @@
+import { recordName } from '../../activity/names.ts';
 import { defineFeature } from '../../feature.ts';
 import { navigate } from '../../shell/router.ts';
 import { closeLetters, hasUnsaved } from './sessions.ts';
@@ -37,10 +38,8 @@ export default defineFeature({
     },
   ],
   activity: {
-    'letter.save': ({ page, title }, v) => {
-      const name = title ?? v.model.pages.value.get(page ?? '')?.title;
-      return t('didSave', { title: name ?? t('aRecord') });
-    },
+    'letter.save': ({ page, title }, v) =>
+      t('didSave', { title: recordName(v, page, title) ?? t('aRecord') }),
   },
   start(app) {
     const stopClosing = app.vault.subscribe(closeLetters);
