@@ -437,17 +437,35 @@ describe('what cannot be read', () => {
     expect(recordIn(json, 'home')['documents']).toMatchObject([{ name: 'Policy.pdf', path: null }]);
   }, 60_000);
 
-  it('is one document that never gets through, while Google can be reached', async () => {
-    const v = await open();
-    const policy = fileId(v, 'home', 'Policy.pdf');
-    w.google.fail(isDownload(policy), 'network', 100);
-    const { missing, zip } = start(v);
-    const reading = bytesOf(zip);
-    const advancing = setInterval(() => void w.clock.advance(30_000), 50);
-    const files = await unpack(await reading).finally(() => clearInterval(advancing));
-    expect(missing).toMatchObject([{ path: 'Insurance/Home flood/Policy.pdf', reason: 'broken' }]);
-    expect(files.has('Insurance/Home flood (2)/Policy.pdf')).toBe(true);
-  }, 60_000);
+  const cutOff = () =>
+    new Response(
+      new ReadableStream({
+        pull(out) {
+          out.error(new TypeError('network error'));
+        },
+      }),
+    );
+
+  it.each<[string, () => Response | 'network']>([
+    ['has no answer', () => 'network'],
+    ['breaks off before its first byte', cutOff],
+  ])(
+    'is one document whose download always %s, while Google can be reached',
+    async (_, answer) => {
+      const v = await open();
+      const policy = fileId(v, 'home', 'Policy.pdf');
+      w.google.fail(isDownload(policy), answer(), 100);
+      const { missing, zip } = start(v);
+      const reading = bytesOf(zip);
+      const advancing = setInterval(() => void w.clock.advance(30_000), 50);
+      const files = await unpack(await reading).finally(() => clearInterval(advancing));
+      expect(missing).toMatchObject([
+        { path: 'Insurance/Home flood/Policy.pdf', reason: 'broken' },
+      ]);
+      expect(files.has('Insurance/Home flood (2)/Policy.pdf')).toBe(true);
+    },
+    60_000,
+  );
 });
 
 describe('an export ends as a whole', () => {
