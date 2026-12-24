@@ -104,21 +104,34 @@ export function slotOf(type: string | undefined, document: string | null): strin
   return (type && document && slotFor(type, document)) || undefined;
 }
 
-/** The documents that a new one takes the place of. They stay with the record. */
+/** What a document takes the place of besides an older one of its own type. */
+const REPLACES: Partial<Record<string, string>> = { 'insurance.renewal': 'insurance.policy' };
+
+/**
+ * The documents that a new one takes the place of. They stay with the record. A slot can also hold
+ * documents that belong together, such as a policy and its declarations.
+ */
 export function replacedBy(
   v: OpenVault,
   { pageId, folderId, slot }: Pick<Place, 'pageId' | 'folderId' | 'slot'>,
   fileId: string,
+  document: string | null,
 ): VaultFile[] {
   const { files, folders } = v.model;
   const wanted = folderId === undefined ? slot : (folders.value.get(folderId)?.slot ?? undefined);
   if (wanted === undefined) return [];
+  const { type } = v.model.pages.value.get(pageId) ?? {};
+  // As which a file counts that nobody has given a type.
+  const usual = type?.slots?.find(({ id }) => id === wanted)?.accepts[0] ?? null;
+  const own = document ?? usual;
+  const replaced = [own, REPLACES[own ?? '']];
   return [...files.value.values()].filter(
     (file) =>
       file.id !== fileId &&
       file.pageId === pageId &&
       file.can.canEdit &&
-      folders.value.get(file.folderId ?? '')?.slot === wanted,
+      folders.value.get(file.folderId ?? '')?.slot === wanted &&
+      replaced.includes(file.entry?.docType ?? usual),
   );
 }
 
