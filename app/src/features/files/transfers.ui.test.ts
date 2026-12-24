@@ -38,6 +38,17 @@ beforeEach(() => {
   });
 });
 
+/** From the headers of the files, because a time or a checksum can have any byte in it. */
+function namesIn(archive: ArrayBuffer): string[] {
+  const view = new DataView(archive);
+  const starts = Array.from({ length: Math.max(0, view.byteLength - 30) }, (_, i) => i);
+  return starts
+    .filter((at) => view.getUint32(at, true) === 0x04_03_4b_50)
+    .map((at) =>
+      new TextDecoder().decode(new Uint8Array(archive, at + 30, view.getUint16(at + 26, true))),
+    );
+}
+
 it('downloads one file as it is', async () => {
   await downloadFiles(v, some('a'));
   expect(saved.map(({ name }) => name)).toEqual(['Scan.pdf']);
@@ -61,10 +72,8 @@ it('puts no path into the archive, whatever a file is called', async () => {
   ];
   const other = filesVault({ files: names, content: async () => new Blob(['x']) }).v;
   await downloadFiles(other, [...other.model.files.value.values()]);
-  const archive = (await saved[0]?.blob.text()) ?? '';
-  expect(archive).toContain('.. .. .config autostart x.pdf');
-  expect(archive).toContain('Invoice 3 2027.pdf');
-  expect(archive).not.toContain('/');
+  const found = namesIn(await (saved[0]?.blob ?? new Blob()).arrayBuffer());
+  expect(found).toEqual(['.. .. .config autostart x.pdf', 'Invoice 3 2027.pdf']);
 });
 
 it('says when it cannot, instead of saving a part', async () => {
