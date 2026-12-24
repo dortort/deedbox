@@ -96,6 +96,14 @@ describe('the token popup', () => {
     expect((await allow(ann, [], only)).scope).toBe(calendar);
   });
 
+  it('waits for an answer that takes long to arrive', async () => {
+    const { ann, browser, allow, callback, errors } = await signIn({ lag: 1000 });
+    expect((await allow(ann)).access_token).toBeDefined();
+    expect(callback).toHaveBeenCalledOnce();
+    expect(errors).not.toHaveBeenCalled();
+    expect(browser.popups[0]!.closed).toBe(true);
+  });
+
   it('reports a blocked and a closed popup', async () => {
     const blocked = await signIn({ popups: false });
     blocked.ask();

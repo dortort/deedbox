@@ -75,7 +75,7 @@ export class Pages {
       page(
         'Signing in',
         script(
-          '(m, o) => { opener.postMessage(m, o); close(); }',
+          '(m, o) => opener.postMessage(m, o)',
           {
             channel: query.get('channel'),
             response: { ...response, ...(query.get('state') && { state: query.get('state') }) },

@@ -47,20 +47,16 @@ const granted = (response, scopes) => {
         this.#pending();
         config.callback(event.data.response);
       };
-      let wasClosed = false;
       const watch = setInterval(() => {
         if (!popup.closed) return;
-        // The answer of a window that closed itself can still be on its way.
-        if (!wasClosed) {
-          wasClosed = true;
-          return;
-        }
         this.#pending();
         fail('popup_closed', 'Popup window closed');
       }, 200);
       this.#pending = () => {
         clearInterval(watch);
         removeEventListener('message', receive);
+        // The window does not close itself, or it could be seen closed before its answer arrives.
+        popup.close();
         this.#pending = null;
       };
       addEventListener('message', receive);
