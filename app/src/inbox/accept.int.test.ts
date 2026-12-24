@@ -10,7 +10,7 @@ import { LockedFields } from '../core/errors.ts';
 import { autoReminders } from '../reminders/auto.ts';
 import { live } from '../sync/registers.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
-import type { PageDoc } from '../vault/formats.ts';
+import type { ActivityEvent, PageDoc } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { disconnect } from '../vault/ops/connections.ts';
 import { trashFile } from '../vault/ops/files.ts';
@@ -19,7 +19,7 @@ import { accept, finishAccepts } from './accept.ts';
 import { editExtraction, extractionOf } from './extraction.ts';
 import { buildPlan } from './plan.ts';
 import type { Decision } from './plan.ts';
-import { decision, field } from './testing.ts';
+import { decision, field, suggestion } from './testing.ts';
 
 const SLOW = 60_000;
 const DAY = 86_400_000;
@@ -83,6 +83,17 @@ const pagesOf = (type: string, at = v) =>
 const docOf = (title: string, at = v): PageDoc | undefined =>
   [...at.model.pages.value.values()].find((page) => page.title === title)?.doc;
 
+/** What the activity says about filing, on Drive and in the browsers `on`, each event once. */
+async function acceptEvents(...on: OpenVault[]): Promise<ActivityEvent[]> {
+  const stored = [...w.google.files.values()]
+    .filter(({ name }) => name.endsWith('.jsonl'))
+    .flatMap(({ content }) => new TextDecoder().decode(content).split('\n').filter(Boolean))
+    .map((line) => JSON.parse(line) as ActivityEvent);
+  const unsent = await Promise.all(on.map(({ app, id }) => app.cache.events(id)));
+  const events = [...stored, ...unsent.flat()].filter(({ type }) => type === 'inbox.accept');
+  return [...new Map(events.map((event) => [event.id, event])).values()];
+}
+
 /** Everything about the filed car policy, as another device would find it on Drive. */
 async function expectFiledOnce(): Promise<void> {
   const other = await w.open(sam, ref);
@@ -131,6 +142,44 @@ it('files an item with everything that was decided', async () => {
   await expectFiledOnce();
 });
 
+it('tells in one event what came of a document', async () => {
+  const id = inboxId();
+  const said = suggestion({ tier: 'model' });
+  await editExtraction(v, id, (e) => e.set(['suggestion'], said as never));
+  const pageId = await accept(v, id, NEW_CAR);
+  const page = v.model.pages.value.get(pageId ?? '');
+  const [company] = pagesOf('contacts.company');
+  await w.clock.advance(120_000);
+  const [event, ...others] = await acceptEvents();
+  expect(others).toEqual([]);
+  expect(event).toMatchObject({
+    file: id,
+    page: page?.id,
+    title: 'Car insurance',
+    created: [page?.folderId, page?.recordId, company?.folderId, company?.recordId],
+    data: {
+      tier: 'model',
+      fields: ['policyNumber', 'renewalDate'],
+      reminders: ['auto:renewal', expect.any(String)],
+      connections: ['sam', company?.id],
+    },
+  });
+  expect(JSON.stringify(event)).not.toContain('HM-7731902');
+});
+
+it('counts as created only what is new', async () => {
+  const company = { type: 'contacts.company', title: 'Allianz' };
+  await start({ ...HOUSEHOLD, pages: [...(HOUSEHOLD.pages ?? []), company] });
+  await accept(v, inboxId(), { ...NEW_CAR, place: { to: 'page', pageId: 'volvo' } });
+  await settle(5);
+  const [event] = await acceptEvents(v);
+  expect(event).toMatchObject({
+    page: 'volvo',
+    created: [],
+    data: { tier: null, connections: ['sam', pagesOf('contacts.company')[0]?.id] },
+  });
+});
+
 describe('an accept that is interrupted', () => {
   // Losing the answer to one request leaves Drive as losing the next request does.
   it(
@@ -159,6 +208,8 @@ describe('an accept that is interrupted', () => {
         else await accept(v, id, NEW_CAR);
         await v.docs.flush();
         await expectFiledOnce();
+        await settle(1);
+        expect(await acceptEvents(device, v)).toHaveLength(1);
       }
       expect(run.n).toBeGreaterThan(25);
     },

@@ -1,6 +1,7 @@
 import type { ActionTargets } from '../../feature.ts';
 import { defineFeature } from '../../feature.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { activity } from './activity.ts';
 import { t } from './strings.ts';
 
 // What reads, files and shows documents comes with its first use, because this is part of the
@@ -24,6 +25,7 @@ const mayRead = ({ vault, file, page }: ActionTargets['file']) =>
 
 export default defineFeature({
   id: 'inbox',
+  activity,
   routes: [
     { path: '/inbox', title: () => t('inbox'), needs: 'full', load: () => import('./Inbox.tsx') },
     {

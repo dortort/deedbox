@@ -1,6 +1,7 @@
 import { LockedFields } from '../core/errors.ts';
 import type { Json } from '../core/json.ts';
 import { GoogleError } from '../google/http.ts';
+import type { Suggestion } from '../pipeline/types.ts';
 import { isPassing } from '../sync/converge.ts';
 import { live } from '../sync/registers.ts';
 import { newCompany } from '../suggest/institutions.ts';
@@ -65,7 +66,9 @@ async function carryOut(v: OpenVault, fileId: string): Promise<string | null> {
     if (!extraction || !accepted?.v) return;
     if (!v.model.files.peek().has(fileId)) await v.feed.ingest([fileId]);
     if (v.model.files.peek().has(fileId)) {
-      await file(v, fileId, { id: extraction.id, plan: accepted.v, t: accepted.t });
+      const { id, doc } = extraction;
+      const tier = doc.suggestion?.v?.tier ?? null;
+      await file(v, fileId, { id, plan: accepted.v, t: accepted.t, tier });
     }
     await dropExtractions(v, fileId);
   });
@@ -78,9 +81,12 @@ interface Accepted {
   plan: AcceptPlan;
   /** When it was decided. */
   t: string;
+  /** What had made the suggestion, or null when nobody had read the document. */
+  tier: Suggestion['tier'] | null;
 }
 
-async function file(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Promise<void> {
+async function file(v: OpenVault, fileId: string, accepted: Accepted): Promise<void> {
+  const { plan, t } = accepted;
   const { model } = v;
   const pageId = plan.page.id;
   const fields = await openAll(fileId, plan.fields);
@@ -100,8 +106,34 @@ async function file(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Pr
   }
   await moveFile(v, fileId, dest);
   if (plan.leave !== undefined && plan.leave !== pageId) await forgetFrom(v, plan.leave, fileId);
-  await fillIn(v, fileId, { id, plan: { ...plan, fields }, t });
-  await connectAll(v, plan);
+  const reminders = await fillIn(v, fileId, { ...accepted, plan: { ...plan, fields } });
+  const connections = await connectAll(v, plan);
+  await report(v, fileId, accepted, { reminders, connections });
+}
+
+/** One event for everything, beside those of each step, which do not name the document. */
+async function report(
+  v: OpenVault,
+  fileId: string,
+  { id, plan, tier }: Accepted,
+  made: { reminders: string[]; connections: string[] },
+): Promise<void> {
+  const pages = v.model.pages.peek();
+  const own = [
+    ...(plan.page.create ? [plan.page.id] : []),
+    ...(plan.company ? [plan.company.id] : []),
+  ];
+  v.log({
+    id: await derivedId(`${id}/event`),
+    type: 'inbox.accept',
+    file: fileId,
+    page: plan.page.id,
+    created: own.flatMap((pageId) => {
+      const { folderId = null, recordId } = pages.get(pageId) ?? {};
+      return [folderId, recordId].filter((itemId) => typeof itemId === 'string');
+    }),
+    data: { tier, fields: plan.fields.map(({ key }) => key), ...made },
+  });
 }
 
 /** The folder may have gone to the trash since. */
@@ -125,10 +157,13 @@ async function openAll(
   });
 }
 
-/** Writes nothing over a value that somebody has set or removed since it was decided. */
-async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Promise<void> {
+/**
+ * Writes nothing over a value that somebody has set or removed since it was decided. Resolves with
+ * the IDs of the reminders.
+ */
+async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Promise<string[]> {
   const page = v.model.pages.peek().get(plan.page.id);
-  if (!page?.type) return;
+  if (!page?.type) return [];
   const { doc, type } = page;
   const isOpen = (register: Register<unknown> | undefined) => !register || register.t < t;
   const fields = plan.fields.filter(({ key }) => isOpen(doc.fields[key]));
@@ -157,6 +192,7 @@ async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): 
       if (isOpen(doc.reminders[key])) e.reminder(key, reminder);
     }
   });
+  return reminders.map(([key]) => key);
 }
 
 /** Takes what a document had filled in out of a record it did not belong to. */
@@ -179,7 +215,8 @@ export function filledBy({ doc }: Page, fileId: string): string[] {
   );
 }
 
-async function connectAll(v: OpenVault, plan: AcceptPlan): Promise<void> {
+/** Resolves with the IDs of the records it is connected to. */
+async function connectAll(v: OpenVault, plan: AcceptPlan): Promise<string[]> {
   const others = [...plan.connections];
   if (plan.company) others.push(await contactFor(v, plan.company));
   const pages = () => v.model.pages.peek();
@@ -192,6 +229,7 @@ async function connectAll(v: OpenVault, plan: AcceptPlan): Promise<void> {
     const label = likelyLabel(page, target);
     await connect(v, page.id, other, { ...(label !== undefined && { label }) });
   }
+  return others;
 }
 
 async function contactFor(
