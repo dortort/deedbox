@@ -7,6 +7,7 @@ import type { Field } from '../../inbox/plan.ts';
 import type { Suggestion } from '../../pipeline/types.ts';
 import { Preview } from '../../preview/Preview.tsx';
 import { attempt } from '../../shell/attempt.ts';
+import { Crumb } from '../../shell/Crumb.tsx';
 import { Link, navigate } from '../../shell/router.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
@@ -63,7 +64,14 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
   };
   return (
     <div class={styles.screen}>
-      <h1>{isFiled ? t('reviewFiled', { name: file.item.name }) : file.item.name}</h1>
+      <header class={styles.header}>
+        {!isFiled && (
+          <Crumb href="/inbox" icon="inbox">
+            {t('inbox')}
+          </Crumb>
+        )}
+        <h1>{isFiled ? t('reviewFiled', { name: file.item.name }) : file.item.name}</h1>
+      </header>
       <div class={styles.review}>
         <section
           aria-label={t('preview')}
