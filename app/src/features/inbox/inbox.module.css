@@ -1,0 +1,242 @@
+.screen,
+.list,
+.settings {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.screen h1 {
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: 3.5rem;
+  padding: var(--space-2) 0;
+  background: var(--bg);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.items {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: clip;
+  list-style: none;
+}
+
+.items > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+}
+
+.row > .buttons {
+  grid-column: 2;
+}
+
+.ticked {
+  background: var(--accent-soft);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: var(--control);
+  cursor: pointer;
+}
+
+.tick input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--accent);
+}
+
+.icon {
+  display: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.about {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+
+.facts,
+.note {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.line {
+  overflow-wrap: anywhere;
+}
+
+.review {
+  display: grid;
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.review > * {
+  min-width: 0;
+}
+
+.preview {
+  max-height: 45vh;
+  overflow: auto;
+}
+
+.form,
+.fields,
+.checks {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.checks {
+  gap: var(--space-2);
+}
+
+.busy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.detail {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.origin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.origin button {
+  margin-inline-start: calc(-1 * var(--space-4));
+}
+
+.origin q {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: var(--warn);
+  font-size: var(--text-sm);
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.choice {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: 550;
+}
+
+.choice label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--accent);
+}
+
+@media (width < 700px) {
+  /* A quiet button has no outline that would line up with the text above it. */
+  .row > .buttons > a:first-child {
+    margin-inline-start: calc(-1 * var(--space-4));
+  }
+}
+
+@media (width >= 700px) {
+  .row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+
+  .row > .buttons {
+    grid-column: auto;
+  }
+
+  .icon {
+    display: grid;
+  }
+}
+
+@media (width >= 1000px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .preview {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - 2 * var(--space-4));
+  }
+}
