@@ -19,7 +19,11 @@ function setup(...answers: unknown[]) {
     sent.push(r);
     return new Blob(['content']);
   };
-  return { drive: createDrive({ json, blob } as unknown as Http), sent };
+  const send = async (r: GoogleRequest) => {
+    sent.push(r);
+    return new Response('content');
+  };
+  return { drive: createDrive({ json, blob, send } as unknown as Http), sent };
 }
 
 async function all<T>(items: AsyncIterable<T>): Promise<T[]> {
@@ -148,6 +152,17 @@ it('reads content, or one revision of it', async () => {
   expect(sent[0]).toMatchObject({ url: `${API}/files/x`, query: { alt: 'media' } });
   expect(sent[1]).toMatchObject({ url: `${API}/files/x/revisions/r`, query: { alt: 'media' } });
   expect(sent[1]?.signal).toBeDefined();
+});
+
+it('reads content from a certain byte on', async () => {
+  const { drive, sent } = setup();
+  drive.setResourceKeys(new Map([['x', 'key']]));
+  await drive.read('x', { signal: new AbortController().signal });
+  await drive.read('x', { from: 5 });
+  const key = { 'X-Goog-Drive-Resource-Keys': 'x/key' };
+  expect(sent[0]).toMatchObject({ url: `${API}/files/x`, query: { alt: 'media' } });
+  expect(sent[0]?.signal).toBeDefined();
+  expect(sent.map(({ headers }) => headers)).toEqual([key, { ...key, Range: 'bytes=5-' }]);
 });
 
 it('sends the resource key of a file with requests for that file only', async () => {

@@ -299,6 +299,7 @@ export interface Drive {
   createShortcut(m: NewItem, targetId: string): Promise<DriveItem>;
   delete(id: string): Promise<void>;
   content(id: string, opts?: { revisionId?: string; signal?: AbortSignal; deadline?: number }): Promise<Blob>;
+  read(id: string, opts?: { from?: number; signal?: AbortSignal }): Promise<Response>;   // as it arrives; 206 from a later byte
   startPageToken(driveId?: string): Promise<string>;
   changes(token: string, driveId?: string): Promise<{ changes: Change[]; next?: string; newStart?: string }>;
   revisions(id: string): Promise<Revision[]>;
