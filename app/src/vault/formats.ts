@@ -5,6 +5,8 @@ import type { FileDest } from './ops/files.ts';
 
 export type { Address, FieldValue, Money, Repeat, Share };
 
+export const PAGE_MIME = 'application/vnd.deedbox.page+json';
+
 export interface Register<T = Json> {
   v: T | null;
   t: string;
@@ -58,6 +60,7 @@ export interface PageDoc {
   reminders: Record<string, Register<Reminder>>;
   reminderState: Record<string, Register<ReminderState>>;
   files: Record<string, Register<FileEntry>>;
+  /** Files and folders of this page, or the page folder itself, that their owner should trash. */
   removed: Record<string, Register<true>>;
   folders: Record<string, Register<{ slot?: string; accountId?: string }>>;
   order: Record<string, Register<number>>;
