@@ -1,16 +1,8 @@
-import type { PageType } from '@deedbox/registry';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { world } from '../../../test/world.ts';
 import { createVault } from '../open.ts';
 import { moveFile, renameFile, trashFile, uploadTo } from './files.ts';
 import { createPage, editPage, trashPage } from './pages.ts';
-
-// The category has no types yet.
-vi.mock('@deedbox/registry', async (load) => {
-  const real = await load<typeof import('@deedbox/registry')>();
-  const login = { ...real.pageType('family.pet'), id: 'passwords.login' } as PageType;
-  return { ...real, pageType: (id: string) => (id === login.id ? login : real.pageType(id)) };
-});
 
 const SECRET = 'Bank of Secrets';
 
