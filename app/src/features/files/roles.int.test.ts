@@ -8,7 +8,7 @@ import { listFiles } from './list.ts';
 import { mayAdd, openPages } from './places.ts';
 
 // Showing a file in a second record takes a second record.
-const everything = ['download', 'print', 'rename', 'move', 'drive', 'trash'];
+const everything = ['download', 'print', 'rename', 'type', 'move', 'drive', 'trash'];
 
 it.each<[SeedRole, string[], string[], string[] | null, boolean]>([
   // A full member cannot trash what the owner has, so it is marked as removed, which they may do.
