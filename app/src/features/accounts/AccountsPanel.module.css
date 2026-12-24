@@ -1,0 +1,84 @@
+.panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.list,
+.bills {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.account {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) 0;
+}
+
+.account:first-child {
+  padding-top: 0;
+}
+
+.account:last-child {
+  padding-bottom: 0;
+}
+
+.account + .account {
+  border-top: 1px solid var(--line);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.notes {
+  white-space: pre-line;
+}
+
+.number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control);
+}
+
+.bills {
+  gap: var(--space-1);
+}
+
+.bills li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.bills svg {
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
