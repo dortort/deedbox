@@ -1,3 +1,4 @@
+import type { Editor } from '../../sync/docs.ts';
 import type { OpenVault } from '../open.ts';
 import { noAccess } from './record.ts';
 
@@ -13,8 +14,17 @@ export function isDismissed(v: OpenVault, suggestionId: string): boolean {
   return register !== undefined && !register.del;
 }
 
-export async function dismiss(v: OpenVault, suggestionId: string): Promise<void> {
+async function edit(v: OpenVault, change: (e: Editor) => void): Promise<void> {
   const doc = vaultDocOf(v);
   if (!doc?.capabilities.canEdit) throw noAccess('suggestions of the household are read-only');
-  await v.docs.edit({ fileId: doc.id }, (e) => e.set(['dismissed', suggestionId], true));
+  await v.docs.edit({ fileId: doc.id }, change);
+}
+
+export function dismiss(v: OpenVault, suggestionId: string): Promise<void> {
+  return edit(v, (e) => e.set(['dismissed', suggestionId], true));
+}
+
+/** Shows a suggestion again that somebody has turned down. */
+export function bringBack(v: OpenVault, suggestionId: string): Promise<void> {
+  return edit(v, (e) => e.del(['dismissed', suggestionId]));
 }
