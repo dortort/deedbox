@@ -112,7 +112,7 @@ function ReloadBanner(p: { text: string; tone: 'accent' | 'warn' }): VNode {
       action={
         <Button
           variant="secondary"
-          onClick={() => applyUpdate(navigator.serviceWorker, () => location.reload())}
+          onClick={() => void applyUpdate(navigator.serviceWorker, () => location.reload())}
         >
           {t('reload')}
         </Button>
