@@ -80,8 +80,9 @@ test('tells whose edit counts when two people change one detail', async ({
   const details = page.getByRole('region', { name: 'Details', exact: true });
   await details.getByRole('button', { name: 'Edit details' }).click();
 
-  await me.context.setOffline(true);
+  // The connection goes while something typed is still unsaved: offline, nobody can start to edit.
   await details.getByLabel('Insurer').fill('Northwind');
+  await me.context.setOffline(true);
   await details.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('Saved on this device.')).toBeVisible();
   await ownerWrites('Lakeside');

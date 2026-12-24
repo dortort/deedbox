@@ -31,14 +31,15 @@ const closed = signal<ReadonlySet<string>>(new Set());
 
 function SaveState(p: { vault: OpenVault; page: Page }): VNode {
   const { page, vault } = p;
-  if (!canEdit(vault, page)) {
+  const state = vault.docs.state(page.recordId).value;
+  // Without a connection nothing can be changed, but what was changed before still waits here.
+  if (!canEdit(vault, page) && state === 'saved') {
     return (
       <Badge>
         <Icon name="lock" /> {t('readOnly')}
       </Badge>
     );
   }
-  const state = vault.docs.state(page.recordId).value;
   return (
     <span role="status" class={styles.state}>
       <Icon name={state === 'saved' ? 'check' : 'refresh'} />
