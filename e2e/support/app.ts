@@ -18,11 +18,14 @@ export class AppPage {
   readonly #page: Page;
   readonly #user: FakeUser;
   readonly #origin: string;
+  readonly #isFilmed: boolean;
 
-  constructor(page: Page, user: FakeUser, origin: string) {
+  /** With `isFilmed`, nothing happens that a video should not show. */
+  constructor(page: Page, user: FakeUser, origin: string, isFilmed = false) {
     this.#page = page;
     this.#user = user;
     this.#origin = origin;
+    this.#isFilmed = isFilmed;
     this.heading = page.locator('main h1');
   }
 
@@ -111,6 +114,8 @@ export class AppPage {
 
   /** Fails on any axe violation in either theme. */
   async axe(): Promise<void> {
+    // It would make the picture flicker between the themes, and the usual run checks it.
+    if (this.#isFilmed) return;
     for (const colorScheme of ['dark', 'light'] as const) {
       // Colours halfway through a transition would fail the contrast check.
       await this.#page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
