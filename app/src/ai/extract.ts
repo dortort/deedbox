@@ -146,11 +146,13 @@ function mergeTypes(v: OpenVault, local: Suggestion, reading: Reading, type: Pag
   const document = [reading.documentTypeId, reading.typeId, local.docType].find(fits) ?? null;
   // The list may name documents or records, and the first choice has to be of the same sort.
   const best = document !== null && local.types.some(({ id }) => docType(id)) ? document : type.id;
+  // The model settles what was open. Where the rules were sure of something else, a person decides.
+  const others = local.types.length === 1 ? local.types.filter(({ id }) => id !== best) : [];
   const isOfType = (id: string) => v.model.pages.value.get(id)?.type?.id === type.id;
   return {
     docType: document,
     pageType: type.id,
-    types: [{ id: best, score: 1 }, ...local.types.filter(({ id }) => id !== best)],
+    types: [{ id: best, score: 1 }, ...others],
     pageId: local.pageId !== null && isOfType(local.pageId) ? local.pageId : null,
     pages: local.pages.filter(({ id }) => isOfType(id)),
   };

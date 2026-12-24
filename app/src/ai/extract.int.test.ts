@@ -187,11 +187,7 @@ describe('the type', () => {
     expect(result).toMatchObject({
       docType: 'insurance.policy',
       pageType: 'insurance.pet',
-      types: [
-        { id: 'insurance.pet', score: 1 },
-        { id: 'insurance.vehicle', score: 0.6 },
-        { id: 'insurance.home', score: 0.55 },
-      ],
+      types: [{ id: 'insurance.pet', score: 1 }],
       // These belonged to the car.
       pageId: null,
       pages: [],
@@ -236,6 +232,15 @@ describe('the type', () => {
     const { ai, result } = await suggest([answer({ typeId: 'insurance.home' })], guess);
     expect(ai.requests[0]?.system.match(/^Fields of /gm)).toHaveLength(5);
     expect(result.types).toEqual([{ id: 'insurance.policy', score: 1 }]);
+  });
+
+  it('is left to the person when the device was sure of another one', async () => {
+    const guess = local({ types: [{ id: 'insurance.vehicle', score: 0.9 }] });
+    const { result } = await suggest([answer({ typeId: 'insurance.home' })], guess);
+    expect(result.types).toEqual([
+      { id: 'insurance.home', score: 1 },
+      { id: 'insurance.vehicle', score: 0.9 },
+    ]);
   });
 
   it('can stay open', async () => {
