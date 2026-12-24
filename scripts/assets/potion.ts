@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MODEL, matrixPart } from '../../app/src/suggest/vectors.ts';
+import { pinnedFile, sha256 } from '../pinned.ts';
 
 const SOURCE =
   'https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23';
@@ -35,29 +35,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 `;
 
-const sha256 = (...parts: Uint8Array[]) => {
-  const hash = createHash('sha256');
-  for (const part of parts) hash.update(part);
-  return hash.digest('hex');
-};
-
-async function download(name: keyof typeof FILES, cacheDir: string): Promise<Buffer> {
-  const file = join(cacheDir, `potion-${FILES[name].slice(0, 12)}-${name}`);
-  if (existsSync(file)) {
-    const cached = readFileSync(file);
-    if (sha256(cached) === FILES[name]) return cached;
-  }
-  const response = await fetch(`${SOURCE}/${name}`);
-  if (!response.ok) throw new Error(`${name} answered ${response.status}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (sha256(bytes) !== FILES[name]) throw new Error(`${name} is not the file that was pinned`);
-  // Tests that run at the same time must not read half a file.
-  const unfinished = `${file}.${process.pid}`;
-  mkdirSync(cacheDir, { recursive: true });
-  writeFileSync(unfinished, bytes);
-  renameSync(unfinished, file);
-  return bytes;
-}
+const download = (name: keyof typeof FILES, cacheDir: string) =>
+  pinnedFile(`${SOURCE}/${name}`, FILES[name], cacheDir);
 
 /** The only tensor of a safetensors file, and how many values one row has. */
 export function readTensor(file: Uint8Array): { values: Float32Array; dims: number } {

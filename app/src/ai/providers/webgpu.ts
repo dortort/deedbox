@@ -1,6 +1,7 @@
 import { createReusable, untilAborted } from '../../core/reusable.ts';
 import { spawnWorker } from '../../core/spawnWorker.ts';
 import { formatBytes } from '../../i18n/format.ts';
+import { parsed } from '../request.ts';
 import { AiError, checkShape } from '../types.ts';
 import type { AiProvider, ProviderDef } from '../types.ts';
 import { CONTEXT_TOKENS, LIBRARY, MODEL_BYTES, MODEL_ID, MODEL_URL } from './webgpu/model.ts';
@@ -102,14 +103,6 @@ async function generate(
     return answer;
   } finally {
     signal.removeEventListener('abort', stop);
-  }
-}
-
-function parsed(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new AiError('bad-output');
   }
 }
 
