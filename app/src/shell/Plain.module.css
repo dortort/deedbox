@@ -1,0 +1,33 @@
+.page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) 0;
+  font: 600 var(--text-lg) / 1.2 var(--font-title);
+}
+
+.mark {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}
+
+.main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: clamp(var(--space-5), 9vh, 6rem) var(--space-4) var(--space-7);
+}
