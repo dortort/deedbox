@@ -1,0 +1,121 @@
+import type { ComponentType } from 'preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { expectAccessible, mount } from '../../test/ui.tsx';
+import { Button } from '../ui/Button.tsx';
+import { Dialog } from '../ui/Dialog.tsx';
+import { closeDialogs, confirm, DialogHost, openDialog } from './dialogs.tsx';
+import { Lazy } from './Lazy.tsx';
+import { toast, ToastHost } from './toasts.tsx';
+
+describe('dialogs', () => {
+  function Rename(p: { name: string; close: (result: { name: string } | null) => void }) {
+    return (
+      <Dialog title="Rename" onClose={() => p.close(null)}>
+        <Button onClick={() => p.close({ name: `${p.name}!` })}>Save {p.name}</Button>
+      </Dialog>
+    );
+  }
+  const load = async () => ({ default: Rename });
+
+  beforeEach(() => void mount(<DialogHost />));
+  afterEach(closeDialogs);
+
+  it('openDialog gives the result, or null when it is closed', async () => {
+    const saved = openDialog(load, { name: 'Will' });
+    await userEvent.click(page.getByRole('button', { name: 'Save Will' }));
+    expect((await saved)?.name).toBe('Will!');
+    const closed = openDialog(load, { name: 'Will' });
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(await closed).toBeNull();
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('confirm can stand on top of another dialog', async () => {
+    const below = openDialog(load, { name: 'Will' });
+    await expect.element(page.getByRole('dialog', { name: 'Rename' })).toBeVisible();
+    const sure = confirm({ title: 'Sure?', confirm: 'Yes' });
+    await userEvent.click(page.getByRole('button', { name: 'Yes' }));
+    expect(await sure).toBe(true);
+    const unsure = confirm({ title: 'Sure?', confirm: 'Yes' });
+    await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    expect(await unsure).toBe(false);
+    await expect.element(page.getByRole('dialog', { name: 'Rename' })).toBeVisible();
+    closeDialogs();
+    expect(await below).toBeNull();
+  });
+});
+
+describe('toasts', () => {
+  beforeEach(() => void mount(<ToastHost />));
+  afterEach(() => {
+    for (const button of page.getByRole('button', { name: 'Dismiss' }).elements().toReversed()) {
+      (button as HTMLElement).click();
+    }
+    vi.useRealTimers();
+  });
+
+  it('announces, keeps the last three and runs the action once', async () => {
+    const run = vi.fn();
+    for (const n of [1, 2, 3]) toast(`Message ${n}`);
+    toast('Moved to trash', { action: { label: 'Undo', run } });
+    const status = page.getByRole('status');
+    await expect.element(page.getByText('Moved to trash')).toBeVisible();
+    expect(status.element().textContent).toBe('Message 2Message 3Moved to trashUndo');
+    await expectAccessible();
+    await userEvent.click(page.getByRole('button', { name: 'Undo' }));
+    expect(run).toHaveBeenCalledOnce();
+    await expect.element(page.getByText('Moved to trash')).not.toBeInTheDocument();
+  });
+
+  it('goes by itself, but not under the pointer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    toast('Saved');
+    await vi.waitUntil(() => page.getByText('Saved').query());
+    const host = page.getByRole('status').element();
+    await vi.advanceTimersByTimeAsync(100);
+    host.dispatchEvent(new PointerEvent('pointerenter'));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(host.textContent).toBe('Saved');
+    host.dispatchEvent(new PointerEvent('pointerleave'));
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(host.textContent).toBe('');
+  });
+});
+
+describe('Lazy', () => {
+  it('offers a reload when the chunk does not arrive', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mount(
+      <Lazy<object>
+        load={() => Promise.reject(new Error('gone'))}
+        props={{}}
+        after={<p>after</p>}
+      />,
+    );
+    await expect.element(page.getByRole('button', { name: 'Reload' })).toBeVisible();
+    await expect.element(page.getByText('after')).toBeVisible();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('keeps a failure inside its own place', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Bad = (): null => {
+      throw new Error('bad');
+    };
+    const load = async () => ({ default: Bad as ComponentType });
+    mount(
+      <>
+        <p>Beside it</p>
+        <Lazy load={load} props={{}} />
+      </>,
+    );
+    await expect.element(page.getByText('Something went wrong on this screen')).toBeVisible();
+    await expect.element(page.getByText('Beside it')).toBeVisible();
+    error.mockRestore();
+  });
+});
