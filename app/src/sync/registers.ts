@@ -72,17 +72,23 @@ export function live<T>(map: Record<string, Register<T>>): Record<string, Regist
   return Object.fromEntries(Object.entries(map).filter(([, register]) => !register.del));
 }
 
-/** Removes map entries deleted more than 90 days ago. A deleted register at the root stays. */
-export function purge(doc: Json, now: number): Json {
+/**
+ * Removes map entries deleted more than 90 days ago, except those that `keep` has too. A deleted
+ * register at the root stays.
+ */
+export function purge(doc: Json, now: number, keep?: Json): Json {
   const oldest = new Date(now - TOMBSTONE_LIFE).toISOString();
-  const walk = (node: Json, depth: number): Json => {
+  const walk = (node: Json, kept: Node, depth: number): Json => {
     if (!isObject(node) || isRegister(node)) return node;
-    const kept = Object.entries(node).filter(
-      ([, value]) => !(depth > 0 && isRegister(value) && value['del'] === true && value.t < oldest),
-    );
-    return Object.fromEntries(kept.map(([key, value]) => [key, walk(value, depth + 1)]));
+    const entries = Object.entries(node).flatMap(([key, value]): [string, Json][] => {
+      const same = isObject(kept) ? member(kept, key) : undefined;
+      const isDeleted = isRegister(value) && value['del'] === true;
+      if (depth > 0 && isDeleted && value.t < oldest && !same) return [];
+      return [[key, walk(value, same, depth + 1)]];
+    });
+    return Object.fromEntries(entries);
   };
-  return walk(doc, 0);
+  return walk(doc, keep, 0);
 }
 
 export function registerAt(doc: Json | undefined, path: string[]): Register | undefined {

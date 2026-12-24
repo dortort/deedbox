@@ -132,6 +132,8 @@ it('purge drops map entries deleted over 90 days ago, and nothing else', () => {
     fields: { gone: at(old, null, true), fresh: at(recent, null, true), kept: at(old) },
     list: [at(old, null, true)],
   } as unknown as Json;
+  const mine = { fields: { gone: at(old, null, true) } } as unknown as Json;
+  expect(purge(doc, now, mine)).toEqual(doc);
   expect(purge(doc, now)).toEqual({
     notes: at(old, null, true),
     fields: { fresh: at(recent, null, true), kept: at(old) },

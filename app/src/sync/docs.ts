@@ -59,7 +59,8 @@ export type Items = Signal<ReadonlyMap<string, CachedItem>>;
 
 export type SyncDeps = Pick<App, 'auth' | 'cache' | 'clock' | 'drive' | 'http' | 'locks'>;
 
-const ENTRY_LIFE = 30 * 86_400_000;
+/** How long an uploaded edit waits for its last check. One that was never sent waits for ever. */
+const CHECK_LIFE = 30 * 86_400_000;
 
 /** `vaultId` is the cache partition: the vault's ID, or 'private' for the private store. */
 export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
@@ -143,8 +144,9 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
     const entries: (OutboxEntry & { key: number })[] = [];
     for (const entry of await cache.outbox(vaultId)) {
       if (entry.fileId !== fileId) continue;
-      if (clock.now() - Date.parse(entry.createdAt) < ENTRY_LIFE) entries.push(entry);
-      else await cache.dropOutbox(entry.key);
+      const uploadedAt = Date.parse(entry.uploadedAt ?? '');
+      if (clock.now() - uploadedAt >= CHECK_LIFE) await cache.dropOutbox(entry.key);
+      else entries.push(entry);
     }
     const patch = pendingPatch(entries, fileId);
     if (patch === undefined) return finish(fileId);
@@ -169,7 +171,9 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs {
         next(remote) {
           if (schemaOf(remote) > CURRENT_SCHEMA) throw new NewerSchema();
           if (covers(remote, patch)) return null;
-          return JSON.stringify(purge(merge(remote, patch) ?? null, clock.now()));
+          const now = clock.now() + http.serverOffset();
+          // A deletion of ours has to get there, or nobody else would ever hear of it.
+          return JSON.stringify(purge(merge(remote, patch) ?? null, now, patch));
         },
       },
     );

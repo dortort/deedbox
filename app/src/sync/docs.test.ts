@@ -6,7 +6,7 @@ import type { NewItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import type { Register } from '../vault/formats.ts';
 import { createDocs } from './docs.ts';
-import type { Docs } from './docs.ts';
+import type { Docs, Editor } from './docs.ts';
 import { exclusively } from './items.ts';
 import { registerAt } from './registers.ts';
 import { itemsSignal, memoryCache, memoryDrive, shortly, testDevice } from './testing.ts';
@@ -16,6 +16,7 @@ type Doc = { fields?: Record<string, Register>; title?: Register } & Record<stri
 
 const START = '2027-01-01T00:00:00.000Z';
 const PAGE = 'page';
+const DAY = 86_400_000;
 const NEW: NewItem = { name: 'page.json', parents: ['p'], mimeType: 'application/json' };
 const reg = (v: Json, t = '2026-01-01T00:00:00.000Z', by = 'bob') => ({ v, t, by });
 
@@ -201,6 +202,15 @@ describe('saving', () => {
     expect(s.remote('fields', 'gone')).toBeUndefined();
   });
 
+  it('never purges a deletion of its own because the clock of the device runs ahead', async () => {
+    const s = setup({ doc: { schema: 1, fields: { a: reg(1) } }, offset: -100 * DAY });
+    await s.docs.edit({ fileId: PAGE }, (e) => e.del(['fields', 'a']));
+    await shortly();
+    expect(s.remote('fields', 'a')).toMatchObject({ del: true });
+    await s.clock.advance(60_000);
+    expect(await pending(s)).toEqual([]);
+  });
+
   it('does not bring a trashed file back on screen', async () => {
     const s = setup();
     s.drive.put(PAGE, { schema: 1 }, { trashed: true });
@@ -329,13 +339,51 @@ describe('interruptions', () => {
     expect(s.docs.state(PAGE).value).toBe('waiting');
   });
 
-  it('gives up an entry after 30 days', async () => {
+  /** An edit that stays unsent, and a new tab of the same browser some days later. */
+  async function later(days: number, change: (e: Editor) => void) {
+    const drive = memoryDrive();
+    const doc = { schema: 1, fields: { a: reg(1, '2026-01-01T00:00:00.000Z') } };
+    const item = drive.put(PAGE, doc);
+    const cache = memoryCache();
+    const offline = testDevice({ drive: drive.client(() => new Promise(() => {})), cache });
+    const before = createDocs(offline, 'v', itemsSignal([{ item, doc }]));
+    await before.edit({ fileId: PAGE }, change);
+    const clock = testClock(Date.parse(START) + days * DAY, shortly);
+    const docs = createDocs(
+      testDevice({ drive: drive.client(), cache, clock }),
+      'v',
+      itemsSignal(),
+    );
+    await docs.flush();
+    return { cache, clock, docs, remote: () => drive.json(PAGE) as Doc };
+  }
+
+  it('sends an edit however long it had to wait', async () => {
+    const s = await later(40, (e) => e.set(['fields', 'b'], 2));
+    expect(s.remote().fields?.['b']?.v).toBe(2);
+    // The last check still follows.
+    expect(await s.cache.outbox('v')).toHaveLength(1);
+    await s.clock.advance(60_000);
+    expect(await s.cache.outbox('v')).toEqual([]);
+  });
+
+  it('sends a deletion that is older than those it purges', async () => {
+    const s = await later(100, (e) => e.del(['fields', 'a']));
+    expect(s.remote().fields?.['a']).toMatchObject({ del: true });
+  });
+
+  it('gives up the last check 30 days after the upload, but no edit that was never sent', async () => {
     const s = setup();
-    s.drive.remove(PAGE);
     await setField(s.docs, 'a', 1);
-    await s.clock.advance(30 * 86_400_000);
+    await shortly();
+    s.drive.remove(PAGE);
+    await s.clock.advance(60_000);
+    expect(await pending(s)).toHaveLength(1);
+    await setField(s.docs, 'b', 1);
+    await s.clock.advance(30 * DAY);
     await s.docs.flush();
-    expect(await pending(s)).toEqual([]);
+    expect(await pending(s)).toMatchObject([{ patch: { fields: { b: { v: 1 } } } }]);
+    expect(s.docs.state(PAGE).value).toBe('waiting');
   });
 });
 
