@@ -28,21 +28,26 @@ export interface SentMail {
 
 export interface FakeEvent {
   id: string;
-  /** The event resource as the client sent it. */
+  /** The event resource as the client sent it, without `id` and `status`, with later patches merged in. */
   body: Record<string, unknown>;
 }
 
 export interface FakeCalendar {
   id: string;
   summary: string;
+  timeZone: string;
   events: FakeEvent[];
 }
 
 export interface FakeMail {
   id: string;
   from: string;
+  /** Default: the address of the account. */
+  to?: string;
   subject: string;
   date: string;
+  /** Default: INBOX. */
+  labels?: string[];
   attachments: { filename: string; mimeType: string; data: Uint8Array<ArrayBuffer> }[];
 }
 
