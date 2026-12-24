@@ -1,6 +1,6 @@
 import type { FieldDef } from '@deedbox/registry';
 import type { VNode } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SlotProps } from '../../feature.ts';
 import { FieldInput } from '../../forms/FieldInput.tsx';
 import { FieldReadView, FieldValueView, LockedValue } from '../../forms/FieldValueView.tsx';
@@ -28,6 +28,7 @@ function DetailInput(p: {
   detail: Detail;
   drafts: Drafts;
   currency: string | undefined;
+  onProblem: (isWrong: boolean) => void;
 }): VNode {
   const { currency, detail, drafts, vault } = p;
   const { def, read } = detail;
@@ -59,6 +60,7 @@ function DetailInput(p: {
         def={def}
         value={typed === undefined ? stored : typed}
         onChange={put}
+        onProblem={p.onProblem}
         {...(currency !== undefined && { currency })}
       />
       {misfit !== null && typed === undefined && (
@@ -110,6 +112,8 @@ export default function DetailsPanel(p: SlotProps['page.section']): VNode {
   useEffect(() => {
     if (justMade.peek() === page.id) justMade.value = null;
   }, [page.id]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const wrongRef = useRef(new Set<string>());
   const { declared, other } = detailsOf(page);
   const mayEdit = canEdit(vault, page);
   // What is typed stays in sight until it is saved, also when the connection is lost.
@@ -122,8 +126,21 @@ export default function DetailsPanel(p: SlotProps['page.section']): VNode {
     { id: 'other', title: t('otherDetails'), all: other, filled: other },
   ].filter((group) => (isEditing ? group.all : group.filled).length > 0);
 
+  const toggle = (button: HTMLElement) => {
+    // Closing now would throw away what was typed and does not fit.
+    if (isEditing && wrongRef.current.size > 0) {
+      // Leaving the control makes it say what is wrong, with the next rendering.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      setTimeout(() => panelRef.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus());
+      return;
+    }
+    button.focus();
+    setOpen(!isEditing);
+    if (isEditing) void drafts.end();
+  };
+
   return (
-    <div class={styles.panel}>
+    <div ref={panelRef} class={styles.panel}>
       <SaveProblem drafts={drafts} />
       {isBlank && !isEditing && <p class={styles.muted}>{t('noDetails')}</p>}
       {groups.map((group) => (
@@ -138,6 +155,10 @@ export default function DetailsPanel(p: SlotProps['page.section']): VNode {
                   detail={detail}
                   drafts={drafts}
                   currency={currency}
+                  onProblem={(isWrong) => {
+                    if (isWrong) wrongRef.current.add(detail.def.key);
+                    else wrongRef.current.delete(detail.def.key);
+                  }}
                 />
               ))}
             </div>
@@ -151,10 +172,9 @@ export default function DetailsPanel(p: SlotProps['page.section']): VNode {
           <Button
             variant={isEditing ? 'primary' : 'secondary'}
             icon={isEditing ? 'check' : 'edit'}
-            onClick={() => {
-              setOpen(!isEditing);
-              if (isEditing) void drafts.end();
-            }}
+            // An error that appears on leaving a field would move the button away under the pointer.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => toggle(event.currentTarget)}
           >
             {isEditing ? t('done') : isBlank ? t('addDetails') : t('editDetails')}
           </Button>
