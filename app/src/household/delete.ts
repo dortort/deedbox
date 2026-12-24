@@ -48,13 +48,14 @@ export async function finishDeletions(app: App): Promise<void> {
   const prefs = await prefsOf(app).load();
   const session = await app.cache.session.get();
   for (const [id, entry] of Object.entries(prefs?.vaults ?? {})) {
-    if (entry.v?.role !== 'owner') continue;
-    // It is open, or about to be. The person then sees that it is gone, and closes it.
-    const cached = await app.cache.loadVault(id);
-    if (session?.vaultId === id && cached.some(({ item }) => item.id === id)) continue;
+    if (entry.v?.role !== 'owner' || !(await isTrashed(app, id))) continue;
     // Somebody who trashed the folder by mistake can still restore it with these changes.
     if ((await app.cache.outbox(id)).length > 0) continue;
-    if (await isTrashed(app, id)) await forgetHousehold(app, id);
+    // It is open, or about to be. The person then sees that it is gone, and closes it.
+    const isOpening =
+      session?.vaultId === id && (await app.cache.loadVault(id)).some(({ item }) => item.id === id);
+    if (isOpening || app.vault.peek()?.id === id) continue;
+    await forgetHousehold(app, id);
   }
 }
 
