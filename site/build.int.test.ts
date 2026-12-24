@@ -114,3 +114,11 @@ it('gives headings the IDs that GitHub gives them', () => {
   expect(headings).toEqual(['Use x & y', 'Again', 'Again']);
   expect(html.match(/id="[^"]*"/g)).toEqual(['id="use-x--y"', 'id="again"', 'id="again-1"']);
 });
+
+it('puts a table in a box that scrolls and has the name of its section', () => {
+  const { html, text } = render('## Yours & mine\n\n| A | B |\n|---|---|\n| 1 | 2 |');
+  expect(html).toContain(
+    '<div class="table" role="group" aria-label="Yours &amp; mine" tabindex="0"><table>',
+  );
+  expect(text).toBe('Yours & mine A B 1 2');
+});

@@ -161,6 +161,10 @@ nav a[aria-current] {
   font-size: 0.9375rem;
 }
 
+.table {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

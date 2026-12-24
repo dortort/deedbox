@@ -40,7 +40,8 @@ test('every page is accessible, fits a phone and asks no other host @smoke', asy
   for (const path of [...paths, '/404.html']) {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
-      await page.setViewportSize({ width: colorScheme === 'light' ? 1280 : 360, height: 740 });
+      // 320 pixels is the narrowest window that WCAG 1.4.10 asks a page to fit.
+      await page.setViewportSize({ width: colorScheme === 'light' ? 1280 : 320, height: 740 });
       await page.goto(`${site.origin}${path}`);
       await expect(page.locator('h1')).toHaveCount(1);
       const { violations } = await new AxeBuilder({ page }).analyze();
@@ -53,6 +54,29 @@ test('every page is accessible, fits a phone and asks no other host @smoke', asy
     }
   }
   expect(outside).toEqual([]);
+});
+
+test('a table that is wider than a phone scrolls inside the page @smoke', async ({
+  page,
+  site,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(`${site.origin}/docs/your-account/`);
+  // Not every browser has hyphens for English. Without a language, none hyphenates.
+  await page.evaluate(() => {
+    document.documentElement.lang = '';
+  });
+  const table = page.getByRole('group', { name: 'Sign out, disconnect or delete?' });
+  await expect
+    .poll(() => table.evaluate((box) => box.scrollWidth - box.clientWidth))
+    .toBeGreaterThan(0);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+  await table.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => table.evaluate((box) => box.scrollLeft)).toBeGreaterThan(0);
 });
 
 test('every link inside the website leads somewhere @smoke', async ({ page, site }) => {
