@@ -6,7 +6,7 @@ when: calendar
 summary: Get your reminders by email through a calendar of their own in Google Calendar.
 ---
 
-Deedbox runs only while you have it open, so it cannot write to you by itself. Google Calendar can. Turn on Calendar reminders, and Deedbox puts the reminders of your household into a calendar of its own there. Google then sends you an email when one is due.
+The [Reminders](/docs/reminders/) in Deedbox show what is due while you look. Deedbox runs only while you have it open, so it cannot write to you by itself. Google Calendar can. Turn on Calendar reminders, and Deedbox puts the reminders of your household into a calendar of its own there. Google then sends you an email when one is due.
 
 Only members who share the whole household can turn this on. Everybody does it for themselves and gets their own calendar and emails.
 
