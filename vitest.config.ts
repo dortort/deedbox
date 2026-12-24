@@ -30,6 +30,10 @@ export default defineConfig({
           include: [
             '@preact/signals',
             'axe-core',
+            'client-zip',
+            'idb',
+            'minisearch',
+            'pdfjs-dist',
             'preact',
             'preact/hooks',
             'preact/jsx-dev-runtime',
