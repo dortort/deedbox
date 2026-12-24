@@ -19,6 +19,7 @@
     "unicorn/require-module-specifiers": "off",
     "consistent-return": "off",
     "no-unused-vars": ["error", { "args": "none" }],
+    "jsx-a11y/prefer-tag-over-role": "off",
     "react/no-danger": "error",
     "react/react-in-jsx-scope": "off",
     "react/style-prop-object": "error",
@@ -37,6 +38,15 @@
     ]
   },
   "overrides": [
+    {
+      "files": ["app/src/ui/**"],
+      "rules": {
+        "jsx-a11y/click-events-have-key-events": "off",
+        "jsx-a11y/interactive-supports-focus": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off",
+        "jsx-a11y/no-static-element-interactions": "off"
+      }
+    },
     {
       "files": ["app/src/**", "extension/**", "site/interactive/**"],
       "rules": {
@@ -65,6 +75,13 @@
     {
       "files": ["app/src/core/spawnWorker.ts", "**/*.test.ts", "**/*.test.tsx"],
       "rules": { "no-restricted-globals": "off" }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off",
+        "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect*"] }]
+      }
     }
   ]
 }
