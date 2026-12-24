@@ -20,7 +20,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 
 ## 2. Conventions
 
-- ES modules, TypeScript strict plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`. Relative imports carry their `.ts` or `.tsx` extension, because Node runs `scripts/`, `fake-google/` and `registry/` directly.
+- ES modules, TypeScript strict plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`. Relative imports carry their `.ts` or `.tsx` extension, because Node runs `scripts/`, `fake-google/` and `registry/` directly. Workspace packages import each other by name: `@deedbox/registry`, `@deedbox/registry/fields.ts`, `@deedbox/fake-google`, `@deedbox/app/test/seed.ts`.
 - Logic lives in `.ts` files without DOM access and takes `fetch`, clock, storage and locks as parameters. Components live in `.tsx`.
 - Unit tests sit beside the code as `*.test.ts`, integration tests as `*.int.test.ts`, end-to-end tests in `e2e/specs/<feature>/*.spec.ts`.
 - Dates without a time are `YYYY-MM-DD` strings. Instants are ISO 8601 UTC with milliseconds, so string order is time order.
@@ -173,15 +173,24 @@ t('count', { n: 3 });
 ```ts
 // app/src/app.ts
 export interface App {
-  config: Config; auth: Auth; http: Http; drive: Drive; picker: Picker;
+  config: Config; auth: Auth; http: Http; drive: Drive; upload: UploadDeps; picker: Picker;
   cache: Cache; private: PrivateStore;
   vault: Signal<OpenVault | null>; jobs: ReadonlySignal<Jobs | null>;
   clock: Clock; locks: Locks;                   // locks.run(name, fn, { ifAvailable? })
 }
 export interface Clock { now(): number; sleep(ms: number, signal?: AbortSignal): Promise<void>; random(): number }
 export function createApp(deps: AppDeps): App;  // tests pass fakes; boot.ts passes the browser
-export function useApp(): App;                  // Preact context
+export const AppContext: Context<App | null>;   // the shell provides it
+export function useApp(): App;
+export interface AppDeps {
+  config: Config; clock: Clock; locks: Locks; cache: Cache; fetch: Fetch; put: Put; gis: Gis;
+  picker: (d: PickerDeps) => Picker;
+  account: Account | null;                      // from the cached session; auth starts as 'expired' for this person
+  jobs: JobDef[];
+}
 ```
+
+`createApp` starts the jobs when `app.vault` is set and stops them when it changes. `boot.ts` opens the cache first, because the cached session decides how auth starts.
 
 ### Configuration
 
@@ -222,7 +231,7 @@ export interface Auth {
 }
 ```
 
-`gis.ts` loads `https://accounts.google.com/gsi/client` once and exposes `requestToken({ scope, prompt, hint }): Promise<TokenResult>`. Gmail accounts use it directly with their own client and `include_granted_scopes: false`. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise the screen says it could not confirm and links to `myaccount.google.com/permissions`.
+`gis.ts` loads `https://accounts.google.com/gsi/client` once with `loadGis()` and exposes `requestToken({ scope, prompt, hint }): Promise<TokenResult>` and `revokeToken(token)`. `TokenResult` is `{ token, expiresIn, scopes }`. A sign-in that fails rejects with `SignInError`, whose `kind` is `popup-blocked`, `cancelled`, `scope-missing` or `failed`. Gmail accounts use it directly with their own client and `include_granted_scopes: false`. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise the screen says it could not confirm and links to `myaccount.google.com/permissions`.
 
 ### HTTP
 
@@ -234,16 +243,17 @@ export interface GoogleRequest {
   signal?: AbortSignal; timeoutMs?: number;     // default 30000
   token?: string;                               // Gmail; default auth.token()
 }
-export interface Http { json<T>(r: GoogleRequest): Promise<T>; blob(r: GoogleRequest): Promise<Blob>; send(r: GoogleRequest): Promise<Response> }
+export interface Http { json<T>(r: GoogleRequest): Promise<T>; blob(r: GoogleRequest): Promise<Blob>; send(r: GoogleRequest): Promise<Response>;
+  serverOffset(): number }                      // Google's clock minus this device's, in ms
 export type GoogleErrorKind = 'unauthorized' | 'scope' | 'no-access' | 'rate' | 'quota' | 'policy' | 'conflict' | 'invalid' | 'offline' | 'server';
 export class GoogleError extends Error { kind: GoogleErrorKind; status: number; reason: string }
 ```
 
-- 401: invalidate, wait for a token, replay once.
+- 401: invalidate, wait for a token, replay once. A request that brought its own `token` is not replayed.
 - 429, 5xx, 403 `rateLimitExceeded` or `userRateLimitExceeded`: full jitter, base 1 s, cap 32 s, 6 tries. `sharingRateLimitExceeded` is not retried.
 - 404 and 403 `appNotAuthorizedToFile` both map to `no-access`.
 - At most six requests at once; uploads have their own pool of two.
-- `Date` response headers feed `serverOffset()`, used for stamps.
+- `Date` response headers feed `serverOffset()`, used for stamps. It belongs to the client, not the module, so that tests can hold several people with different clocks.
 
 ### Drive
 
@@ -280,7 +290,9 @@ Every call sends `supportsAllDrives=true`; lists add `includeItemsFromAllDrives=
 // upload.ts
 export function uploadFile(d: UploadDeps, m: NewItem, file: File, o: { onProgress?(sent: number): void; signal?: AbortSignal }): Promise<DriveItem>;
 export function replaceFile(d: UploadDeps, id: string, file: File, o: { onProgress?(sent: number): void; signal?: AbortSignal }): Promise<DriveItem>; // new content, same ID
-// UploadDeps.put is XHR in the browser and fetch in Vitest
+export interface UploadDeps { http: Http; auth: Pick<Auth, 'token' | 'invalidate'>; clock: Clock; put: Put }
+export const xhrPut: Put;                       // the browser
+export function fetchPut(send: Fetch): Put;     // Vitest
 ```
 
 ### Picker
@@ -496,6 +508,8 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 
 ### Private store (`appDataFolder`)
 
+`PrefsDoc` in `formats.ts` is the type of `prefs.json`.
+
 | File | Shape |
 |---|---|
 | `prefs.json` | `{ schema, kind:'prefs', vaults: { [vaultId]: Register<{ name, role, lastOpenedAt }> }, recents: { [id]: Register<{ vaultId, kind:'page'\|'file' }> }, ui: { [key]: Register<Json> }, calendars: { [vaultId]: Register<string> }, gmail: { [email]: Register<GmailSettings> } }` |
@@ -530,6 +544,7 @@ The service worker has no key, so it writes shared files as plain blobs to a sec
 export interface Cache {
   session: { get(): Promise<Session | null>; set(s: Session): Promise<void> };
   loadVault(vaultId: string): Promise<CachedItem[]>;                  // decrypted
+  cursor(vaultId: string): Promise<{ token: string; rebuiltAt: string } | null>;
   apply(vaultId: string, c: { put: CachedItem[]; remove: string[]; cursor?: string; outbox?: OutboxEntry; events?: ActivityEvent[] }): Promise<void>; // one transaction
   outbox(vaultId: string): Promise<(OutboxEntry & { key: number })[]>; dropOutbox(key: number): Promise<void>;
   events(vaultId: string): Promise<(ActivityEvent & { key: number })[]>; dropEvents(keys: number[]): Promise<void>;
@@ -541,6 +556,8 @@ export interface Cache {
 }
 export interface Draft { id: string; kind: 'scan' | 'shared'; createdAt: string; meta: Json; parts: Blob[] }
 export interface CachedItem { item: DriveItem; doc?: Json }
+export interface Session { account: Account; vaultId: string | null } // the key and lock records stay inside store/
+export function openCache(name?: string): Promise<Cache>;             // default 'deedbox'; shared files are in `<name>-incoming`
 // vault/privateStore.ts
 export interface PrivateStore {
   doc<T>(name: string, o?: { cache?: false }): { value: ReadonlySignal<T | undefined>; load(): Promise<T | undefined>; edit(change: (e: Editor, current: T | undefined) => void): Promise<void> };
@@ -566,7 +583,12 @@ export interface Editor {
   set(path: string[], v: Json, extra?: { src?: string; by?: string; sensitive?: true }): void;
   del(path: string[]): void;
 }
+export type Items = Signal<ReadonlyMap<string, CachedItem>>;  // by Drive ID
+export type SyncDeps = Pick<App, 'auth' | 'cache' | 'clock' | 'drive' | 'http' | 'locks'>;
+export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs;
 ```
+
+`openVault` makes one `Items` signal per vault and gives it to the documents, the feed and the model. The feed and the documents write it, and the model is computed from it. `vaultId` is the cache partition; the private store uses `private`.
 
 `edit` stamps registers (`t = max(now + serverOffset, replaced.t + 1 ms)`), updates the cache and the outbox in one transaction, and resolves then. `Editor` must be used for every change; nothing writes a register by hand.
 
@@ -580,9 +602,9 @@ Flush, per file, under Web Lock `doc:<fileId>`:
 
 Autosave: text inputs call `edit` after 2 s idle and on blur.
 
-`sync/feed.ts`: `createFeed(app, vaultRef)` with `rebuild()`, `poll()`, `ingest(ids: string[])`, `status`. Order of a rebuild: start token, tag listing, replay. The leader tab holds Web Lock `feed:<vaultId>`; others receive changes through `BroadcastChannel('deedbox')`.
+`sync/feed.ts`: `createFeed(deps, vaultRef, items)` with `rebuild()`, `poll()`, `ingest(ids: string[])`, `status`. Order of a rebuild: start token, tag listing, replay. The leader tab holds Web Lock `feed:<vaultId>`; others receive changes through `BroadcastChannel('deedbox')`.
 
-`sync/log.ts`: `createLog({ fileId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`.
+`sync/log.ts`: `createLog(deps, { fileId, create?, vaultId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`.
 
 `sync/migrate.ts`: `CURRENT_SCHEMA`, `migrations`, `upcast(doc)`, `fence: ReadonlySignal<boolean>`. When a document's schema is higher than `CURRENT_SCHEMA`, `edit` rejects with `NewerSchema` and the shell shows "Reload to update".
 
@@ -644,7 +666,8 @@ linkFile(v, fileId, pageId): Promise<void>;                                // se
 renameFile(v, fileId, name): Promise<void>;
 trashFile(v, fileId): Promise<void>;                                       // or marks it removed
 createFolder(v, pageId, name, o?: { slot?: string; accountId?: string; id?: string }): Promise<string>;
-renameFolder / trashFolder / reorderFiles
+renameFolder(v, folderId, name): Promise<void>;  trashFolder(v, folderId): Promise<void>;
+reorderFiles(v, pageId, ids: string[]): Promise<void>;                     // file and folder IDs
 findDuplicate(v, file: File): Promise<VaultFile | null>;                   // before upload, SHA-256, up to 50 MB
 findDuplicateOf(v, fileId): VaultFile | null;                              // in Drive: cached sha256Checksum, then md5Checksum
 // vault/ops/connections.ts
@@ -940,7 +963,7 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 | End to end | Playwright, built `dist/` | Whole flows, CSP, service worker, accessibility |
 | Contract | Vitest, opt-in | The fake's contract suite against a real account |
 
-Gate: 90% lines and 85% branches over `app/src/**/*.ts`, `registry/**/*.ts`, `scripts/csp.ts`, excluding `*.tsx` and the browser-only files below, which are listed one by one in the Vitest configuration. The report prints coverage per directory.
+Gate: 90% lines and 85% branches over `app/src/**/*.ts`, `registry/**/*.ts`, `scripts/csp.ts`, excluding `*.tsx` and the browser-only files below, which are listed one by one in the Vitest configuration. The report prints coverage per directory. A file that still contains a `not implemented` body is left out, so the gate starts for each file when it is written.
 
 | Excluded | Covered by |
 |---|---|
@@ -1013,9 +1036,13 @@ export interface ProbeContext { app: App; vault: OpenVault | null; folderId: str
 | `pnpm dev:fake` | The same, in a browser wired to the fake, with a seeded vault |
 | `pnpm build` | Assets, app, site into `dist/`; extension zip and release notes into `dist-meta/` |
 | `pnpm build:full` | The app with every optional capability on and client, key and app IDs that are not the publisher's, into `dist-full/` |
+| `pnpm typecheck` | Every TypeScript project: scripts and fake, registry, app, workers, app tests, site, extension, e2e |
+| `pnpm lint` | oxlint with type information, then `check-imports.ts` |
+| `pnpm test`, `pnpm test:int` | Unit tests; integration tests. `pnpm test:coverage` runs both with the gate |
+| `pnpm e2e` | Playwright against `dist/` |
 | `pnpm verify` | Format, lint, imports, names, types, tests with coverage, build, `check:dist`, e2e |
 | `pnpm report` | Records the report flows |
-| `pnpm test:contract` | Contract suite against a real account |
+| `pnpm test:contract` | Contract suite against a real account (`fake-google/**/*.live.test.ts`) |
 | `pnpm release` | Version, changelog, release commit |
 
 `dist/`: site at the root, `/app/`, `/docs/`, `/privacy/`, `/security/`, `/changelog/`, `/unlock/`, `404.html`, optional `/.well-known/assetlinks.json`. The extension zip and release notes go to `dist-meta/`.
@@ -1059,7 +1086,7 @@ All installed by the foundation, exact versions. Feature work does not edit `pac
 |---|---|
 | app | `preact` 11.3.0, `@preact/signals` 2.12.0, `idb` 8.0.4, `minisearch` 7.3.0, `marked` 18.4.4, `pdfmake` 0.3.16, `client-zip` 2.6.0, `pdfjs-dist` 6.5.438, `tesseract.js` 7.0.0, `tesseract.js-core` 7.0.0, `@tesseract.js-data/eng` 1.0.0, `@huggingface/tokenizers` 0.2.0, `@mlc-ai/web-llm` 0.2.89 |
 | site | `marked`, `minisearch` |
-| dev | `typescript` 7.1.2, `vite` 8.4.5, `vitest` and `@vitest/coverage-v8` 5.1.2, `fake-indexeddb` 6.2.9, `@playwright/test` 1.66.1, `@axe-core/playwright` 4.14.1, `oxlint` 1.99.0, `oxlint-tsgolint` 7.1.2000, `prettier` 3.10.3, `ajv` 8.20.0, `git-cliff` 2.14.2, `@types/google.picker` 0.0.52, `@types/pdfmake` 0.3.6, `@types/chrome` 0.3.10, `@webgpu/types` 0.1.74, `@types/node` for Node 24 |
+| dev | `typescript` 7.1.2, `vite` 8.4.5, `vitest` and `@vitest/coverage-v8` 5.1.2, `fake-indexeddb` 6.2.9, `@playwright/test` 1.66.1, `@axe-core/playwright` 4.14.1, `oxlint` 1.99.0, `oxlint-tsgolint` 7.1.2000, `prettier` 3.10.3, `ajv` 8.20.0, `git-cliff` 2.14.2, `@types/google.picker` 0.0.52, `@types/pdfmake` 0.3.6, `@types/chrome` 0.3.10, `@webgpu/types` 0.1.74, `@types/node` 24.19.5 |
 
 ## 15. Site
 
@@ -1092,5 +1119,22 @@ export interface Locks { run<T>(name: string, fn: () => Promise<T>, o?: { ifAvai
 export interface Found { kind: 'date' | 'iban' | 'vin' | 'mrz' | 'swift' | 'sortcode'; value: string; start: number; end: number; warning?: string }
 export interface GmailSettings { lookBack: { mode: 'years'; years: 1 | 2 } | { mode: 'range'; from: string; to: string } | { mode: 'new' }; list: { mode: 'allow' | 'block'; senders: string[] }; suffix: string | null; seenTo: string | null; since: string }
 ```
+
+| Module | Types above that it exports | Factory |
+|---|---|---|
+| `google/drive.ts` | `Capabilities` `NewItem` `ItemUpdate` `Change` `Revision` `Permission` `NewPermission` `PermissionUpdate` | `createDrive(http)` |
+| `google/http.ts` | | `createHttp({ fetch, clock, token, invalidate })` |
+| `google/auth.ts` | | `createAuth({ config, gis, http, cache, clock, account, removeAppData })` |
+| `google/picker.ts` | | `createPicker({ config, token })` |
+| `core/locks.ts` | `Locks` | `createLocks(navigator.locks)` |
+| `store/cache.ts` | `OutboxEntry` `BlobMeta` | `openCache(name?)` |
+| `sync/docs.ts` | `Overruled` | `createDocs(deps, vaultId, items)` |
+| `sync/feed.ts` | `Feed` | `createFeed(deps, vaultRef, items)` |
+| `sync/log.ts` | `Log` | `createLog(deps, options)` |
+| `vault/open.ts` | `VaultRef` | `openVault(app, ref)` |
+| `vault/model.ts` | `VaultFolder` | `createModel(items, vaultId, me)` |
+| `vault/privateStore.ts` | | `createPrivateStore(deps)` |
+| `vault/formats.ts` | `GmailSettings` | |
+| `registry/validators.ts` | `Found` | |
 
 `FakeUser` is `{ email, permissionId, workspace, canCreateDrives }`. Types not listed here are private to the module that exports them.
