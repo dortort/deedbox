@@ -1,0 +1,48 @@
+---
+title: Calendar reminders
+section: guides
+order: 370
+when: calendar
+summary: Get your reminders by email through a calendar of their own in Google Calendar.
+---
+
+Deedbox runs only while you have it open, so it cannot write to you by itself. Google Calendar can. Turn on Calendar reminders, and Deedbox puts the reminders of your household into a calendar of its own there. Google then sends you an email when one is due.
+
+Only members who share the whole household can turn this on. Everybody does it for themselves and gets their own calendar and emails.
+
+## Turn it on
+
+1. Open **Settings** and go to **Calendar reminders**. Home offers the same once a record has a reminder.
+2. Select **Turn on**. Google asks whether Deedbox may make calendars of its own. It cannot see your other calendars.
+3. Select **Open Google Calendar** to look at the new calendar. It has the name of your household.
+
+The first update takes a few seconds, or a few minutes if you have many reminders. Keep Deedbox open until **Settings** says when it was last updated.
+
+## When emails arrive
+
+Mail arrives at the start of the day, on the day itself, a week before, or both, as the reminder says. Deedbox adds no pop-ups, because they would ring at midnight.
+
+A reminder that repeats at the end of a month is sent on the last day of a shorter one, as in Deedbox.
+
+## What stays up to date
+
+- When you add, change or delete a reminder, the calendar follows within seconds. The same goes for a reminder that you mark as done, and for the reminders of a record that you archive or delete.
+- What others in your household change arrives in your calendar the next time you open Deedbox.
+- Change reminders in Deedbox, not in Google Calendar. An event that you delete there comes back the next time you open Deedbox. Events that you have added to the calendar yourself stay as they are.
+- Your devices share one calendar. After you sign in on another device, **Settings** may ask you to allow access to the calendar again.
+
+## What Google Calendar receives
+
+The title, the date and the notes of a reminder, the name of its record and a link to it. Deedbox covers the values that it hides on the screen, such as passport numbers and account numbers, also when you have typed them into a note. If a record has locked fields, the notes of its reminders are left out. For a record in Passwords, the event only says that there is a reminder.
+
+## Turn it off
+
+In **Settings**, select **Turn off…** and then **Delete calendar**. This deletes the calendar and everything in it, and the emails stop. Your reminders stay in Deedbox.
+
+Do this before you select **Disconnect Deedbox**. Afterwards Deedbox no longer knows the calendar, and you have to delete it in Google Calendar yourself.
+
+## If something is not right
+
+- **The calendar is no longer in Google Calendar.** Somebody deleted it there. Deedbox does not make another one until you turn it on again.
+- **Emails arrive for a household that is gone.** If the household was deleted, or you no longer have full access to it, open Deedbox and select **Delete calendar** in the message at the top.
+- **No emails arrive.** Look for the calendar in Google Calendar, and for the emails in your spam folder.
