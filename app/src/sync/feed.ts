@@ -3,7 +3,7 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { Json } from '../core/json.ts';
 import type { Change, DriveItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
-import type { CachedItem } from '../store/cache.ts';
+import type { CachedItem, OutboxEntry } from '../store/cache.ts';
 import { PAGE_MIME } from '../vault/formats.ts';
 import type { PageDoc } from '../vault/formats.ts';
 import type { VaultRef } from '../vault/open.ts';
@@ -136,9 +136,11 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
     });
   }
 
-  /** Files that only this device knows of. */
-  async function notYetCreated(): Promise<Set<string>> {
-    const entries = await cache.outbox(ref.id);
+  /** Files that only this device knows of, or that a listing may not have yet. */
+  async function notYetCreated(
+    which: (entry: OutboxEntry) => boolean = () => true,
+  ): Promise<Set<string>> {
+    const entries = (await cache.outbox(ref.id)).filter(which);
     return new Set(entries.filter(({ create }) => create).map(({ fileId }) => fileId));
   }
 
@@ -258,10 +260,10 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
       await Promise.all(given.map(fetch));
       const { put, gone } = await read((await Promise.all(found.map(retag))).flat());
       const lost = new Set([...missing, ...gone]);
-      const unsaved = await notYetCreated();
+      const unsent = await notYetCreated((entry) => entry.uploadedAt === undefined);
       await commit(
         put,
-        [...lost].filter((id) => !unsaved.has(id)),
+        [...lost].filter((id) => !unsent.has(id)),
       );
       return {
         found: ids.filter((id) => !lost.has(id)),
