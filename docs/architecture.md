@@ -713,6 +713,7 @@ export interface Model {
   pages: ReadonlySignal<ReadonlyMap<string, Page>>;
   files: ReadonlySignal<ReadonlyMap<string, VaultFile>>;     // includes Inbox files
   folders: ReadonlySignal<ReadonlyMap<string, VaultFolder>>;
+  unreadable: ReadonlySignal<readonly UnreadableRecord[]>;   // records whose page.json is damaged
   item(id: string): DriveItem | undefined;
   items(kind: TagKind): readonly DriveItem[];   // everything of one kind, the oldest first
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>; // 'manifest' is this person's own
@@ -993,7 +994,7 @@ export function sizeOfExport(v: OpenVault, sensitive: boolean): { files: number;
 export function choosePlace(app: App, name: string, bytes: number): Promise<Place | null>; // place.ts, called while a click is handled
 ```
 
-The ZIP is made while it is read. `Records.json` comes after the documents, because it names their paths and has `null` for those that are missing. A document that cannot be read goes to `missing` and the export continues; it fails as a whole only when Google cannot be reached or the sign-in has ended. The saved summary at the vault root is replaced by a new one, and partial members get none, as everywhere else.
+The ZIP is made while it is read. `Records.json` comes after the documents, because it names their paths and has `null` for those that are missing. A document that cannot be read goes to `missing` and the export continues. So does a record whose `page.json` is damaged: its documents are there, and the damaged file as it is when sensitive details are wanted; it fails as a whole only when Google cannot be reached or the sign-in has ended. The saved summary at the vault root is replaced by a new one, and partial members get none, as everywhere else.
 
 Without `sensitive`, records and contacts go through the covers of `summary/document/texts.ts`, and files that `isNeverSent` names stay out. Like a download of the summary, an export shows locked values only while they are unlocked.
 
