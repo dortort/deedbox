@@ -51,8 +51,8 @@ export default {
   empty: 'Your Inbox is empty',
   emptyHelp:
     'New documents wait here until you say where they belong. Deedbox reads them on your device and suggests a place.',
-  eventAccepted: 'Filed {file} in {record} from the Inbox',
-  eventAcceptedSecret: 'Filed a document from the Inbox',
+  eventAccepted: 'filed {file} in {record} from the Inbox',
+  eventAcceptedSecret: 'filed a document from the Inbox',
   failedBroken: 'This file is damaged or of a kind that cannot be read. You can still file it.',
   failedPassword:
     'This file is protected with a password, so Deedbox cannot read it. You can still file it.',

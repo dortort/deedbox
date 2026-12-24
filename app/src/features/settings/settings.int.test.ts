@@ -58,7 +58,9 @@ it('names what was changed in the settings', async () => {
   const { v } = await home();
   const text = settings.activity?.['vault.settings'];
   const event = { id: '1', t: '', by: v.me, type: 'vault.settings' } as ActivityEvent;
-  expect(text?.({ ...event, data: { keys: ['name'] } }, v)).toContain('name');
+  expect(text?.({ ...event, data: { keys: ['name'] } }, v)).toBe(
+    'changed the name of the household',
+  );
   expect(text?.({ ...event, data: { keys: ['other'] } }, v)).toContain('settings');
   expect(text?.(event, v)).toContain('settings');
 });

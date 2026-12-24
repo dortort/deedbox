@@ -51,7 +51,7 @@ export default {
   pdfSaved: '“{name}” is in the record.',
   pdfFailed: 'The PDF could not be made.',
   recipientsFailed: 'The recipients could not be saved.',
-  didSave: 'Wrote in the letter of “{title}”',
+  didSave: 'wrote in the letter of “{title}”',
   aRecord: 'a record',
 
   draftButton: 'Help me write',

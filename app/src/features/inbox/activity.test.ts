@@ -10,12 +10,12 @@ const filed = { id: 'e', t: '2027', by: 'ann', type: 'inbox.accept', file: 'f1',
 const told = (e: ActivityEvent) => activity['inbox.accept']?.(e, v);
 
 it('says which document was filed where', () => {
-  expect(told({ ...filed, title: 'Volvo' })).toBe('Filed Policy.pdf in Volvo from the Inbox');
+  expect(told({ ...filed, title: 'Volvo' })).toBe('filed Policy.pdf in Volvo from the Inbox');
   expect(told({ ...filed, title: 'Volvo', file: 'gone' })).toBe(
-    'Filed a document in Volvo from the Inbox',
+    'filed a document in Volvo from the Inbox',
   );
 });
 
 it('names neither the record nor the document for Passwords', () => {
-  expect(told(filed)).toBe('Filed a document from the Inbox');
+  expect(told(filed)).toBe('filed a document from the Inbox');
 });
