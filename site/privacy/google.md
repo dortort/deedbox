@@ -23,7 +23,7 @@ You sign in with Google, and your browser then talks to Google directly. The pub
 | `https://apis.google.com` and `https://docs.google.com` | Google's file picker |
 | `https://lh3.googleusercontent.com` | Your Google profile picture |
 
-The browser refuses any other address, because the app's pages carry a content security policy with this list.
+The browser refuses any other address, because the app's pages carry a content security policy with this list. The addresses of a service that reads documents come from [Reading documents with AI](#reading-documents-with-ai) and stay closed until you turn it on.
 
 ### How Deedbox uses Google data
 
