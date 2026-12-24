@@ -1,7 +1,7 @@
-import { computed, effect, untracked } from '@preact/signals';
+import { effect, untracked } from '@preact/signals';
+import { followVisits } from '../../activity/visits.ts';
 import type { App } from '../../app.ts';
 import type { SearchResult } from '../../search/index.ts';
-import { route } from '../../shell/router.ts';
 import { live } from '../../sync/registers.ts';
 import type { PrefsDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -47,11 +47,6 @@ async function remember(v: OpenVault, [id, kind]: Recent): Promise<void> {
   });
 }
 
-function recentAt(path: string): Recent | null {
-  const [, screen, id] = /^\/([pf])\/([^/]+)$/.exec(path) ?? [];
-  return id === undefined ? null : [id, screen === 'p' ? 'page' : 'file'];
-}
-
 /** Keeps the list up to date from the address. The result stops that. */
 export function followRecents(app: App): () => void {
   const stopLoading = effect(() => {
@@ -64,16 +59,9 @@ export function followRecents(app: App): () => void {
           .catch(() => {}),
     );
   });
-  // Other changes of the address, such as a tab, are not another visit.
-  const path = computed(() => route.value.path);
-  const stopRecording = effect(() => {
-    const vault = app.vault.value;
-    const recent = recentAt(path.value);
-    if (!vault || !recent) return;
-    untracked(() => {
-      // Losing an entry of this list is no reason to disturb anybody.
-      if (resolve(vault, recent).length > 0) void remember(vault, recent).catch(() => {});
-    });
+  const stopRecording = followVisits(app, (v, { id, kind }) => {
+    // Losing an entry of this list is no reason to disturb anybody.
+    void remember(v, [id, kind]).catch(() => {});
   });
   return () => {
     stopLoading();
