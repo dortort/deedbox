@@ -27,7 +27,7 @@ type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>>;
 type Catalog = Record<string, Record<string, string | PluralForms>>;
 export type CatalogLoaders = Record<string, () => Promise<unknown>>;
 
-const catalogs = import.meta.glob(['../**/messages.*.ts', '!../**/messages.en.ts'], {
+const catalogs = import.meta.glob(['../**/messages.*.ts', '!../**/messages.{en,test}.ts'], {
   import: 'default',
 });
 

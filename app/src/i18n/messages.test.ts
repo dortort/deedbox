@@ -50,6 +50,11 @@ it('stays in English when a locale has no messages', async () => {
   expect(locale.value).toBe('en');
 });
 
+it('does not take this test for a language, or it ships with the app', async () => {
+  await setLocale('test');
+  expect(locale.value).toBe('en');
+});
+
 it('makes readers run again when the locale changes', async () => {
   const seen: string[] = [];
   const stop = effect(() => void seen.push(t('title')));
