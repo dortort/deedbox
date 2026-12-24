@@ -19,6 +19,7 @@ export interface Model {
   /** Everything of one kind, the oldest first. For documents that exist once, the first one counts. */
   items(kind: TagKind): readonly DriveItem[];
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>;
+  /** Also true when neither `vault.json` nor the own manifest can tell. */
   locked: ReadonlySignal<boolean>;
 }
 
@@ -232,9 +233,12 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
     items: (kind) => all(kind).map(({ item }) => item),
     system: systemDoc,
     locked: computed(() => {
-      const locks = vault.value?.locks;
+      const { locks } = vault.value ?? {};
       if (locks && !locks.del && locks.v) return true;
-      return systemDoc<ManifestDoc>('manifest').value?.locked?.v === true;
+      const manifest = systemDoc<ManifestDoc>('manifest').value;
+      if (vault.value) return manifest?.locked?.v === true;
+      // Without a document that says they are off, a value could be written in plain text.
+      return all('vaultdoc').length > 0 || manifest?.locked?.v !== false;
     }),
   };
 }

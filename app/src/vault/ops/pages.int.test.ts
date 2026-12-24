@@ -54,7 +54,11 @@ async function events(at = v): Promise<ActivityEvent[]> {
 const types = async (at = v) => (await events(at)).map(({ type }) => type);
 
 /** Bob as a member who may edit everything, or only one folder. */
-async function member(role: 'full' | 'partial', folderId = ref.id): Promise<OpenVault> {
+async function member(
+  role: 'full' | 'partial',
+  folderId = ref.id,
+  locked = false,
+): Promise<OpenVault> {
   await saved();
   if (role === 'partial') {
     const manifest = {
@@ -62,6 +66,7 @@ async function member(role: 'full' | 'partial', folderId = ref.id): Promise<Open
       kind: 'manifest',
       vaultId: ref.id,
       memberId: bob.permissionId,
+      locked: { v: locked, t: '2027', by: ann.permissionId },
       items: {},
     };
     const { id } = await app.drive.createText(
@@ -430,6 +435,34 @@ describe('sensitive fields', () => {
     expect(fields()['passportNumber']).toEqual(before);
     await editPage(v, bee, (e) => e.field('passportNumber', null));
     expect(readField(open(), 'passportNumber')).toEqual({ state: 'empty' });
+  });
+
+  it.each(['full', 'partial'] as const)('a %s member writes none without the key', async (role) => {
+    await lockFields();
+    await saved();
+    const at = await member(role, role === 'full' ? ref.id : w.file('Home/Family')?.id, true);
+    expect(at.role).toBe(role);
+    const before = text();
+    const edit = editPage(at, bee, (e) => e.field('passportNumber', 'X2'));
+    await expect(edit).rejects.toBeInstanceOf(LockedFields);
+    await saved();
+    expect(text()).toBe(before);
+    await editPage(at, bee, (e) => e.field('phone', '789'));
+    await saved();
+    expect(fields()['phone']?.v).toBe('789');
+  });
+
+  it('are not written while nobody can tell whether they are locked', async () => {
+    await lockFields();
+    await saved();
+    const vaultDoc = v.model.items('vaultdoc')[0]?.id ?? '';
+    await app.drive.replaceText(vaultDoc, '{"schema":1,"ki', 'application/json');
+    const other = await w.open(ann, ref);
+    expect(other.model.vault.value).toBeNull();
+    const edit = editPage(other, bee, (e) => e.field('passportNumber', 'plain-secret'));
+    await expect(edit).rejects.toBeInstanceOf(LockedFields);
+    await saved();
+    expect(text()).not.toContain('plain-secret');
   });
 
   it('nothing of an edit is written without the key', async () => {
