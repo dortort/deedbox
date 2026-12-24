@@ -371,14 +371,6 @@ describe('the frame', () => {
     await expect.element(heading('Settings')).toBeVisible();
   });
 
-  it('an empty build shows the household and its folder', async () => {
-    setup({ vault: fakeVault() }).show();
-    await expect.element(heading('Stone household')).toBeVisible();
-    await expect
-      .element(page.getByRole('link', { name: 'Open the folder in Google Drive' }))
-      .toHaveAttribute('href', 'https://drive.google.com/drive/folders/v1');
-  });
-
   it('on a phone keeps four places in the bar and the rest, with the account, under More', async () => {
     register();
     const run = vi.fn();
@@ -443,7 +435,7 @@ describe('banners', () => {
   it('offers to keep working shortly before the session ends', async () => {
     const { auth, wake, show } = setup({ vault: fakeVault() });
     show();
-    await expect.element(heading('Stone household')).toBeVisible();
+    await expect.element(heading('Page not found')).toBeVisible();
     await expect.element(button('Keep working')).not.toBeInTheDocument();
     await expect.poll(() => wake.length).toBe(1);
     wake[0]?.();
@@ -478,10 +470,10 @@ describe('banners', () => {
 });
 
 it('gives a banner of a feature room, unless it floats over the screen', async () => {
-  const top = () => heading('Stone household').element().getBoundingClientRect().top;
+  const top = () => heading('Page not found').element().getBoundingClientRect().top;
   const { show } = setup({ vault: fakeVault() });
   const root = show();
-  await expect.element(heading('Stone household')).toBeVisible();
+  await expect.element(heading('Page not found')).toBeVisible();
   const before = top();
   const panel = (floats: boolean): PanelDef => ({
     slot: 'banner',

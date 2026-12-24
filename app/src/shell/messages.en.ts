@@ -54,7 +54,6 @@ export default {
   notFoundHelp: 'There is nothing at this address.',
   notShared: 'Not shared with you',
   notSharedHelp: 'The household has not shared this part with you. Its owner can change that.',
-  openInDrive: 'Open the folder in Google Drive',
   openFailed: 'The household could not be opened',
   openFailedHelp: 'Your documents are safe in Google Drive. Try again in a moment.',
   openFailedOffline: 'You are offline, and this household is not on this device yet.',
@@ -65,8 +64,6 @@ export default {
   privacy: 'What Deedbox does with your data',
   privateData: 'Keep its own settings in your Drive',
   privateDataWhy: 'Preferences that only you can see.',
-  readyHelp:
-    'Your folders are in your Google Drive. Everything you add to Deedbox is kept there, under your own account.',
   reconnect: 'Reconnect',
   reload: 'Reload',
   roleFull: 'Full access',
