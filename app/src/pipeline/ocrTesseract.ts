@@ -29,7 +29,8 @@ export async function startTesseract(): Promise<OcrEngine<HTMLCanvasElement>> {
       // Without it, a language file that cannot be loaded would leave this waiting for ever.
       errorHandler: reject,
     };
-    createWorker('eng', LSTM_ONLY, options).then(resolve, reject);
+    // Its notes about a page would go to the console as errors.
+    createWorker('eng', LSTM_ONLY, options, 'debug_file /dev/null').then(resolve, reject);
   });
   return {
     async recognise(picture) {
