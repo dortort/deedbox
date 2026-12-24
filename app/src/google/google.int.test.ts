@@ -71,6 +71,9 @@ describe('drive', () => {
     const create = { id, name: 'page.json', parents: ['root'], mimeType };
     expect(await drive.createText(create, text('é'), inTime)).toMatchObject({ id, mimeType });
     expect(await (await drive.content(id)).text()).toBe(text('é'));
+    const rest = await drive.read(id, { from: 6_000_008 });
+    expect(rest.status).toBe(206);
+    expect(await rest.text()).toBe('é"}');
     await drive.replaceText(id, text('ü'), mimeType, inTime);
     expect(await (await drive.content(id)).text()).toBe(text('ü'));
   });

@@ -144,6 +144,8 @@ export interface Drive {
   createShortcut(m: NewItem, targetId: string): Promise<DriveItem>;
   delete(id: string): Promise<void>;
   content(id: string, opts?: InTime & { revisionId?: string; signal?: AbortSignal }): Promise<Blob>;
+  /** Gives the content as it arrives. From a later byte the status is 206, unless Drive sends it whole. */
+  read(id: string, opts?: { from?: number; signal?: AbortSignal }): Promise<Response>;
   startPageToken(driveId?: string): Promise<string>;
   changes(
     token: string,
@@ -418,6 +420,16 @@ export function createDrive(http: Http): Drive {
         ...(signal && { signal }),
         ...(deadline !== undefined && { deadline }),
       }),
+
+    read(id, { from = 0, signal } = {}) {
+      const { url, headers } = file(id);
+      return http.send({
+        url,
+        query: { ...all, alt: 'media' },
+        headers: { ...headers, ...(from > 0 && { Range: `bytes=${from}-` }) },
+        ...(signal && { signal }),
+      });
+    },
 
     async startPageToken(driveId) {
       const { startPageToken } = await http.json<{ startPageToken: string }>({
