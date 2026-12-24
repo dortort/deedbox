@@ -1,5 +1,5 @@
 import type { VNode } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SlotProps } from '../../feature.ts';
 import { formatInstant } from '../../i18n/format.ts';
 import { allowCalendar, calendarName, setOffer } from '../../reminders/calendar.ts';
@@ -67,7 +67,7 @@ function LastRun(p: { vault: OpenVault }): VNode | null {
   );
 }
 
-function On(p: { vault: OpenVault; calendar: string }): VNode {
+function On(p: { vault: OpenVault; calendar: string; onTurnedOff: () => void }): VNode {
   const { vault, calendar } = p;
   const { app } = vault;
   // The permission comes and goes with the session.
@@ -79,6 +79,7 @@ function On(p: { vault: OpenVault; calendar: string }): VNode {
       calendar,
     });
     if (!isOff) return;
+    p.onTurnedOff();
     toast(t('turnedOff'));
     // Somebody who has just said no is not asked on Home again.
     await attempt(() => setOffer(app, vault.id, 'hidden'));
@@ -117,12 +118,23 @@ export default function SettingsPanel(p: SlotProps['settings.section']): VNode |
       .catch((error: unknown) => console.warn(error))
       .finally(() => setLoaded(true));
   }, [app]);
+  const ref = useRef<HTMLDivElement>(null);
+  const [changes, setChanges] = useState(0);
+  useEffect(() => {
+    // The button that was used has gone.
+    if (changes > 0) ref.current?.querySelector('button')?.focus();
+  }, [changes]);
   if (!vault) return null;
   const prefs = prefsOf(vault.app).value.value;
   if (!prefs && !isLoaded) return <Spinner label={t('title')} />;
-  return calendarOf(prefs, vault.id) === null ? (
-    <TurnOn vault={vault} />
-  ) : (
-    <On vault={vault} calendar={calendarName(householdName(vault))} />
+  const onChanged = () => setChanges((n) => n + 1);
+  return (
+    <div ref={ref}>
+      {calendarOf(prefs, vault.id) === null ? (
+        <TurnOn vault={vault} onTurnedOn={onChanged} />
+      ) : (
+        <On vault={vault} calendar={calendarName(householdName(vault))} onTurnedOff={onChanged} />
+      )}
+    </div>
   );
 }
