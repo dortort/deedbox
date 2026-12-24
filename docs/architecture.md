@@ -916,7 +916,7 @@ frame-src https://accounts.google.com/gsi/ https://docs.google.com
 - `VITE_GMAIL_IMPORT=on` adds `https://gmail.googleapis.com`; `VITE_AI_ENDPOINT` adds its origin.
 - `main.ts` appends a second `connect-src` policy, `narrowedPolicy(options, provider)` from `scripts/csp.ts`, limited to `'self'`, Google and the hosts of the provider named in `localStorage['deedbox.ai']`. With no provider, AI hosts are closed.
 - AI hosts are shown as they stand from M3 on (`ai/hosts.ts`, section 9).
-- Every host in the app policy and every scope the app requests must appear in the built `/privacy/` page as code, written in full (`https://www.googleapis.com`), and the page must name no other as code. `check:dist` compares them. Scopes are found in the bundle as full `https://www.googleapis.com/auth/...` strings, so the app must not assemble them from parts.
+- Every host in the app policy and every scope the app requests must appear in the built `/privacy/` page as code, written in full (`https://www.googleapis.com`), and the page must name no other as code. `check:dist` compares them. It finds scopes in the bundle by their short names (`drive.file`), so each must be written out in one string.
 - Site pages: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`. `/unlock/` has `connect-src 'none'`.
 - Allowed console reports: the two blocked inline styles of Google Identity Services and Picker.
 
