@@ -707,7 +707,7 @@ connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  discon
 openContent(v, fileId, signal?): Promise<Blob>;                            // cache, then Drive, then cache
 ```
 
-`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. `moveFile`, `linkFile` and `trashFile` can be repeated too. A second location is logged as `file.file`, and a renamed or trashed folder as `page.update` with the key `folders`.
+`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. A second location is logged as `file.file`, and a renamed or trashed folder as `page.update` with the key `folders`.
 
 ```ts
 // vault/ops/pages.ts; null deletes
