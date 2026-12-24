@@ -1,5 +1,6 @@
 import type { VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isOnDevice, nameOf } from '../../ai/active.ts';
 import { activeProvider, AiError } from '../../ai/types.ts';
 import type { AiErrorKind, AiProvider } from '../../ai/types.ts';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -45,18 +46,10 @@ const FAILURES = {
   offline: 'aiOffline',
   'bad-output': 'draftFailed',
 } as const satisfies Record<AiErrorKind, string>;
-const RECIPIENTS = {
-  anthropic: 'providerAnthropic',
-  openai: 'providerOpenai',
-  openrouter: 'providerOpenrouter',
-  custom: 'providerCustom',
-} as const;
 
 function whereItGoes(provider: AiProvider | null): string {
   if (!provider) return t('noProvider');
-  const { id } = provider;
-  if (id === 'chrome' || id === 'webgpu') return t('staysHere');
-  return t('sends', { provider: t(RECIPIENTS[id]) });
+  return isOnDevice(provider) ? t('staysHere') : t('sends', { service: nameOf(provider) });
 }
 
 const textOf = (page: Page, key: string) => {

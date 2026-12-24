@@ -47,7 +47,7 @@ export default {
   expiryTaken: 'Google accepted the end date. Run this again after {time}.',
   expiryTitle: 'Access that ends by itself',
   extractionAbout:
-    'Has made-up documents read by the reading service that is on, and by every model this device has already. A service may bill your account a few cents.',
+    'Has made-up documents read by the AI service that is on, and by every model this device has already. A service may bill your account a few cents.',
   extractionNone: 'Open a household and turn on a way of reading documents in Settings first.',
   extractionTier:
     '{id}: {right} of {total} fields and {types} of {samples} types right, {seconds} seconds for each document.',

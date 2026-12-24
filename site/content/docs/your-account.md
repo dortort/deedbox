@@ -21,7 +21,7 @@ Sign out when you used somebody else's computer. Disconnect when you want to sto
 
 ## Download your chats and preferences
 
-Your documents are ordinary files in Google Drive, so you always have them. Chats and preferences are in a part of your Drive that Google does not show. **Settings** > **Google account** > **Download chats and preferences** saves them as one file. The file does not include keys that you entered for a reading service.
+Your documents are ordinary files in Google Drive, so you always have them. Chats and preferences are in a part of your Drive that Google does not show. **Settings** > **Google account** > **Download chats and preferences** saves them as one file. The file does not include keys that you entered for an AI service.
 
 ## Disconnect
 

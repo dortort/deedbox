@@ -49,7 +49,7 @@ None of these values is a secret. Everyone who opens the app can see them.
 |---|---|
 | `VITE_DRIVE_SCOPE` | `drive.file` by default. `drive` lets the app see the whole Drive, so nobody has to pick files for it. Google reviews apps that ask everyone for this. |
 | `VITE_CALENDAR` | `on` offers Calendar reminders |
-| `VITE_AI_ENDPOINT` | One more address of a reading service, for example on your own network |
+| `VITE_AI_ENDPOINT` | One more address of an AI service, for example on your own network |
 
 [The architecture](https://github.com/dortort/deedbox/blob/main/docs/architecture.md#configuration) lists the others.
 

@@ -19,7 +19,7 @@ function withCors(response: Response): Response {
 }
 
 /**
- * Puts a reading service at a host for the rest of a test. The result fills with the requests it
+ * Puts an AI service at a host for the rest of a test. The result fills with the requests it
  * gets, without the questions of the browser before them.
  */
 export function routeAi(
