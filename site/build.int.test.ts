@@ -45,6 +45,17 @@ afterEach(() => {
   rmSync(root, { recursive: true });
 });
 
+it('lists every page of the documentation with what it covers', async () => {
+  const index = '---\ntitle: Docs\nsection: start\n---\n{{contents}}\n';
+  writeFileSync(join(root, 'content/docs/index.md'), index);
+  await buildSite(out, root);
+  const page = read('docs/index.html');
+  expect(page).toContain('<li><a href="/docs/links/">Share links</a>: Send one file.</li>');
+  expect(page).toContain('<li><a href="/docs/types/">Types</a></li>');
+  expect(page).not.toContain('{{');
+  expect(page).not.toContain('/docs/calendar/');
+});
+
 it('builds content, generated and interactive pages', async () => {
   await buildSite(out, root);
 
