@@ -1,0 +1,36 @@
+{
+  "type": "finance.mortgage",
+  "documentType": "finance.loan-statement",
+  "candidates": [
+    "finance.auto-loan",
+    "property.real-estate",
+    "finance.mortgage",
+    "finance.checking",
+    "finance.student-loan"
+  ],
+  "pages": [
+    "HARBOR SAVINGS BANK\nYour mortgage statement\nStatement date 06/30/2027\n\nBorrowers\nJune Park\nDaniel Park\n\nLoan number 7700413859\nProperty: 208 Cedar Street, Portland, ME 04101, United States",
+    "Outstanding principal $214,880.15\nOriginal loan amount $280,000.00\nInterest rate 5.125% fixed\nMonthly payment $1,524.57, due on day 1 of each month\nFinal payment 09/01/2049\n\nQuestions? Call (207) 555-0142 or visit harborsavings.example"
+  ],
+  "fields": {
+    "lender": "Harbor Savings Bank",
+    "loanNumber": "7700413859",
+    "borrowers": ["June Park", "Daniel Park"],
+    "propertyAddress": {
+      "lines": ["208 Cedar Street"],
+      "city": "Portland",
+      "region": "ME",
+      "postcode": "04101",
+      "country": "US"
+    },
+    "originalAmount": { "amount": "280000.00", "currency": "USD" },
+    "balance": { "amount": "214880.15", "currency": "USD" },
+    "balanceDate": "2027-06-30",
+    "interestRate": 5.125,
+    "rateKind": "fixed",
+    "payment": { "amount": "1524.57", "currency": "USD" },
+    "paymentDay": 1,
+    "endDate": "2049-09-01",
+    "phone": "(207) 555-0142"
+  }
+}
