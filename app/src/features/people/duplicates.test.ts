@@ -13,6 +13,7 @@ const card = (o: Partial<Card>): Card => ({
   websites: [],
   addresses: [],
   birthDate: '',
+  birthday: '',
   notes: '',
   ...o,
 });

@@ -135,6 +135,15 @@ describe('importing', () => {
     });
   });
 
+  it('keeps a birthday without its year in the notes', () => {
+    const [card] = cards('FN:Dana\nBDAY;X-APPLE-OMIT-YEAR=1604:1604-05-20');
+    expect(card && contactOf(card)).toEqual({
+      type: 'contacts.person',
+      fields: {},
+      notes: 'Birthday: May 20',
+    });
+  });
+
   it('finds what is known already, in the household and in the same file', async () => {
     await createPage(v, {
       type: 'family.person',

@@ -35,6 +35,15 @@ function addressText({ lines, city, region, postcode, country }: Address): strin
   return [...lines, city, region, postcode, land].filter(Boolean).join(', ');
 }
 
+function birthdayText(monthAndDay: string): string {
+  const format = new Intl.DateTimeFormat(locale.peek(), {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+  return format.format(new Date(`2000-${monthAndDay}`));
+}
+
 export interface ContactInput {
   type: 'contacts.person' | 'contacts.company';
   fields: Record<string, FieldValue>;
@@ -43,7 +52,7 @@ export interface ContactInput {
 
 /** A record holds one of each, so what is left over goes into the notes and is not lost. */
 export function contactOf(card: Card): ContactInput {
-  const { isCompany, aliases, company, jobTitle, birthDate } = card;
+  const { isCompany, aliases, company, jobTitle, birthDate, birthday } = card;
   const [phone, ...phones] = card.phones;
   const [email, ...emails] = card.emails;
   const [website, ...websites] = card.websites;
@@ -56,6 +65,7 @@ export function contactOf(card: Card): ContactInput {
     ...websites.map((value) => t('extraWebsite', { value })),
     ...addresses.map((value) => t('extraAddress', { value: addressText(value) })),
     ...(isCompany && jobTitle ? [t('extraJob', { value: jobTitle })] : []),
+    ...(birthday ? [t('extraBirthDate', { value: birthdayText(birthday) })] : []),
     ...(isCompany && birthDate ? [t('extraBirthDate', { value: birthDate })] : []),
   ].join('\n');
   return {

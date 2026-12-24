@@ -18,6 +18,8 @@ export interface Card {
   addresses: Address[];
   /** 'YYYY-MM-DD', or '' when it is not known in full. */
   birthDate: string;
+  /** 'MM-DD' of a birth without its year, which is all that some address books keep. */
+  birthday: string;
   notes: string;
 }
 
@@ -51,6 +53,7 @@ export function cardOf(page: Page): Card {
     addresses:
       typeof address === 'object' && 'lines' in address && 'postcode' in address ? [address] : [],
     birthDate: text('birthDate'),
+    birthday: '',
     notes: page.doc.notes.v ?? '',
   };
 }

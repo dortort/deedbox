@@ -19,6 +19,7 @@ const BLANK: Card = {
   websites: [],
   addresses: [],
   birthDate: '',
+  birthday: '',
   notes: '',
 };
 
@@ -70,6 +71,7 @@ describe('versions', () => {
         },
       ],
       birthDate: '1979-04-12',
+      birthday: '',
       notes: 'Ring first.\nTuesdays only.',
     });
   });
@@ -136,6 +138,7 @@ describe('versions', () => {
       addresses: [
         { lines: ['1 Pier Road'], city: 'Dover', region: '', postcode: 'CT16 1AA', country: 'GB' },
       ],
+      birthday: '04-12',
       notes: 'One\n\nTwo',
     });
   });
@@ -167,6 +170,22 @@ describe('what does not fit', () => {
 
   it('reads the date of a birth with a time', () => {
     expect(read('4.0', 'FN:Ann', 'BDAY:19531015T231000Z').birthDate).toBe('1953-10-15');
+  });
+
+  it.each([
+    ['BDAY;X-APPLE-OMIT-YEAR=1604:1604-05-20', { birthDate: '', birthday: '05-20' }],
+    ['BDAY;VALUE=date;X-APPLE-OMIT-YEAR=1604:1604-02-29', { birthDate: '', birthday: '02-29' }],
+    ['BDAY;X-APPLE-OMIT-YEAR=1604:1984-05-20', { birthDate: '1984-05-20', birthday: '' }],
+    ['BDAY:--05-20', { birthDate: '', birthday: '05-20' }],
+    ['BDAY:--05-32', { birthDate: '', birthday: '' }],
+  ])('takes no year that is not known from %s', (line, birth) => {
+    expect(read('3.0', 'FN:Ann', line)).toMatchObject(birth);
+  });
+
+  it('reads a long text that hardly uses its encoding', () => {
+    const long = 'x'.repeat(300_000);
+    const { notes } = read('2.1', 'FN:Ann', `NOTE;ENCODING=QUOTED-PRINTABLE:${long}=21`);
+    expect(notes).toBe(`${long}!`);
   });
 
   it('reads the rest of a file with damaged cards in it', () => {
@@ -245,6 +264,7 @@ describe('writing', () => {
       { lines: ['1 Quay', 'Floor 2'], city: 'Bristol', region: '', postcode: 'BS1', country: 'GB' },
     ],
     birthDate: '1979-04-12',
+    birthday: '',
     notes: `Two\nlines, and ${'é😀'.repeat(60)}\\n`,
   };
 
