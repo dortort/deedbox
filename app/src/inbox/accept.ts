@@ -95,7 +95,7 @@ async function file(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Pr
   await setFileType(v, fileId, plan.docType);
   if (plan.name !== model.item(fileId)?.name) await renameFile(v, fileId, plan.name);
   const dest = destOf(v, plan);
-  for (const old of replacedBy(v, dest, fileId)) {
+  for (const old of replacedBy(v, dest, fileId, plan.docType)) {
     if (old.item.createdTime < t) await moveFile(v, old.id, { to: 'page', pageId });
   }
   await moveFile(v, fileId, dest);

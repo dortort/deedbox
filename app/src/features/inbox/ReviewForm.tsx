@@ -297,7 +297,9 @@ function Where(p: {
   const records = [...offered, ...openRecords(vault).filter((one) => !offered.includes(one))];
   const inside = placeIn(type, draft);
   const folders = folderOptions(vault, page, type);
-  const replaced = page ? replacedBy(vault, { pageId: page.id, ...inside }, file.id) : [];
+  const replaced = page
+    ? replacedBy(vault, { pageId: page.id, ...inside }, file.id, draft.docType)
+    : [];
   const left = vault.model.pages.value.get(file.pageId ?? '');
   const isLeaving = left !== undefined && left !== page && filledBy(left, file.id).length > 0;
   const fitting = typesFor(draft.docType, draft.type);

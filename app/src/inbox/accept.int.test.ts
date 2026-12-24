@@ -302,6 +302,9 @@ describe('what somebody did in between', () => {
     await finishAccepts(v, never);
     expect(v.model.items('extraction')).toEqual([]);
     expect(live(docOf('Volvo V60')?.reminders ?? {})).toEqual({});
+    // Not the first type of the slot, which a file without one would get.
+    const filed = fileNamed('Policy 2027.pdf')?.id ?? '';
+    expect(doc?.files[filed]?.v?.docType).toBe('insurance.renewal');
     expect(live(docOf('Volvo V60')?.connections ?? {})).toEqual({});
   });
 
@@ -311,6 +314,27 @@ describe('what somebody did in between', () => {
     await finishAccepts(v, never);
     expect(pagesOf('insurance.vehicle')).toHaveLength(1);
     expect(v.model.items('extraction')).toEqual([]);
+  it('leaves the declarations beside the policy, and takes the place of older ones', async () => {
+    const inbox = ['policy.pdf', 'old.pdf', 'new.pdf'].map((name) => ({ name }));
+    await start({ ...HOUSEHOLD, inbox });
+    const types = ['insurance.policy', 'insurance.declarations', 'insurance.declarations'];
+    for (const [i, { name }] of inbox.entries()) {
+      const docType = types[i] ?? null;
+      await accept(v, fileNamed(name)?.id ?? '', {
+        ...renewal,
+        name,
+        docType,
+        fields: [],
+        reminders: [],
+      });
+      await w.clock.advance(1000);
+    }
+    const folder = 'Rivers/Insurance/Volvo V60/Policy Document';
+    expect(w.tree(folder)).toEqual([folder, `${folder}/new.pdf`, `${folder}/policy.pdf`]);
+    const typeOf = (name: string) => fileNamed(name)?.entry?.docType;
+    expect(inbox.map(({ name }) => typeOf(name))).toEqual(types);
+  });
+
   });
 
   it('counts: without the record the item waits again', async () => {
