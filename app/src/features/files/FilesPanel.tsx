@@ -1,5 +1,6 @@
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
+import { attempt } from '../../shell/attempt.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { Link } from '../../shell/router.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
@@ -12,7 +13,7 @@ import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { createFolder, renameFolder, reorderFiles } from '../../vault/ops/files.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
-import { attempt, trashFolderOf } from './changes.tsx';
+import { trashFolderOf } from './changes.tsx';
 import { contentsOf } from './contents.ts';
 import type { FileEntryView, FolderView } from './contents.ts';
 import { FileMenu, FileName } from './FileRow.tsx';

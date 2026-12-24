@@ -136,7 +136,6 @@ export default {
     one: '{n} file could not be changed. Try again.',
     other: '{n} files could not be changed. Try again.',
   },
-  notDoneOffline: 'That needs a connection to Google. Try again when you are online.',
   notDownloaded: 'The file could not be downloaded. Check your connection.',
   notPrinted: 'The document could not be printed. Download it and print it from there.',
   notThere: 'This record is not here any more, or it is not shared with you.',
@@ -197,6 +196,5 @@ export default {
   uploadSent: '{sent} of {size}',
   uploadWaiting: 'Waiting',
   view: 'View',
-  wentWrong: 'That did not work. Try again.',
   you: 'You',
 } as const satisfies Messages;

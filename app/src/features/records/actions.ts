@@ -1,6 +1,7 @@
 import { registry } from '@deedbox/registry';
 import { signal } from '@preact/signals';
 import type { ActionDef, ActionTargets } from '../../feature.ts';
+import { attempt } from '../../shell/attempt.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { navigate } from '../../shell/router.ts';
 import { toast } from '../../shell/toasts.tsx';
@@ -20,18 +21,6 @@ type Target = ActionTargets['page'];
 
 /** The record that was made in this tab last. Its details open ready to be filled in. */
 export const justMade = signal<string | null>(null);
-
-/** For what runs from a menu or a toast, where nothing else could show an error. */
-export async function attempt(action: () => Promise<void>): Promise<boolean> {
-  try {
-    await action();
-    return true;
-  } catch (error) {
-    console.warn(error);
-    toast(t('somethingFailed'));
-    return false;
-  }
-}
 
 function toastWithUndo(message: string, undo: () => Promise<void>): void {
   const run = () => void attempt(undo);

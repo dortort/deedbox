@@ -1,5 +1,5 @@
-import { GoogleError } from '../../google/http.ts';
 import { createLimit } from '../../core/limit.ts';
+import { attempt, explain } from '../../shell/attempt.ts';
 import { confirm } from '../../shell/dialogs.tsx';
 import { navigate, route } from '../../shell/router.ts';
 import { toast } from '../../shell/toasts.tsx';
@@ -9,20 +9,6 @@ import { trashFile, trashFolder } from '../../vault/ops/files.ts';
 import { linkedPages } from './places.ts';
 import { t } from './strings.ts';
 
-const isOffline = (error: unknown) => error instanceof GoogleError && error.kind === 'offline';
-
-/** True when it worked. Otherwise the person has been told. */
-export async function attempt(run: () => Promise<unknown>): Promise<boolean> {
-  try {
-    await run();
-    return true;
-  } catch (error) {
-    console.warn(error);
-    toast(isOffline(error) ? t('notDoneOffline') : t('wentWrong'));
-    return false;
-  }
-}
-
 /** One that fails does not stop the others. Gives the number of those that worked. */
 export async function attemptEach(
   files: readonly VaultFile[],
@@ -30,10 +16,12 @@ export async function attemptEach(
 ): Promise<number> {
   const places = createLimit(4);
   const results = await Promise.allSettled(files.map((file) => places(() => run(file))));
-  const failed = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []));
+  const failed = results.flatMap((result): unknown[] =>
+    result.status === 'rejected' ? [result.reason] : [],
+  );
   if (failed.length > 0) {
     console.warn(...failed);
-    toast(failed.every(isOffline) ? t('notDoneOffline') : t('notDone', { n: failed.length }));
+    toast(explain(failed[0], t('notDone', { n: failed.length })));
   }
   return files.length - failed.length;
 }

@@ -1,9 +1,9 @@
 import type { VNode } from 'preact';
 import { useId, useState } from 'preact/hooks';
+import { attempt } from '../../shell/attempt.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
-import { attempt } from './changes.tsx';
 import { t } from './strings.ts';
 
 /** For a new folder, and to rename a folder or file. Stays open when saving fails. */

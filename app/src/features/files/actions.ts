@@ -1,4 +1,5 @@
 import type { ActionDef, ActionTargets } from '../../feature.ts';
+import { attempt } from '../../shell/attempt.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { toast } from '../../shell/toasts.tsx';
 import { previewKind } from '../../preview/kind.ts';
@@ -89,7 +90,7 @@ export const actions: FileAction[] = [
     when: (p) => isLinkedHere(p) && p.page?.can.canEdit === true && p.vault.editable.value,
     async run({ vault, file, page }) {
       if (!page) return;
-      const [{ attempt }, { unlinkFile }] = await Promise.all([changes(), files()]);
+      const { unlinkFile } = await files();
       if (!(await attempt(() => unlinkFile(vault, file.id, page.id)))) return;
       toast(t('removedFrom', { place: page.title, home: placeOfFile(vault, file) }));
     },
