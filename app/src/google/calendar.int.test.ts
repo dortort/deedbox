@@ -69,6 +69,15 @@ it('inserts, patches, lists and deletes events', async () => {
   expect(await all(calendar.events.list(id))).toHaveLength(1);
 });
 
+it('makes a single event of a series', async () => {
+  const { id } = await make();
+  await calendar.events.insert(id, event({ id: 'da1l1', recurrence: ['RRULE:FREQ=DAILY'] }));
+  await calendar.events.patch(id, 'da1l1', { recurrence: null });
+  const [found] = await all(calendar.events.list(id));
+  expect(found).toMatchObject({ id: 'da1l1', start: { date: '2027-01-31' } });
+  expect(found).not.toHaveProperty('recurrence');
+});
+
 it('reads every page of a long list', async () => {
   const { id } = await make();
   await calendar.events.insert(id, event({ id: 'da1l1', recurrence: ['RRULE:FREQ=DAILY'] }));
