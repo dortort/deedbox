@@ -339,7 +339,7 @@ Picker must not open while a modal `dialog` is open. Its layout rules are in `ui
 
 ```ts
 export interface Calendar {
-  calendars: { insert(c): Promise<CalendarInfo>; get(id): Promise<CalendarInfo>; delete(id): Promise<void> };
+  calendars: { insert(c): Promise<CalendarInfo>; get(id): Promise<CalendarInfo>; patch(id, change): Promise<CalendarInfo>; delete(id): Promise<void> };
   events: {
     list(calendarId, window?): AsyncIterable<CalendarEvent>;  instances(calendarId, id, window?): AsyncIterable<CalendarEvent>;
     insert(calendarId, event): Promise<CalendarEvent>;  patch(calendarId, id, event): Promise<CalendarEvent>;  delete(calendarId, id): Promise<void>;
