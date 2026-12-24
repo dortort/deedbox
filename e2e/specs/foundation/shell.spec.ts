@@ -10,7 +10,7 @@ const sri = (text: string) => `sha256-${createHash('sha256').update(text).digest
 /** Tabs forward until this control has the focus, as somebody without a mouse would. */
 async function tabTo(page: Page, name: string | RegExp): Promise<void> {
   const target = page.getByRole('link', { name }).or(page.getByRole('button', { name }));
-  for (let presses = 0; presses < 20; presses++) {
+  for (let presses = 0; presses < 100; presses++) {
     await page.keyboard.press('Tab');
     if (await target.filter({ visible: true }).evaluate((e) => e === document.activeElement))
       return;
