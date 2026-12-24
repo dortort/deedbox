@@ -182,3 +182,23 @@ describe('work that is under way at the sign-out', () => {
     expect(await app.cache.outbox(v.id)).toEqual([]);
   });
 });
+
+it('counts the edits that wait in a household the person has left, too', async () => {
+  let isRefused = false;
+  const { app, households, v } = await tab({
+    before() {
+      if (isRefused) throw new TypeError('fetch failed');
+    },
+  });
+  const bee = await page(v);
+  const lake = await createVault(app, { name: 'Lake house' });
+  await w.clock.advance(3 * MINUTE);
+  expect(await households.unsaved()).toBe(0);
+  isRefused = true;
+  await editPage(v, bee, (e) => e.notes('Not sent'));
+  await w.clock.advance(0);
+  expect(await households.unsaved()).toBe(1);
+  await households.open(lake);
+  expect(app.vault.peek()?.id).toBe(lake.id);
+  expect(await households.unsaved()).toBe(1);
+});
