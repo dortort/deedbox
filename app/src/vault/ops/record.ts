@@ -102,7 +102,7 @@ export interface Calls {
   steps: Step[];
 }
 
-function collect(change: (e: PageEditor) => void): Calls {
+function collect(change: (e: PageEditor) => void, strays: VaultFile[], by: string): Calls {
   const calls: Calls = { fields: new Map(), numbers: new Map(), steps: [] };
   const { steps } = calls;
   const put = (map: keyof PageDoc, key: string, value: object | null) =>
@@ -110,6 +110,16 @@ function collect(change: (e: PageEditor) => void): Calls {
       value === null ? drop(map, key) : (e) => e.set([map, key], withoutUndefined(value) as Json),
     );
   const files = new Map<string, FileEntry | null>();
+  for (const stray of strays) {
+    steps.push((e, doc) => {
+      // Whoever moved or added it may have written its entry since, here or on another device. So
+      // this one only fills a gap, and its time is that of the file, which loses against any other.
+      if (doc?.files?.[stray.id]) return;
+      const entry = defaultEntry(stray);
+      files.set(stray.id, entry);
+      e.adopt(['files', stray.id], { v: entry as unknown as Json, t: entry.addedAt, by });
+    });
+  }
 
   change({
     title(value) {
@@ -198,8 +208,10 @@ export async function writeRecord(
   change: (e: PageEditor) => void,
   /** Rejects when these changes must not be made. */
   check?: (calls: Calls) => Promise<void>,
+  /** Files of the page that seem to have no entry. */
+  strays: VaultFile[] = [],
 ): Promise<Edited> {
-  const calls = collect(change);
+  const calls = collect(change, strays, v.me);
   await check?.(calls);
   const type = calls.type ?? oldType;
   const doc = v.docs.get<PageDoc>(ref.fileId);
@@ -269,9 +281,5 @@ export function writePage(
     (file) => file.pageId === pageId && !doc.files[file.id],
   );
   const target = { ref: { fileId: recordId }, pageId, type: doc.type.v ?? '' };
-  const all = (e: PageEditor) => {
-    for (const file of strays) e.file(file.id, defaultEntry(file));
-    change(e);
-  };
-  return writeRecord(v, target, all, check);
+  return writeRecord(v, target, change, check, strays);
 }

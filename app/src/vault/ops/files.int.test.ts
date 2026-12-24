@@ -277,6 +277,47 @@ describe('moveFile', () => {
     expect(moves.map(({ page }) => page)).toEqual([home, home]);
   });
 
+  it('takes the entries of several files that move at once', async () => {
+    const ids: string[] = [];
+    for (let n = 0; n < 6; n++) ids.push(await upload(on(bee), `${n}.pdf`));
+    await editPage(v, bee, (e) => {
+      for (const id of ids)
+        e.file(id, { docType: 'insurance.claim', summary: id, keywords: ['k'] });
+    });
+    await saved();
+    await Promise.all(ids.map((id) => moveFile(v, id, on(home))));
+    await w.clock.advance(2 * MINUTE);
+    const { files } = w.json<PageDoc>('Home/Insurance/House/page.json');
+    for (const id of ids) {
+      const known = { docType: 'insurance.claim', summary: id, keywords: ['k'] };
+      expect(files[id]?.v).toMatchObject({ ...known, addedBy: ann.permissionId });
+    }
+  });
+
+  it('an entry somebody else has made up for the file loses against the one it had', async () => {
+    const id = await upload(on(bee));
+    await editPage(v, bee, (e) => e.file(id, { summary: 'A letter' }));
+    await w.clock.advance(2 * MINUTE);
+    const other = await asBob();
+    let seen = false;
+    const slow = await w.open(ann, ref, {
+      // Bob sees the file on the new page before its entry is there.
+      async after(r) {
+        if (seen || r.method !== 'PATCH' || !r.url.includes(id)) return;
+        seen = true;
+        await other.feed.poll();
+      },
+    });
+    await moveFile(slow, id, on(home));
+    await w.clock.advance(1000);
+    await editPage(other, home, (e) => e.notes('Written later'));
+    await w.clock.advance(5 * MINUTE);
+    expect(seen).toBe(true);
+    const { files, notes } = w.json<PageDoc>('Home/Insurance/House/page.json');
+    expect(notes.v).toBe('Written later');
+    expect(files[id]?.v?.summary).toBe('A letter');
+  });
+
   it('to where it is does nothing', async () => {
     const id = await upload(on(bee));
     await saved();
