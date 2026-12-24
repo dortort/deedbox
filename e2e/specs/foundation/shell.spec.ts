@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../support/fixtures.ts';
+import { expectScreensKept } from '../../support/offline.ts';
 
 const HOUSEHOLD = { name: 'Rivers household' };
 const OFFLINE = /ERR_INTERNET_DISCONNECTED/;
@@ -116,13 +117,14 @@ test('opens the household without a connection @mobile', async ({
   me,
   page,
   seed,
+  site,
 }) => {
   allowErrors(OFFLINE);
   await seed(me, HOUSEHOLD);
   await app.open();
   await app.signIn();
   await expect(app.heading).toHaveText('Rivers household');
-  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expectScreensKept(page, site);
   await context.setOffline(true);
   await page.reload();
   await expect(app.heading).toHaveText('Rivers household');

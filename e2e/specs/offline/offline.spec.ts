@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../support/fixtures.ts';
+import { expectScreensKept } from '../../support/offline.ts';
 import { readStorage } from '../../support/storage.ts';
 
 const PASSPORT = 'Passport of Sam Rivers, number 533380006';
@@ -29,7 +30,7 @@ async function kept(page: Page, name: RegExp): Promise<string> {
     .join('\n');
 }
 
-test.beforeEach(async ({ allowErrors, app, me, page, seed }) => {
+test.beforeEach(async ({ allowErrors, app, me, page, seed, site }) => {
   allowErrors(/ERR_INTERNET_DISCONNECTED/);
   await seed(me, HOUSEHOLD);
   await app.open();
@@ -37,28 +38,15 @@ test.beforeEach(async ({ allowErrors, app, me, page, seed }) => {
   await expect(app.heading).toHaveText('Rivers household');
   // Nobody has opened the passport. It is there because of its type.
   await expect.poll(() => kept(page, /^deedbox\/blobs/)).toContain(PASSPORT);
+  await expectScreensKept(page, site);
 });
 
 test('important documents and every screen stay on the device @mobile', async ({
   app,
   context,
   page,
-  site,
 }) => {
   expect(await kept(page, /^deedbox\/blobs/)).not.toContain('School report');
-  const list = /"?\/app\/(?:assets|vendor\/pdfjs)\/[^`"']+/g;
-  const files = (site.read('/app/sw.js').match(list) ?? []).map((path) => path.replace('"', ''));
-  expect(files.length).toBeGreaterThan(20);
-  await expect
-    .poll(async () => {
-      const names = await page.evaluate(async () => {
-        const cache = await caches.open('deedbox-files');
-        return (await cache.keys()).map(({ url }) => new URL(url).pathname);
-      });
-      return files.filter((file) => !names.includes(file));
-    })
-    .toEqual([]);
-
   await expect(banner(page)).toBeHidden();
   await context.setOffline(true);
   await expect(banner(page)).toBeVisible();
@@ -89,6 +77,9 @@ test('a record and a passport can be read offline, and changed only online @mobi
   await expect(app.heading).toContainText('Sam Rivers');
   await expect(banner(page)).toBeVisible();
   await expect(change).toHaveCount(0);
+  const files = main.getByRole('region', { name: 'Files' }).getByRole('listitem');
+  await expect(files.filter({ hasText: 'Passport' })).toContainText('Available offline');
+  await expect(files.filter({ hasText: 'School' })).not.toContainText('Available offline');
 
   await passport.first().click();
   await expect(main.getByText(PASSPORT)).toBeVisible();
