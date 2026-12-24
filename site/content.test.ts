@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { isIncluded, parsePage } from './content.ts';
+import { isIncluded, parsePage, readFragments } from './content.ts';
+import { changelogPage } from './generated/changelog.ts';
+import { recordTypesPage } from './generated/recordTypes.ts';
 import { privacyPage } from './generated/privacy.ts';
 import { navigation } from './layout.ts';
 import type { FrontMatter, SitePage } from './content.ts';
@@ -57,6 +59,55 @@ it('derives the navigation from sections and order', () => {
   expect(html).toBe(
     '<h2>Guides</h2><ul><li><a href="/docs/a/" aria-current="page">A</a></li><li><a href="/docs/b/">B &amp; more</a></li></ul><h2>Project</h2><ul><li><a href="/privacy/">/privacy/</a></li></ul>',
   );
+});
+
+it('makes the changelog page, also before the first release', () => {
+  const { markdown } = changelogPage('# Changelog\n\n## v1.0.0\n\n- Escape <b> in names\n');
+  expect(markdown).toBe('## v1.0.0\n\n- Escape &lt;b> in names');
+  expect(changelogPage(null).markdown).toBe('There is no release yet.');
+});
+
+it('describes the record types of the registry, in the order of the app', () => {
+  const field = { key: 'number', label: 'Number', kind: 'text', sensitive: true } as const;
+  const type = {
+    id: 'x.passport',
+    label: 'Passport',
+    hints: [],
+    fields: [field, { key: 'expires', label: 'Expires', kind: 'date' as const }],
+    expects: ['scan'],
+    reminders: [
+      { id: 'r', field: 'expires', title: 'Renew it', notify: [], repeat: 'NONE' as const },
+    ],
+    connects: [],
+    identifiers: [],
+  };
+  const category = {
+    id: 'x',
+    folder: '',
+    icon: '',
+    intro: 'Papers.',
+    documents: [{ id: 'scan', label: 'Scan of it', pageTypes: [], hints: [] }],
+  };
+  const { markdown } = recordTypesPage([
+    { ...category, label: 'Empty', order: 0, types: [] },
+    { ...category, label: 'Later', order: 2, types: [type] },
+    { ...category, label: 'People', order: 1, types: [type] },
+  ]);
+  expect(markdown).not.toContain('Empty');
+  expect(markdown).toContain(
+    '## People\n\nPapers.\n\n### Passport\n\n- **Details:** Number (hidden), Expires\n- **Documents to add:** Scan of it\n- **Reminders:** Renew it\n\n## Later',
+  );
+});
+
+it('leaves the text of a switch that is off out of the privacy page', () => {
+  const root = import.meta.dirname;
+  const titles = () => readFragments(root).map(({ title }) => title);
+  vi.stubEnv('VITE_GMAIL_IMPORT', 'off');
+  vi.stubEnv('VITE_CALENDAR', 'off');
+  const without = titles();
+  vi.stubEnv('VITE_CALENDAR', 'on');
+  expect(titles().filter((title) => !without.includes(title))).toEqual(['Google Calendar']);
+  expect(without).toContain('Your Google account');
 });
 
 it('assembles the privacy page, newest change first', () => {
