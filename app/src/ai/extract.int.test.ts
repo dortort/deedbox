@@ -64,7 +64,7 @@ const answer = (said: Partial<Reading> = {}): Reading =>
     typeId: 'insurance.vehicle',
     documentTypeId: 'insurance.policy',
     title: 'Northgate car insurance 2027',
-    summary: 'Cover for the Honda Accord of Maya Rivers.',
+    summary: 'Cover for the Honda Accord of Maya Brooks.',
     keywords: ['Honda', 'Northgate'],
     ...said,
   });
@@ -115,14 +115,14 @@ describe('fields', () => {
           { key: 'transferTo', value: 'DE89370400440532013000', page: 1, quote: 'Maya' },
           { key: 'startDate', value: '1 March 2027', page: 1, quote: '1 March 2027' },
           { key: 'plate', value: null, page: 1, quote: '' },
-          { key: 'policyholder', value: 'Maya Rivers', page: 1, quote: 'Maya Rivers' },
-          { key: 'policyholder', value: 'Tom Rivers', page: 1, quote: 'Tom Rivers' },
+          { key: 'policyholder', value: 'Maya Brooks', page: 1, quote: 'Maya Brooks' },
+          { key: 'policyholder', value: 'Tom Brooks', page: 1, quote: 'Tom Brooks' },
         ],
       }),
     ]);
     expect(result.fields.map(({ key, value }) => [key, value])).toEqual([
       ['vin', VIN],
-      ['policyholder', 'Maya Rivers'],
+      ['policyholder', 'Maya Brooks'],
     ]);
   });
 
@@ -157,7 +157,7 @@ describe('fields', () => {
     const { result } = await suggest([
       answer({
         title: `Policy ${number}`,
-        summary: 'Policy nm 4471 09826 of Maya Rivers',
+        summary: 'Policy nm 4471 09826 of Maya Brooks',
         keywords: [number, 'Honda', 'Honda'],
         fields: [{ key: 'policyNumber', value: number, page: 1, quote: `Policy number ${number}` }],
       }),
