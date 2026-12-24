@@ -17,6 +17,7 @@ import type { Page } from '../../vault/model.ts';
 import { openVault } from '../../vault/open.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { archivePage, changeType, editPage, reorderPages } from '../../vault/ops/pages.ts';
+import { inOrder } from '../../vault/order.ts';
 import { activity } from './activity.ts';
 import {
   detailsOf,
@@ -28,7 +29,7 @@ import {
   uploadAddress,
 } from './details.ts';
 import { createDrafts } from './drafts.ts';
-import { inOrder, rearranged } from './list.ts';
+import { rearranged } from './list.ts';
 import { docTypeName, memberName, titleOf, valueName } from './names.ts';
 import { canReorder, openCategories, seesCategory } from './rights.ts';
 
