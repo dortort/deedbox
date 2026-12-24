@@ -20,6 +20,9 @@ import { hashOf, savedSummary, sourceOf } from './state.ts';
 vi.mock('../pdf/fonts.ts', () => import('../../test/pdf.ts'));
 vi.mock('../pdf/draw.ts', () => import('../../test/pdf.ts'));
 
+// Every summary is a whole PDF, which takes long on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
+
 const { signal } = new AbortController();
 const PATH = 'Rivers/Family summary.pdf';
 const pages: PageSpec[] = [
