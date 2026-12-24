@@ -11,6 +11,7 @@ export default {
     'The calendar could not be deleted. Check your connection and try again. Until then Google keeps sending its emails.',
   deleteHelp:
     'Google then stops sending emails about these reminders. The reminders themselves stay in Deedbox.',
+  deleteNotAllowed: 'Google did not give the permission, so the calendar is still there.',
   deleteOne: 'Delete the calendar “{calendar}”?',
   deleteOther: 'Delete the calendar?',
   deleteOwn:
