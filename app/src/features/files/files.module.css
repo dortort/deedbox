@@ -1,0 +1,268 @@
+.screen {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.header .about {
+  flex: 1 1 18rem;
+}
+
+.header h1 {
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.rows {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.about {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+
+.slot {
+  color: var(--muted);
+}
+
+.facts,
+.summary {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.folder {
+  min-width: 0;
+}
+
+.toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--control);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle > svg {
+  flex: none;
+  width: 2.25rem;
+  color: var(--muted);
+}
+
+.inside {
+  margin-inline-start: 1.125rem;
+  padding: 0 0 var(--space-2) var(--space-4);
+  border-inline-start: 2px solid var(--line);
+}
+
+.toolbar {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.find,
+.filters {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.views {
+  display: flex;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.views [aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: 3.5rem;
+  margin-block: calc(-1 * var(--space-3));
+  padding: var(--space-2) 0;
+  background: var(--bg);
+}
+
+.list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: clip;
+}
+
+.list > .row {
+  padding: var(--space-3);
+}
+
+.tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: var(--control);
+  cursor: pointer;
+}
+
+.tick input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--accent);
+}
+
+.ticked {
+  background: var(--accent-soft);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.cards .row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-content: start;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.cards .ticked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.cards .about {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.viewer {
+  display: grid;
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.viewer > * {
+  min-width: 0;
+}
+
+.details {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.details dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.details dd {
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 600px) {
+  .find {
+    grid-template-columns: 1fr 12rem;
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (width >= 1100px) {
+  .filters {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .viewer {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+}

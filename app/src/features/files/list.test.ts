@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { filesVault } from '../../vault/ops/files.testing.ts';
+import { chosenFilters, resetFilters, filters, clearFilters } from './filters.ts';
+import { applyFilters, filterOptions, listFiles, personName } from './list.ts';
+
+const HOME = { to: 'page', pageId: 'home' } as const;
+
+const { v } = filesVault({
+  pages: [
+    { id: 'home', type: 'insurance.home', title: 'Home insurance' },
+    { id: 'sam', type: 'family.person', title: 'Sam Rivers' },
+  ],
+  files: [
+    {
+      id: 'policy',
+      name: 'Policy 10.pdf',
+      dest: HOME,
+      entry: {
+        docType: 'insurance.policy',
+        summary: 'Cover for the café building',
+        addedAt: '2027-03-02T10:00:00.000Z',
+      },
+      item: { size: '900' },
+    },
+    {
+      id: 'bill',
+      name: 'policy 9.pdf',
+      dest: HOME,
+      entry: { docType: 'insurance.bill', addedBy: 'bob', addedAt: '2027-03-03T10:00:00.000Z' },
+      item: { size: '5000' },
+    },
+    {
+      id: 'passport',
+      name: 'Passport.jpg',
+      dest: { to: 'page', pageId: 'sam' },
+      entry: {
+        docType: 'family.passport',
+        addedBy: 'gone',
+        addedAt: '2027-03-01T10:00:00.000Z',
+      },
+      item: { size: '70' },
+    },
+    { id: 'scan', name: 'Scan.pdf', item: { createdTime: '2027-02-01T10:00:00.000Z', size: '10' } },
+  ],
+});
+const all = listFiles(v);
+const none = filters.value;
+const ids = (patch: object) => applyFilters(all, { ...none, ...patch }).map(({ id }) => id);
+
+describe('the order', () => {
+  it.each([
+    ['newest', ['bill', 'policy', 'passport', 'scan']],
+    ['oldest', ['scan', 'passport', 'policy', 'bill']],
+    ['name', ['passport', 'bill', 'policy', 'scan']],
+    ['largest', ['bill', 'policy', 'passport', 'scan']],
+  ])('%s', (sort, order) => {
+    expect(ids({ sort })).toEqual(order);
+  });
+});
+
+describe('the filters', () => {
+  it.each([
+    ['a category', { category: 'insurance' }, ['bill', 'policy']],
+    ['a type', { type: 'family.passport' }, ['passport']],
+    ['a person', { uploader: 'bob' }, ['bill']],
+    ['the Inbox', { status: 'inbox' }, ['scan']],
+    ['what is filed', { status: 'filed' }, ['bill', 'policy', 'passport']],
+    ['a word of the name, in any case', { text: 'POLICY' }, ['bill', 'policy']],
+    ['a word of the summary, without its accent', { text: 'cafe' }, ['policy']],
+    ['words of both, in any order', { text: ' building  policy' }, ['policy']],
+    ['words that no file has together', { text: 'cafe passport' }, []],
+    ['two filters at once', { category: 'insurance', uploader: 'ann' }, ['policy']],
+  ])('find %s', (_, patch, found) => {
+    expect(ids(patch)).toEqual(found);
+  });
+
+  it('offer only what there is', () => {
+    const options = filterOptions(v, all, none);
+    expect(options.category.map(({ label }) => label)).toEqual(['Family', 'Insurance']);
+    expect(options.type).toHaveLength(3);
+    // Nobody knows the name of the member who left.
+    expect(options.uploader).toEqual([
+      { value: 'bob', label: 'Bob Reed' },
+      { value: 'ann', label: 'You' },
+    ]);
+  });
+
+  it('keep an option that is chosen when its last file has gone', () => {
+    const f = { ...none, uploader: 'bob' };
+    expect(filterOptions(v, [], f).uploader).toEqual([{ value: 'bob', label: 'Bob Reed' }]);
+  });
+
+  it('can be cleared without losing the order', () => {
+    filters.value = { ...none, text: 'x', type: 'family.passport', status: 'inbox', sort: 'name' };
+    expect(chosenFilters(filters.value)).toBe(2);
+    clearFilters();
+    expect(filters.value).toEqual({ ...none, sort: 'name' });
+    resetFilters();
+    expect(filters.value).toEqual(none);
+  });
+});
+
+it('names an owner who is not in the household from the file itself', () => {
+  const owners = [{ permissionId: 'eve', displayName: 'Eve Hill' }];
+  const eve = filesVault({ files: [{ id: 'f', item: { owners } }] }).v;
+  const file = eve.model.files.value.get('f');
+  expect(personName(eve, 'eve', file)).toBe('Eve Hill');
+  expect(listFiles(eve)).toMatchObject([{ uploader: 'eve', type: '', category: '' }]);
+});
