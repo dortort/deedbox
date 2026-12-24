@@ -39,6 +39,9 @@ it('shows an instant in local time', () => {
   expect(formatInstant('2026-12-24T12:00:00.000Z').replace(/\s/g, ' ')).toBe(
     'Dec 24, 2026, 1:00 PM',
   );
+  expect(formatInstant('2026-12-24T12:00:07.000Z', 'medium').replace(/\s/g, ' ')).toBe(
+    'Dec 24, 2026, 1:00:07 PM',
+  );
 });
 
 it('keeps every digit of an amount and the decimals of its currency', () => {

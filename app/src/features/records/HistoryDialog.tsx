@@ -62,21 +62,55 @@ function Failed(p: { onRetry: () => void }): VNode {
   );
 }
 
-function Versions(p: { vault: OpenVault; page: Page; onOpen: (version: Version) => void }): VNode {
-  const { page, vault } = p;
+/** With seconds, since several changes are often saved within a minute. */
+const timeOf = ({ at }: Version) => formatInstant(at, 'medium');
+
+/** Newest first, and numbered from the oldest where even the second is the same. */
+function namesOf(versions: readonly Version[]): string[] {
+  const seen = new Map<string, number>();
+  const names = versions.toReversed().map((version) => {
+    const time = timeOf(version);
+    const n = (seen.get(time) ?? 0) + 1;
+    seen.set(time, n);
+    return n === 1 ? time : t('sameTime', { time, n });
+  });
+  return names.toReversed();
+}
+
+function Versions(p: {
+  vault: OpenVault;
+  page: Page;
+  /** The version the person comes back from. */
+  last: Version | null;
+  onOpen: (version: Version) => void;
+}): VNode {
+  const { last, page, vault } = p;
   const { value, failed, retry } = useLoaded(() => listVersions(vault, page.id));
+  const names = namesOf(value ?? []);
+  const helpRef = useRef<HTMLParagraphElement>(null);
+  const lastRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (last) (lastRef.current ?? helpRef.current)?.focus();
+  }, [last, value]);
   return (
     <div class={styles.form}>
-      <p class={styles.muted}>{t('historyHelp')}</p>
+      <p ref={helpRef} tabIndex={-1} class={`${styles.muted} ${styles.versionTitle}`}>
+        {t('historyHelp')}
+      </p>
       {failed && <Failed onRetry={retry} />}
       {!value && !failed && <Spinner label={t('loading')} />}
       {value?.length === 0 && <p>{t('historyEmpty')}</p>}
       {value && value.length > 0 && (
         <ul class={styles.choices}>
-          {value.map((version) => (
+          {value.map((version, i) => (
             <li key={version.id}>
-              <button type="button" class={styles.choice} onClick={() => p.onOpen(version)}>
-                <span>{formatInstant(version.at)}</span>
+              <button
+                ref={version.id === last?.id ? lastRef : null}
+                type="button"
+                class={styles.choice}
+                onClick={() => p.onOpen(version)}
+              >
+                <span>{names[i]}</span>
                 <span class={styles.muted}>{authorOf(vault, version)}</span>
                 <Icon name="chevron-right" />
               </button>
@@ -138,7 +172,7 @@ function Differences(p: { vault: OpenVault; page: Page; version: Version; past: 
   return (
     <div class={styles.form}>
       <h3 ref={headingRef} tabIndex={-1} class={styles.versionTitle}>
-        {formatInstant(p.version.at)}
+        {timeOf(p.version)}
       </h3>
       <p class={styles.muted}>{authorOf(vault, p.version)}</p>
       {error && <Banner tone="danger">{error}</Banner>}
@@ -194,6 +228,11 @@ export default function HistoryDialog(p: {
 }): VNode {
   const { vault } = p;
   const [version, setVersion] = useState<Version | null>(null);
+  const [last, setLast] = useState<Version | null>(null);
+  const back = () => {
+    setLast(version);
+    setVersion(null);
+  };
   const page = vault.model.pages.value.get(p.pageId);
   return (
     <Dialog
@@ -202,14 +241,14 @@ export default function HistoryDialog(p: {
       onClose={() => p.close(null)}
       actions={
         <>
-          {version && <Button onClick={() => setVersion(null)}>{t('allVersions')}</Button>}
+          {version && <Button onClick={back}>{t('allVersions')}</Button>}
           <Button variant={version ? 'secondary' : 'primary'} onClick={() => p.close(null)}>
             {t('done')}
           </Button>
         </>
       }
     >
-      {page && !version && <Versions vault={vault} page={page} onOpen={setVersion} />}
+      {page && !version && <Versions vault={vault} page={page} last={last} onOpen={setVersion} />}
       {page && version && <OneVersion vault={vault} page={page} version={version} />}
     </Dialog>
   );

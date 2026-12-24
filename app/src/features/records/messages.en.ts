@@ -91,6 +91,7 @@ export default {
   restoredValue: 'Restored: {what}.',
   restoreMine: 'Restore mine',
   restoreWhat: 'Restore {what}',
+  sameTime: '{time} ({n})',
   saved: 'Saved',
   saveFailed: 'Your last changes are not saved yet. Keep this screen open.',
   saveLocked: 'Unlock the locked details to save what you typed there.',
