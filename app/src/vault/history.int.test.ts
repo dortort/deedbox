@@ -102,6 +102,24 @@ describe('listVersions', () => {
   });
 });
 
+it('keeps what a record said for a long time, for 30 days after it was changed', async () => {
+  const wait = async (days: number) => {
+    await w.clock.advance(days * DAY);
+    await v.app.auth.renew();
+  };
+  await wait(40);
+  await edit((e) => e.field('breed', 'WRONG'));
+  const [good] = await listVersions(v, rex);
+  expect((await openVersion(v, rex, good?.id ?? '')).fields['breed']?.v).toBe('Beagle');
+  await edit((e) => e.notes('Bites.'));
+  await wait(20);
+  expect((await listVersions(v, rex)).map(({ id }) => id)).toContain(good?.id);
+  await wait(11);
+  await listVersions(v, rex);
+  const ids = (await v.app.drive.revisions(page().recordId)).map(({ id }) => id);
+  expect(ids).not.toContain(good?.id);
+});
+
 describe('openVersion', () => {
   beforeEach(() => edit((e) => e.field('breed', 'Boxer')));
 

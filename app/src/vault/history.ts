@@ -13,7 +13,7 @@ import type { OpenVault } from './open.ts';
 import { editPage } from './ops/pages.ts';
 import { editablePage } from './ops/record.ts';
 
-/** How long Drive keeps an earlier version by itself. */
+/** How long Drive keeps a version by itself, counted from when a newer one took its place. */
 const VERSION_LIFE = 30 * 86_400_000;
 
 export interface Version {
@@ -32,21 +32,25 @@ export async function listVersions(v: OpenVault, pageId: string): Promise<Versio
   const { recordId } = editablePage(v, pageId);
   const { clock, drive, http } = v.app;
   const all = await drive.revisions(recordId);
-  const [, ...earlier] = all
+  const newestFirst = all
     .toReversed()
     .toSorted((a, b) => Date.parse(b.modifiedTime) - Date.parse(a.modifiedTime));
   const oldest = clock.now() + http.serverOffset() - VERSION_LIFE;
-  const isOver = ({ modifiedTime }: Revision) => Date.parse(modifiedTime) < oldest;
-  const kept = earlier.filter((revision) => revision.keepForever && isOver(revision));
+  const over: Revision[] = [];
+  const inTime: Revision[] = [];
+  for (const [i, revision] of newestFirst.entries()) {
+    const next = newestFirst[i - 1];
+    if (!next) continue;
+    (Date.parse(next.modifiedTime) < oldest ? over : inTime).push(revision);
+  }
+  const kept = over.filter(({ keepForever }) => keepForever);
   // Those that cannot be deleted now are tried again the next time.
   await Promise.allSettled(kept.map(({ id }) => drive.deleteRevision(recordId, id)));
-  return earlier
-    .filter((revision) => !isOver(revision))
-    .map(({ id, modifiedTime, lastModifyingUser: user }) => ({
-      id,
-      at: modifiedTime,
-      by: user ? { id: user.permissionId, name: user.displayName } : null,
-    }));
+  return inTime.map(({ id, modifiedTime, lastModifyingUser: user }) => ({
+    id,
+    at: modifiedTime,
+    by: user ? { id: user.permissionId, name: user.displayName } : null,
+  }));
 }
 
 export async function openVersion(

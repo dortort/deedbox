@@ -45,7 +45,7 @@ A record lists the papers people usually keep with it and that are still missing
 
 Choose **History** in the menu of the record. Pick a version to see what differed then, and restore one value or all of them. Restoring is an ordinary change, so you can go back again.
 
-Google Drive keeps earlier versions for about 30 days or 100 changes. To let you read one, Drive has to be told to keep it. Deedbox deletes such a version again once it is older than 30 days, the next time somebody opens the history of that record.
+Google Drive keeps an earlier version until about 30 days after it was replaced, or until 100 newer ones have come. So if a record did not change for a year and somebody then makes a mistake, there are 30 days to get the old values back. To let you read a version, Drive has to be told to keep it. Deedbox deletes such a version again 30 days after it was replaced, the next time somebody opens the history of that record.
 
 People who can only view a record do not see its history.
 
