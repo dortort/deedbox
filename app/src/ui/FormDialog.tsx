@@ -1,5 +1,5 @@
 import type { ComponentChildren, VNode } from 'preact';
-import { useId, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Banner } from './Banner.tsx';
 import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
@@ -24,9 +24,22 @@ export function FormDialog(p: {
   const formId = useId();
   const [state, setState] = useState<'editing' | 'saving' | 'failed'>('editing');
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const [refusals, setRefusals] = useState(0);
+  useEffect(() => {
+    // Its field may have scrolled out of sight.
+    if (refusals > 0) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus();
+    }
+  }, [refusals]);
+
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (state === 'saving' || p.validate?.() === false) return;
+    if (state === 'saving') return;
+    if (p.validate?.() === false) {
+      setRefusals((n) => n + 1);
+      return;
+    }
     setState('saving');
     try {
       await p.onSubmit();
@@ -51,7 +64,13 @@ export function FormDialog(p: {
         </>
       }
     >
-      <form id={formId} class={styles.form} noValidate onSubmit={(event) => void submit(event)}>
+      <form
+        ref={formRef}
+        id={formId}
+        class={styles.form}
+        noValidate
+        onSubmit={(event) => void submit(event)}
+      >
         {p.children}
         {state === 'failed' && <Banner tone="danger">{p.failed}</Banner>}
       </form>

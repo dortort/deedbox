@@ -1,7 +1,9 @@
+import { useState } from 'preact/hooks';
 import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../test/ui.tsx';
 import { FormDialog } from './FormDialog.tsx';
+import { TextInput } from './TextInput.tsx';
 
 const save = () => page.getByRole('button', { name: 'Save' });
 
@@ -62,4 +64,29 @@ it('offers a step back in place of Cancel', async () => {
   await userEvent.click(page.getByRole('button', { name: 'Back' }));
   expect(run).toHaveBeenCalledOnce();
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it('leads to the first field that is not valid', async () => {
+  function Host() {
+    const [isTried, setTried] = useState(false);
+    const error = isTried ? 'Fill this in.' : null;
+    const validate = () => {
+      setTried(true);
+      return false;
+    };
+    const props = { title: 'Account', submit: 'Save', failed: '', onSubmit: async () => {} };
+    return (
+      <FormDialog {...props} validate={validate} onClose={() => {}}>
+        <TextInput label="Notes" value="" onChange={() => {}} />
+        <TextInput label="Name" value="" onChange={() => {}} error={error} />
+        <TextInput label="Number" value="" onChange={() => {}} error={error} />
+      </FormDialog>
+    );
+  }
+  mount(<Host />);
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await userEvent.click(save());
+  await expect.element(name).toHaveFocus();
+  await userEvent.click(save());
+  await expect.element(name).toHaveFocus();
 });
