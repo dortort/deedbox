@@ -1,3 +1,4 @@
+import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 import type { DriveItem } from '../google/drive.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
@@ -215,4 +216,12 @@ describe('wipe', () => {
     await fill(cache, 'v');
     expect(await contents(cache, 'v')).toEqual(FULL);
   });
+});
+
+it('an open tab does not hold up the upgrade of the next version', async () => {
+  const name = freshName();
+  await openCache(name);
+  const next = await openDB(name, 2);
+  expect(next.version).toBe(2);
+  next.close();
 });
