@@ -29,7 +29,15 @@ export interface PageEditor {
   notes(v: string): void;
   type(v: string): void;
   archived(v: boolean): void;
-  field(key: string, v: FieldValue | null, o?: { src?: string; by?: 'pipeline' }): void;
+  /**
+   * With `restore`, a register the record once had, its value goes back as it was: it need not fit
+   * the field, and it stays sensitive if it was.
+   */
+  field(
+    key: string,
+    v: FieldValue | null,
+    o?: { src?: string; by?: 'pipeline'; restore?: Register },
+  ): void;
   connection(pageId: string, v: { auto: boolean; label?: string } | null): void;
   reminder(id: string, v: Reminder | null): void;
   reminderState(id: string, patch: Partial<ReminderState>): void;

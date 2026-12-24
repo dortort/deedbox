@@ -151,8 +151,11 @@ export async function restoreValues(
     for (const { path, value, register } of opened) {
       const [first, key] = path;
       if (first === 'fields') {
-        const { src } = register ?? {};
-        e.field(key, value as FieldValue | null, src === undefined ? {} : { src });
+        const src = register?.src;
+        e.field(key, value as FieldValue | null, {
+          ...(src !== undefined && { src }),
+          ...(register && { restore: register }),
+        });
       } else if (first === 'notes') e.notes((value as string | null) ?? '');
       else if (typeof value === 'string') e[first](value);
     }

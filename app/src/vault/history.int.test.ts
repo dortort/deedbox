@@ -190,6 +190,16 @@ describe('compareVersion and restoreValues', () => {
     expect(page().doc.fields['breed']).toMatchObject({ v: 'Boxer', src: 'file-1' });
   });
 
+  it('brings back a value that its field cannot hold, and keeps it sensitive', async () => {
+    await v.docs.edit({ fileId: page().recordId }, (e) =>
+      e.set(['fields', 'birthDate'], 'spring 2020', { sensitive: true }),
+    );
+    await edit((e) => e.field('birthDate', null));
+    await edit((e) => e.field('birthDate', '2020-04-01'));
+    await restoreValues(v, rex, compareVersion(page(), await past(1)));
+    expect(page().doc.fields['birthDate']).toMatchObject({ v: 'spring 2020', sensitive: true });
+  });
+
   it('opens sealed values with the key, and refuses without it', async () => {
     await changeType(v, rex, 'family.person');
     const [vaultDoc] = v.model.items('vaultdoc');
