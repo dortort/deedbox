@@ -1,4 +1,4 @@
-import { computed, signal, untracked } from '@preact/signals';
+import { computed, effect, signal, untracked } from '@preact/signals';
 import type { ReadonlySignal } from '@preact/signals';
 import type { Json } from '../core/json.ts';
 import type { DriveItem } from '../google/drive.ts';
@@ -66,7 +66,8 @@ function memoryOnly(): Cache {
   return cache as Cache;
 }
 
-const partitionOf = (name: string) => `${PARTITION}/${name}`;
+const LOGS = `${PARTITION}/`;
+const partitionOf = (name: string) => LOGS + name;
 
 /** Two devices that both make the first copy end up with two files of one name. */
 function copies({ items }: Shelf, name: string): CachedItem[] {
@@ -193,6 +194,22 @@ export function createPrivateStore(d: SyncDeps): PrivateStore {
       throw error;
     }
   }
+
+  /** What an earlier tab left. After this, documents and logs take care of themselves. */
+  async function sendLeftovers({ kept }: Person): Promise<void> {
+    await kept.docs.flush();
+    const logs = (await d.cache.withEvents()).filter((partition) => partition.startsWith(LOGS));
+    for (const partition of logs) await (await logOf(partition.slice(LOGS.length))).flush();
+  }
+
+  let served: Person | null = null;
+  effect(() => {
+    const now = person.value;
+    if (auth.state.value.status !== 'active' || now === served) return;
+    served = now;
+    // A turn later, because reading other signals here would subscribe to them.
+    queueMicrotask(() => void sendLeftovers(now).catch(() => (served = null)));
+  });
 
   async function removeFile(id: string): Promise<void> {
     try {

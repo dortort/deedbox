@@ -111,6 +111,33 @@ describe('documents', () => {
     }
   });
 
+  it('an edit that an earlier tab could not send is sent by the next one', async () => {
+    const o = { name: 'left-behind' };
+    let isOnline = true;
+    const first = await open(ann, {
+      ...o,
+      before() {
+        if (!isOnline) throw new TypeError('fetch failed');
+      },
+    });
+    const title = (store: PrivateStore, v: string) =>
+      store.doc('chat-1.json').edit((e) => e.set(['title'], v));
+    await title(first.store, 'one');
+    await first.store.log('views.jsonl').append({ id: 'a', t: '2027', by: 'ann', type: 'view' });
+    await clock.advance(2 * MINUTE);
+    isOnline = false;
+    await title(first.store, 'two');
+    await first.store.log('views.jsonl').append({ id: 'b', t: '2027', by: 'ann', type: 'view' });
+    await clock.advance(MINUTE);
+    const next = await open(ann, o);
+    await clock.advance(0);
+    const texts = stored().map(({ content }) => new TextDecoder().decode(content));
+    expect(texts).toEqual([expect.stringContaining('two'), expect.stringContaining('"id":"b"')]);
+    await clock.advance(2 * MINUTE);
+    expect(await next.cache.outbox('private')).toEqual([]);
+    expect(await next.cache.events('private/views.jsonl')).toEqual([]);
+  });
+
   it('open from the cache without a sign-in, and keep an edit until there is one', async () => {
     const name = 'expired';
     const first = await open(ann, { name });

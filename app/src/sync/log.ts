@@ -158,18 +158,17 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
 
   async function flush(): Promise<void> {
     if ((await pending()).length === 0) return;
-    await auth.token();
-    await locks.run(`doc:${fileId}`, save);
-  }
-
-  async function flushQuietly(): Promise<void> {
     try {
-      await flush();
+      await auth.token();
+      await locks.run(`doc:${fileId}`, save);
     } catch (error) {
       const at = retryAt(clock.now(), error);
       if (at !== null) wake(at);
+      throw error;
     }
   }
+
+  const flushQuietly = () => flush().catch(() => {});
 
   return {
     async append(event) {

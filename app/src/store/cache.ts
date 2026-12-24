@@ -66,6 +66,8 @@ export interface Cache {
   dropOutbox(key: number): Promise<void>;
   events(vaultId: string): Promise<(ActivityEvent & { key: number })[]>;
   dropEvents(keys: number[]): Promise<void>;
+  /** The partitions with events that Drive may not have yet. */
+  withEvents(): Promise<string[]>;
   blob(fileId: string): Promise<Blob | null>;
   sealBlob(fileId: string, b: Blob, m: BlobMeta): Promise<void>;
   blobs(): Promise<(BlobMeta & { fileId: string })[]>;
@@ -198,6 +200,13 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
       const tx = db.transaction('events', 'readwrite');
       for (const key of keys) void tx.store.delete(key);
       await tx.done;
+    },
+
+    async withEvents() {
+      const found: string[] = [];
+      const index = db.transaction('events').store.index('vaultId');
+      for await (const { key } of index.iterate(null, 'nextunique')) found.push(key);
+      return found;
     },
 
     async blob(fileId) {
