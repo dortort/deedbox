@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { AppContext, useApp } from '../app.ts';
 import type { App } from '../app.ts';
 import { locale } from '../i18n/messages.ts';
-import { Spinner } from '../ui/Spinner.tsx';
 import { CreateHousehold } from './createHousehold.tsx';
 import { closeDialogs, DialogHost } from './dialogs.tsx';
 import { Frame } from './Frame.tsx';
@@ -21,8 +20,7 @@ import {
   OpenFailed,
   Ready,
 } from './screens.tsx';
-import { SignIn } from './SignIn.tsx';
-import { t } from './strings.ts';
+import { SignedIn } from './SignedIn.tsx';
 import { ToastHost } from './toasts.tsx';
 
 function RouteScreen(): VNode {
@@ -40,15 +38,9 @@ function RouteScreen(): VNode {
   );
 }
 
-/** Everything that comes before an open household. */
-function Entrance(): VNode {
-  const state = useApp().auth.state.value;
+function NoHousehold(): VNode | null {
   const phase = useHouseholds().phase.value;
-  if (state.status === 'signed-out') return <SignIn account={null} />;
   switch (phase.kind) {
-    case 'looking':
-      if (state.status === 'expired') return <SignIn account={state.account} />;
-      return <Spinner label={t('opening')} />;
     case 'choose':
       return <ChooseHousehold vaults={phase.vaults} />;
     case 'create':
@@ -58,10 +50,20 @@ function Entrance(): VNode {
     case 'failed':
       return <OpenFailed offline={phase.offline} />;
     case 'closed':
+    case 'looking':
     case 'opening':
     case 'open':
-      return <Spinner label={t('opening')} />;
+      return null;
   }
+}
+
+/** Everything that comes before an open household. */
+function Entrance(): VNode {
+  return (
+    <SignedIn>
+      <NoHousehold />
+    </SignedIn>
+  );
 }
 
 function Page(): VNode {

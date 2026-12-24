@@ -14,6 +14,7 @@ import { loadGoogle } from './google.ts';
 import type { Households, Phase } from './households.ts';
 import { navigate, startRouter } from './router.ts';
 import { Shell } from './Shell.tsx';
+import { SignedIn } from './SignedIn.tsx';
 
 const registered = vi.hoisted(() => ({
   routes: [] as RouteDef[],
@@ -339,6 +340,35 @@ describe('the frame', () => {
     history.replaceState(null, '', '#/join/m1');
     setup({ auth: { status: 'signed-out' } }).show();
     await expect.element(heading('Join m1')).toBeVisible();
+  });
+
+  it('a screen about the person asks for the sign-in and waits for a household that opens', async () => {
+    registered.routes = [
+      {
+        path: '/settings',
+        title: () => 'Settings',
+        needs: 'none',
+        load: async () => ({
+          default: () => (
+            <SignedIn>
+              <h1>Settings</h1>
+            </SignedIn>
+          ),
+        }),
+      },
+    ];
+    history.replaceState(null, '', '#/settings');
+    const { state, phase, show } = setup({ auth: { status: 'signed-out' } });
+    show();
+    await expect.element(button('Continue with Google')).toBeVisible();
+    phase.value = { kind: 'looking' };
+    state.value = expired;
+    await expect.element(heading('Welcome back, Ann Stone')).toBeVisible();
+    state.value = active();
+    await expect.element(page.getByText('Opening your household')).toBeVisible();
+    await expect.element(heading('Settings')).not.toBeInTheDocument();
+    phase.value = { kind: 'create', vaults: [] };
+    await expect.element(heading('Settings')).toBeVisible();
   });
 
   it('an empty build shows the household and its folder', async () => {
