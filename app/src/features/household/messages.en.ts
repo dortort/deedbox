@@ -3,6 +3,13 @@ import type { Messages } from '../../i18n/messages.ts';
 export default {
   cancel: 'Cancel',
   close: 'Close household',
+  closeAnyway: 'Close and lose them',
+  closeLoses: {
+    one: '{n} change has not reached Google Drive and will be lost. To keep it, restore the folder from the trash of Google Drive and reload.',
+    other:
+      '{n} changes have not reached Google Drive and will be lost. To keep them, restore the folder from the trash of Google Drive and reload.',
+  },
+  closeTitle: 'Close the household with unsaved changes?',
   delete: 'Delete household',
   deleteFailed: 'The household could not be deleted. Check your connection and try again.',
   deleteOthers:
