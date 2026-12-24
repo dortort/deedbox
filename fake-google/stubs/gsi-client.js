@@ -61,24 +61,27 @@ const granted = (response, scopes) => {
     }
   }
 
+  async function requestRevoke(token) {
+    try {
+      const response = await fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        body: new URLSearchParams({ token }),
+      });
+      return response.ok ? { successful: true } : { successful: false, ...(await response.json()) };
+    } catch {
+      // The real library reports success here as well, even when a CSP blocked the request.
+      return { successful: true };
+    }
+  }
+
   window.google ??= {};
   window.google.accounts = {
     oauth2: {
       initTokenClient: (config) => new TokenClient(config),
       hasGrantedAllScopes: (response, ...scopes) => granted(response, scopes).every(Boolean),
       hasGrantedAnyScope: (response, ...scopes) => granted(response, scopes).some(Boolean),
-      async revoke(token, done = () => {}) {
-        let result = { successful: true };
-        try {
-          const response = await fetch('https://oauth2.googleapis.com/revoke', {
-            method: 'POST',
-            body: new URLSearchParams({ token }),
-          });
-          if (!response.ok) result = { successful: false, ...(await response.json()) };
-        } catch {
-          // The real library reports success here as well, even when a CSP blocked the request.
-        }
-        done(result);
+      revoke(token, done = () => {}) {
+        void (async () => done(await requestRevoke(token)))();
       },
     },
   };

@@ -112,7 +112,8 @@ const revoke = async (o: { blocked?: string[] }) => {
   const { w, ann, allow, oauth2 } = await signIn(o);
   const token = (await allow(ann)).access_token!;
   const done = vi.fn<(r: { successful: boolean }) => void>();
-  await oauth2.revoke(token, done);
+  oauth2.revoke(token, done);
+  await vi.waitFor(() => expect(done).toHaveBeenCalled());
   const headers = { authorization: `Bearer ${token}` };
   const request = new Request('https://www.googleapis.com/drive/v3/files', { headers });
   const { status } = await w.google.handle(request);

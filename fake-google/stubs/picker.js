@@ -186,8 +186,10 @@
       if (names !== 'picker') throw new Error(`gapi.load("${names}") is not modelled by the fake`);
       window.google ??= {};
       window.google.picker = { ...enums, DocsView, Picker, PickerBuilder };
-      const done = typeof options === 'function' ? options : options?.callback;
-      setTimeout(() => done?.(), 0);
+      setTimeout(() => {
+        if (typeof options === 'function') options();
+        else options?.callback?.();
+      }, 0);
     },
   };
 })();
