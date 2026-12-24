@@ -6,6 +6,8 @@ import type { JsonObject } from './schema.ts';
 
 const WEEK = 7 * 86_400_000;
 export const CHUNK = 256 * 1024;
+/** The documented limit of an upload without a session. */
+export const MAX_IN_ONE = 5_000_000;
 
 type Bytes = Uint8Array<ArrayBuffer>;
 

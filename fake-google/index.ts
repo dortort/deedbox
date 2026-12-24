@@ -19,7 +19,7 @@ import { ApiError, UnmodelledError } from './errors.ts';
 import { Gmail } from './gmail.ts';
 import { Pages } from './pages.ts';
 import { Api, type Discovery, type JsonObject } from './schema.ts';
-import { Uploads, parseMultipart } from './upload.ts';
+import { MAX_IN_ONE, Uploads, parseMultipart } from './upload.ts';
 
 export { UnmodelledError } from './errors.ts';
 
@@ -428,6 +428,7 @@ export class FakeGoogle {
     });
     if (!APIS.drive.doc.methods[id]?.upload) throw new UnmodelledError(`${id} takes no upload`);
     if (mode === 'resumable') return this.#uploads.start(id, call, url);
+    if (body.length > MAX_IN_ONE) throw new ApiError(413, 'uploadTooLarge', 'Upload too large.');
     return this.#send('drive', id, call, this.#drive.call(id, call, media));
   }
 

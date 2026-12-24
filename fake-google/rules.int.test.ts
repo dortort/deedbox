@@ -29,6 +29,23 @@ async function vault() {
   return { w, ann, root, file };
 }
 
+it('takes no more than 5 MB without an upload session', async () => {
+  const { ann, root, file } = await vault();
+  const large = 'x'.repeat(5_000_001);
+  const refused = [
+    await putText(ann, { create: { name: 'large', parents: [root] } }, large),
+    await putText(ann, { id: file }, large),
+    await send(ann, 'PATCH', `https://www.googleapis.com/upload/drive/v3/files/${file}`, {
+      query: { uploadType: 'media' },
+      headers: { 'content-type': 'text/plain' },
+      body: large,
+    }),
+  ];
+  expect(refused.map(({ status }) => status)).toEqual([413, 413, 413]);
+  expect(await readText(ann, file)).toBe('x');
+  expect((await putText(ann, { id: file }, 'x'.repeat(4_900_000))).status).toBe(200);
+});
+
 const tags = (from: number, count: number) => ({
   appProperties: Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${from + i}`, 'v'])),
 });

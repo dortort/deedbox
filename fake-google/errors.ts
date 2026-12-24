@@ -15,6 +15,7 @@ const STATUS: Record<number, string> = {
   403: 'PERMISSION_DENIED',
   404: 'NOT_FOUND',
   409: 'ALREADY_EXISTS',
+  413: 'REQUEST_TOO_LARGE',
 };
 
 /** An answer Google would give. */
