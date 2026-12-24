@@ -44,7 +44,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
-| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (expected documents that a record lacks), `rights.ts` (`canAddTo(v, category)`), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
+| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (the types of documents that a record has, and the expected ones it lacks), `rights.ts` (`canAddTo(v, category)`), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
 | `shell/` | Frame, router, `Crumb.tsx` (the link above a heading), dialogs, toasts, sign-in, create household | M0 |
@@ -162,6 +162,7 @@ A `banner` panel whose elements float over the screen marks each of them with `d
 
 Query contracts, used in place of importing another feature:
 
+- `/c/:category?new=`: a record type of that category. The dialog for a new record opens and asks for its name.
 - `/add?page=&folder=&slot=&docType=`: no `page` means the Inbox.
 - `/scan?page=&folder=&slot=&replace=`: `replace` is the file ID a new scan takes the place of.
 - `/f/:fileId?page=`: the page of a PDF to open at, from 1.
@@ -763,7 +764,7 @@ connectionsOf(pages, pageId): Map<string, Connection | null>;             // wha
 // vault/ops/connectionsMatch.ts
 nameKeysOf(page): Set<string>;  proposeConnections(pages, pageId): ConnectionProposal[];  likelyLabel(a, b): string | undefined;
 // vault/ops/dismiss.ts
-canDismiss(v): boolean;  isDismissed(v, suggestionId): boolean;  dismiss(v, suggestionId): Promise<void>;
+canDismiss(v): boolean;  isDismissed(v, suggestionId): boolean;  dismiss(v, suggestionId): Promise<void>;  bringBack(v, suggestionId): Promise<void>;
 // vault/content.ts
 openContent(v, fileId, signal?): Promise<Blob>;                            // cache, then Drive, then cache
 keepContent(v, fileId, signal?): Promise<boolean>;                         // for the offline job; false when there is no room
