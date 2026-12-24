@@ -1,4 +1,6 @@
+import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { passport } from '../../fixtures/files/papers.ts';
 import { expect, test } from '../../support/fixtures.ts';
 
 const HOUSEHOLD = {
@@ -106,7 +108,7 @@ test('a service account keeps its number covered and its bills together @mobile'
   app,
   google,
   page,
-}) => {
+}, info) => {
   await app.goto('/p/harbour');
   const accounts = page.getByRole('region', { name: 'Service accounts' });
   await accounts.getByRole('button', { name: 'Add account' }).click();
@@ -123,7 +125,20 @@ test('a service account keeps its number covered and its bills together @mobile'
   await page.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(accounts.getByRole('link', { name: 'March bill.pdf' })).toBeVisible();
   await app.axe();
+
+  const april = info.outputPath('April bill.pdf');
+  writeFileSync(april, passport);
+  await accounts.getByRole('button', { name: 'Add bill to House policy' }).click();
+  await expect(app.heading).toHaveText('Add files');
+  await expect(page.getByText('go to Harbour Mutual Ltd, in House policy.')).toBeVisible();
+  await page.getByLabel('Choose files').setInputFiles(april);
+  await expect(page.getByRole('main').getByRole('link', { name: 'April bill.pdf' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to the record' }).click();
+  await expect(accounts.getByRole('link', { name: 'April bill.pdf' })).toBeVisible();
+
   const files = [...google.files.values()];
   const folder = files.find(({ name }) => name === 'House policy');
-  expect(files.find(({ name }) => name === 'March bill.pdf')?.parents).toEqual([folder?.id]);
+  for (const bill of ['March bill.pdf', 'April bill.pdf']) {
+    expect(files.find(({ name }) => name === bill)?.parents).toEqual([folder?.id]);
+  }
 });
