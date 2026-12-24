@@ -7,6 +7,7 @@ import type { World } from '../../test/world.ts';
 import { updateAutoReminders } from '../reminders/autoJob.ts';
 import type { ScoreDoc } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
+import { uploadTo } from '../vault/ops/files.ts';
 import { createPage, editPage, trashPage } from '../vault/ops/pages.ts';
 import {
   answer,
@@ -121,6 +122,33 @@ it('counts the reminder that a date brings with it, until it is muted', async ()
   expect(isDone('renewal-reminder')).toBe(1);
   await editPage(v, 'home', (e) => e.reminderState('auto:renewal', { muted: true }));
   expect(isDone('renewal-reminder')).toBe(0);
+});
+
+it('does not take the record of the household reminders for a letter to the family', async () => {
+  await open();
+  // As the reminders make it for one that is not about any record.
+  const id = await createPage(v, { type: 'resources.instructions', title: 'Household reminders' });
+  const reminder = {
+    due: '2027-04-12',
+    notify: [],
+    notes: '',
+    repeat: 'NONE' as const,
+    auto: null,
+  };
+  await editPage(v, id, (e) => e.reminder('r1', { ...reminder, title: 'Test the smoke alarms' }));
+  expect(isDone('letter')).toBe(0);
+  await editPage(v, id, (e) => e.notes('The spare key is with Lena.'));
+  expect(isDone('letter')).toBe(1);
+});
+
+it('counts a letter once there is a document in its record', async () => {
+  await open([]);
+  const pageId = await createPage(v, { type: 'resources.letter', title: 'To Ann' });
+  expect(isDone('letter')).toBe(0);
+  await uploadTo(v, { to: 'page', pageId }, new File(['Dear Ann'], 'Letter.md'), {
+    source: 'letter',
+  });
+  expect(isDone('letter')).toBe(1);
 });
 
 describe('answers and hidden suggestions', () => {

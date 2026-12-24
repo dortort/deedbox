@@ -6,6 +6,7 @@ import type {
   ReadinessItem,
 } from '@deedbox/registry/readiness.ts';
 import { openReminders } from '../reminders/open.ts';
+import { live } from '../sync/registers.ts';
 import { readField } from '../vault/fieldLock.ts';
 import { documentTypesOn } from '../vault/missing.ts';
 import type { Model, Page } from '../vault/model.ts';
@@ -58,6 +59,11 @@ function onEach(pages: Page[], isMet: (page: Page) => boolean): Met {
 const hasField = (page: Page, keys: string[]) =>
   keys.some((key) => readField(page, key).state !== 'empty');
 
+const isWritten = ({ files }: Facts, { doc, id }: Page) =>
+  Boolean(doc.notes.v?.trim()) ||
+  Object.values(live(doc.fields)).some(({ e, v }) => v !== null || e !== undefined) ||
+  [...files.value.values()].some(({ pageId }) => pageId === id);
+
 const hasReminder = (page: Page) => openReminders(page).length > 0;
 
 function check(condition: ReadinessCondition, model: Facts, pages: Page[], answers: Answers): Met {
@@ -68,7 +74,9 @@ function check(condition: ReadinessCondition, model: Facts, pages: Page[], answe
   };
   switch (condition.kind) {
     case 'record':
-      return once(ofType(condition.types).length > 0);
+      return once(
+        ofType(condition.types).some((page) => !condition.written || isWritten(model, page)),
+      );
     case 'field':
       return onEach(ofType(condition.types), (page) => hasField(page, condition.fields));
     case 'document':

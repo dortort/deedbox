@@ -14,6 +14,7 @@ interface Spec {
   type: string;
   title?: string;
   archived?: boolean;
+  notes?: string;
   fields?: Record<string, object>;
   documents?: string[];
   reminders?: Record<string, object>;
@@ -30,6 +31,7 @@ function page(spec: Spec): Page {
   ]);
   const doc = {
     archived: register(spec.archived ?? false),
+    notes: register(spec.notes ?? null),
     fields: spec.fields ?? {},
     files: Object.fromEntries(files),
     reminders: spec.reminders ?? {},
@@ -74,7 +76,8 @@ function follow(
     Object.assign(one.doc.files, { [type]: register({ docType: type }) });
   switch (condition.kind) {
     case 'record':
-      recordsOf(condition.types);
+      for (const one of recordsOf(condition.types))
+        one.doc.notes = { v: 'Dear all', t: '1', by: 'ann' };
       return;
     case 'field':
       for (const one of recordsOf(condition.types)) {
@@ -200,6 +203,17 @@ describe('conditions', () => {
     expect(doneOf(condition, [page({ type: 'legal.agreement' })])).toBe(0);
     expect(doneOf(condition, [page({ type: 'legal.trust' })])).toBe(1);
     expect(doneOf(condition, [page({ type: 'legal.trust', archived: true })])).toBe(0);
+  });
+
+  it('a record that has something in it, when it takes that', () => {
+    const types = ['resources.letter'];
+    const [type = ''] = types;
+    const condition: ReadinessCondition = { kind: 'record', types, written: true };
+    expect(doneOf(condition, [page({ type, notes: ' ' })])).toBe(0);
+    expect(doneOf(condition, [page({ type, notes: 'In the desk' })])).toBe(1);
+    expect(doneOf(condition, [page({ type, fields: { author: register('Ann') } })])).toBe(1);
+    const cleared = { author: { ...register(null), del: true } };
+    expect(doneOf(condition, [page({ type, fields: cleared })])).toBe(0);
   });
 
   it('a field on every record, also when its value is locked', () => {
