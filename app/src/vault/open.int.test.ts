@@ -64,22 +64,6 @@ function expectWhole(at = w): void {
   expect(ids.filter((id) => !at.google.files.has(id ?? ''))).toEqual([]);
 }
 
-async function share(app: App, id: string, role: 'reader' | 'writer', user = bob) {
-  const permission = { type: 'user', role, emailAddress: user.email, notify: false } as const;
-  await app.drive.permissions.create(id, permission);
-  const inside = [...w.google.files.values()].filter((file) => isWithin(file.id, id));
-  w.google.grant(
-    user,
-    inside.map((file) => file.id),
-  );
-}
-
-function isWithin(id: string, top: string): boolean {
-  if (id === top) return true;
-  const parent = w.google.files.get(id)?.parents[0];
-  return parent !== undefined && isWithin(parent, top);
-}
-
 async function onlyVault(app: App): Promise<VaultRef> {
   const [ref, ...others] = await findVaults(app);
   if (!ref || others.length > 0) throw new Error('expected one household');
@@ -165,25 +149,10 @@ describe('createVault', () => {
 });
 
 describe('an interrupted creation', () => {
-  const isDrive = (r: Request) => r.url.includes('/drive/v3/') && !r.url.includes('/about');
-
-  /** Creates a household on a connection that dies at the nth request, before or after it counts. */
   async function interrupt(at: World, n: number, answered: boolean) {
-    let count = 0;
-    let dead = false;
-    const die = (r: Request) => {
-      if (dead || (isDrive(r) && (count += 1) === n)) {
-        dead = true;
-        throw new TypeError('fetch failed');
-      }
-    };
     const user = at.person('ann');
     const name = `interrupted-${n}-${answered}-${Math.random()}`;
-    const app = await at.app(user, {
-      name,
-      before: (r) => (answered ? dead && die(r) : die(r)) as undefined,
-      after: (r) => (answered ? die(r) : undefined),
-    });
+    const app = await at.app(user, { name, ...at.dying(n, answered) });
     const created = await createVault(app, { name: 'Home' }).then(
       () => true,
       () => false,
@@ -299,7 +268,7 @@ describe('a category that a later release adds', () => {
   beforeEach(async () => {
     const app = await w.app(ann);
     ref = await createVault(app, { name: 'Home' });
-    await share(app, ref.id, 'writer');
+    await w.share(app, ref.id, 'writer', bob);
     await w.clock.advance(5 * MINUTE);
     registry.categories.push(garden);
   });
@@ -400,7 +369,7 @@ describe('roles', () => {
   });
 
   it('full: everything but the ownership', async () => {
-    await share(app, ref.id, 'writer');
+    await w.share(app, ref.id, 'writer', bob);
     const bobs = await w.app(bob);
     const found = await findVaults(bobs);
     expect(found).toEqual([{ ...ref, role: 'full' }]);
@@ -435,8 +404,8 @@ describe('roles', () => {
       },
       JSON.stringify(manifest),
     );
-    await share(app, id, 'writer');
-    await share(app, category, 'reader');
+    await w.share(app, id, 'writer', bob);
+    await w.share(app, category, 'reader', bob);
     const bobs = await w.app(bob);
     const found = await findVaults(bobs);
     expect(found).toEqual([{ ...ref, role: 'partial' }]);
