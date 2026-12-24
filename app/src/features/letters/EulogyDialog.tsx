@@ -87,6 +87,8 @@ export default function EulogyDialog(p: {
   const [marks, setMarks] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [isNameMissing, setNameMissing] = useState(false);
   const [failure, setFailure] = useState(t('draftFailed'));
+  /** Going back from a draft starts a new form, without the message or the wait of that draft. */
+  const [form, setForm] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -123,14 +125,16 @@ export default function EulogyDialog(p: {
   const back = {
     label: t('back'),
     run: () => {
+      if (abortRef.current) setForm(form + 1);
       abortRef.current?.abort();
+      abortRef.current = null;
       setAt(at - 1);
     },
   };
 
   return (
     <FormDialog
-      key={step}
+      key={form}
       title={t('draftTitle')}
       size="medium"
       submit={isLast ? t(provider ? 'makeDraft' : 'makeOutline') : t('next')}

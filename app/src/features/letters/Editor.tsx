@@ -238,9 +238,7 @@ function Footer({ letter, page, vault }: Shown): VNode {
   return (
     <StickyFooter>
       {page.type?.id === 'resources.eulogy' && (
-        <Button icon="edit" onClick={() => void draft()}>
-          {t('draftButton')}
-        </Button>
+        <Button onClick={() => void draft()}>{t('draftButton')}</Button>
       )}
       <Button
         variant="primary"
