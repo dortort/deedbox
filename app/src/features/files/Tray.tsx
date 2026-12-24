@@ -6,7 +6,7 @@ import { isActive, queue } from '../../uploads/queue.ts';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { Progress } from '../../ui/Progress.tsx';
-import { checking } from './add.ts';
+import { checking } from './checking.ts';
 import { dropTarget } from './drop.ts';
 import { placeOf } from './places.ts';
 import { t } from './strings.ts';

@@ -1,5 +1,3 @@
-import { signal } from '@preact/signals';
-import type { ReadonlySignal } from '@preact/signals';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { navigate, route } from '../../shell/router.ts';
 import { toast } from '../../shell/toasts.tsx';
@@ -12,6 +10,7 @@ import type { VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { findDuplicate } from '../../vault/ops/files.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
+import { checking } from './checking.ts';
 import { placeOf } from './places.ts';
 import { t } from './strings.ts';
 
@@ -28,10 +27,6 @@ export interface Duplicate {
 
 /** What the person wants of the duplicates: the ones to add all the same, or a look at one. */
 export type Decision = { keep: File[] } | { goTo: string };
-
-const waiting = signal(0);
-/** Files that are being compared with those of the household. */
-export const checking: ReadonlySignal<number> = waiting;
 
 const checkDialog = () => import('./CheckDialog.tsx');
 
@@ -72,13 +67,13 @@ export async function addFiles(
 
   const fresh: File[] = [];
   const duplicates: Duplicate[] = [];
-  waiting.value += accepted.length;
+  checking.value += accepted.length;
   for (const { file } of accepted) {
     // One that cannot be read fails again as an upload, and there it can say so.
     const existing = await findDuplicate(v, file).catch(() => null);
     if (existing) duplicates.push({ file, name: names.get(file) ?? file.name, existing });
     else fresh.push(file);
-    waiting.value -= 1;
+    checking.value -= 1;
   }
   const sending = [send(v, dest, fresh, o)];
 

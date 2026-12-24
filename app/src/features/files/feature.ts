@@ -3,7 +3,8 @@ import { defineFeature } from '../../feature.ts';
 import { clearQueue, isActive, queue } from '../../uploads/queue.ts';
 import { actions } from './actions.ts';
 import { activity } from './activity.ts';
-import { watchDrops } from './drop.ts';
+import { checking } from './checking.ts';
+import { dropTarget, watchDrops } from './drop.ts';
 import { resetFilters } from './filters.ts';
 import { openPages } from './places.ts';
 import { t } from './strings.ts';
@@ -48,6 +49,11 @@ export default defineFeature({
       id: 'uploads',
       order: 900,
       title: () => t('uploads'),
+      // Loaded only then, so that the first visit has nothing to miss when it goes offline.
+      when: () =>
+        dropTarget.value !== null ||
+        checking.value > 0 ||
+        queue.value.some(({ status }) => status !== 'done'),
       load: () => import('./Tray.tsx'),
     },
   ],
