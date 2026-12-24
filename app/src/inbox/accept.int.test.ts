@@ -1,5 +1,5 @@
 import type { FakeUser } from '@deedbox/fake-google';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testFieldLock } from '../../test/fieldLock.ts';
 import { seedVault } from '../../test/seed.ts';
 import type { VaultSpec } from '../../test/seed.ts';
@@ -13,7 +13,7 @@ import { fieldLock } from '../vault/fieldLock.ts';
 import type { ActivityEvent, PageDoc } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { disconnect } from '../vault/ops/connections.ts';
-import { trashFile } from '../vault/ops/files.ts';
+import { createFolder, trashFile, trashFolder, uploadTo } from '../vault/ops/files.ts';
 import { editPage, trashPage } from '../vault/ops/pages.ts';
 import { accept, finishAccepts } from './accept.ts';
 import { editExtraction, extractionOf } from './extraction.ts';
@@ -298,6 +298,9 @@ describe('a renewal', () => {
     ]);
     const doc = docOf('Volvo V60');
     expect(doc?.files[old]?.v?.docType).toBe('insurance.policy');
+    // Not the first type of the slot, which a file without one would get.
+    const filed = fileNamed('Policy 2027.pdf')?.id ?? '';
+    expect(doc?.files[filed]?.v?.docType).toBe('insurance.renewal');
     expect(doc?.fields['renewalDate']?.v).toBe('2028-03-11');
     expect(Object.keys(live(doc?.reminders ?? {}))).toEqual(['auto:renewal']);
     expect(doc?.reminders['auto:renewal']?.v).toMatchObject({
@@ -305,6 +308,27 @@ describe('a renewal', () => {
       notes: 'Compare prices first',
     });
     expect(doc?.reminderState['auto:renewal']?.v?.doneThrough).toBe('2027-03-11');
+  });
+
+  it('leaves the declarations beside the policy, and takes the place of older ones', async () => {
+    const inbox = ['policy.pdf', 'old.pdf', 'new.pdf'].map((name) => ({ name }));
+    await start({ ...HOUSEHOLD, inbox });
+    const types = ['insurance.policy', 'insurance.declarations', 'insurance.declarations'];
+    for (const [i, { name }] of inbox.entries()) {
+      const docType = types[i] ?? null;
+      await accept(v, fileNamed(name)?.id ?? '', {
+        ...renewal,
+        name,
+        docType,
+        fields: [],
+        reminders: [],
+      });
+      await w.clock.advance(1000);
+    }
+    const folder = 'Rivers/Insurance/Volvo V60/Policy Document';
+    expect(w.tree(folder)).toEqual([folder, `${folder}/new.pdf`, `${folder}/policy.pdf`]);
+    const typeOf = (name: string) => fileNamed(name)?.entry?.docType;
+    expect(inbox.map(({ name }) => typeOf(name))).toEqual(types);
   });
 
   it('gives the reminder that the rules of the record would add', async () => {
@@ -353,10 +377,70 @@ describe('what somebody did in between', () => {
     await finishAccepts(v, never);
     expect(v.model.items('extraction')).toEqual([]);
     expect(live(docOf('Volvo V60')?.reminders ?? {})).toEqual({});
-    // Not the first type of the slot, which a file without one would get.
-    const filed = fileNamed('Policy 2027.pdf')?.id ?? '';
-    expect(doc?.files[filed]?.v?.docType).toBe('insurance.renewal');
     expect(live(docOf('Volvo V60')?.connections ?? {})).toEqual({});
+  });
+
+  it('stays: a document that was put into the folder', async () => {
+    await start({ ...HOUSEHOLD, inbox: [{ name: 'scan.pdf' }] });
+    await decide(
+      decision({
+        place: { to: 'page', pageId: 'volvo', slot: 'policy' },
+        docType: 'insurance.policy',
+      }),
+    );
+    const newer = new File(['newer'], 'newer.pdf', { type: 'application/pdf' });
+    await uploadTo(v, { to: 'page', pageId: 'volvo', slot: 'policy' }, newer, {
+      source: 'upload',
+    });
+    await finishAccepts(v, never);
+    const folder = 'Rivers/Insurance/Volvo V60/Policy Document';
+    expect(w.tree(folder)).toEqual([folder, `${folder}/newer.pdf`, `${folder}/scan.pdf`]);
+  });
+
+  it('stays: a connection that is removed on one side so far', async () => {
+    await decide(decision({ ...intoVolvo, connections: ['sam'] }));
+    await editPage(v, 'sam', (e) => e.connection('volvo', { auto: false }));
+    await editPage(v, 'sam', (e) => e.connection('volvo', null));
+    await finishAccepts(v, never);
+    expect(docOf('Volvo V60')?.connections).toEqual({});
+    expect(live(docOf('Sam Rivers')?.connections ?? {})).toEqual({});
+  });
+
+  it('counts: without the folder the document goes to the record itself', async () => {
+    const folderId = await createFolder(v, 'volvo', 'Claims');
+    const place = { to: 'page', pageId: 'volvo', folderId } as const;
+    await decide(decision({ place }));
+    await trashFolder(v, folderId);
+    await finishAccepts(v, never);
+    expect(w.tree('Rivers/Insurance/Volvo V60')).toContain('Rivers/Insurance/Volvo V60/scan.pdf');
+  });
+
+  it('waits for the connection with everything that is still to be done', async () => {
+    let isOffline = false;
+    const inbox = [{ name: 'scan.pdf' }, { name: 'other.pdf' }];
+    await start({ ...HOUSEHOLD, inbox });
+    v = await w.open(sam, ref, {
+      before() {
+        if (isOffline) throw new TypeError('fetch failed');
+      },
+    });
+    const first = await decide(intoVolvo);
+    const second = fileNamed('other.pdf')?.id ?? '';
+    const extractionId = await editExtraction(v, second, () => {});
+    const plan = await buildPlan(v, { fileId: second, extractionId }, intoVolvo);
+    await editExtraction(v, second, (e) => e.set(['accepted'], plan as never));
+    await v.docs.flush();
+    isOffline = true;
+    const list = vi.spyOn(v.app.drive, 'list');
+    const ended = finishAccepts(v, never).catch((error: unknown) => error);
+    await w.clock.advance(5 * 60_000);
+    expect(await ended).toMatchObject({ kind: 'offline' });
+    // It did not go on to the second one.
+    expect(list).toHaveBeenCalledTimes(1);
+    for (const id of [first, second]) {
+      expect(extractionOf(v, id)?.doc.accepted?.v).toBeTruthy();
+      expect(v.model.files.value.get(id)?.status).toBe('inbox');
+    }
   });
 
   it('counts: a file that was deleted is not filed', async () => {
@@ -365,27 +449,6 @@ describe('what somebody did in between', () => {
     await finishAccepts(v, never);
     expect(pagesOf('insurance.vehicle')).toHaveLength(1);
     expect(v.model.items('extraction')).toEqual([]);
-  it('leaves the declarations beside the policy, and takes the place of older ones', async () => {
-    const inbox = ['policy.pdf', 'old.pdf', 'new.pdf'].map((name) => ({ name }));
-    await start({ ...HOUSEHOLD, inbox });
-    const types = ['insurance.policy', 'insurance.declarations', 'insurance.declarations'];
-    for (const [i, { name }] of inbox.entries()) {
-      const docType = types[i] ?? null;
-      await accept(v, fileNamed(name)?.id ?? '', {
-        ...renewal,
-        name,
-        docType,
-        fields: [],
-        reminders: [],
-      });
-      await w.clock.advance(1000);
-    }
-    const folder = 'Rivers/Insurance/Volvo V60/Policy Document';
-    expect(w.tree(folder)).toEqual([folder, `${folder}/new.pdf`, `${folder}/policy.pdf`]);
-    const typeOf = (name: string) => fileNamed(name)?.entry?.docType;
-    expect(inbox.map(({ name }) => typeOf(name))).toEqual(types);
-  });
-
   });
 
   it('counts: without the record the item waits again', async () => {
