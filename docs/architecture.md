@@ -909,7 +909,7 @@ Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`sugge
 
 `suggestLocal` works in this order: phrases that settle a type and numbers that identify a record, then names and addresses, then similarity plus 0.1 x normalised BM25. It answers without the model until that has loaded and starts loading it. `suggest/embed.ts` has `loadModel(): Promise<void>`, which a job awaits before its first suggestion when it wants the better answer, and `modelState` with the progress. The promise also resolves after a failure, and the next call tries again. `scripts/assets/potion.ts` writes the model in eight parts to `/app/vendor/potion/<hash>/`, with its licence beside it. A development server has no such files, so it compares words.
 
-- `pageId` is set only when one record is clearly ahead. `types` and `pages` have one entry when the best is at least 0.10 ahead and up to three otherwise.
+- `pageId` is set only when one record is clearly ahead. `types` and `pages` have one entry when the best is at least 0.10 ahead and up to three otherwise. A best type that the model scores below 0.45 is never alone, so nobody files a leaflet by accident.
 - Sensitive values are only marked. `suggestLocal` does not know the file ID, so the Inbox job seals them.
 - `slotFor(pageType, docType)` in `suggest/records.ts` says which slot of the record a document goes to.
 - `institution` is a name from `registry/institutions.json`, and only while no company record has it. `newCompany(name)` in `suggest/institutions.ts` gives the record to propose.
