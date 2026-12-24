@@ -13,6 +13,7 @@ const SCRIPT = `ask("${SCOPE}", "my-client")`;
 const expected: Expected = {
   gmailImport: false,
   aiEndpoint: null,
+  calendar: false,
   ids: ['my-client'],
   foreignIds: ['their-client'],
   site: true,
@@ -132,6 +133,15 @@ it('finds scopes however the bundler wrote them', () => {
     ).map((scope) => scope.split('/').at(-1)),
   ).toEqual(['drive.install', 'drive.file', 'calendar.app.created', 'drive.appdata']);
   expect(scopesIn('drive.files.list();u="https://drive.google.com/x";v="a@gmail.com"')).toEqual([]);
+});
+
+it('expects the Calendar permission on the page only when Calendar is offered', () => {
+  const calendar = 'https://www.googleapis.com/auth/calendar.app.created';
+  write('app/assets/b.js', '"calendar.app.created"');
+  expect(checkDist(dir, expected)).toEqual([]);
+  expect(checkDist(dir, { ...expected, calendar: true })).toEqual([
+    `privacy/index.html: does not name the scope ${calendar}`,
+  ]);
 });
 
 it('keeps gated code and foreign IDs out, and requires its own IDs', () => {

@@ -12,6 +12,8 @@ const SHORT_SCOPE = /(?<=["'`}/ ])(?:drive|calendar|gmail)(?:\.[a-z]+)+(?=["'` ]
 const APP_PAGE = 'app/index.html';
 
 export interface Expected extends PolicyOptions {
+  /** Whether Calendar reminders are offered. When off, the code stays in but never asks. */
+  calendar: boolean;
   /** IDs compiled into this build. */
   ids: string[];
   /** IDs that must not be in it. */
@@ -148,7 +150,11 @@ export function checkDist(dir: string, o: Expected): string[] {
   problems.push(...pages.flatMap((page) => checkPage(dir, page, o)));
   if (files.includes('privacy/index.html')) {
     problems.push(
-      ...checkPrivacy(readText(dir, 'privacy/index.html'), policyHosts(o), scopesIn(code)),
+      ...checkPrivacy(
+        readText(dir, 'privacy/index.html'),
+        policyHosts(o),
+        scopesIn(code).filter((scope) => o.calendar || !scope.includes('/calendar')),
+      ),
     );
   }
   if (!o.gmailImport) {
@@ -168,6 +174,7 @@ if (import.meta.main) {
   const own = values();
   const problems = checkDist(join(root, 'dist'), {
     ...policyOptions(),
+    calendar: process.env['VITE_CALENDAR'] === 'on',
     ids: own,
     foreignIds: [],
     site: true,
@@ -175,6 +182,7 @@ if (import.meta.main) {
   applyEnv(FULL_BUILD);
   const full = checkDist(join(root, 'dist-full'), {
     ...policyOptions(),
+    calendar: process.env['VITE_CALENDAR'] === 'on',
     ids: values(),
     foreignIds: own,
     site: false,
