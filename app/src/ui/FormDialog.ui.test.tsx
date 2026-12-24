@@ -48,3 +48,18 @@ it('does not submit what is not valid, nor twice at once', async () => {
   await userEvent.keyboard('{Enter}');
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
+
+it('offers a step back in place of Cancel', async () => {
+  const run = vi.fn();
+  const onClose = vi.fn();
+  const props = { title: 'Account', submit: 'Save', failed: '', onSubmit: async () => {}, onClose };
+  mount(
+    <FormDialog {...props} back={{ label: 'Back', run }}>
+      <input aria-label="Name" />
+    </FormDialog>,
+  );
+  expect(page.getByRole('button', { name: 'Cancel' }).query()).toBeNull();
+  await userEvent.click(page.getByRole('button', { name: 'Back' }));
+  expect(run).toHaveBeenCalledOnce();
+  expect(onClose).not.toHaveBeenCalled();
+});

@@ -17,6 +17,8 @@ export function FormDialog(p: {
   validate?: () => boolean;
   onSubmit: () => Promise<void>;
   onClose: () => void;
+  /** In place of Cancel, in a dialog of more than one step. */
+  back?: { label: string; run: () => void };
   children: ComponentChildren;
 }): VNode {
   const formId = useId();
@@ -42,7 +44,7 @@ export function FormDialog(p: {
       onClose={p.onClose}
       actions={
         <>
-          <Button onClick={p.onClose}>{t('cancel')}</Button>
+          <Button onClick={p.back?.run ?? p.onClose}>{p.back?.label ?? t('cancel')}</Button>
           <Button type="submit" form={formId} variant="primary" busy={state === 'saving'}>
             {p.submit}
           </Button>
