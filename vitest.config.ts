@@ -1,10 +1,5 @@
-import { globSync, readFileSync } from 'node:fs';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
-
-const unwritten = globSync(['app/src/**/*.ts', 'registry/**/*.ts', 'scripts/csp.ts'], {
-  exclude: ['**/node_modules/**', '**/*.test.ts'],
-}).filter((file) => readFileSync(file, 'utf8').includes("new Error('not implemented')"));
 
 const jsx = { runtime: 'automatic', importSource: 'preact' } as const;
 
@@ -88,8 +83,6 @@ export default defineConfig({
         'app/src/google/picker.ts',
         'app/src/ai/providers/chrome.ts',
         'app/src/ai/providers/webgpu.ts',
-        // The gate applies to a contract stub from the moment its last throwing body is gone.
-        ...unwritten,
       ],
       thresholds: { lines: 90, branches: 85 },
     },
