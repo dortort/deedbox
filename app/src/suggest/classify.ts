@@ -14,6 +14,8 @@ const NUDGE = 0.1;
 const RECORD_SHARE = 0.2;
 /** Below this the text is about something the registry has no type for. */
 const LEAST = 0.3;
+/** Below this a type is only the least bad one, however far behind the others are. */
+const LIKELY = 0.45;
 
 const documentTypes = registry.categories.flatMap(({ documents }) => documents);
 const recordTypes = registry.categories.flatMap(({ types }) => types);
@@ -134,9 +136,15 @@ export function bestRecordType(ranking: Ranking, documentType: string): string |
   return best?.id ?? null;
 }
 
-/** What to offer: the best type when it is clearly ahead, and otherwise three to choose from. */
-export function choicesOf(types: readonly Candidate<string>[]): Candidate<string>[] {
-  const [first, second] = types;
+/** What to offer: the best one when it is clearly ahead, and otherwise three to choose from. */
+export function choicesOf(all: readonly Candidate<string>[]): Candidate<string>[] {
+  const [first, second] = all;
   const isClear = first !== undefined && first.score - (second?.score ?? 0) >= MARGIN;
-  return types.slice(0, isClear ? 1 : 3);
+  return all.slice(0, isClear ? 1 : 3);
+}
+
+/** The same for types, where the best must also fit well enough to be the only answer. */
+export function typeChoicesOf({ documents, vector }: Ranking): Candidate<string>[] {
+  const isLikely = vector === null || (documents[0]?.score ?? 0) >= LIKELY;
+  return isLikely ? choicesOf(documents) : documents.slice(0, 3);
 }

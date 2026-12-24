@@ -3,7 +3,7 @@ import { categoryOf, registry } from '@deedbox/registry';
 import { Tokenizer } from '@huggingface/tokenizers';
 import { describe, expect, it } from 'vitest';
 import { potionFiles } from '../../../scripts/assets/potion.ts';
-import { bestRecordType, rankTypes } from './classify.ts';
+import { bestRecordType, rankTypes, typeChoicesOf } from './classify.ts';
 import type { Embed } from './embed.ts';
 import { SAMPLES } from './samples.testing.ts';
 import { MODEL, readMatrix, vectorOf } from './vectors.ts';
@@ -63,5 +63,24 @@ describe('with the model', { timeout: 120_000 }, () => {
     'IMG 2041',
   ])('says nothing about %o', async (text) => {
     expect((await rankTypes([text], await realModel())).documents).toEqual([]);
+  });
+
+  it('is sure of one type for half of the samples, and hardly ever wrong about it', async () => {
+    const embed = await realModel();
+    const sure = await Promise.all(
+      SAMPLES.map(async ({ docType, text }) => {
+        const [first, second] = typeChoicesOf(await rankTypes([text], embed));
+        return first && !second ? [first.id === docType] : [];
+      }),
+    );
+    expect(sure.flat().length / SAMPLES.length).toBeGreaterThanOrEqual(0.5);
+    expect(sure.flat().filter((isRight) => !isRight).length).toBeLessThanOrEqual(1);
+  });
+
+  it.each([
+    'Garden sale. Everything must go.',
+    'House for sale. Three bedrooms, garden. Open day Saturday.',
+  ])('asks about %o, which is only a little like a type', async (text) => {
+    expect(typeChoicesOf(await rankTypes([text], await realModel()))).toHaveLength(3);
   });
 });

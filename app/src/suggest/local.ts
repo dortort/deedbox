@@ -7,7 +7,7 @@ import { readField } from '../vault/fieldLock.ts';
 import type { Page } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { connectionsOf } from '../vault/ops/connections.ts';
-import { bestRecordType, choicesOf, rankTypes } from './classify.ts';
+import { bestRecordType, choicesOf, rankTypes, typeChoicesOf } from './classify.ts';
 import { isLabelOf } from './dates.ts';
 import { embedder, loadModel } from './embed.ts';
 import { companyField, fieldsIn, readPages } from './fields.ts';
@@ -114,7 +114,7 @@ export const suggestLocal: SuggestLocal = async (v, text, fileName) => {
     embed,
     new Set(identified.map(({ page }) => page.type?.id ?? '')),
   );
-  const types = choicesOf(ranking.documents);
+  const types = typeChoicesOf(ranking);
   const type = docType(types[0]?.id ?? '');
   if (!type) return NOTHING;
 
