@@ -2,28 +2,10 @@ import type { Page } from '@playwright/test';
 import { anthropicAnswer, anthropicError, openAiAnswer, routeAi } from '../../support/aiHosts.ts';
 import type { AiRequest } from '../../support/aiHosts.ts';
 import { expect, test } from '../../support/fixtures.ts';
-import type { AppPage } from '../../support/app.ts';
+import { AiSettings } from '../../support/aiSettings.ts';
 import { readStorage } from '../../support/storage.ts';
 
 const KEY = 'sk-ant-e2e-secret';
-
-const section = (page: Page) => page.getByRole('region', { name: 'Reading documents with AI' });
-const button = (page: Page, name: string) => section(page).getByRole('button', { name });
-
-/** Turning a provider on or off loads the page again, which ends the session with Google. */
-async function andReload(page: Page, app: AppPage, act: () => Promise<void>): Promise<void> {
-  const loaded = page.waitForEvent('load');
-  await act();
-  await loaded;
-  await app.signIn();
-}
-
-async function turnOn(page: Page, app: AppPage, service: string, key: string): Promise<void> {
-  await button(page, `Set up ${service}`).click();
-  const dialog = page.getByRole('dialog', { name: `Turn on ${service}` });
-  await dialog.getByLabel('API key').fill(key);
-  await andReload(page, app, () => dialog.getByRole('button', { name: 'Turn on' }).click());
-}
 
 /** Whether the policy of the page lets a request out at all. */
 const canReach = (page: Page, url: string) =>
@@ -52,29 +34,30 @@ test('sets a key, tries it out and turns the service off again @mobile', async (
       : anthropicError(401, 'authentication_error', 'invalid x-api-key');
   const requests = routeAi(fake, 'api.anthropic.com', answer);
   await seed(me, { name: 'Rivers household' });
+  const settings = new AiSettings(page, app);
   await app.open('/settings');
   await app.signIn();
-  await expect(button(page, 'Set up Anthropic')).toBeVisible();
+  await expect(settings.button('Set up Anthropic')).toBeVisible();
   await app.axe();
   expect(await canReach(page, 'https://api.anthropic.com/v1/messages')).toBe(false);
 
-  await button(page, 'Set up Anthropic').click();
+  await settings.button('Set up Anthropic').click();
   const dialog = page.getByRole('dialog', { name: 'Turn on Anthropic' });
   await expect(dialog).toContainText('goes from your browser to api.anthropic.com');
   await app.axe();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(button(page, 'Set up Anthropic')).toBeFocused();
+  await expect(settings.button('Set up Anthropic')).toBeFocused();
 
-  await turnOn(page, app, 'Anthropic', 'sk-ant-wrong');
-  await expect(section(page).getByRole('alert')).toContainText('did not accept the request');
-  await expect(section(page).getByRole('alert')).toBeInViewport();
+  await settings.turnOn('Anthropic', 'sk-ant-wrong');
+  await expect(settings.section.getByRole('alert')).toContainText('did not accept the request');
+  await expect(settings.section.getByRole('alert')).toBeInViewport();
   await app.axe();
 
-  await button(page, 'Change key or model').click();
+  await settings.button('Change key or model').click();
   const change = page.getByRole('dialog', { name: 'Change Anthropic' });
   await change.getByLabel('API key').fill(KEY);
   await change.getByRole('button', { name: 'Save' }).click();
-  await expect(section(page).getByText('Anthropic works.')).toBeVisible();
+  await expect(settings.section.getByText('Anthropic works.')).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[1]).toMatchObject({
     method: 'POST',
@@ -89,13 +72,13 @@ test('sets a key, tries it out and turns the service off again @mobile', async (
   expect(kept['localStorage/deedbox.ai']).toBe('anthropic');
   expect(JSON.stringify(kept)).not.toContain('sk-ant');
 
-  await andReload(page, app, () => button(page, 'Turn off on this device').click());
-  await expect(button(page, 'Turn on Anthropic on this device')).toBeVisible();
+  await settings.andReload(() => settings.button('Turn off on this device').click());
+  await expect(settings.button('Turn on Anthropic on this device')).toBeVisible();
   expect(await canReach(page, 'https://api.anthropic.com/v1/messages')).toBe(false);
 
-  await button(page, 'Delete key').click();
+  await settings.button('Delete key').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete key' }).click();
-  await expect(button(page, 'Set up Anthropic')).toBeVisible();
+  await expect(settings.button('Set up Anthropic')).toBeVisible();
   expect(requests).toHaveLength(2);
 });
 
@@ -116,10 +99,11 @@ test('says when an organization may not be used from a browser', async ({
     ),
   );
   await seed(me, { name: 'Rivers household' });
+  const settings = new AiSettings(page, app);
   await app.open('/settings');
   await app.signIn();
-  await turnOn(page, app, 'Anthropic', KEY);
-  await expect(section(page).getByRole('alert')).toContainText(
+  await settings.turnOn('Anthropic', KEY);
+  await expect(settings.section.getByRole('alert')).toContainText(
     'does not accept requests from a browser for your organization',
   );
 });
@@ -134,23 +118,25 @@ test('stays off on another device of the same person until it is turned on there
 }) => {
   const requests = routeAi(fake, 'api.openai.com', () => openAiAnswer({ ok: true }));
   await seed(me, { name: 'Rivers household' });
+  const settings = new AiSettings(page, app);
   await app.open('/settings');
   await app.signIn();
-  await turnOn(page, app, 'OpenAI', KEY);
-  await expect(section(page).getByText('OpenAI works.')).toBeVisible();
+  await settings.turnOn('OpenAI', KEY);
+  await expect(settings.section.getByText('OpenAI works.')).toBeVisible();
   expect(requests).toHaveLength(1);
 
   const phone = await person(me.user.email);
+  const there = new AiSettings(phone.page, phone.app);
   await phone.app.open('/settings');
   await phone.app.signIn();
-  const turnOnHere = button(phone.page, 'Turn on OpenAI on this device');
+  const turnOnHere = there.button('Turn on OpenAI on this device');
   await expect(turnOnHere).toBeVisible();
-  await expect(section(phone.page)).toContainText('off on this device');
+  await expect(there.section).toContainText('off on this device');
   await phone.app.axe();
   expect(requests).toHaveLength(1);
 
-  await andReload(phone.page, phone.app, () => turnOnHere.click());
-  await expect(section(phone.page).getByText('OpenAI works.')).toBeVisible();
+  await there.andReload(() => turnOnHere.click());
+  await expect(there.section.getByText('OpenAI works.')).toBeVisible();
   expect(requests[1]?.headers['authorization']).toBe(`Bearer ${KEY}`);
 });
 
@@ -163,13 +149,14 @@ test('offers the service that a build names, which needs no key @selfhosted', as
 }) => {
   const requests = routeAi(fake, 'ai.selfhosted.example', () => openAiAnswer({ ok: true }));
   await seed(me, { name: 'Rivers household' });
+  const settings = new AiSettings(page, app);
   await app.open('/settings');
   await app.signIn();
-  await button(page, 'Set up ai.selfhosted.example').click();
+  await settings.button('Set up ai.selfhosted.example').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Model').fill('our-model');
-  await andReload(page, app, () => dialog.getByRole('button', { name: 'Turn on' }).click());
-  await expect(section(page).getByText('ai.selfhosted.example works.')).toBeVisible();
+  await settings.andReload(() => dialog.getByRole('button', { name: 'Turn on' }).click());
+  await expect(settings.section.getByText('ai.selfhosted.example works.')).toBeVisible();
   expect(requests).toMatchObject([{ path: '/v1/chat/completions', body: { model: 'our-model' } }]);
   expect(requests[0]?.headers).not.toHaveProperty('authorization');
 });
