@@ -32,7 +32,7 @@ A name in `code` is a probe. The probes marked "later" arrive with the feature t
 | [0003](decisions/0003-time-boxed-access.md) | How soon after a one-hour end is the access gone? | `expiry` again after the hour, then every 15 minutes until it is gone | | | |
 | [0004](decisions/0004-calendar-reminder-mirroring.md) | Which tier does the console show for `calendar.app.created`? | Manual: Cloud console, Google Auth Platform, Data access | | | |
 | [0004](decisions/0004-calendar-reminder-mirroring.md) | Does the reminder mail arrive, and at what hour for an all-day event? | `calendar-mail`, answered the next day | | | |
-| [0004](decisions/0004-calendar-reminder-mirroring.md) | Does Google expand `BYSETPOS` as the app does? | `calendar-recurrence` (later) | | | |
+| [0004](decisions/0004-calendar-reminder-mirroring.md) | Does Google expand `BYSETPOS` as the app does? | `calendar-recurrence` | | | |
 | [0005](decisions/0005-token-model-and-renewal.md) | Does a session renew in Safari, Firefox and the app installed on an iPhone, and how fast? | `renewal` in each of them | | | |
 | [0007](decisions/0007-opt-in-ai-providers.md) | Do calls with a real key work for each provider? | Manual: for each provider, turn it on in Settings with your own key and choose Test | | | |
 | [0007](decisions/0007-opt-in-ai-providers.md) | How good and how fast is reading on the device? | Manual: turn on each on-device tier, run the probe of decision 0008 and note the seconds | | | |
