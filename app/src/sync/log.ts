@@ -1,5 +1,10 @@
+import type { DriveItem, NewItem } from '../google/drive.ts';
+import { GoogleError } from '../google/http.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
+import { converge, isMissing, isPassing, RECHECK_MS, RETRY_MS } from './converge.ts';
+import type { Saved } from './converge.ts';
 import type { DocRef, SyncDeps } from './docs.ts';
+import { createWake } from './wake.ts';
 
 export interface Log {
   append(e: ActivityEvent): Promise<void>;
@@ -13,6 +18,146 @@ export interface LogOptions extends DocRef {
   space: 'drive' | 'appDataFolder';
 }
 
+const IDLE_MS = 10_000;
+const BATCH = 20;
+const MAX_BYTES = 512 * 1024;
+const MIME = 'application/x-ndjson';
+
+function parse(text: string): ActivityEvent[] {
+  return text.split('\n').flatMap((line) => {
+    try {
+      return line ? [JSON.parse(line) as ActivityEvent] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+const order = ({ t, id }: ActivityEvent) => `${t} ${id}`;
+
+function union(...lists: ActivityEvent[][]): ActivityEvent[] {
+  const byId = new Map(lists.flat().map((event) => [event.id, event]));
+  return [...byId.values()].toSorted((a, b) => (order(a) < order(b) ? -1 : 1));
+}
+
+function print(events: ActivityEvent[]): string {
+  return events.map((event) => `${JSON.stringify(event)}\n`).join('');
+}
+
+function withoutKey(queued: ActivityEvent & { key?: number }): ActivityEvent {
+  const event = { ...queued };
+  delete event.key;
+  return event;
+}
+
+function has(events: ActivityEvent[], wanted: ActivityEvent[]): boolean {
+  const ids = new Set(events.map(({ id }) => id));
+  return wanted.every(({ id }) => ids.has(id));
+}
+
 export function createLog(d: SyncDeps, o: LogOptions): Log {
-  throw new Error('not implemented');
+  const { auth, cache, clock, drive, locks } = d;
+  const { fileId, vaultId, space } = o;
+  const uploads = new Map<number, number>();
+  const wake = createWake(clock, () => void flushQuietly());
+  const idle = createWake(clock, () => void flushQuietly());
+
+  const pending = () => cache.events(vaultId);
+
+  async function archive(live: DriveItem, events: ActivityEvent[]): Promise<void> {
+    const month = events.at(-1)?.t.slice(0, 7) ?? '';
+    const name = `${month}.${live.name}`;
+    const { driveId } = live;
+    const [parent = space] = live.parents ?? [];
+    const where = `name='${name.replace(/['\\]/g, '\\$&')}' and '${parent}' in parents`;
+    let archived: DriveItem | undefined;
+    for await (const found of drive.list(where, { space, ...(driveId && { driveId }) })) {
+      archived ??= found;
+    }
+    const [newId] = archived ? [] : await drive.ids(1, space);
+    const create: NewItem = {
+      name,
+      parents: [parent],
+      mimeType: MIME,
+      ...(live.appProperties && { appProperties: live.appProperties }),
+    };
+    const saved = await converge(
+      drive,
+      archived ? { fileId: archived.id } : { fileId: newId ?? '', create },
+      {
+        parse,
+        next: (remote = []) => (has(remote, events) ? null : print(union(remote, events))),
+      },
+    );
+    if (!saved) throw new GoogleError('conflict', 409, 'archive');
+  }
+
+  /** Runs under the lock of the file. */
+  async function save(): Promise<void> {
+    const queued = await pending();
+    const sent = queued.filter(({ key }) => uploads.has(key));
+    const due = Math.max(...sent.map(({ key }) => uploads.get(key) ?? 0)) + RECHECK_MS;
+    const isCheck = sent.length === queued.length;
+    if (queued.length === 0) return;
+    if (isCheck && clock.now() < due) return wake(due);
+
+    const mine = queued.map(withoutKey);
+    const merger = {
+      parse,
+      next: (remote: ActivityEvent[] = []) =>
+        has(remote, mine) ? null : print(union(remote, mine)),
+    };
+    const saved = await converge(drive, o, merger);
+    if (!saved) return wake(clock.now() + RETRY_MS);
+    if (isCheck && !saved.wrote) {
+      await cache.dropEvents(queued.map(({ key }) => key));
+      for (const { key } of queued) uploads.delete(key);
+      return;
+    }
+    for (const { key } of queued) uploads.set(key, clock.now());
+    wake(clock.now() + RECHECK_MS);
+    if (new Blob([print(saved.value)]).size > MAX_BYTES) await split(saved);
+  }
+
+  async function split({ item, value }: Saved<ActivityEvent[]>): Promise<void> {
+    const half = Math.ceil(value.length / 2);
+    // The archive first. Stopping in between leaves events in both files, and readers join by ID.
+    await archive(item, value.slice(0, half));
+    await drive.replaceText(fileId, print(value.slice(half)), MIME);
+  }
+
+  async function flush(): Promise<void> {
+    if ((await pending()).length === 0) return;
+    await auth.token();
+    await locks.run(`doc:${fileId}`, save);
+  }
+
+  async function flushQuietly(): Promise<void> {
+    try {
+      await flush();
+    } catch (error) {
+      if (isPassing(error)) wake(clock.now() + RETRY_MS);
+    }
+  }
+
+  return {
+    async append(event) {
+      await cache.apply(vaultId, { put: [], remove: [], events: [event] });
+      const unsent = (await pending()).filter(({ key }) => !uploads.has(key));
+      if (unsent.length >= BATCH) void flushQuietly();
+      else idle(clock.now() + IDLE_MS, true);
+    },
+
+    async read() {
+      let saved: ActivityEvent[] = [];
+      try {
+        saved = parse(await (await drive.content(fileId)).text());
+      } catch (error) {
+        if (!isMissing(error)) throw error;
+      }
+      return union(saved, (await pending()).map(withoutKey));
+    },
+
+    flush,
+  };
 }
