@@ -905,8 +905,7 @@
     "name": "Goldman Sachs",
     "aliases": ["Marcus by Goldman Sachs", "Goldman Sachs Bank"],
     "country": "US",
-    "website": "https://www.goldmansachs.com/",
-    "phone": "+1 212 902 1000"
+    "website": "https://www.goldmansachs.com/"
   },
   {
     "name": "Google Fiber",
@@ -947,8 +946,7 @@
     "name": "Hiscox",
     "aliases": [],
     "country": "GB",
-    "website": "https://www.hiscoxgroup.com/",
-    "phone": "+44 800 280 0351"
+    "website": "https://www.hiscoxgroup.com/"
   },
   {
     "name": "HM Land Registry",
@@ -1718,8 +1716,7 @@
     "name": "Severn Trent",
     "aliases": ["Severn Trent Water"],
     "country": "GB",
-    "website": "https://www.stwater.co.uk/",
-    "phone": "+44 345 750 0500"
+    "website": "https://www.stwater.co.uk/"
   },
   {
     "name": "SFR",
