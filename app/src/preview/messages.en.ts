@@ -18,4 +18,5 @@ export default {
   tooLarge: 'This file is too large to show here. Download it to open it.',
   tryAgain: 'Try again',
   unavailable: 'The document could not be loaded.',
+  unnamed: 'file',
 } as const satisfies Messages;

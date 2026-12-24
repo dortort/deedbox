@@ -54,6 +54,19 @@ it('downloads several as one archive, under names that differ', async () => {
   }
 });
 
+it('puts no path into the archive, whatever a file is called', async () => {
+  const names = [
+    { id: 'evil', name: '../../.config/autostart/x.pdf' },
+    { id: 'slash', name: 'Invoice 3/2027.pdf' },
+  ];
+  const other = filesVault({ files: names, content: async () => new Blob(['x']) }).v;
+  await downloadFiles(other, [...other.model.files.value.values()]);
+  const archive = (await saved[0]?.blob.text()) ?? '';
+  expect(archive).toContain('.. .. .config autostart x.pdf');
+  expect(archive).toContain('Invoice 3 2027.pdf');
+  expect(archive).not.toContain('/');
+});
+
 it('says when it cannot, instead of saving a part', async () => {
   await downloadFiles(v, some('a', 'c'));
   expect(toast).toHaveBeenLastCalledWith(expect.stringMatching(/could not be downloaded/));

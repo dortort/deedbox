@@ -39,6 +39,7 @@ export default {
   extraAddress: 'Address: {value}',
   extraJob: 'Job title: {value}',
   extraBirthDate: 'Birthday: {value}',
+  cardName: 'contact',
   sourceText: 'Have a file with contacts? Turn it into records.',
   toFamily: 'Move to Family',
   toContacts: 'Move to Contacts',

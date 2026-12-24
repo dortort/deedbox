@@ -1,6 +1,8 @@
+import { safeFileName } from '../core/fileName.ts';
 import type { VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { openContent } from '../vault/content.ts';
+import { t } from './strings.ts';
 
 const REVOKE_MS = 60_000;
 
@@ -15,7 +17,7 @@ export function sizeOf(file: VaultFile): number {
 export function downloadName({ item }: VaultFile): string {
   const ending = /\.[^.]+$/.exec(item.originalFilename ?? '')?.[0] ?? '';
   const isThere = item.name.toLowerCase().endsWith(ending.toLowerCase());
-  return isThere ? item.name : `${item.name}${ending}`;
+  return safeFileName(isThere ? item.name : `${item.name}${ending}`, t('unnamed'));
 }
 
 export function saveBlob(blob: Blob, name: string): void {
