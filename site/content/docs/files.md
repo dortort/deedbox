@@ -54,7 +54,7 @@ A file you put into a folder that Deedbox suggests, for example for the policy d
 
 **Files** lists every document you can see. Search the names and summaries, sort the list, or filter it by category, document type, person and status. The list can also be shown as cards, and Deedbox remembers which one you prefer.
 
-Tick several files to move, download or delete them together. Several files are downloaded as one ZIP archive, up to 500 MB at once.
+Tick several files to move, download or delete them together. Several files are downloaded as one ZIP archive, up to 500 MB at once. To get everything, [export your household](/docs/export/).
 
 ## Read and print
 
