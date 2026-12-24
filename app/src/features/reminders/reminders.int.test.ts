@@ -6,7 +6,7 @@ import type { World } from '../../../test/world.ts';
 import { createJobs } from '../../jobs/runner.ts';
 import type { ActivityEvent, Reminder } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { archivePage, editPage } from '../../vault/ops/pages.ts';
+import { archivePage, editPage, trashPage } from '../../vault/ops/pages.ts';
 import type { Listed } from './listing.ts';
 import {
   householdRecord,
@@ -242,6 +242,24 @@ it('reminders of the household share one record, also after it was archived', as
   await saveReminder(v, id, { ...RENT, date: '2027-05-01' });
   expect(allReminders(v).map(({ page }) => page.title)).toEqual(['Household reminders']);
   expect(v.model.pages.value.get(id)?.category).toBe('resources');
+});
+
+it('the record of the household comes back after a member has deleted what the owner made', async () => {
+  w = world();
+  const kim = w.person('kim');
+  const ref = await seedVault(w.google, kim, SPEC, { as: 'full' });
+  const owner = await w.open(w.google.user('owner@example.com'), { ...ref, role: 'owner' });
+  const id = await householdRecord(owner);
+  await saveReminder(owner, id, { ...RENT, date: '2027-05-01' });
+  await w.clock.advance(120_000);
+  const { folderId, recordId } = owner.model.pages.value.get(id) ?? {};
+  w.google.grant(kim, [folderId ?? '', recordId ?? '']);
+  v = await w.open(kim, ref);
+  expect(v.model.pages.value.has(id)).toBe(true);
+  await trashPage(v, id);
+  expect(v.model.pages.value.has(id)).toBe(false);
+  await saveReminder(v, await householdRecord(v), { ...RENT, title: 'Alarms', date: '2027-06-01' });
+  expect(allReminders(v).map(({ title }) => title)).toContain('Alarms');
 });
 
 it('lists by day, and leaves out what is archived', async () => {
