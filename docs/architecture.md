@@ -407,6 +407,7 @@ Canonical JSON is RFC 8785 style: keys sorted by UTF-16 code unit, primitives as
 | `vf.msg` | file from Gmail | `<messageId>:<partId>` |
 | `vf.slot` | folder | slot ID |
 | `vf.doc` | vault | file ID of `vault.json`, chosen before the file is made |
+| `vf.hash` | the saved Family summary | SHA-256 of what it was made from; it says nothing about the content |
 
 Tags hold no names or values from records. Key plus value must be at most 124 UTF-8 bytes; `tags.ts` checks it. If tags are missing on an accessible `page.json`, they are rebuilt from its content. Shortcuts never enter `model.files`; they are used only through `FileEntry.shortcutId`.
 
@@ -907,7 +908,7 @@ export type SuggestLocal = (v: OpenVault, text: DocText, fileName: string) => Pr
 export type SuggestWithModel = (ai: AiProvider, v: OpenVault, text: DocText, local: Suggestion, signal: AbortSignal) => Promise<Suggestion>;
 ```
 
-Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: the two suggest functions flag them, and the Inbox job, which knows the file ID, seals them before it writes, with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out: the field stays with a null value and the `warning` `locked`, and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. `isInPasswords(v, file)` in `suggest/secrets.ts` keeps the files of that category from `suggestWithModel`. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR. An office file may unpack to 50 MB in all and take a minute. The search for columns on a page of a PDF has a fixed budget; beyond it, lines are read across.
+Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: the two suggest functions flag them, and the Inbox job, which knows the file ID, seals them before it writes, with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out: the field stays with a null value and the `warning` `locked`, and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. `isNeverSent(v, file)` in `suggest/secrets.ts` keeps the files of the category Passwords, and Family summaries, from `suggestWithModel`. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR. An office file may unpack to 50 MB in all and take a minute. The search for columns on a page of a PDF has a fixed budget; beyond it, lines are read across.
 
 `suggestWithModel` takes page type or document type IDs in `types` and answers with the same sort. What the model chose is the only entry, unless the local suggestion was sure of another type: then both are there and a person decides. With another type than the local one it looks for the record again, with `findPlace` of `suggest/local.ts`. A quote or the title of a reminder that repeats a sensitive value is left out or replaced, unless the field is sensitive itself. It returns the reminders of the local suggestion while the type is the same, plus those a model proposed with `ruleId: null`. The Inbox job adds what `autoReminders` finds in the final fields. `warning` is `ambiguous-date` or `check-digit` from the validators, or `unverified` when the quote is on no page; `page` and `quote` are then null.
 
@@ -945,12 +946,12 @@ export function Markdown(p: { text: string; links?: false }): VNode;  // Markdow
 export function markdownBlocks(markdown: string): PdfBlock[];         // blocks.ts: the same document for renderPdf
 
 // app/src/pdf/render.ts (M3); nothing else imports pdfmake
-export function renderPdf(doc: PdfDoc, signal?: AbortSignal): Promise<Blob>;
+export function renderPdf(doc: PdfDoc, signal?: AbortSignal, onProgress?: (fraction: number) => void): Promise<Blob>;
 export interface PdfDoc { title: string; footer?: string; blocks: PdfBlock[] }
 export interface PdfRun { text: string; bold?: true; italic?: true; link?: string }
 export type PdfBlock =
   | { kind: 'heading'; level: 1 | 2 | 3; text: string }
-  | { kind: 'contents' }                                                // lists the headings with page numbers
+  | { kind: 'contents' }                                                // lists the headings below it with page numbers
   | { kind: 'paragraph'; runs: PdfRun[] }
   | { kind: 'list'; ordered: boolean; start?: number; items: PdfRun[][] }
   | { kind: 'table'; header: string[]; rows: PdfRun[][][] }
@@ -965,7 +966,22 @@ The promise of `enqueue` resolves once every file is in Drive or was given up. A
 
 A line feed in a `PdfRun` starts a new line. Each line with characters that the font lacks, such as Hebrew, Arabic or an emoji, becomes a picture, so its text cannot be selected. A test in Node has neither the address of the fonts nor a canvas, so it mocks `pdf/fonts.ts` and `pdf/draw.ts` with `app/test/pdf.ts`, whose `readPdf` tells what is on each page.
 
+In a browser a worker lays the pages out, and stopping ends it. The first two thirds of that time pass before the first `onProgress`, so until then a screen shows progress without a value.
+
 `markdown/` works on the tokens of `marked` and never makes HTML. Tags show as they were written, links lead only to `http`, `https`, `mailto` and `tel`, and of a picture only its words are shown.
+
+### Family summary
+
+```ts
+// app/src/summary/ (M4)
+export function buildSummary(v: OpenVault, o: { sensitive: boolean; keepLocked?: boolean; onProgress?: (fraction: number) => void }, signal: AbortSignal): Promise<Blob>; // build.ts
+export function saveSummary(v: OpenVault, o: { sensitive: boolean; onProgress?: (fraction: number) => void }, signal?: AbortSignal): Promise<string>; // save.ts: the file ID
+export function savedSummary(v: OpenVault): VaultFile | null;          // state.ts
+```
+
+`buildSummary` prints what this device can open. `saveSummary` always prints the sensitive values of a household with locked fields as "Locked", also while they are unlocked, because no plaintext of them may be in the vault. Without `sensitive`, copies in other texts go through the covers of `ask/cover.ts`.
+
+There is one saved summary: the oldest file with `vf.src` `summary` directly in the vault root. Saving again replaces its content, then sets `vf.hash`, the digest of the household's name, order, members, record documents and file list. A summary is out of date when `hashOf(sourceOf(v))` differs from the tag. A test in Node stubs `document` with a `baseURI`, because the links lead back to the address of the app.
 
 ### Letters
 
@@ -1049,7 +1065,7 @@ Each step of the model is one structured answer: calls of `search`, `get_page`, 
 
 A citation stays only if a tool has returned its ID, and its page only if the model was given that page. Answers are shown with `<Markdown links={false}>`, because an address that a model writes could carry data out of the household.
 
-`ask/hidden.ts` puts `(hidden)` in place of sensitive fields and account numbers, and of copies of them in texts, also where they are spelt with other spaces. IBANs and the coded lines of passports are covered everywhere. `ask/cover.ts` decides whose values count: for a record its own, for a file those of its record, of every record it is linked to and of its suggestion in the Inbox. It opens sealed values before each result. A value that stays locked cannot be found in a text, so the notes, summaries and files that may repeat it are then left out, and long numbers in names too. Notes and files of the category Passwords are never read, also when a file is only linked from there. Files that a person adds to a question follow it as a `<result>`, because a file can be called anything.
+`ask/hidden.ts` puts `(hidden)` in place of sensitive fields and account numbers, and of copies of them in texts, also where they are spelt with other spaces. IBANs and the coded lines of passports are covered everywhere. `ask/cover.ts` decides whose values count: for a record its own, for a file those of its record, of every record it is linked to and of its suggestion in the Inbox. It opens sealed values before each result. A value that stays locked cannot be found in a text, so the notes, summaries and files that may repeat it are then left out, and long numbers in names too. Notes and files of the category Passwords are never read, also when a file is only linked from there, and neither are Family summaries. Files that a person adds to a question follow it as a `<result>`, because a file can be called anything.
 
 A result takes at most half of the room that is left in `maxInputChars`, and the earlier turns of a chat at most a quarter of it.
 
