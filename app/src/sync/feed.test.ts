@@ -142,6 +142,18 @@ describe('poll', () => {
     expect((await s.cache.cursor('v'))?.token).toBe('9');
   });
 
+  it('goes on from where the last one ended', async () => {
+    const s = setup();
+    s.drive.put('a', page('a'), tags('record'));
+    await s.feed.poll();
+    s.drive.put('b', page('b'), tags('record'));
+    await s.feed.poll();
+    expect((await s.cache.cursor('v'))?.token).toBe('2');
+    s.steps.length = 0;
+    await s.feed.poll();
+    expect(s.steps).toEqual(['changes 2']);
+  });
+
   it('reads content only when the head moved, and changes nothing without news', async () => {
     const s = setup();
     const item = s.drive.put('a', page('a'), tags('record'));
@@ -279,6 +291,25 @@ describe('ingest', () => {
 });
 
 describe('ingest of what was there before', () => {
+  it.each([
+    ['get', new GoogleError('offline', 0, 'network')],
+    ['content', new GoogleError('server', 500, 'backendError')],
+  ])('keeps an item when %s fails, and says so', async (failing, error) => {
+    let isBroken = false;
+    const s = setup({
+      hook(step) {
+        if (isBroken && step === failing) throw error;
+      },
+    });
+    s.drive.put('a', page('a'), tags('record'));
+    await s.feed.poll();
+    s.drive.put('a', page('b'), tags('record'));
+    isBroken = true;
+    await expect(s.feed.ingest(['a'])).rejects.toBe(error);
+    expect([s.seen(), s.title('a')]).toEqual([['a'], 'a']);
+    expect(await s.cache.loadVault('v')).toMatchObject([{ doc: page('a') }]);
+  });
+
   it('takes an item as Drive returned it, without asking again', async () => {
     const s = setup();
     const item = s.drive.put('a', 'x', tags('file'));
