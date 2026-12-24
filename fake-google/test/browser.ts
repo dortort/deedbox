@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import vm from 'node:vm';
 import type { FakeGoogle } from '../index.ts';
 
@@ -25,16 +26,20 @@ const element = (): Element => ({
 });
 
 /** Just enough of a page to run the loader stubs without a browser. */
-export function page(google: FakeGoogle, o: { blocked?: string[]; popups?: boolean } = {}) {
+export function page(
+  google: FakeGoogle,
+  /** `lag` is how long, in ms, a message takes from one window to another. */
+  o: { blocked?: string[]; popups?: boolean; lag?: number } = {},
+) {
   const listeners = new Set<Listener>();
-  const popups: { url: string; closed: boolean }[] = [];
+  const popups: { url: string; closed: boolean; close(): void }[] = [];
   const cookies = new Map<string, string>();
   const elements: Element[] = [];
   const context = vm.createContext({
     location: { origin: 'https://app.example' },
     crypto,
     URLSearchParams,
-    setTimeout,
+    setTimeout: globalThis.setTimeout,
     setInterval,
     clearInterval,
     addEventListener: (_: string, listener: Listener) => listeners.add(listener),
@@ -53,7 +58,7 @@ export function page(google: FakeGoogle, o: { blocked?: string[]; popups?: boole
         : google.handle(new Request(input, init)),
     open(url: string) {
       if (o.popups === false) return null;
-      const popup = { url, closed: false };
+      const popup = { url, closed: false, close: () => void (popup.closed = true) };
       popups.push(popup);
       return popup;
     },
@@ -73,9 +78,11 @@ export function page(google: FakeGoogle, o: { blocked?: string[]; popups?: boole
     const html = (await response.clone().text()).replace(/&#(\d+);/g, (_, c: string) =>
       String.fromCharCode(Number(c)),
     );
-    const message = /<script>.*\)\((.*)\)<\/script>/.exec(html)?.[1];
+    const [, code = '', message] = /<script>(.*)\)\((.*)\)<\/script>/.exec(html) ?? [];
     if (message) {
       const [data] = JSON.parse(`[${message}]`) as [unknown];
+      if (/\bclose\(\)/.test(code)) popups.at(-1)?.close();
+      if (o.lag !== undefined) await setTimeout(o.lag);
       for (const listener of listeners) listener({ origin: target.origin, data });
     }
     return { response, html };
