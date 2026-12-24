@@ -153,6 +153,19 @@ it('keeps gated code and foreign IDs out, and requires its own IDs', () => {
   ]);
 });
 
+it('wants a licence beside every third-party file, and its folder in the notices', () => {
+  write('app/vendor/notices/notices.txt', 'Files\n\nfonts: a font');
+  write('app/vendor/fonts/a.ttf', '');
+  write('app/vendor/fonts/OFL.txt', '');
+  expect(checkDist(dir, expected)).toEqual([]);
+  write('app/vendor/fonts/more/b.ttf', '');
+  write('app/vendor/model/LICENSE.txt', '');
+  expect(checkDist(dir, expected)).toEqual([
+    'app/vendor/fonts/more has no licence file',
+    'app/vendor/model is not in app/vendor/notices/notices.txt',
+  ]);
+});
+
 it('notices a missing file', () => {
   rmSync(join(dir, 'app/sw.js'));
   expect(checkDist(dir, expected)).toEqual(['app/sw.js is missing']);
