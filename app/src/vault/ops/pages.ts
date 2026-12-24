@@ -144,9 +144,9 @@ function text(doc: PageDoc | undefined): Registers {
 }
 
 function logEdits(v: OpenVault, pageId: string, { before, after }: Edited): void {
-  const log = (type: string, data?: Record<string, Json>) =>
-    v.log({ type, page: pageId, ...(data && { data }) });
-  const compare = (map: 'reminders' | 'connections' | 'files') => {
+  const log = (type: string, data?: Record<string, Json>, o?: { id: string; by: string }) =>
+    v.log({ type, page: pageId, ...o, ...(data && { data }) });
+  const compare = (map: 'connections' | 'files') => {
     const [old, now] = [live<unknown>(before?.[map] ?? {}), live<unknown>(after?.[map] ?? {})];
     return {
       added: Object.keys(now).filter((id) => !old[id]),
@@ -164,9 +164,31 @@ function logEdits(v: OpenVault, pageId: string, { before, after }: Edited): void
   if (isArchived !== (before?.archived?.v ?? false)) {
     log(isArchived ? 'page.archive' : 'page.restore');
   }
-  const reminders = compare('reminders');
-  for (const id of reminders.added) log('reminder.create', { id });
-  for (const id of reminders.gone) log('reminder.remove', { id });
+  const [oldReminders, newReminders] = [
+    live(before?.reminders ?? {}),
+    live(after?.reminders ?? {}),
+  ];
+  let isReminderChanged = false;
+  let isDerived = false;
+  for (const id of changedKeys(before?.reminders, after?.reminders)) {
+    const register = after?.reminders?.[id];
+    const [had, has] = [oldReminders[id] !== undefined, newReminders[id] !== undefined];
+    if (!register || (!had && !has)) continue;
+    const { by, t } = register;
+    // It bears the time of the date that it comes from. Every device that sees this date derives
+    // the same, so it is one event of whoever has set the date.
+    const from = Object.values(after?.fields ?? {}).some(
+      (field) => field.t === t && field.by === by,
+    );
+    const own = from && id.startsWith('auto:') ? { id: `${pageId}/${id}/${t}`, by } : undefined;
+    if (own) isDerived = true;
+    if (!has) log('reminder.remove', { id }, own);
+    else if (!had) log('reminder.create', { id }, own);
+    else if (own) log('page.update', { keys: ['reminders'] }, own);
+    else isReminderChanged = true;
+  }
+  // Drive names the person whose device has saved it.
+  if (isDerived) log('record.save');
   for (const id of changedKeys(before?.reminderState, after?.reminderState)) {
     const doneThrough = after?.reminderState[id]?.v?.doneThrough;
     // An earlier day is what undoing leaves.
@@ -185,7 +207,7 @@ function logEdits(v: OpenVault, pageId: string, { before, after }: Edited): void
       (map) => changedKeys(before?.[map], after?.[map]).length > 0,
     ),
     ...(compare('files').isChanged ? ['files'] : []),
-    ...(reminders.isChanged ? ['reminders'] : []),
+    ...(isReminderChanged ? ['reminders'] : []),
     ...(connections.isChanged ? ['connections'] : []),
   ];
   if (keys.length > 0) log('page.update', { keys });

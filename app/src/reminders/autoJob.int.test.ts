@@ -4,6 +4,7 @@ import { seedVault } from '../../test/seed.ts';
 import type { SeedRole } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
+import { householdHistory } from '../activity/household.ts';
 import { accept } from '../inbox/accept.ts';
 import { decision, field } from '../inbox/testing.ts';
 import { live } from '../sync/registers.ts';
@@ -95,6 +96,29 @@ it('two devices derive one reminder, and the slower one undoes nothing', async (
     expect(Object.keys(live(docOf(at).reminders))).toEqual([ID]);
     expect(reminder(at)).toMatchObject({ due: '2027-03-11', notes: 'Compare prices first' });
     expect(docOf(at).reminderState[ID]?.v?.muted).toBe(true);
+  }
+});
+
+it('is one entry in the history, of whoever has set the date', async () => {
+  const [member, owner] = await openAs('full');
+  // Nobody has a reminder for this date yet when both derive it.
+  await setDate('2027-05-14', owner);
+  await sync(owner, member);
+  await Promise.all([update(owner), update(member)]);
+  await setDate('2027-06-01', owner);
+  await sync(owner, member);
+  await Promise.all([update(member), update(owner)]);
+  await w.clock.advance(8 * MINUTE);
+  for (const at of [member, owner]) {
+    await at.feed.poll();
+    const history = householdHistory(at);
+    await history.refresh();
+    const events = (history.entries.value ?? []).map(({ event }) => event);
+    expect(events.filter(({ type }) => type === 'reminder.create')).toMatchObject([
+      { by: owner.me, data: { id: ID } },
+    ]);
+    expect(events.filter(({ by }) => by === member.me)).toEqual([]);
+    expect(events.filter(({ type }) => type.startsWith('outside.change'))).toEqual([]);
   }
 });
 
