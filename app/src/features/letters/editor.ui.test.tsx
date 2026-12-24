@@ -237,7 +237,7 @@ it('makes an outline without a provider, after what is there, and takes it back'
   open('/letters/eulogy');
   await userEvent.type(area(), 'Mine');
   await toFacts();
-  await expect.element(page.getByText(/^No AI provider is turned on/)).toBeVisible();
+  await expect.element(page.getByText(/^No AI service is turned on/)).toBeVisible();
   await expect.element(page.getByRole('checkbox', { name: 'Place of birth: Vigo' })).toBeChecked();
   await expectAccessible();
   await userEvent.click(page.getByRole('checkbox', { name: 'Place of birth: Vigo' }));

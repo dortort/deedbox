@@ -39,8 +39,8 @@ Records of the type **Eulogy** have the button **Help me write**.
 2. Answer a few questions. You can leave any of them empty.
 3. Choose which facts from your family records to use. Deedbox never offers ID numbers, health details, addresses or phone numbers.
 
-If you have turned on an AI provider, it writes a draft in the tone and length you chose. Before you start, the window says where your answers and the ticked facts go. With a provider that runs on your own device, they do not leave it. Read the draft carefully, because it can contain mistakes.
+If you have turned on an AI service, it writes a draft in the tone and length you chose. Before you start, the window says where your answers and the ticked facts go. With a model that runs on your own device, they do not leave it. Read the draft carefully, because it can contain mistakes.
 
-Without a provider, Deedbox makes an outline on your device: headings with a hint for each, and your answers and facts in their places.
+Without an AI service, Deedbox makes an outline on your device: headings with a hint for each, and your answers and facts in their places.
 
 Both are added below what you have already written. Choose **Undo** if you do not want them.

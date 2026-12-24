@@ -29,7 +29,7 @@ export default {
   export: 'Download chats and preferences',
   exportFailed: 'The download could not be prepared. Check your connection and try again.',
   exportWhy:
-    'These are kept in a hidden place of your Google Drive. The file does not include keys for reading services.',
+    'These are kept in a hidden place of your Google Drive. The file does not include keys for AI services.',
   folder: 'Open the folder in Google Drive',
   goHome: 'Go to Home',
   googlePermissions: 'Open your Google permissions',

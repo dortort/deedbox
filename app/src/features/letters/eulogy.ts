@@ -182,7 +182,7 @@ function part(title: string, help: string, own: readonly string[]): string {
   return [`## ${title}`, `*${help}*`, ...(notes ? [notes] : [])].join('\n\n');
 }
 
-/** Notes to write from, for a household without an AI provider. */
+/** Notes to write from, for a household without an AI service. */
 export function outlineEulogy({ answers, bond, facts, name, speaker }: Brief): string {
   return [
     `# ${t('outlineTitle', { name })}`,

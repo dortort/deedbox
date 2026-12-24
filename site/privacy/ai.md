@@ -1,18 +1,19 @@
 ---
 title: Reading documents with AI
 order: 270
-changes: [{ "date": "2026-12-24", "text": "You can turn on a reading service that reads documents for you. This is off until you turn it on." }]
+changes: [{ "date": "2026-12-24", "text": "You can turn on an AI service that reads documents and drafts eulogies for you. This is off until you turn it on." }]
 ---
 
-Deedbox suggests where to file a document without sending it anywhere. You can turn on a reading service in **Settings** that reads more out of a document. It is off until you turn it on, and you turn it on for each device separately.
+Deedbox suggests where to file a document without sending it anywhere. You can turn on an AI service in **Settings** that reads more out of a document and drafts eulogies. It is off until you turn it on, and you turn it on for each device separately.
 
-### What a reading service receives
+### What an AI service receives
 
 - The text of each document you add while the service is on, including names, numbers and amounts in it. The file itself is not sent.
+- When you ask for a draft of a eulogy: what you typed into its form, and the facts from your records that you ticked. The form shows them before you send them.
 - The kinds of records and fields that Deedbox knows, which are the same for everyone
 - The key you entered, which tells the service whose account to bill
 
-It does not receive your name or address from Deedbox, your Google sign-in, or the rest of your household. The text goes straight from your browser to the service, and the publisher sees none of it. You use the service under your own agreement with it, so its rules decide how long it keeps the text.
+Deedbox sends it nothing else, neither your Google sign-in nor other records of your household. All this goes straight from your browser to the service, and the publisher sees none of it. You use the service under your own agreement with it, so its rules decide how long it keeps the text.
 
 ### Addresses the app contacts
 
