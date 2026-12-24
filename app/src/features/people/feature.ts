@@ -1,7 +1,8 @@
 import { defineFeature } from '../../feature.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { navigate } from '../../shell/router.ts';
-import { canAddTo, canConvert } from './convert.ts';
+import { canAddTo } from '../../vault/rights.ts';
+import { canConvert } from './convert.ts';
 import { offersFolders } from './folders.ts';
 import { t } from './strings.ts';
 
