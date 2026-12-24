@@ -1,4 +1,4 @@
-import { docType, pageType, registry } from '@deedbox/registry';
+import { docType, pageType } from '@deedbox/registry';
 import type { FieldDef, PageType } from '@deedbox/registry';
 import type { Suggestion } from '../pipeline/types.ts';
 import { autoReminders } from '../reminders/auto.ts';
@@ -48,10 +48,7 @@ export interface Draft {
 
 /** The kinds of record that keep such a document, the likeliest first. */
 export function typesFor(document: string | null, likely: string | null): string[] {
-  if (document === null) return likely === null ? [] : [likely];
-  const types = registry.categories
-    .flatMap((category) => category.types.map(({ id }) => id))
-    .filter((id) => slotOf(id, document) !== undefined);
+  const types = docType(document ?? '')?.pageTypes ?? [];
   return likely === null ? types : [likely, ...types.filter((id) => id !== likely)];
 }
 
@@ -86,12 +83,12 @@ export function startDraft(
 export function withType(draft: Draft, id: string | null, s: Suggestion | undefined): Draft {
   const isRecord = id !== null && !docType(id) && pageType(id) !== undefined;
   const document = isRecord ? null : id;
-  const type = isRecord ? id : (typesFor(document, null)[0] ?? draft.type);
-  const fits = s?.pageType && document !== null && slotOf(s.pageType, document) !== undefined;
+  const types = isRecord ? [id] : typesFor(document, null);
+  const isLikely = s?.pageType && types.includes(s.pageType);
   return {
     ...draft,
     docType: document,
-    type: fits ? s.pageType : type,
+    type: isLikely ? s.pageType : (types[0] ?? draft.type),
     target: draft.target ?? ((s?.pages.length ?? 0) > 0 ? null : NEW),
     inside: null,
   };
