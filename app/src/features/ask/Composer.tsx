@@ -67,7 +67,8 @@ function useFiles(vault: OpenVault) {
 export function Composer(p: {
   vault: OpenVault;
   ai: AiProvider;
-  initial?: string;
+  /** In a chat that has begun, where the answers need the room. */
+  isFollowUp?: true;
   /** Rejects when the question could not be kept. */
   onAsk: (question: { text: string; files: string[] }) => Promise<unknown>;
   /** While an answer is on its way. */
@@ -75,7 +76,7 @@ export function Composer(p: {
 }): VNode {
   const { ai, onAsk, onStop, vault } = p;
   const id = useId();
-  const [text, setText] = useState(p.initial ?? '');
+  const [text, setText] = useState('');
   const [isSaving, setSaving] = useState(false);
   const { add, clear, files, leaveOut } = useFiles(vault);
   const isReady = text.trim() !== '' && files.every((file) => file.id !== null);
@@ -105,10 +106,10 @@ export function Composer(p: {
       <TextArea
         label={t('question')}
         hideLabel
-        rows={2}
+        rows={p.isFollowUp ? 1 : 2}
         value={text}
         onChange={setText}
-        placeholder={t('placeholder')}
+        placeholder={t(p.isFollowUp ? 'followUp' : 'placeholder')}
         enterkeyhint="send"
         onKeyDown={(event) => {
           // While an input method is composing, Enter chooses a word.
