@@ -1,10 +1,25 @@
+import { computed, effect, signal } from '@preact/signals';
 import type { ReadonlySignal } from '@preact/signals';
 import type { App } from '../app.ts';
+import { uuid } from '../core/ids.ts';
 import type { Json } from '../core/json.ts';
-import type { Docs } from '../sync/docs.ts';
+import type { DriveItem } from '../google/drive.ts';
+import { GoogleError } from '../google/http.ts';
+import { isMissing } from '../sync/converge.ts';
+import { createDocs } from '../sync/docs.ts';
+import type { Docs, Items } from '../sync/docs.ts';
+import { createFeed } from '../sync/feed.ts';
 import type { Feed } from '../sync/feed.ts';
-import type { Member } from './formats.ts';
+import { exclusively, show } from '../sync/items.ts';
+import { createLog } from '../sync/log.ts';
+import type { Log } from '../sync/log.ts';
+import { fence, upcast } from '../sync/migrate.ts';
+import { activityFile, completeVault } from './bootstrap.ts';
+import { collect } from './find.ts';
+import type { AccessDoc, ActivityEvent, ManifestDoc, Member, PrefsDoc } from './formats.ts';
+import { createModel } from './model.ts';
 import type { Model } from './model.ts';
+import { readTags, tagQuery, writeTags } from './tags.ts';
 
 export interface VaultRef {
   id: string;
@@ -32,17 +47,225 @@ export interface OpenVault {
   editable: ReadonlySignal<boolean>;
 }
 
-export function findVaults(app: App): Promise<VaultRef[]> {
-  throw new Error('not implemented');
+const prefsOf = (app: App) => app.private.doc<PrefsDoc>('prefs.json');
+
+function memberOf(app: App): string {
+  const state = app.auth.state.peek();
+  if (state.status === 'signed-out') throw new GoogleError('unauthorized', 401, 'signed-out');
+  return state.account.memberId;
 }
 
-export function createVault(
+/** The households this person can open, the one opened last first. */
+export async function findVaults(app: App): Promise<VaultRef[]> {
+  const me = memberOf(app);
+  const tagged = (kind: 'vault' | 'manifest') => collect(app.drive.list(tagQuery({ kind })));
+  const [prefs, roots, manifests] = await Promise.all([
+    // The list from Drive is enough to go on with.
+    prefsOf(app)
+      .load()
+      .catch(() => undefined),
+    tagged('vault'),
+    tagged('manifest'),
+  ]);
+  const known = prefs?.vaults ?? {};
+  const refs = new Map<string, VaultRef>();
+  const addRoot = (root: DriveItem) => {
+    const { id, name, driveId = null, ownedByMe, capabilities } = root;
+    const wasOwner = known[id]?.v?.role === 'owner';
+    const role = ownedByMe || wasOwner ? 'owner' : capabilities.canEdit ? 'full' : 'partial';
+    refs.set(id, { id, name, driveId, role });
+  };
+  for (const root of roots) addRoot(root);
+
+  const addManifest = async (item: DriveItem) => {
+    const id = readTags(item.appProperties)?.vault;
+    if (id === undefined || refs.has(id) || item.name !== `${me}.json`) return;
+    const doc = JSON.parse(await (await app.drive.content(item.id)).text()) as ManifestDoc;
+    if (doc.memberId !== me) return;
+    refs.set(id, {
+      id,
+      name: doc.vaultName.v ?? '',
+      driveId: item.driveId ?? null,
+      role: 'partial',
+    });
+  };
+  await Promise.all(manifests.map(addManifest));
+
+  // A list of one's own files leaves out a shared drive that was not opened on this account yet.
+  const addKnown = async (id: string) => {
+    try {
+      const root = await app.drive.get(id);
+      if (!root.trashed) addRoot(root);
+    } catch (error) {
+      if (!isMissing(error)) throw error;
+    }
+  };
+  const others = Object.entries(known).filter(([id, entry]) => !entry.del && !refs.has(id));
+  await Promise.all(others.map(([id]) => addKnown(id)));
+
+  const opened = ({ id }: VaultRef) => known[id]?.v?.lastOpenedAt ?? '';
+  return [...refs.values()].toSorted((a, b) =>
+    opened(a) === opened(b) ? a.name.localeCompare(b.name) : opened(a) > opened(b) ? -1 : 1,
+  );
+}
+
+/** `members` are people who already have access, as everybody in a shared drive has. */
+export async function createVault(
   app: App,
   o: { name: string; parentId?: string; members?: Record<string, Member> },
 ): Promise<VaultRef> {
-  throw new Error('not implemented');
+  const parent = o.parentId === undefined ? null : await app.drive.get(o.parentId);
+  const driveId = parent?.driveId ?? null;
+  // Taken first, so that the new household opens from the cache and the first poll finds the rest.
+  const cursor = await app.drive.startPageToken(driveId ?? undefined);
+  const [id = ''] = await app.drive.ids(1);
+  const root = await app.drive.createFolder({
+    id,
+    name: o.name,
+    parents: [parent?.id ?? 'root'],
+    appProperties: writeTags({ kind: 'vault', vault: id }),
+  });
+  const rebuiltAt = new Date(app.clock.now()).toISOString();
+  await app.cache.apply(id, { put: [{ item: root }], remove: [], cursor, rebuiltAt });
+  const ref: VaultRef = { id, name: o.name, driveId, role: 'owner' };
+  const v = await assemble(app, ref);
+  try {
+    await completeVault(v, o.members ? { members: o.members } : {});
+  } finally {
+    v.feed.stop();
+  }
+  return ref;
 }
 
-export function openVault(app: App, ref: VaultRef): Promise<OpenVault> {
-  throw new Error('not implemented');
+export async function openVault(app: App, ref: VaultRef): Promise<OpenVault> {
+  const v = await assemble(app, ref);
+  void v.docs.flush().catch(() => {});
+  // What is missing is made in the background. Whoever needs a folder before that waits for it.
+  void completeVault(v).catch(() => {});
+  void remember(v).catch(() => {});
+  return v;
+}
+
+/** From the cache, or from Drive when the cache does not know the household. */
+async function assemble(app: App, ref: VaultRef): Promise<OpenVault> {
+  const me = memberOf(app);
+  const items: Items = signal(new Map());
+  const feed = createFeed(app, ref, items);
+  try {
+    const cached = await app.cache.loadVault(ref.id);
+    await exclusively(items, async () => {
+      const unseen = cached.filter(({ item }) => !items.value.has(item.id));
+      show(
+        items,
+        unseen.map(({ item, doc }) => (doc === undefined ? { item } : { item, doc: upcast(doc) })),
+      );
+    });
+    const model = createModel(items, ref.id, me);
+    const isKnown = () => model.item(ref.id) !== undefined || ownManifest(model) !== null;
+    if (!isKnown()) await feed.rebuild();
+    if (!isKnown()) throw new GoogleError('no-access', 404, 'household not found');
+
+    const role = roleOf(model, ref, me);
+    const v: OpenVault = {
+      app,
+      id: ref.id,
+      driveId: ref.driveId,
+      me,
+      role,
+      model,
+      docs: createDocs(app, ref.id, items),
+      feed,
+      log: () => {},
+      editable: editableWhile(feed),
+    };
+    if (role !== 'partial') v.log = createActivity(v);
+    return v;
+  } catch (error) {
+    feed.stop();
+    throw error;
+  }
+}
+
+function ownManifest(model: Model): ManifestDoc | null {
+  return model.system<ManifestDoc>('manifest').value;
+}
+
+function roleOf(model: Model, ref: VaultRef, me: string): OpenVault['role'] {
+  const root = model.item(ref.id);
+  const access = model.system<AccessDoc>('access').value;
+  if (root?.ownedByMe || access?.members[me]?.v?.role === 'owner') return 'owner';
+  if (model.items('vaultdoc')[0]?.capabilities.canEdit) {
+    // Nobody owns a file in a shared drive. Until there is a roster, the household is of whoever
+    // wrote its first line.
+    const founder = model.vault.value?.folders['inbox']?.by;
+    return access === null && root?.driveId !== undefined && founder === me ? 'owner' : 'full';
+  }
+  const isUnfinished = root?.driveId !== undefined && model.items('vaultdoc').length === 0;
+  return isUnfinished && root.lastModifyingUser?.permissionId === me ? 'owner' : 'partial';
+}
+
+function editableWhile(feed: Feed): ReadonlySignal<boolean> {
+  const online = signal(true);
+  effect(() => {
+    const status = feed.status.value;
+    // Trying again is no sign of a connection, so 'syncing' leaves it as it was.
+    if (status === 'offline') online.value = false;
+    else if (status === 'idle') online.value = true;
+  });
+  return computed(() => online.value && !fence.value);
+}
+
+function createActivity(v: OpenVault): OpenVault['log'] {
+  const { app, model } = v;
+  let log: Promise<Log | null> | null = null;
+
+  const openLog = async (): Promise<Log | null> => {
+    let file = activityFile(v);
+    // The file of a member is made with the invitation, by whoever can give them access to it.
+    if (!file && v.role === 'owner') {
+      await completeVault(v);
+      file = activityFile(v);
+    }
+    return file ? createLog(app, { fileId: file.id, vaultId: v.id, space: 'drive' }) : null;
+  };
+  const write = async (event: ActivityEvent) => {
+    const opening = (log ??= openLog());
+    try {
+      const opened = await opening;
+      if (opened) await opened.append(event);
+      else log = null;
+    } catch (error) {
+      log = null;
+      throw error;
+    }
+  };
+
+  /** What it is about, as it is called now. Nothing from Passwords leaves its record. */
+  const titleOf = (e: Parameters<OpenVault['log']>[0]): string | undefined => {
+    const file = e.file === undefined ? undefined : model.files.peek().get(e.file);
+    const page = model.pages.peek().get(e.page ?? file?.pageId ?? '');
+    if (page?.category === 'passwords') return undefined;
+    return e.type.startsWith('file.') ? file?.item.name : page?.title;
+  };
+
+  if (activityFile(v)) {
+    log = openLog();
+    // What an earlier tab left.
+    void log.then((opened) => opened?.flush()).catch(() => {});
+  }
+  return (e) => {
+    const t = new Date(app.clock.now() + app.http.serverOffset()).toISOString();
+    const title = titleOf(e);
+    const event = { id: uuid(), t, by: v.me, ...e, ...(title !== undefined && { title }) };
+    void write(event).catch(() => {});
+  };
+}
+
+async function remember(v: OpenVault): Promise<void> {
+  const { app, id, model, role } = v;
+  const name = model.vault.value?.name.v ?? ownManifest(model)?.vaultName.v;
+  const lastOpenedAt = new Date(app.clock.now()).toISOString();
+  await prefsOf(app).edit((e) => {
+    e.set(['vaults', id], { name: name ?? model.item(id)?.name ?? '', role, lastOpenedAt });
+  });
 }
