@@ -1,11 +1,8 @@
-import type {
-  Content,
-  ContentText,
-  CustomTableLayout,
-  TDocumentDefinitions,
-} from 'pdfmake/interfaces';
+import type { Content, ContentText } from 'pdfmake/interfaces';
 import type { PdfBlock, PdfDoc, PdfRun } from './doc.ts';
 import type { DrawnLine, DrawText } from './draw.ts';
+import { CELL, MUTED, PAGE, SIDE, SMALL } from './page.ts';
+import type { Plan } from './page.ts';
 import { t } from './strings.ts';
 
 /** What the definition needs from the fonts and the browser. */
@@ -15,18 +12,12 @@ export interface Tools {
   draw: DrawText;
 }
 
-const PAGE = { width: 595.28, height: 841.89 };
-const SIDE = 56;
 const WIDTH = PAGE.width - 2 * SIDE;
-const CELL = { x: 6, y: 4 };
 const MARKER = 18;
 const BODY = 11;
-const SMALL = 9;
 const HEADINGS = { 1: 20, 2: 15, 3: 12 } as const;
 const TEXT = '#1a211d';
-const MUTED = '#535f58';
 const LINK = '#17594a';
-const LINE = '#d8dfd9';
 /** A paragraph up to this length stays with the heading above it. */
 const SHORT = 700;
 
@@ -38,16 +29,6 @@ interface LineOptions {
   bold?: true;
   color?: string;
 }
-
-const RULES: CustomTableLayout = {
-  hLineWidth: (i) => (i === 0 ? 0 : 0.5),
-  vLineWidth: () => 0,
-  hLineColor: () => LINE,
-  paddingLeft: () => CELL.x,
-  paddingRight: () => CELL.x,
-  paddingTop: () => CELL.y,
-  paddingBottom: () => CELL.y,
-};
 
 function splitAtLineFeeds(runs: readonly PdfRun[]): PdfRun[][] {
   const lines: PdfRun[][] = [[]];
@@ -158,7 +139,7 @@ async function tableOf({ header, rows }: Table, lines: Lines): Promise<Content> 
   }
   return {
     table: { widths, body, headerRows: hasHeader ? 1 : 0, dontBreakRows: true },
-    layout: RULES,
+    layout: 'ruled',
     margin: [0, 2, 0, 12],
   };
 }
@@ -184,7 +165,7 @@ async function contentsOf(headings: Heading[], lines: Lines): Promise<Content> {
   if (body.length === 0) return [];
   return {
     table: { widths: [WIDTH - pageWidth, pageWidth], body, dontBreakRows: true },
-    layout: { defaultBorder: false, paddingLeft: () => 0, paddingRight: () => 0 },
+    layout: 'bare',
     margin: [0, 0, 0, 12],
   };
 }
@@ -258,11 +239,7 @@ async function imagePage({ jpeg, width, height }: ImageBlock): Promise<Content> 
   };
 }
 
-export async function definePdf(
-  doc: PdfDoc,
-  tools: Tools,
-  signal?: AbortSignal,
-): Promise<TDocumentDefinitions> {
+export async function definePdf(doc: PdfDoc, tools: Tools, signal?: AbortSignal): Promise<Plan> {
   const lines = writer(tools);
   const headings = doc.blocks.filter((block) => block.kind === 'heading');
   const sections: Content[] = [];
@@ -320,25 +297,14 @@ export async function definePdf(
     color: MUTED,
   });
   return {
-    pageSize: PAGE,
-    pageMargins: [SIDE, SIDE, SIDE, SIDE + 8],
-    info: { title: doc.title, creator: 'Deedbox', producer: 'Deedbox' },
-    displayTitle: true,
-    defaultStyle: { font: 'Roboto', fontSize: BODY, lineHeight: 1.25, color: TEXT },
-    content: sections.length > 0 ? sections : [{ section: [{ text: ' ' }] }],
-    footer: (current, total) => ({
-      columns: [
-        // A copy, because pdfmake writes the place of a node into it.
-        { width: '*', stack: footerText.map((line) => structuredClone(line)) },
-        {
-          width: 100,
-          text: t('pageOf', { page: current, total }),
-          fontSize: SMALL,
-          color: MUTED,
-          alignment: 'right',
-        },
-      ],
-      margin: [SIDE, 20, SIDE, 0],
-    }),
+    definition: {
+      pageSize: PAGE,
+      pageMargins: [SIDE, SIDE, SIDE, SIDE + 8],
+      info: { title: doc.title, creator: 'Deedbox', producer: 'Deedbox' },
+      displayTitle: true,
+      defaultStyle: { font: 'Roboto', fontSize: BODY, lineHeight: 1.25, color: TEXT },
+      content: sections.length > 0 ? sections : [{ section: [{ text: ' ' }] }],
+    },
+    footer: { lines: footerText, pageOf: t('pageOf', { page: '{page}', total: '{total}' }) },
   };
 }

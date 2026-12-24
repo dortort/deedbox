@@ -25,16 +25,26 @@ function coverageOfAll(fonts: Fonts): (text: string) => boolean {
   return covers;
 }
 
+/** Between 0 and 1. */
+type Progress = (fraction: number) => void;
+
+/** A test in Node has no workers. */
+async function typesetter() {
+  if (import.meta.env.SSR) return (await import('./typeset.ts')).typeset;
+  return (await import('./typesetInWorker.ts')).typesetInWorker;
+}
+
 /** Everything the app writes as a PDF. The library behind it comes with the first use. */
-export async function renderPdf(doc: PdfDoc, signal?: AbortSignal): Promise<Blob> {
-  const [{ default: pdfMake }, fonts] = await Promise.all([import('pdfmake'), loadFonts()]);
+export async function renderPdf(
+  doc: PdfDoc,
+  signal?: AbortSignal,
+  onProgress: Progress = () => {},
+): Promise<Blob> {
+  const [typeset, fonts] = await Promise.all([typesetter(), loadFonts()]);
   signal?.throwIfAborted();
-  // Nothing in a document is an address of something to load.
-  pdfMake.setUrlAccessPolicy(() => false);
-  pdfMake.setFonts({ Roboto: fonts });
   const tools = { covers: coverageOfAll(fonts), draw: drawText };
-  const definition = await definePdf(doc, tools, signal);
-  const bytes = await pdfMake.createPdf(definition).getBuffer();
+  const plan = await definePdf(doc, tools, signal);
+  const pdf = await typeset({ plan, fonts }, onProgress, signal);
   signal?.throwIfAborted();
-  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
+  return new Blob([pdf], { type: 'application/pdf' });
 }

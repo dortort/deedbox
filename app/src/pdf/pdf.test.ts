@@ -31,8 +31,8 @@ describe('the definition', () => {
   const define = async (blocks: PdfBlock[]) => {
     draw.mockClear();
     const tools = { covers: (text: string) => !has(text).includes(false), draw };
-    const { content } = await definePdf({ title: 'T', blocks }, tools);
-    return content as { section: { stack: { stack: ContentText[] }[] }[] }[];
+    const { definition } = await definePdf({ title: 'T', blocks }, tools);
+    return definition.content as { section: { stack: { stack: ContentText[] }[] }[] }[];
   };
   const linesOf = async (runs: PdfRun[]) =>
     (await define([{ kind: 'paragraph', runs }]))[0]?.section[0]?.stack[0]?.stack ?? [];
