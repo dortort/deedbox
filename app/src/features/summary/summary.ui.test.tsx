@@ -140,7 +140,8 @@ it('says what went wrong', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.mocked(saving.saveSummary)
     .mockRejectedValueOnce(new Error('no'))
-    .mockRejectedValueOnce(new GoogleError('offline', 0, ''));
+    .mockRejectedValueOnce(new GoogleError('offline', 0, ''))
+    .mockRejectedValueOnce(new GoogleError('quota', 403, 'storageQuotaExceeded'));
   open();
   await button('Save to the vault').click();
   await expect
@@ -149,6 +150,10 @@ it('says what went wrong', async () => {
   await button('Save to the vault').click();
   await expect
     .element(page.getByRole('alert').getByText(/needs a connection to Google/))
+    .toBeVisible();
+  await button('Save to the vault').click();
+  await expect
+    .element(page.getByRole('alert').getByText(/^Your Google Drive is full/))
     .toBeVisible();
 });
 

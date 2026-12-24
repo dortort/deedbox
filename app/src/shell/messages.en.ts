@@ -21,6 +21,7 @@ export default {
   createTitle: 'Create your household',
   creating: 'Creating folders in your Google Drive',
   defaultName: '{name} household',
+  driveFull: 'Your Google Drive is full. Make room there or get more storage, and then try again.',
   didNotWork: 'That did not work. Try again.',
   documentTitle: '{title} · Deedbox',
   expired: 'Google has ended this session. You can keep reading. New changes wait on this device.',

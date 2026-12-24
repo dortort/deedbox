@@ -309,7 +309,7 @@ describe('files on their way', () => {
     await expect.element(page.getByLabelText('Adding 2 files')).toHaveAttribute('value', '1536');
     await press('Show each file');
     await expect.element(page.getByText('512 bytes of 1 kB')).toBeVisible();
-    await expect.element(page.getByText('Your Google Drive is full.')).toBeVisible();
+    await expect.element(page.getByText(/^Your Google Drive is full/)).toBeVisible();
     await expect.element(page.getByRole('link', { name: '4.pdf' })).toBeVisible();
     await expectAccessible();
     await press('Stop adding 1.pdf');

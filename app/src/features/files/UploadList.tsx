@@ -1,5 +1,6 @@
 import type { VNode } from 'preact';
 import { formatBytes } from '../../i18n/format.ts';
+import { driveFull } from '../../shell/attempt.ts';
 import { Link } from '../../shell/router.ts';
 import { cancel, retry } from '../../uploads/queue.ts';
 import type { UploadItem } from '../../uploads/queue.ts';
@@ -20,7 +21,7 @@ function said({ status, sent, size, problem }: UploadItem): string {
       return t('uploadSent', { sent: formatBytes(sent), size: formatBytes(size) });
     case 'failed':
       if (problem === 'offline') return t('failedOffline');
-      if (problem === 'quota') return t('failedQuota');
+      if (problem === 'quota') return driveFull();
       return problem === 'no-access' ? t('failedNoAccess') : t('failedOther');
   }
 }
