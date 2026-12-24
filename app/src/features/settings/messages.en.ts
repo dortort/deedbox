@@ -10,6 +10,11 @@ export default {
   close: 'Close',
   dark: 'Dark',
   disconnect: 'Disconnect Deedbox',
+  disconnectAnyway: 'Disconnect anyway',
+  disconnectCalendars:
+    'Deletes your calendars with reminders in Google Calendar, so that Google sends no more emails.',
+  disconnectCalendarsLeft:
+    'The calendars with your reminders could not be deleted. Close this and try again later, or disconnect anyway and delete them in Google Calendar yourself. Until then Google keeps sending emails.',
   disconnectDeletes:
     'Deletes your chats, your preferences and everything else that only you can see in Deedbox.',
   disconnectEnds:

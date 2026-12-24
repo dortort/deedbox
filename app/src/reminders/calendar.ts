@@ -86,6 +86,16 @@ export async function removeCalendar(app: App, vaultId: string): Promise<boolean
   }
 }
 
+/** The households that this person has a calendar for. */
+export async function householdsWithCalendar(app: App): Promise<string[]> {
+  if (!app.config.calendar) return [];
+  const prefs = prefsOf(app);
+  // Without a session there is only what this device remembers, and asking would wait for one.
+  const isActive = app.auth.state.peek().status === 'active';
+  const known = isActive ? await prefs.load().catch(() => prefs.value.peek()) : prefs.value.peek();
+  return Object.entries(known?.calendars ?? {}).flatMap(([id, { v }]) => (v ? [id] : []));
+}
+
 /** The households whose calendar goes on although this person no longer has full access to them. */
 export async function leftCalendars(app: App): Promise<{ vaultId: string; name: string | null }[]> {
   const prefs = await prefsOf(app).load();

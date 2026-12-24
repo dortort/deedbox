@@ -45,8 +45,12 @@ export default function AccountSection(): VNode | null {
   };
 
   const disconnect = async () => {
-    const unsaved = await households.unsaved();
-    await openDialog(() => import('./Disconnect.tsx'), { app, unsaved });
+    const { householdsWithCalendar } = await import('../../reminders/calendar.ts');
+    const [unsaved, calendars] = await Promise.all([
+      households.unsaved(),
+      householdsWithCalendar(app),
+    ]);
+    await openDialog(() => import('./Disconnect.tsx'), { app, unsaved, calendars });
   };
 
   return (

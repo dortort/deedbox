@@ -14,6 +14,7 @@ Open **Settings** to change the household's name, the theme and your account.
 | The copy on this device | Deleted | Deleted | Deleted for that household |
 | Your records and documents in Google Drive | Stay | Stay | Move to the trash |
 | Your chats and preferences | Stay | Deleted | Stay |
+| Your calendars with reminders in Google Calendar | Stay | Deleted | Stay, and Deedbox offers to delete them |
 | Deedbox's access to your Google account | Stays | Ends, on all devices | Stays |
 | Your other households | Stay | Stay | Stay |
 
