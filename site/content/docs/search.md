@@ -1,11 +1,9 @@
 ---
 title: Search
 section: guides
-order: 200
+order: 500
 summary: Find a record, a file or the words inside a document.
 ---
-
-# Search
 
 Press Ctrl+K on any screen, or ⌘K on a Mac. On a phone, tap Search at the bottom. Results appear as you type.
 

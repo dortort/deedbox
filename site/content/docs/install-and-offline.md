@@ -1,11 +1,9 @@
 ---
 title: Install Deedbox and use it offline
 section: guides
-order: 60
+order: 600
 summary: How to add Deedbox to your phone or computer, what you can read without a connection, and what your browser may delete.
 ---
-
-# Install Deedbox and use it offline
 
 Deedbox works in a browser tab. Installed, it opens in its own window, and browsers are less likely to delete the documents it keeps on your device.
 

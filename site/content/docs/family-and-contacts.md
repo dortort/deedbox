@@ -1,7 +1,7 @@
 ---
 title: Family and contacts
 section: guides
-order: 130
+order: 400
 summary: Keep people and companies, connect them to other records, import address books and file bills by account.
 ---
 
