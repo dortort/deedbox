@@ -369,6 +369,7 @@ Canonical JSON is RFC 8785 style: keys sorted by UTF-16 code unit, primitives as
 | `vf.src` | file | `upload` `scan` `share` `drive` `gmail` `extension` `letter` `summary` |
 | `vf.msg` | file from Gmail | `<messageId>:<partId>` |
 | `vf.slot` | folder | slot ID |
+| `vf.doc` | vault | file ID of `vault.json`, chosen before the file is made |
 
 Tags hold no names or values from records. Key plus value must be at most 124 UTF-8 bytes; `tags.ts` checks it. If tags are missing on an accessible `page.json`, they are rebuilt from its content. Shortcuts never enter `model.files`; they are used only through `FileEntry.shortcutId`.
 
@@ -377,6 +378,7 @@ Tags hold no names or values from records. Key plus value must be at most 124 UT
 ```ts
 export interface VaultDoc {
   schema: 1; kind: 'vault'; id: string; createdAt: string; mode: 'my-drive' | 'shared-drive';
+  documents?: { access?: string; links?: string; score?: string; activity?: string }; // file IDs, never changed; activity is the founder's
   name: Register<string>;
   folders: Record<string, Register<string>>;      // 'inbox', 'system', 'system.inbox', 'system.access', 'system.links', 'system.activity', and category IDs
   order: Record<string, Register<number>>;        // page UUID -> position within its category
@@ -656,7 +658,7 @@ export interface VaultFile { id: string; item: DriveItem; pageId: string | null;
 
 `system(kind)` reads the oldest document of that kind, and `items(kind)[0].id` is the ID to write it with. Maps nobody has written to are empty in the model, never missing.
 
-`createVault` generates all folder IDs first, writes `vault.json` with them, then creates each folder. Opening a vault as owner or full member recreates missing folders from the same IDs, so an interrupted creation completes itself. It also creates `access.json` with the owner, the owner's activity file, `links.json` and `score.json`. The activity file of another member is made with their invitation; until it exists, their events are not logged. A folder that the owner deleted for good gets a new ID. Another member never replaces one they cannot see, because it may only be missing a grant.
+`createVault` generates the IDs of the root and of `vault.json` together and tags the root with the second (`vf.doc`). It then writes `vault.json` with the IDs of all folders and household documents, and creates each of them under its ID. `vault.json`, `access.json`, `links.json`, `score.json` and the owner's activity file are created whole with `createText` and not through `docs.edit`: when several devices finish a creation at once, the first file under an ID counts and the others adopt it, where a merge would mix their IDs. `members` is kept in the cache partition `creating/<vaultId>` until the roster is saved, so an interrupted run that goes on in the same browser completes the roster, also when another device has made it meanwhile. Opening a vault as owner or full member recreates missing folders from the same IDs, so an interrupted creation completes itself. It also creates `access.json` with the owner, the owner's activity file, `links.json` and `score.json`. The activity file of another member is made with their invitation; until it exists, their events are not logged. A folder that the owner deleted for good gets a new ID. Another member never replaces one they cannot see, because it may only be missing a grant.
 
 A category in the registry but not in `vault.json.folders` (added by a later release) is handled at open by an owner or full member:
 
