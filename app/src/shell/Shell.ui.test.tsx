@@ -401,12 +401,12 @@ describe('the frame', () => {
         .getByRole('menuitem')
         .elements()
         .map((item) => item.textContent),
-    ).toEqual(['Inbox', 'Switch household', 'Sign out']);
+    ).toEqual(['Inbox3', 'Switch household', 'Sign out']);
     await expectAccessible();
     await userEvent.click(page.getByRole('menuitem', { name: 'Switch household' }));
     expect(run).toHaveBeenCalledOnce();
     await userEvent.click(button('More'));
-    await userEvent.click(page.getByRole('menuitem', { name: 'Inbox' }));
+    await userEvent.click(page.getByRole('menuitem', { name: 'Inbox 3' }));
     await expect.element(heading('Inbox')).toHaveFocus();
   });
 

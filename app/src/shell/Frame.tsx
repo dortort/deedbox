@@ -105,6 +105,7 @@ export function Frame(p: { vault: OpenVault; children: ComponentChildren }): VNo
       id: `go-${entry.id}`,
       label: entry.title(),
       icon: entry.icon,
+      count: entry.badge?.(vault) ?? 0,
       onSelect: () => navigate(entry.href),
     }));
   const account = state.status === 'signed-out' ? null : state.account;

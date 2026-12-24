@@ -1,5 +1,6 @@
 import type { ComponentChildren, VNode } from 'preact';
 import { useId, useRef, useState } from 'preact/hooks';
+import { Badge } from './Badge.tsx';
 import { buttonClass } from './Button.tsx';
 import type { ButtonVariant } from './Button.tsx';
 import { Icon } from './Icon.tsx';
@@ -11,6 +12,8 @@ export interface MenuItem {
   id: string;
   label: string;
   icon?: IconName;
+  /** Shown after the label, unless it is 0. */
+  count?: number;
   danger?: boolean;
   /** Set for an item that is one of several choices. */
   checked?: boolean;
@@ -110,6 +113,7 @@ export function Menu(p: MenuProps): VNode {
           >
             {item.icon && <Icon name={item.icon} />}
             <span class={styles.label}>{item.label}</span>
+            {item.count ? <Badge tone="accent">{item.count}</Badge> : null}
             {item.checked && <Icon name="check" />}
           </button>
         ))}
