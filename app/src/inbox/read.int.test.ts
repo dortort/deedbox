@@ -19,8 +19,9 @@ import { createVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { trashFile, uploadTo } from '../vault/ops/files.ts';
 import { editExtraction, extractionOf, stateOf, turnSuggestions } from './extraction.ts';
-import { clearDecision, LEFT_OUT, openField } from './plan.ts';
+import { buildPlan, clearDecision, LEFT_OUT, openField } from './plan.ts';
 import { readAgain, readInbox } from './read.ts';
+import { decision, field } from './testing.ts';
 
 const MINUTE = 60_000;
 const never = new AbortController().signal;
@@ -281,6 +282,40 @@ describe('sensitive values while locked fields are on', () => {
     const opened = found && (await openField(idOf('scan.pdf'), found));
     expect(opened?.value).toBe('L898902C3');
     expect(opened?.quote).toContain('L898902C3');
+  });
+
+  it('are in no stored quote of another field, whoever read it', async () => {
+    fieldLock.value = testFieldLock();
+    activeProvider.value = fakeProvider([
+      reading({
+        typeId: 'insurance.vehicle',
+        documentTypeId: 'insurance.policy',
+        fields: [
+          { key: 'policyNumber', value: 'HM-7731902', page: 1, quote: 'HM-7731902' },
+          { key: 'insurer', value: 'Harbour', page: 1, quote: 'Harbour, no. HM 7731 902' },
+          { key: 'policyholder', value: 'Sam', page: 1, quote: 'for Sam' },
+        ],
+      }),
+    ]);
+    await read(says('Car insurance policy\nHarbour, no. HM 7731 902 (HM-7731902) for Sam'));
+    const { fields = [] } = docOf('scan.pdf')?.suggestion?.v ?? {};
+    expect(fields.map(({ key, page, quote }) => [key, page, quote])).toEqual([
+      ['policyNumber', 1, null],
+      ['insurer', 1, null],
+      ['policyholder', 1, 'for Sam'],
+    ]);
+  });
+
+  it('are in no quote of a plan', async () => {
+    fieldLock.value = testFieldLock();
+    const fields = [
+      field('policyNumber', 'HM-7731902', { sensitive: true }),
+      field('insurer', 'Harbour', { quote: 'Harbour, no. HM 7731 902' }),
+    ];
+    const ids = { fileId: idOf('scan.pdf'), extractionId: 'x' };
+    const place = { to: 'page', pageId: 'p' } as const;
+    const plan = await buildPlan(v, ids, decision({ place, fields }));
+    expect(plan.fields.map(({ quote }) => quote)).toEqual([null, null]);
   });
 
   it('are left out when this device is locked, and the item is not clear', async () => {

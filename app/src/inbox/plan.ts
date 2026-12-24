@@ -5,6 +5,7 @@ import { canonicalJson } from '../core/json.ts';
 import type { Json } from '../core/json.ts';
 import type { Suggestion } from '../pipeline/types.ts';
 import { slotFor } from '../suggest/records.ts';
+import { coverQuotes } from '../suggest/secrets.ts';
 import { fieldLock, readField, sealValue } from '../vault/fieldLock.ts';
 import type { FieldRead } from '../vault/fieldLock.ts';
 import type { AcceptPlan, FieldValue } from '../vault/formats.ts';
@@ -236,6 +237,7 @@ export async function buildPlan(
   d: Decision,
 ): Promise<AcceptPlan> {
   const { company, leave, place, ...rest } = d;
+  const fields = coverQuotes(rest.fields);
   if (d.docType !== null && !docType(d.docType)) throw new RangeError('unknown document type');
   const [folder = '', record = '', companyFolder = '', companyRecord = ''] =
     'create' in place || company !== null ? await v.app.drive.ids(4) : [];
@@ -258,7 +260,7 @@ export async function buildPlan(
     docType: rest.docType,
     summary: rest.summary,
     keywords: rest.keywords,
-    fields: await sealFields(v, fileId, rest.fields),
+    fields: await sealFields(v, fileId, fields),
     reminders: rest.reminders,
     connections: rest.connections,
     ...(company !== null && {

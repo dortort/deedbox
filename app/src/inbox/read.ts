@@ -12,6 +12,7 @@ import { DocumentError } from '../preview/problem.ts';
 import { autoReminders } from '../reminders/auto.ts';
 import { loadModel } from '../suggest/embed.ts';
 import { suggestLocal } from '../suggest/local.ts';
+import { coverQuotes } from '../suggest/secrets.ts';
 import { isMissing } from '../sync/converge.ts';
 import { openContent } from '../vault/content.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
@@ -217,8 +218,9 @@ function withRules(s: Suggestion): Suggestion {
 async function stored(
   v: OpenVault,
   fileId: string,
-  fields: Suggestion['fields'],
+  found: Suggestion['fields'],
 ): Promise<Suggestion['fields']> {
+  const fields = coverQuotes(found);
   if (!v.model.locked.peek() || fieldLock.peek()) return sealFields(v, fileId, fields);
   return fields.map((field) =>
     field.sensitive ? { ...field, value: null, quote: null, warning: LEFT_OUT } : field,
