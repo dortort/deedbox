@@ -65,6 +65,8 @@ const cases: [FieldKind, raw: unknown, stored: unknown][] = [
   ['url', 'mailto:ann@example.com', 'mailto:ann@example.com'],
   ['url', 'javascript:alert(1)', null],
   ['url', 'ftp://example.com', null],
+  ['url', 'nope nope', null],
+  ['url', 'https://example.com/a b', 'https://example.com/a%20b'],
   ['url', '', null],
   [
     'shares',

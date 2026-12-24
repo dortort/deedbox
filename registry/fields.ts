@@ -101,6 +101,8 @@ function email(raw: unknown): string | null {
 function url(raw: unknown): string | null {
   const typed = text(raw);
   if (!typed) return null;
+  // Browsers disagree on a space in the name of a site: Chromium makes it part of the name.
+  if (/^(?:[a-z][a-z\d+.-]*:\/\/)?[^/?#]*\s/i.test(typed)) return null;
   const hasScheme = /^(?:[a-z][a-z\d+.-]*:\/\/|mailto:|tel:)/i.test(typed);
   try {
     const { protocol, href } = new URL(hasScheme ? typed : `https://${typed}`);
