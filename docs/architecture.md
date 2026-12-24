@@ -1257,11 +1257,11 @@ export interface ProbeContext {
 | `pnpm test:contract` | Contract suite against a real account (`fake-google/**/*.live.test.ts`) |
 | `pnpm release` | Version, changelog, release commit |
 
-`dist/`: site at the root, `/app/`, `/docs/`, `/privacy/`, `/security/`, `/changelog/`, `/unlock/`, `404.html`, `sitemap.xml`, `search.json`, `CNAME`, `.nojekyll`, optional `/.well-known/assetlinks.json`. Third-party licences are at `/app/vendor/notices/notices.txt`. The extension zip and release notes go to `dist-meta/`.
+`dist/`: site at the root, `/app/`, `/docs/`, `/privacy/`, `/security/`, `/changelog/`, `/unlock/`, `404.html`, `sitemap.xml`, `search.json`, `CNAME`, `.nojekyll`, optional `/.well-known/assetlinks.json`. Third-party licences are at `/app/vendor/notices/notices.txt`; files that are not npm code also have theirs in their own folder. The extension zip and release notes go to `dist-meta/`.
 
-`scripts/build.ts` runs every `scripts/assets/<name>.ts` (`export default (outDir: string, cacheDir: string) => Promise<void>`), which writes to `/app/vendor/<name>/`. Downloads go to `.cache/assets` and are verified by SHA-256. A work package that needs a large asset adds a file there.
+`scripts/build.ts` runs every `scripts/assets/<name>.ts` (`export default (outDir: string, cacheDir: string) => Promise<void>`), which writes to `/app/vendor/<name>/`. Downloads go to `.cache/assets` and are verified by SHA-256. A work package that needs a large asset adds a file there, writes the verbatim licence into every folder it fills, and names the folder in `scripts/assets/notices.ts`.
 
-`check:dist` asserts: a CSP in every page, no inline script or style, no third-party script outside `/app/`, internal links resolve, the privacy page matches the hosts and scopes, the public bundle contains neither `gmail.readonly` nor `gmail.googleapis.com`, and `dist-full/` contains its own IDs and none of the defaults. `check:repro` builds twice and compares bytes (main only).
+`check:dist` asserts: a CSP in every page, no inline script or style, no third-party script outside `/app/`, internal links resolve, the privacy page matches the hosts and scopes, every folder in `/app/vendor/` has a licence file and is named in the notices, the public bundle contains neither `gmail.readonly` nor `gmail.googleapis.com`, and `dist-full/` contains its own IDs and none of the defaults. `check:repro` builds twice and compares bytes (main only).
 
 `ci.yml`:
 

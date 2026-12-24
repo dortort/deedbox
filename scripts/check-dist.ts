@@ -10,6 +10,7 @@ const SCOPE = /https:\/\/www\.googleapis\.com\/auth\/[a-z][a-z._]*[a-z]/g;
 // The app joins the common prefix to these at run time, so the bundle holds only the short names.
 const SHORT_SCOPE = /(?<=["'`}/ ])(?:drive|calendar|gmail)(?:\.[a-z]+)+(?=["'` ])/g;
 const APP_PAGE = 'app/index.html';
+const LICENCE_FILE = /\/(licen[cs]e|ofl)[^/]*$/i;
 
 export interface Expected extends PolicyOptions {
   /** Whether Calendar reminders are offered. When off, the code stays in but never asks. */
@@ -136,6 +137,22 @@ export function checkPrivacy(html: string, hosts: string[], scopes: string[]): s
   ].map((problem) => `privacy/index.html: ${problem}`);
 }
 
+/** Every folder of third-party files has a licence in it and is named in the notices. */
+function checkLicences(dir: string, files: string[]): string[] {
+  const vendor = 'app/vendor/';
+  const notices = `${vendor}notices/notices.txt`;
+  const assets = files.filter((file) => file.startsWith(vendor) && file !== notices);
+  const text = files.includes(notices) ? readText(dir, notices) : '';
+  return unique(assets.map((file) => posix.dirname(file))).flatMap((folder) => {
+    const inside = assets.filter((file) => posix.dirname(file) === folder);
+    const name = folder.slice(vendor.length).split('/')[0] ?? '';
+    return [
+      ...(inside.some((file) => LICENCE_FILE.test(file)) ? [] : [`${folder} has no licence file`]),
+      ...(text.includes(`\n${name}: `) ? [] : [`${folder} is not in ${notices}`]),
+    ];
+  });
+}
+
 export function checkDist(dir: string, o: Expected): string[] {
   const files = walk(dir);
   const pages = files.filter((file) => file.endsWith('.html'));
@@ -148,6 +165,7 @@ export function checkDist(dir: string, o: Expected): string[] {
 
   const problems = difference(required, files).map((file) => `${file} is missing`);
   problems.push(...pages.flatMap((page) => checkPage(dir, page, o)));
+  problems.push(...checkLicences(dir, files));
   if (files.includes('privacy/index.html')) {
     problems.push(
       ...checkPrivacy(
