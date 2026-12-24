@@ -42,6 +42,15 @@ function namespaceOf(path: string): string {
   return path.replace(/^.*\/([^/]+)\/messages\.[^/]+\.ts$/, '$1');
 }
 
+/** The languages to choose from, English first. */
+export function locales(loaders: CatalogLoaders = catalogs): string[] {
+  const tags = Object.keys(loaders).map((path) =>
+    path.replace(/^.*\/messages\.([^/]+)\.ts$/, '$1'),
+  );
+  const made = import.meta.env.VITE_PSEUDO === 'on' ? [PSEUDO_LOCALE] : [];
+  return ['en', ...[...new Set(tags)].toSorted(), ...made];
+}
+
 export async function setLocale(next: string, loaders: CatalogLoaders = catalogs): Promise<void> {
   const isPseudo = import.meta.env.VITE_PSEUDO === 'on' && next === PSEUDO_LOCALE;
   const found = Object.entries(loaders).filter(([path]) => path.endsWith(`/messages.${next}.ts`));

@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { locale, messages, registryLabel, setLocale } from './messages.ts';
+import { locale, locales, messages, registryLabel, setLocale } from './messages.ts';
 
 const en = {
   title: 'Files',
@@ -53,6 +53,13 @@ it('stays in English when a locale has no messages', async () => {
 it('does not take this test for a language, or it ships with the app', async () => {
   await setLocale('test');
   expect(locale.value).toBe('en');
+});
+
+it('names each language once', () => {
+  expect(locales()).toEqual(['en']);
+  expect(locales(loaders)).toEqual(['en', 'de', 'pl']);
+  vi.stubEnv('VITE_PSEUDO', 'on');
+  expect(locales({})).toEqual(['en', 'en-XA']);
 });
 
 it('makes readers run again when the locale changes', async () => {
