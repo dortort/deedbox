@@ -94,6 +94,19 @@ test('every screen passes axe in both themes @mobile', async ({ advance, app, pa
   await app.axe();
 });
 
+test('the website passes axe in both themes @mobile', async ({ allowErrors, app, page, site }) => {
+  allowErrors(/status of 404 .*\/nowhere/);
+  for (const [path, title] of [
+    ['/', 'Deedbox'],
+    ['/privacy/', 'Privacy'],
+    ['/nowhere', 'Page not found'],
+  ] as const) {
+    await page.goto(`${site.origin}${path}`);
+    await expect(page).toHaveTitle(new RegExp(title));
+    await app.axe();
+  }
+});
+
 test('opens the household without a connection @mobile', async ({
   allowErrors,
   app,
