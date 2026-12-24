@@ -1,10 +1,10 @@
 import { categoryOf, docType } from '@deedbox/registry';
-import { nextOccurrence } from '../core/dates.ts';
 import { harmless } from '../ai/prompt.ts';
 import { fieldsOf, valueText } from '../forms/values.ts';
 import { DocumentError } from '../preview/problem.ts';
 import { sizeOf } from '../preview/download.ts';
 import type { DocText, ReadDocument } from '../pipeline/types.ts';
+import { openReminders } from '../reminders/open.ts';
 import { searchIndex } from '../search/index.ts';
 import { live } from '../sync/registers.ts';
 import { openContent } from '../vault/content.ts';
@@ -150,12 +150,9 @@ export function createTools(
       const note = cover.prose(oneLine(about));
       return [line([`Account: ${cover.name(name)}`, serviceType, number, note])];
     });
-    const reminders = Object.entries(live(doc.reminders)).flatMap(([key, { v: reminder }]) => {
-      if (!reminder) return [];
-      const { due, repeat, title } = reminder;
-      const next = nextOccurrence(due, repeat, doc.reminderState[key]?.v?.doneThrough ?? null);
-      return next === null ? [] : [{ text: `Reminder on ${next}: ${cover.name(title)}` }];
-    });
+    const reminders = openReminders(page).map(({ next, reminder }) => ({
+      text: `Reminder on ${next}: ${cover.name(reminder.title)}`,
+    }));
     const connected = [...connectionsOf(model.pages.peek(), id)].flatMap(
       ([otherId, connection]) => {
         const other = pageOf(otherId);

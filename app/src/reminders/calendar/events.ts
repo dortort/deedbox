@@ -5,7 +5,7 @@ import { canonicalJson } from '../../core/json.ts';
 import type { EventInput } from '../../google/calendar.ts';
 import type { Reminder } from '../../vault/formats.ts';
 import type { Page } from '../../vault/model.ts';
-import { openReminders } from './open.ts';
+import { openReminders } from '../open.ts';
 import { t } from './strings.ts';
 
 export interface WantedEvent {

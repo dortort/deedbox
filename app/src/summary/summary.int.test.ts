@@ -83,6 +83,8 @@ async function filled(as?: SeedRole): Promise<OpenVault> {
     e.reminderState('yearly', { doneThrough: '2026-02-03' });
     e.reminder('done', { ...base, title: 'Inventory', due: '2026-03-01', repeat: 'NONE' });
     e.reminderState('done', { doneThrough: '2026-03-01' });
+    e.reminder('muted', { ...base, title: 'Compare prices', due: '2027-04-01', repeat: 'NONE' });
+    e.reminderState('muted', { muted: true });
   });
   await editPage(v, 'water', (e) => {
     e.account('a1', {
@@ -157,6 +159,7 @@ it('checks what is there, and lists reminders, contacts, the Inbox and archived 
     /Reminders .*Nov 2, 2026 overdue Pay HM-7731902 Home insurance Once .*Feb 3, 2027 Renew Home insurance Every year/,
   );
   expect(all).not.toContain('Inventory');
+  expect(all).not.toContain('Compare prices');
   expect(all).toMatch(/Inbox These documents wait to be filed\. Document Added Scan 7\.pdf/);
   expect(found.at(-1)).toMatch(/Archived records Old Volvo Vehicle · Property · Open in Deedbox/);
   expect(all).not.toMatch(/Checklist: Property/);
