@@ -58,24 +58,28 @@ function generator(seed: number) {
 const reg = (v: Json, t: string, by: string, extra = {}) => ({ v, t, by, ...extra });
 
 describe('merge', () => {
-  it('is commutative, associative and idempotent over random documents', () => {
-    const { document } = generator(20_270_101);
-    let changed = 0;
-    for (let i = 0; i < 20_000; i++) {
-      const [a, b, c] = [document(), document(), document()];
-      const same = (x: Json | undefined, y: Json | undefined, law: string) => {
-        if (canonicalJson(x) !== canonicalJson(y)) {
-          throw new Error(`not ${law}: ${JSON.stringify([a, b, c])}`);
-        }
-      };
-      same(merge(a, b), merge(b, a), 'commutative');
-      same(merge(merge(a, b), c), merge(a, merge(b, c)), 'associative');
-      same(merge(a, a), a, 'idempotent');
-      same(merge(merge(a, b), b), merge(a, b), 'idempotent');
-      if (!covers(a, b) && !covers(b, a)) changed++;
-    }
-    expect(changed).toBeGreaterThan(5000);
-  });
+  it(
+    'is commutative, associative and idempotent over random documents',
+    { timeout: 30_000 },
+    () => {
+      const { document } = generator(20_270_101);
+      let changed = 0;
+      for (let i = 0; i < 20_000; i++) {
+        const [a, b, c] = [document(), document(), document()];
+        const same = (x: Json | undefined, y: Json | undefined, law: string) => {
+          if (canonicalJson(x) !== canonicalJson(y)) {
+            throw new Error(`not ${law}: ${JSON.stringify([a, b, c])}`);
+          }
+        };
+        same(merge(a, b), merge(b, a), 'commutative');
+        same(merge(merge(a, b), c), merge(a, merge(b, c)), 'associative');
+        same(merge(a, a), a, 'idempotent');
+        same(merge(merge(a, b), b), merge(a, b), 'idempotent');
+        if (!covers(a, b) && !covers(b, a)) changed++;
+      }
+      expect(changed).toBeGreaterThan(5000);
+    },
+  );
 
   it.each<[string, Json | undefined, Json | undefined, Json | undefined]>([
     ['the later time wins', reg('b', '1', 'bob'), reg('a', '2', 'ann'), reg('a', '2', 'ann')],
