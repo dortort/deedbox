@@ -107,6 +107,6 @@ it('describes what was done, and forgets the letters of a household that is clos
   const event = { type: 'letter.save', at: '', by: '' } as unknown as Parameters<
     NonNullable<typeof describe>
   >[0];
-  expect(describe?.({ ...event, page: 'lola' }, v)).toBe('Wrote in the letter of “To Lola”');
-  expect(describe?.(event, v)).toBe('Wrote in the letter of “a record”');
+  expect(describe?.({ ...event, page: 'lola' }, v)).toBe('wrote in the letter of “To Lola”');
+  expect(describe?.(event, v)).toBe('wrote in the letter of “a record”');
 });

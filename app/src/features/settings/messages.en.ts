@@ -64,6 +64,6 @@ export default {
   unconfirmedHelp:
     'This device is empty, but Google did not confirm the rest. Your browser may have blocked the request. Look for Deedbox in your Google permissions and remove it there.',
   versionNumber: 'Version {version}',
-  activityName: 'Changed the name of the household',
-  activitySettings: 'Changed the household settings',
+  activityName: 'changed the name of the household',
+  activitySettings: 'changed the household settings',
 } as const satisfies Messages;
