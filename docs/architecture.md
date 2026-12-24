@@ -59,6 +59,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
 | `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `cover.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
+| `activity/` | `merge.ts` (derived entries, grouping), `reader.ts` (logs and their archives), `household.ts`, `views.ts` (private view history), `visits.ts` (follows what is opened) | M4 |
 | `reminders/` | `auto.ts` rules (M3), `schedule.ts` due dates, `autoJob.ts` automatic reminders, Calendar mirror | M3, M4 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
@@ -132,11 +133,11 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Calendar reminders 300, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Calendar reminders 300, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
-An `activity` describer says what was done without naming who did it, for example `connected “House policy” to “Sam”`, because the screen that lists events adds the person and the time.
+An `activity` describer says what was done without naming who did it, for example `connected “House policy” to “Sam”`, because the screen that lists events adds the person and the time. It is read on from the name, so it starts in lower case.
 
 A `banner` panel whose elements float over the screen marks each of them with `data-floating`, so that the banners leave no gap for it. Banner panels also show to somebody who is signed in without an open household, where `vault` is null.
 
@@ -165,6 +166,7 @@ Query contracts, used in place of importing another feature:
 - `/scan?page=&folder=&slot=&replace=`: `replace` is the file ID a new scan takes the place of.
 - `/f/:fileId?page=`: the page of a PDF to open at, from 1.
 - `/search?q=`: the words to search for.
+- `/activity?page=&by=&kind=`: a page ID, a member ID and a kind of `features/activity/list.ts`, or `opened` for the private view history. The Home tab reads the same.
 
 The router matches literal segments before parameters. `navigate(path, { replace })`, `route` (signal) and `<Link href>` come from `shell/router.ts`.
 
@@ -562,7 +564,9 @@ export interface ActivityEvent {
 }
 ```
 
-Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `inbox.accept` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. `inbox.accept` is written last and on top of the events of its steps: it names the file, the record, the items `created` for the record and the company, and in `data` the keys of the fields, the reminders, the connections and the `tier` of the suggestion. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. An event that several devices may finish and report gets a derived `id`, and readers count it once. The feature that owns an operation supplies its describer.
+Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `inbox.accept` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. Never stored, but derived for the screens: `drive.add` `drive.change`. `inbox.accept` is written last and on top of the events of its steps: it names the file, the record, the items `created` for the record and the company, and in `data` the keys of the fields, the reminders, the connections and the `tier` of the suggestion. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. An event that several devices may finish and report gets a derived `id`, and readers count it once. The feature that owns an operation supplies its describer.
+
+`activity/merge.ts` derives a `drive.add` or `drive.change` from `createdTime`, `modifiedTime` and `lastModifyingUser` of a record or file when no event of the same person about it lies within two minutes. For a person with a log it waits five minutes, because their event may still be on its way. A partial member has no log, so all their changes show up like this. Google keeps only the last change of an item, so there is at most one for each.
 
 ### Private store (`appDataFolder`)
 
@@ -571,7 +575,7 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 | File | Shape |
 |---|---|
 | `prefs.json` | `{ schema, kind:'prefs', vaults: { [vaultId]: Register<{ name, role, lastOpenedAt }> }, recents: { [id]: Register<{ vaultId, kind:'page'\|'file' }> }, ui: { [key]: Register<Json> }, calendars: { [vaultId]: Register<string> }, gmail: { [email]: Register<GmailSettings> } }` |
-| `views.jsonl` | Activity format, type `view` |
+| `views.jsonl` | Activity format, type `view`, with the ID of the page or file but no title, and the household in `data.vault` |
 | `chat-<id>.json` | `{ schema, kind:'chat', vaultId: Register<string>, title: Register<string>, turns: { [key]: Register<{ role, text, citations: { kind:'page'\|'file', id, page }[], files: string[], checklist: { title, items, pageId? }\|null }> } }` |
 | `ai.json` | `{ schema, kind:'ai', provider: Register<string>, model: Register<string>, key: Register<string> }` |
 
@@ -682,7 +686,7 @@ Autosave: text inputs call `edit` after 2 s idle and on blur.
 
 The feed has no timer and no DOM access: the shell polls when a household opens, on focus, when the connection returns and every 30 s while the page is visible. It never calls `rebuild()`. `ingest` fetches single items at once, after an operation or a grant, or takes them as Drive has just returned them: what is gone or trashed leaves the cache, and an editable `page.json` without tags gets them back. `poll` rebuilds by itself when there is no cursor, when Drive refuses it and after 7 days. It resolves when the network or the sign-in is missing, and `status` says so; after a new sign-in it catches up by itself. `rebuild` rejects. Create the feed before the cache is read. `showCached` in `sync/items.ts` is the only way from the cache into `items`: it keeps what the feed has put there meanwhile, reads and shows in one turn so that no removal by another tab is lost, upcasts, and adds the unsent edits of all tabs.
 
-`sync/log.ts`: `createLog(deps, { fileId, create?, vaultId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`. It flushes after 10 idle seconds and at 20 events; the caller flushes when the tab hides. `read` gives the live file and what is unsent. Archives lie beside the live file with its tags, named `<yyyy-mm>.` and its name, and can repeat events, so readers join by ID.
+`sync/log.ts`: `createLog(deps, { fileId, create?, vaultId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`. It flushes after 10 idle seconds and at 20 events; the caller flushes when the tab hides. `read` gives the live file and what is unsent. Archives lie beside the live file with its tags, named `<yyyy-mm>.` and its name, and can repeat events, so readers join by ID, with `union`, `readEvents` and `archiveMonth` of the same file. `clear` deletes the events, the archives and what is unsent; only the private log uses it. When the tab hides, `flushWhenHidden` of `activity/household.ts` sends the own log and the views.
 
 `sync/migrate.ts`: `CURRENT_SCHEMA`, `migrations`, `upcast(doc)`, `fence: ReadonlySignal<boolean>`. When a document's schema is higher than `CURRENT_SCHEMA`, `edit` rejects with `NewerSchema` and the shell shows "Reload to update".
 
@@ -1330,7 +1334,7 @@ export interface Permission { id: string; type: 'user' | 'group' | 'domain' | 'a
 export interface NewPermission { type: 'user' | 'anyone'; role: 'reader' | 'writer' | 'fileOrganizer'; emailAddress?: string; emailMessage?: string; notify?: boolean; expirationTime?: string }
 export interface PermissionUpdate { role?: string; expirationTime?: string | null }  // null clears it
 export interface Feed { status: ReadonlySignal<'idle' | 'syncing' | 'waiting' | 'offline'>; rebuild(): Promise<void>; poll(): Promise<void>; ingest(items: (string | DriveItem)[]): Promise<{ found: string[]; missing: string[] }>; stop(): void }
-export interface Log { append(e: ActivityEvent): Promise<void>; read(): Promise<ActivityEvent[]>; flush(): Promise<void> }
+export interface Log { append(e: ActivityEvent): Promise<void>; read(): Promise<ActivityEvent[]>; flush(): Promise<void>; clear(): Promise<void> }
 export interface Overruled { fileId: string; path: string[]; mine: Register; theirs: Register }
 export interface OutboxEntry { fileId: string; patch: Json; create?: NewItem; uploadedAt?: string; createdAt: string }
 export interface BlobMeta { vaultId: string; md5: string; size: number; usedAt: string; critical: boolean }
