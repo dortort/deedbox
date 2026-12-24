@@ -1,5 +1,5 @@
-import { lexer } from 'marked';
-import type { MarkedToken, Token } from 'marked';
+import { lexer, walkTokens } from 'marked';
+import type { MarkedToken, Token, Tokens } from 'marked';
 import { decodeEntities } from './entities.ts';
 
 /** What the lexer finds. No extension is in use, so the generic tokens never occur. */
@@ -26,3 +26,19 @@ export function safeLink(href: string): string | null {
 }
 
 export const taskMark = (checked: boolean) => (checked ? '[x] ' : '[ ] ');
+
+/**
+ * Whoever writes picks a heading for its looks. Screen readers go by the levels, so these start
+ * at 1 and leave none out on the way down.
+ */
+export function withoutGaps(tokens: readonly MarkedToken[]): readonly MarkedToken[] {
+  const above: number[] = [];
+  void walkTokens([...tokens], (token) => {
+    if (token.type !== 'heading') return;
+    const heading = token as Tokens.Heading;
+    while ((above.at(-1) ?? 0) >= heading.depth) above.pop();
+    above.push(heading.depth);
+    heading.depth = above.length;
+  });
+  return tokens;
+}
