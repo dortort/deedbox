@@ -63,7 +63,7 @@
 .answer .toFile,
 .steps ul,
 .sources ul,
-.turns ol {
+.turns > ol {
   padding: 0;
   list-style: none;
 }
@@ -193,7 +193,7 @@
   font-size: var(--text-sm);
 }
 
-.turns ol {
+.turns > ol {
   display: grid;
   gap: var(--space-5);
   min-width: 0;

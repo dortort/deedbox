@@ -33,7 +33,6 @@ export default {
 
   you: 'You asked',
   answered: 'Answer',
-  addedFile: 'Added file',
   sources: 'Sources',
   sourcePage: '{name}, page {page}',
   sourceGone: 'A record or file that is not there any more',
