@@ -123,7 +123,9 @@ describe('faults', () => {
     const bytes = new Uint8Array(4 * CHUNK).map((_, i) => i % 256);
     const started = await startResumable(ann, { name: 'big' }, { size: bytes.length });
     const url = started.headers.get('location')!;
-    w.google.fail(to('upload_id'), 'network');
+    w.google.fail(to('upload_id'), 'network', 2);
+    // As when a browser repeats the request by itself, which must not count twice.
+    await expect(send(ann, 'PUT', url, { body: bytes })).rejects.toThrow(TypeError);
     await expect(send(ann, 'PUT', url, { body: bytes })).rejects.toThrow(TypeError);
     const all = bytes.length;
     const status = await send(ann, 'PUT', url, { headers: { 'content-range': `bytes */${all}` } });
