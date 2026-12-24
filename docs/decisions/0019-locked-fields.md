@@ -12,7 +12,7 @@ Sensitive fields may be encrypted under a household passphrase, with no crypto l
 - A locked register replaces `v` with `e: {k, n, c}`: AES-256-GCM, additional data `deedbox/field/v1\0vaultId\0pageId\0fieldKey`, plaintext padded to 64-byte blocks.
 - Service account numbers are sealed like fields, with the key `account/<accountId>/number`.
 - Turning it on rewrites sensitive fields and account numbers, regenerates the saved Family summary with locked values printed as "Locked", and then deletes the older revisions of every file it rewrote. Records that become readable later are treated the same way by a job. Sensitive values in Inbox extraction files are sealed the same way. They never enter the search index, calendar text, activity or Ask.
-- Changing the passphrase rewraps the key. Excluding someone who knew it makes a new key and re-encrypts. The old key stays in `vault.json`, wrapped under the new one, until no register uses it and 30 days have passed, so an interrupted run or a late write loses nothing.
+- Changing the passphrase rewraps the key. Excluding someone who knew it makes a new key and re-encrypts. The old key stays in `vault.json`, wrapped under the new one, so an interrupted run or a late write loses nothing.
 - The recovery sheet carries the code as text and QR. The person retypes one group before the feature turns on.
 
 ## Evidence

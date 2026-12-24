@@ -332,7 +332,7 @@ export interface Sealed { k: string; n: string; c: string }  // key ID, IV, ciph
 
 Canonical JSON is RFC 8785 style: keys sorted by UTF-16 code unit, primitives as `JSON.stringify` writes them, `undefined` dropped. Unknown keys survive. Values inside `v` are never walked. String values under the keys `t` and `by` must occur only in registers. The function must be commutative, associative and idempotent; the property test includes mixed ranks and registers that differ only in `src` or `sensitive`.
 
-`del: true` removes an entry from view; entries older than 90 days are purged on write. `live(map)` returns entries without tombstones.
+`del: true` removes an entry from view; entries older than 90 days by Google's clock are purged on write, except those that the write itself brings. `live(map)` returns entries without tombstones.
 
 ### Drive layout
 
@@ -613,7 +613,7 @@ Flush, per file, under Web Lock `doc:<fileId>`:
 2. `next = merge(upcast(remote), patch)`. If nothing changes, go to 5.
 3. Upload once and keep the returned head. After a 429 or a 5xx, wait and go to 1, at most six times. After a 401, give up the lock, wait for the sign-in and start again.
 4. Read the head. If it moved and the patch is not covered, repeat from 1, at most 5 times, then report `waiting`.
-5. At least 60 s later, in this tab or the next one, read the content again. Drop the outbox entry only if the patch is covered; otherwise go to 2. Entries expire after 30 days.
+5. At least 60 s later, in this tab or the next one, read the content again. Drop the outbox entry only if the patch is covered; otherwise go to 2. An uploaded entry expires 30 days after its upload. One that was never uploaded stays until it is.
 
 `state` is `saved` from step 4 on, `waiting` while the network, the sign-in or a newer schema holds up a save. A tab waits for its token before it takes a lock, so that it never holds up a tab that can save. A passing error is retried after 30 s. Content that was merged before a wait is never uploaded after it, because it would erase what others have saved and confirmed meanwhile. `flush` does not wait for a sign-in.
 
@@ -945,7 +945,7 @@ export interface LocksConfig { v: 1; kid: string;
   previous?: Record<string, { iv: string; wrapped: string; retiredAt: string }> }  // key ID -> older field key, wrapped under the current one
 ```
 
-A new field key is used only after `docs.settled` has confirmed `vault.json`, so two people who set one up at once end with one key. An older key stays in `previous` until a full scan finds no register sealed with it and 30 days have passed since `retiredAt`, which is how long an outbox entry can live. A register sealed under a previous key is readable and the `seal` job reseals it.
+A new field key is used only after `docs.settled` has confirmed `vault.json`, so two people who set one up at once end with one key. An older key stays in `previous` for good, because a device that was offline for any length of time can still send a value sealed with it. A register sealed under a previous key is readable and the `seal` job reseals it.
 
 Turning locked fields on must leave no plaintext in the vault: page records, account numbers, extraction files, and the saved Family summary, which is regenerated with locked values printed as "Locked". The older revisions of every file rewritten are deleted. The `seal` job does the same for each record it seals later. Setup says that ZIPs and PDFs already downloaded are not affected.
 
