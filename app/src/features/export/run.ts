@@ -38,7 +38,7 @@ export async function startExport(v: OpenVault, sensitive: boolean): Promise<voi
     await place.write(zip, signal);
     v.log({ type: 'vault.export' });
     show({ state: 'done', name: place.name, place: place.kind, missing });
-    announce(t('toastDone'));
+    announce(t(missing.length === 0 ? 'toastDone' : 'toastSome'));
   } catch (error) {
     if (signal.aborted) return;
     console.warn(error);

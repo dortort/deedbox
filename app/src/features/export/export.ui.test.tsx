@@ -266,6 +266,15 @@ it('goes on while the person is elsewhere, and leads back when it is done', asyn
   expect(route.value.query.has('export')).toBe(false);
 });
 
+it('says on other screens too that something is missing', async () => {
+  const { end } = pending([{ path: 'Inbox/Scan.pdf', reason: 'broken' }]);
+  show(household());
+  await userEvent.click(start);
+  navigate('/');
+  end.resolve();
+  await expect.element(page.getByText('The export is done, but not complete.')).toBeVisible();
+});
+
 it('ends with the household it belongs to', async () => {
   const { given } = pending();
   const { app, v } = household();
