@@ -7,6 +7,7 @@ interface Element {
   src?: string;
   children: Element[];
   hidden: boolean;
+  style: Record<string, string>;
   setAttribute(): void;
   remove(): void;
   append(...children: Element[]): void;
@@ -15,6 +16,7 @@ interface Element {
 const element = (): Element => ({
   children: [],
   hidden: false,
+  style: {},
   setAttribute() {},
   remove() {},
   append(...children) {
