@@ -8,7 +8,7 @@ Models invent values, and document text can contain instructions.
 
 ## Decision
 
-- Extraction is one call with one static schema: `typeId`, `title`, `summary`, `keywords`, `fields[{key,value,page,quote}]`, `reminders[{title,date,page}]`. The prompt carries field definitions for the five best local candidates. If the model picks another type, repeat once.
+- Extraction is one call with one static schema: `typeId` (the record), `documentTypeId` (the document), `title`, `summary`, `keywords`, `fields[{key,value,page,quote}]`, `reminders[{title,date,page}]`. The prompt carries field definitions for the five best local candidates. If the model picks another type, repeat once. All values are text in a form that the prompt names per field kind, because one schema serves every field.
 - The app drops unknown keys, checks each quote against its page, prefers validator-found values, and leaves everything in Inbox review.
 - Ask loops over `generateStructured` with a step schema, at most eight steps, and four read-only tools: `search`, `get_page`, `read_file`, `list_gaps`.
 - A citation is kept only if a tool returned its ID in that conversation. Checklists and filing are proposals the person confirms. The app builds all links and renders no remote images.

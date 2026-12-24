@@ -553,7 +553,7 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 | `prefs.json` | `{ schema, kind:'prefs', vaults: { [vaultId]: Register<{ name, role, lastOpenedAt }> }, recents: { [id]: Register<{ vaultId, kind:'page'\|'file' }> }, ui: { [key]: Register<Json> }, calendars: { [vaultId]: Register<string> }, gmail: { [email]: Register<GmailSettings> } }` |
 | `views.jsonl` | Activity format, type `view` |
 | `chat-<id>.json` | `{ schema, kind:'chat', id, vaultId, title: Register<string>, turns: { [n]: Register<{ role, text, citations }> } }` |
-| `ai.json` | `{ schema, kind:'ai', provider: Register<string\|null>, model: Register<string>, key: Register<string> }` |
+| `ai.json` | `{ schema, kind:'ai', provider: Register<string>, model: Register<string>, key: Register<string> }` |
 
 `ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, and `home.start.` followed by `twoStep`, `install` or `hidden`. The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, and `log(name)`. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
 
@@ -878,7 +878,9 @@ export type SuggestLocal = (v: OpenVault, text: DocText, fileName: string) => Pr
 export type SuggestWithModel = (ai: AiProvider, v: OpenVault, text: DocText, local: Suggestion, signal: AbortSignal) => Promise<Suggestion>;
 ```
 
-Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: flagged, and sealed with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR.
+Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: the two suggest functions flag them, and the Inbox job, which knows the file ID, seals them before it writes, with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR.
+
+`suggestWithModel` takes page type or document type IDs in `types` and answers with the same sort. It returns the reminders of the local suggestion while the type is the same, plus those a model proposed with `ruleId: null`. The Inbox job adds what `autoReminders` finds in the final fields. `warning` is `ambiguous-date` or `check-digit` from the validators, or `unverified` when the quote is on no page; `page` and `quote` are then null.
 
 `readDocument`:
 
@@ -952,11 +954,23 @@ export interface ProviderDef {
 
 The two models on the device, `chrome` and `webgpu`, need no key and ignore `model`, because each has one. If `state()` is `unavailable`, `create` rejects with an `AiError` of kind `browser-blocked`, and its message says why in the language of the person: no graphics processor, too little space and so on. Other kinds carry a technical message. `create` for a `webgpu` model that is here already loads nothing: the engine starts with the first question and ends after five minutes without one. It runs in a worker that `scripts/assets/webllm.ts` builds into `/app/vendor/webllm/`, so that it is not among the chunks kept for offline use. Files in `ai/providers/` itself are providers; what a provider needs lies in a folder of its name.
 
+`ai/active.ts` is the one place that decides which provider is on:
+
+```ts
+export const providers: readonly ProviderDef[];
+export function choiceOf(app): { def: ProviderDef; model: string; key: string } | null;   // from ai.json; reads signals
+export async function loadChoice(app): Promise<void>;                                     // call it before choiceOf on a screen
+export const providerHere: ReadonlySignal<string | null>;                                 // on this device, with its hosts open
+export function turnOnHere(id: string): void;                                             // reloads and tries it out in the settings
+```
+
+`ai/request.ts` has what all cloud adapters share: errors by kind without the words of the service, and one more try when an answer misses the schema. `ai/testing/fakeProvider.ts` answers from a script for tests of every package.
+
 Schemas use only `type`, `properties`, `required` (all), `additionalProperties: false`, `items`, `enum`, and `["string","null"]`. `ai/types.ts` is complete in M0, including `checkShape`.
 
 `ai/hosts.ts` maps a provider ID to the hosts it calls. `scripts/csp.ts` and `main.ts` both read it. It is empty until M3, so earlier releases allow no AI host.
 
-`ai.json` syncs between a person's devices and `localStorage['deedbox.ai']` does not. When they differ after sign-in, `activeProvider` stays null and Settings and Ask offer "Turn on <provider> on this device", which sets the local value and reloads.
+`ai.json` syncs between a person's devices and `localStorage['deedbox.ai']` does not. When they differ after sign-in, `activeProvider` stays null and Settings and Ask offer "Turn on <provider> on this device", which sets the local value and reloads. Signing out clears the local value, so the next person on a device starts without a provider. Deleting the key removes `ai.json` itself, because an earlier version of the file would still hold it.
 
 ## 10. Sharing
 
