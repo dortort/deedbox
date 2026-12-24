@@ -35,7 +35,7 @@ function setup(files: Record<string, ActivityEvent[]>) {
     read,
     unsent,
     write,
-    remove: memory.remove,
+    remove: (id: string) => memory.remove(id),
     ids: () => reader.events.value?.map(({ id }) => id),
     fail: (error: Error | null) => void (failure = error),
     freeze() {
@@ -46,12 +46,15 @@ function setup(files: Record<string, ActivityEvent[]>) {
 }
 
 it('joins the logs of everybody and what is unsent, each event once', async () => {
-  const [a, b, c] = month('2027-03', 3);
-  const s = setup({ 'ann.jsonl': [a, c] as ActivityEvent[], 'bob.jsonl': [b] as ActivityEvent[] });
-  s.unsent.push(c as ActivityEvent, event('new', '2027-03-05T00:00:00.000Z'));
+  const c = event('c', '2027-03-04T00:00:00.000Z');
+  const s = setup({
+    'ann.jsonl': [event('a', '2027-03-02T00:00:00.000Z'), c],
+    'bob.jsonl': [event('b', '2027-03-03T00:00:00.000Z')],
+  });
+  s.unsent.push(c, event('new', '2027-03-05T00:00:00.000Z'));
   expect(s.reader.events.value).toBeNull();
   await s.reader.refresh();
-  expect(s.ids()).toEqual(['2027-03/0', '2027-03/1', '2027-03/2', 'new']);
+  expect(s.ids()).toEqual(['a', 'b', 'c', 'new']);
   expect(s.reader.before.value).toBeNull();
 });
 
