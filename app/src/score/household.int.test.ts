@@ -90,6 +90,32 @@ describe('the history of the score', () => {
     expect(stored()).toHaveLength(2);
   });
 
+  it('of today is not replaced by a device that opens with an old copy', async () => {
+    await open();
+    await keepSnapshot(v);
+    const name = 'phone';
+    const old = await w.open(ann, ref, { name });
+    await createPage(old, { type: 'contacts.person', title: 'Bea' });
+    await old.docs.flush();
+    old.feed.stop();
+    const ofPhone = scoreOf(old).score;
+
+    await pass(DAY, v);
+    await createPage(v, { type: 'finance.checking', title: 'Joint account' });
+    await v.docs.flush();
+    await keepSnapshot(v);
+    await v.docs.flush();
+    const kept = scoreOf(v).score;
+    expect(kept).toBeGreaterThan(ofPhone);
+
+    await w.clock.advance(10 * 60_000);
+    const phone = await w.open(ann, ref, { name });
+    expect(scoreOf(phone).score).toBe(ofPhone);
+    await keepSnapshot(phone);
+    await pass(2 * 60_000, phone);
+    expect(snapshotsOf(phone).at(-1)?.score).toBe(kept);
+  });
+
   it('begins with the first record, and can go down', async () => {
     await open([]);
     await keepSnapshot(v);
