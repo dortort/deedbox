@@ -27,6 +27,19 @@ export interface PageContents {
   count: number;
 }
 
+/**
+ * Without the second folder of a slot as long as it is empty. Two devices can both make one, and it
+ * has to wait for uploads that may be under way before it can go.
+ */
+export function foldersOf(v: OpenVault, pageId: string): VaultFolder[] {
+  const folders = [...v.model.folders.value.values()].filter((f) => f.pageId === pageId);
+  const filled = new Set([...v.model.files.value.values()].map(({ folderId }) => folderId));
+  return folders.filter(({ id, slot }) => {
+    const isFirst = folders.find((folder) => folder.slot === slot)?.id === id;
+    return slot === null || isFirst || filled.has(id);
+  });
+}
+
 export function contentsOf(v: OpenVault, page: Page): PageContents {
   const all = v.model.files.value;
   const positions = page.doc.order;
@@ -40,7 +53,7 @@ export function contentsOf(v: OpenVault, page: Page): PageContents {
       files.push({ kind: 'file', id, label: item.name, file, isLinked });
     }
   }
-  const folders = [...v.model.folders.value.values()].filter((f) => f.pageId === page.id);
+  const folders = foldersOf(v, page.id);
   const slots = page.type?.slots ?? [];
 
   const place = ({ id }: { id: string }) => positions[id]?.v ?? Number.MAX_SAFE_INTEGER;

@@ -196,6 +196,36 @@ describe('uploadTo', () => {
     );
   });
 
+  it('a slot whose folder is trashed meanwhile, or else says that it failed', async () => {
+    const slot: FileDest = { to: 'page', pageId: home, slot: 'policy' };
+    const nothing = async () => {};
+    let trash: () => Promise<unknown> = nothing;
+    const slow = await w.open(ann, ref, {
+      async before(r) {
+        if (r.method !== 'PUT') return;
+        await trash();
+        trash = nothing;
+      },
+    });
+    const folderId = file(await upload(slot, 'a.pdf', slow), slow)?.folderId ?? '';
+    await saved();
+    trash = () => app.drive.update(folderId, { trashed: true });
+    const id = await upload({ to: 'page', pageId: home, folderId }, 'b.pdf', slow);
+    const next = file(id, slow)?.folderId ?? '';
+    expect(next).not.toBe(folderId);
+    expect(slow.model.folders.value.get(next)?.slot).toBe('policy');
+    expect(w.google.files.get(id)?.trashed).toBe(false);
+    expect(entry(home, id, slow)?.source).toBe('upload');
+
+    const school = await createFolder(slow, bee, 'School');
+    trash = () => app.drive.update(school, { trashed: true });
+    const lost = upload({ to: 'page', pageId: bee, folderId: school }, 'c.pdf', slow);
+    await expect(lost).rejects.toMatchObject({ kind: 'no-access' });
+    const { folderId: beeFolder } = v.model.pages.value.get(bee) ?? {};
+    trash = () => app.drive.update(beeFolder ?? '', { trashed: true });
+    await expect(upload(on(bee), 'd.pdf', slow)).rejects.toMatchObject({ kind: 'no-access' });
+  });
+
   it('a folder of the page, but not of another', async () => {
     const folderId = await createFolder(v, bee, 'School');
     const id = await upload({ to: 'page', pageId: bee, folderId });

@@ -73,3 +73,14 @@ it('names the folders of the record type that are still to come', () => {
   expect(car.entries.map(({ id }) => id)).toEqual(['other', 'photo']);
   expect(car.entries.every((entry) => entry.kind === 'file' && !entry.isLinked)).toBe(true);
 });
+
+it('shows the second folder of a slot only when there is something in it', () => {
+  const folders = ['a', 'b', 'c'].map((id) => ({ id, name: 'Policy Document', slot: 'policy' }));
+  const { v } = filesVault({
+    pages: [{ id: 'home', type: 'insurance.home', title: 'Home insurance', folders }],
+    files: [{ id: 'late', dest: on('c') }],
+  });
+  const page = v.model.pages.value.get('home');
+  if (!page) throw new Error('no page');
+  expect(contentsOf(v, page).entries.map(({ id }) => id)).toEqual(['a', 'c']);
+});
