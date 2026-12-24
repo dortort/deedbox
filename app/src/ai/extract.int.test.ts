@@ -4,6 +4,7 @@ import { seedVault } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { DocText, Suggestion } from '../pipeline/types.ts';
+import { suggestLocal } from '../suggest/local.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { suggestWithModel } from './extract.ts';
 import type { Reading } from './prompt.ts';
@@ -306,6 +307,34 @@ describe('a document that is too long', () => {
     expect(result.title).toBe('Northgate car insurance 2027');
     await expect(suggest([new AiError('too-long')], local(), long)).rejects.toThrow('too-long');
   });
+});
+
+it('starts from what this device suggests, and keeps what rules found there', async () => {
+  const guess = await suggestLocal(v, policy, 'scan0001.pdf');
+  expect(guess).toMatchObject({ docType: 'insurance.policy', pageType: 'insurance.vehicle' });
+  expect(guess.reminders).toHaveLength(1);
+  const { ai, result } = await suggest(
+    [
+      answer({
+        fields: [
+          { key: 'vin', value: '1HGCM82633A004353', page: 1, quote: VIN },
+          { key: 'premium', value: '642.40 GBP', page: 2, quote: 'GBP 642.40' },
+        ],
+        reminders: [{ title: 'Renew the policy', date: '2028-03-01', page: 1 }],
+      }),
+    ],
+    guess,
+  );
+  expect(ai.requests).toHaveLength(1);
+  expect(field(result, 'vin')).toMatchObject({ value: VIN, from: 'validator', page: 1 });
+  expect(field(result, 'premium')).toMatchObject({ from: 'model', page: 2 });
+  expect(result).toMatchObject({
+    tier: 'model',
+    pageId: guess.pageId,
+    docType: 'insurance.policy',
+    reminders: guess.reminders,
+  });
+  expect(result.types[0]?.id).toBe('insurance.policy');
 });
 
 it.each(['refused', 'key', 'rate', 'offline'] as const)('passes on %s', async (kind) => {

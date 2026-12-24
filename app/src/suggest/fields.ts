@@ -3,7 +3,7 @@ import { normaliseField } from '@deedbox/registry/fields.ts';
 import { findAll } from '@deedbox/registry/validators.ts';
 import type { Found } from '@deedbox/registry/validators.ts';
 import type { DocText, Suggestion } from '../pipeline/types.ts';
-import { isLabelOf, labelledDates } from './dates.ts';
+import { isLabelOf, isNameOf, labelledDates } from './dates.ts';
 import type { LabelledDate } from './dates.ts';
 import type { Mention } from './institutions.ts';
 import { passportFields } from './passport.ts';
@@ -89,10 +89,13 @@ export function fieldsIn(
       if (def) add(def, found.value, page, found);
     }
   }
-  for (const page of pages) {
-    for (const { found, label, start } of page.dates) {
-      const def = defs.find((one) => one.kind === 'date' && isLabelOf(one, label));
-      if (def) add(def, found.value, page, { ...found, start });
+  // The end of the cover stands before the renewal date, and would do for one where there is none.
+  for (const isLabel of [isNameOf, isLabelOf]) {
+    for (const page of pages) {
+      for (const { found, label, start } of page.dates) {
+        const def = defs.find((one) => one.kind === 'date' && isLabel(one, label));
+        if (def) add(def, found.value, page, { ...found, start });
+      }
     }
   }
   const def = o.company && companyField(o.type);

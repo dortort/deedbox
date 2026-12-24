@@ -156,6 +156,11 @@ export function labelledDates(text: string, all: readonly Found[]): LabelledDate
   });
 }
 
+/** Whether this label is what Deedbox calls the field itself. */
+export function isNameOf(def: FieldDef, label: string): boolean {
+  return def.label.toLowerCase() === label;
+}
+
 /** Whether a date with this label belongs in this field. */
 export function isLabelOf(def: FieldDef, label: string): boolean {
   return labelsOf(def).some((one) => one.toLowerCase() === label);
