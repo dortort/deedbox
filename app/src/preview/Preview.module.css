@@ -80,6 +80,8 @@
   background: rgb(255 196 0 / 40%);
   box-shadow: 0 0 0 2px rgb(255 196 0 / 40%);
   color: transparent;
+  /* Stays clear of bars at the edges, and does not move a page on which it can be seen already. */
+  scroll-margin-block: 30dvh;
 }
 
 .words ::selection {
