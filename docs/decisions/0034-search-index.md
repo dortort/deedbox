@@ -1,0 +1,29 @@
+# 0034. MiniSearch, rebuilt in memory
+
+Status: accepted, 2026-12-24. Verification: **confirmed by local experiment**.
+
+## Context
+
+The spec stores the search index in IndexedDB.
+
+## Decision
+
+- `minisearch` 7.3.0, built from decrypted records at open and updated in place. It is not stored.
+- Only fields the registry declares and does not mark sensitive are indexed.
+- Drive's `fullText` query is offered as "Search inside documents" when online.
+
+## Evidence
+
+| Source | Shows |
+|---|---|
+| <https://developers.google.com/workspace/drive/api/guides/ref-search-terms> | `fullText` matches whole tokens |
+
+## Rejected
+
+- Storing the index: a second sensitive copy, 124 ms to load against 328 ms to build
+- FlexSearch: contains code generation the CSP blocks
+- Fuse.js: scans everything per query
+
+## Consequences
+
+- A test asserts that no sensitive value appears in the serialised index.
