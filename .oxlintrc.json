@@ -61,7 +61,12 @@
       }
     },
     {
-      "files": ["app/src/google/http.ts", "app/src/vault/content.ts", "app/src/ai/**"],
+      "files": [
+        "app/src/google/http.ts",
+        "app/src/vault/content.ts",
+        "app/src/ai/**",
+        "app/src/sw.ts"
+      ],
       "rules": {
         "no-restricted-globals": [
           "error",
