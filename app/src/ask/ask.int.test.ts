@@ -12,7 +12,7 @@ import type { DocText, ReadDocument } from '../pipeline/types.ts';
 import { DocumentError } from '../preview/problem.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
 import type { OpenVault } from '../vault/open.ts';
-import { linkFile } from '../vault/ops/files.ts';
+import { linkFile, uploadTo } from '../vault/ops/files.ts';
 import { createPage, editPage } from '../vault/ops/pages.ts';
 import {
   addAnswer,
@@ -243,6 +243,15 @@ describe('hidden values', () => {
     expect(results[0]).toContain('Notes: (hidden)');
     expect(results[0]).toContain('does not show documents of this category');
     expect(all).not.toMatch(/4711|heron|osprey|bittern/i);
+  });
+
+  it('are not read from a Family summary, which repeats those of all records', async () => {
+    const v = await open({ pages: [anna] });
+    const pdf = new File(['Anna, passport 533 380 006, code 4711'], 'Family summary.txt');
+    const id = await uploadTo(v, { to: 'inbox' }, pdf, { source: 'summary' });
+    const { all, results } = await script(v, [step(call('read_file', id)), answer('No.')]);
+    expect(results[0]).toContain('Deedbox does not show documents');
+    expect(all).not.toMatch(/533 380 006|4711/);
   });
 });
 

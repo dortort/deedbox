@@ -337,7 +337,7 @@ it('does not count that somebody closed the household meanwhile', async () => {
   expect(docOf('scan.pdf')?.status?.v).toBe('ready');
 });
 
-it('keeps the documents of Passwords from the AI service', async () => {
+it('keeps the documents of Passwords and Family summaries from the AI service', async () => {
   const page = (id: string, type: string) => ({
     id,
     type,
@@ -347,6 +347,8 @@ it('keeps the documents of Passwords from the AI service', async () => {
   const pages = [page('safe', 'passwords.code'), page('car', 'insurance.vehicle')];
   await start([], {}, pages);
   await linkFile(v, idOf('car.txt'), 'safe');
+  const summary = new File(['Alarm code 4711'], 'summary.txt', { type: 'text/plain' });
+  await uploadTo(v, { to: 'inbox' }, summary, { source: 'summary' });
   const ai = fakeProvider([]);
   activeProvider.value = ai;
   for (const name of ['safe.txt', 'car.txt']) await readAgain(v, idOf(name));
@@ -356,6 +358,7 @@ it('keeps the documents of Passwords from the AI service', async () => {
     suggestion: { v: { tier: 'local' } },
   });
   expect(docOf('car.txt')?.status?.v).toBe('ready');
+  expect(docOf('summary.txt')?.status?.v).toBe('ready');
   expect(ai.requests).toEqual([]);
 });
 
