@@ -28,11 +28,19 @@ function toastWithUndo(message: string, undo: () => Promise<void>): void {
 }
 
 /** Without a category, the person chooses among all that are open to them. */
-export async function newRecord(vault: OpenVault, category?: string): Promise<void> {
+export async function newRecord(
+  vault: OpenVault,
+  category?: string,
+  type: string | null = null,
+): Promise<void> {
   const among = category === undefined ? registry.categories.map(({ id }) => id) : [category];
   const categories = openCategories(vault, among);
   if (categories.length === 0) return;
-  const made = await openDialog(() => import('./NewRecordDialog.tsx'), { vault, categories });
+  const made = await openDialog(() => import('./NewRecordDialog.tsx'), {
+    vault,
+    categories,
+    type,
+  });
   if (made === null) return;
   justMade.value = made;
   navigate(`/p/${made}`);

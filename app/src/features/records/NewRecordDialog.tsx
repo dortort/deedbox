@@ -43,10 +43,12 @@ function Chooser(p: { categories: string[]; onChoose: (type: string) => void }):
 export default function NewRecordDialog(p: {
   vault: OpenVault;
   categories: string[];
+  /** Chosen already, so that only a name is missing. */
+  type: string | null;
   close: (pageId: string | null) => void;
 }): VNode {
   const { categories, vault } = p;
-  const [type, setType] = useState<string | null>(null);
+  const [type, setType] = useState(p.type);
   const [title, setTitle] = useState('');
   const [isMissing, setMissing] = useState(false);
   const [only] = categories;
