@@ -22,6 +22,7 @@ type Doc = Record<string, { v: string }>;
 
 const all = providers as ProviderDef[];
 const shipped = [...all];
+const NO_ROOM = 'There is no room for the model.';
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 let doc: ReturnType<typeof signal<Doc | undefined>>;
 let load: () => Promise<Doc | undefined>;
@@ -34,7 +35,10 @@ function def(id: 'chrome' | 'anthropic', state: State, provider: AiProvider): Pr
     defaultModel: id === 'chrome' ? '' : 'claude-sonnet-5-6',
     needsKey: id !== 'chrome',
     state: async () => state,
-    create: async () => provider,
+    create: async () => {
+      if (state === 'unavailable') throw new AiError('browser-blocked', NO_ROOM);
+      return provider;
+    },
   };
 }
 
@@ -87,7 +91,7 @@ it('offers what this browser can run, and says where the text goes', async () =>
   await expect.element(button('Set up Anthropic')).toBeVisible();
   await expect.element(page.getByText('Sends text to api.anthropic.com')).toBeVisible();
   await expect.element(page.getByText('Reads on this device')).toBeVisible();
-  await expect.element(page.getByText('Not available in this browser')).toBeVisible();
+  await expect.element(page.getByText(NO_ROOM)).toBeVisible();
   await expect.element(button('Set up Gemini Nano')).not.toBeInTheDocument();
   await expectAccessible();
 });
@@ -142,12 +146,37 @@ it('downloads a model from a click and shows how far it is', async () => {
 
 it.each<[State, RegExp]>([
   ['downloading', /Downloading the model/],
-  ['unavailable', /cannot run the model of Gemini Nano/],
+  ['unavailable', /no room for the model/],
 ])('says when a model that is on is %s', async (state, text) => {
   all.splice(0, all.length, def('chrome', state, fakeProvider([])));
   show({ here: 'chrome', chosen: 'chrome' });
   await expect.element(page.getByText(text)).toBeVisible();
   await expect.element(button('Test')).not.toBeInTheDocument();
+});
+
+it('says what a model on this device lacks, when it is downloaded and when it is tested', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const tested = fakeProvider([new AiError('browser-blocked', NO_ROOM)], { id: 'chrome' });
+  const create = vi
+    .fn<ProviderDef['create']>()
+    .mockRejectedValueOnce(new AiError('browser-blocked', NO_ROOM))
+    .mockRejectedValueOnce(new AiError('offline', 'net::ERR'))
+    .mockResolvedValue(tested);
+  all.splice(0, all.length, { ...def('chrome', 'downloadable', tested), create });
+  show({ here: 'chrome', chosen: 'chrome' });
+  await userEvent.click(button('Download model'));
+  await expect.element(page.getByRole('alert')).toMatchTextContent(NO_ROOM);
+  await userEvent.click(button('Download model'));
+  await expect.element(page.getByRole('alert')).toMatchTextContent(/could not be downloaded/);
+  await userEvent.click(button('Download model'));
+  await userEvent.click(button('Test'));
+  await expect.element(page.getByRole('alert')).toMatchTextContent(NO_ROOM);
+});
+
+it('says that help with a eulogy goes to the service too', () => {
+  const none = fakeProvider([]);
+  expect(disclosures(def('anthropic', 'ready', none)).join(' ')).toMatch(/draft of a eulogy/);
+  expect(disclosures(def('chrome', 'ready', none)).join(' ')).not.toMatch(/eulogy/);
 });
 
 it.each<[AiErrorKind, RegExp]>([

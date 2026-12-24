@@ -75,7 +75,7 @@ async function turnedOn(): Promise<App> {
 
 it('finds the adapters', () => {
   expect(providers.map(({ id }) => id)).toEqual(
-    expect.arrayContaining(['anthropic', 'openai', 'openrouter']),
+    expect.arrayContaining(['anthropic', 'chrome', 'openai', 'openrouter', 'webgpu']),
   );
 });
 
@@ -174,7 +174,9 @@ it('starts a model on this device by itself only when it needs no download', asy
       return fakeProvider([], { id: 'chrome' });
     },
   };
-  (providers as ProviderDef[]).push(def);
+  const all = providers as ProviderDef[];
+  const shipped = [...all];
+  all.splice(0, all.length, def);
   try {
     const app = await w.app(ann);
     await load(app);
@@ -189,7 +191,7 @@ it('starts a model on this device by itself only when it needs no download', asy
     await load(app);
     expect(activeProvider.value?.id).toBe('chrome');
   } finally {
-    (providers as ProviderDef[]).pop();
+    all.splice(0, all.length, ...shipped);
   }
 });
 

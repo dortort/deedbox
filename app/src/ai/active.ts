@@ -2,6 +2,7 @@ import { computed, effect, signal, untracked } from '@preact/signals';
 import type { ReadonlySignal } from '@preact/signals';
 import type { App } from '../app.ts';
 import { online } from '../core/online.ts';
+import { registryLabel } from '../i18n/messages.ts';
 import type { Register } from '../vault/formats.ts';
 import { activeProvider } from './types.ts';
 import type { ProviderDef } from './types.ts';
@@ -11,6 +12,9 @@ const modules = import.meta.glob<ProviderDef[]>(['./providers/*.ts', '!./provide
   import: 'default',
 });
 export const providers: readonly ProviderDef[] = Object.values(modules).flat();
+
+export const nameOf = ({ id }: Pick<ProviderDef, 'id'>) =>
+  registryLabel(providers.find((def) => def.id === id)?.label ?? id);
 
 export const isOnDevice = ({ id }: Pick<ProviderDef, 'id'>) => id === 'chrome' || id === 'webgpu';
 

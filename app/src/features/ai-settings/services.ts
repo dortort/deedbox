@@ -1,7 +1,7 @@
-import { isOnDevice } from '../../ai/active.ts';
+import { isOnDevice, nameOf } from '../../ai/active.ts';
 import { aiHosts } from '../../ai/hosts.ts';
 import { AiError } from '../../ai/types.ts';
-import type { AiErrorKind, AiProvider, ProviderDef } from '../../ai/types.ts';
+import type { AiProvider, ProviderDef } from '../../ai/types.ts';
 import { registryLabel } from '../../i18n/messages.ts';
 import { t } from './strings.ts';
 
@@ -11,8 +11,6 @@ export const KEY_PAGES: Partial<Record<ProviderDef['id'], string>> = {
   openai: 'https://platform.openai.com/api-keys',
   openrouter: 'https://openrouter.ai/settings/keys',
 };
-
-export const nameOf = ({ label }: ProviderDef) => registryLabel(label);
 
 /** The address that the text of documents goes to. */
 export function hostOf({ id, label }: ProviderDef): string {
@@ -27,18 +25,37 @@ export function disclosures(def: ProviderDef): string[] {
   }
   return [
     t('aboutText', { host: hostOf(def) }),
+    t('aboutWriting'),
     ...(def.id === 'openrouter' ? [t('aboutRouter')] : []),
     ...(def.needsKey ? [t('aboutBill', { service: nameOf(def) })] : []),
     t('aboutKey'),
   ];
 }
 
-export function explain(kind: AiErrorKind, def: ProviderDef): string {
+export function explain({ kind, message }: AiError, def: ProviderDef): string {
+  // Only the model knows what this device lacks for it.
+  if (kind === 'browser-blocked' && isOnDevice(def)) return message;
   return t(kind === 'key' ? 'notAccepted' : kind, { service: nameOf(def) });
 }
 
+export const explainDownload = (error: unknown, def: ProviderDef): string =>
+  error instanceof AiError && error.kind === 'browser-blocked'
+    ? explain(error, def)
+    : t('downloadFailed');
+
+/** Why this browser cannot run a model. It says so when it is asked for one. */
+export async function whyUnavailable(def: ProviderDef): Promise<string> {
+  try {
+    await def.create({ key: '', model: def.defaultModel });
+  } catch (error) {
+    if (error instanceof AiError && error.kind === 'browser-blocked') return explain(error, def);
+    console.warn(error);
+  }
+  return t('unavailable');
+}
+
 /** Asks for next to nothing, in the way that documents are asked about. Null when that works. */
-export async function tryOut(ai: AiProvider, signal: AbortSignal): Promise<AiErrorKind | null> {
+export async function tryOut(ai: AiProvider, signal: AbortSignal): Promise<AiError | null> {
   try {
     await ai.generateStructured({
       system: 'This only tests the connection.',
@@ -53,7 +70,7 @@ export async function tryOut(ai: AiProvider, signal: AbortSignal): Promise<AiErr
     });
     return null;
   } catch (error) {
-    if (error instanceof AiError) return error.kind;
+    if (error instanceof AiError) return error;
     throw error;
   }
 }

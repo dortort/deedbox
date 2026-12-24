@@ -12,6 +12,8 @@ export default {
     'The text of each document you add goes from your browser to {host}, with the names, numbers and amounts in it.',
   aboutWebgpu:
     'The model is about 1 GB. Your browser downloads it once from huggingface.co and keeps it.',
+  aboutWriting:
+    'When you ask for a draft of a eulogy, your answers and the facts you tick go there too.',
   'bad-output': '{service} answered, but not in a way that Deedbox can use. Try another model.',
   'browser-blocked':
     '{service} does not accept requests from a browser for your organization. Use a key of another organization, or ask your administrator.',
@@ -20,7 +22,7 @@ export default {
   changeTitle: 'Change {service}',
   checking: 'Asking {service}…',
   deleteBody:
-    'The reading service is turned off on all your devices. The key still works at {service} until you delete it there.',
+    'The AI service is turned off on all your devices. The key still works at {service} until you delete it there.',
   deleteKey: 'Delete key',
   deleteTitle: 'Delete the key for {service}?',
   download: 'Download model',
@@ -35,7 +37,7 @@ export default {
   hereCloud: 'The text of documents you add goes to {host}.',
   hereDevice: 'The text of your documents stays on this device.',
   intro:
-    'Deedbox can suggest where to file a document without sending it anywhere. A reading service also fills in details and shows the page it found them on. You review everything before it is saved.',
+    'Deedbox can suggest where to file a document without sending it anywhere. An AI service also fills in details and shows the page it found them on. You review everything before it is saved.',
   key: 'API key',
   keyHelp: 'Use a key that is only for Deedbox and has a spending limit.',
   keyKept: 'Leave it empty to keep the key you have.',
@@ -46,7 +48,6 @@ export default {
   modelHelp: 'The name of a model that {service} offers.',
   modelLine: 'Model: {model}',
   modelNeeded: 'Enter the name of a model.',
-  noDownload: 'This browser cannot run the model of {service}.',
   notAccepted:
     '{service} did not accept the request. Check the key, the name of the model and whether your account has credit.',
   notWorking: 'Not working',
