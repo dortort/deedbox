@@ -56,6 +56,18 @@ describe('registry', () => {
       expect(family).toContainEqual(expect.objectContaining({ key, kind }));
   });
 
+  it('treats a field the same in every type, so a change of type uncovers nothing', () => {
+    const isSensitive = new Map<string, boolean>();
+    const mixed = types.flatMap(({ id, fields }) =>
+      fields.flatMap(({ key, sensitive = false }) => {
+        const known = isSensitive.get(key) ?? sensitive;
+        isSensitive.set(key, known);
+        return known === sensitive ? [] : [`${id}.${key}`];
+      }),
+    );
+    expect(mixed).toEqual([]);
+  });
+
   it('has twelve kinds of insurance, each with a slot for the policy and an end or renewal date', () => {
     const insurance = types.filter(({ id }) => id.startsWith('insurance.'));
     expect(insurance).toHaveLength(12);

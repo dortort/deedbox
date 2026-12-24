@@ -500,7 +500,8 @@
         {
           "key": "referenceNumber",
           "label": "Reference or case number",
-          "kind": "text"
+          "kind": "text",
+          "sensitive": true
         },
         {
           "key": "signedDate",
