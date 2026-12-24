@@ -1,6 +1,7 @@
 import type { ComponentChildren, VNode } from 'preact';
 import { actionsFor } from '../../features.ts';
 import { formatBytes, formatInstant } from '../../i18n/format.ts';
+import { OfflineMark } from '../../offline/OfflineMark.tsx';
 import { Link } from '../../shell/router.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import type { IconName } from '../../ui/Icon.tsx';
@@ -57,7 +58,9 @@ export function FileName(p: { file: VaultFile; children?: ComponentChildren }): 
         <Link href={`/f/${file.id}`} class={styles.name}>
           {file.item.name}
         </Link>
-        <span class={styles.facts}>{factsOf(file)}</span>
+        <span class={styles.facts}>
+          {factsOf(file)} <OfflineMark fileId={file.id} />
+        </span>
         {p.children}
       </div>
     </>

@@ -2,6 +2,7 @@ import type { ComponentChildren, VNode } from 'preact';
 import { useApp } from '../../app.ts';
 import { actionsFor } from '../../features.ts';
 import { formatBytes, formatInstant } from '../../i18n/format.ts';
+import { OfflineMark } from '../../offline/OfflineMark.tsx';
 import { Preview } from '../../preview/Preview.tsx';
 import { Link } from '../../shell/router.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
@@ -46,7 +47,9 @@ export default function File(p: { params: Record<string, string> }): VNode {
       <header class={styles.header}>
         <div class={styles.about}>
           <h1>{file.item.name}</h1>
-          <Place vault={vault} file={file} />
+          <p>
+            <Place vault={vault} file={file} /> <OfflineMark fileId={file.id} />
+          </p>
         </div>
         <div class={styles.buttons}>
           {first.map((action) => (
@@ -71,7 +74,7 @@ function Place(p: { vault: OpenVault; file: VaultFile }): VNode {
   const { vault, file } = p;
   const place = placeOfFile(vault, file);
   const isOpen = file.pageId !== null && vault.model.pages.value.has(file.pageId);
-  return <p>{isOpen ? <Link href={`/p/${file.pageId}`}>{place}</Link> : place}</p>;
+  return isOpen ? <Link href={`/p/${file.pageId}`}>{place}</Link> : <>{place}</>;
 }
 
 function sourceName(source: string): string {
