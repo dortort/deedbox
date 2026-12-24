@@ -975,6 +975,26 @@ A letter is a file with `vf.src=letter` of the type `text/markdown` in the folde
 
 The PDF of a letter has `vf.src=letter` too, and saving it again replaces its content. The eulogy wizard takes facts from a fixed list of fields that leaves out everything sensitive, contact details and health, and shows them before anything is sent.
 
+### Readiness score
+
+`registry/readiness.json` holds eight areas, whose items are worth 100 points together, and the questions about the household. `registry/readiness.ts` has its types. An item with `unless` is dropped when that question is answered with no.
+
+```ts
+// score/compute.ts, pure
+compute(registry: Readiness, model: Pick<Model, 'pages' | 'files'>, answers: Answers): Score; // { score, areas, suggestions }
+levelOf(score: number): Level; // start, progress from 40, good from 70, ready from 90
+// score/household.ts
+scoreOf(v: OpenVault): Score;  answersOf(v: OpenVault): Answers;
+answer(v: OpenVault, questionId: string, value: 'yes' | 'no'): Promise<void>;
+```
+
+- The points of a dropped item go to the rest of its area, and those of a dropped area to the other areas, each in proportion. An unanswered question drops nothing.
+- An item about several records counts by the share of them that have it. Archived records do not count. A locked field counts as filled, because the score never opens a value.
+- The score is rounded down, so 100 means that nothing is missing. The gain of a suggestion is the difference of two rounded scores.
+- A suggestion about a detail or a reminder waits until the record it belongs to exists, as long as that record is itself suggested.
+- Hiding a suggestion is `dismiss(v, 'readiness:<itemId>')` and does not change the score.
+- Job `score` keeps the first new score of a UTC day and does not replace it on the same day, so two devices that are briefly apart cannot take turns. The history shows the present score as today's.
+
 ### AI provider
 
 ```ts
