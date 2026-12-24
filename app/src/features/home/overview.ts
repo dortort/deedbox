@@ -1,0 +1,55 @@
+import { registry } from '@deedbox/registry';
+import type { Category } from '@deedbox/registry';
+import { live } from '../../sync/registers.ts';
+import type { AccessDoc, PrefsDoc } from '../../vault/formats.ts';
+import type { OpenVault } from '../../vault/open.ts';
+
+export interface Tile {
+  category: Category;
+  /** Records in use. Archived ones do not count. */
+  count: number;
+}
+
+/** A partial member sees the categories in which something is shared with them. */
+export function tilesOf({ model, role }: OpenVault): Tile[] {
+  const pages = [...model.pages.value.values()];
+  return registry.categories
+    .filter(({ id }) => role !== 'partial' || pages.some(({ category }) => category === id))
+    .map((category) => ({
+      category,
+      count: pages.filter((page) => page.category === category.id && !page.doc.archived.v).length,
+    }));
+}
+
+export type StepId = 'record' | 'file' | 'twoStep' | 'install' | 'invite';
+
+export interface Step {
+  id: StepId;
+  done: boolean;
+  /** Deedbox cannot find out by itself, so the person says so. */
+  manual?: true;
+}
+
+/** Below `ui` in the preferences. */
+export function prefKey(what: StepId | 'hidden'): string {
+  return `home.start.${what}`;
+}
+
+/** What is worth doing first. Empty once it is all done, or the person has hidden it. */
+export function stepsOf(
+  { model, role }: OpenVault,
+  prefs: PrefsDoc | undefined,
+  o: { canInvite: boolean },
+): Step[] {
+  const isSet = (what: StepId | 'hidden') => prefs?.ui?.[prefKey(what)]?.v === true;
+  if (role === 'partial' || isSet('hidden')) return [];
+  const members = live(model.system<AccessDoc>('access').value?.members ?? {});
+  const steps: Step[] = [
+    { id: 'record', done: model.pages.value.size > 0 },
+    { id: 'file', done: model.files.value.size > 0 },
+    { id: 'twoStep', done: isSet('twoStep'), manual: true },
+    { id: 'install', done: isSet('install'), manual: true },
+  ];
+  if (o.canInvite) steps.push({ id: 'invite', done: Object.keys(members).length > 1 });
+  return steps.every(({ done }) => done) ? [] : steps;
+}
