@@ -58,7 +58,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `search/` | Index and query | M2 |
 | `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
-| `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
+| `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `cover.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
 | `reminders/` | `auto.ts` rules (M3), schedules, Calendar mirror | M3, M4 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
@@ -533,9 +533,12 @@ export interface PageItemIds { folder: string; record: string }                /
 An extraction document waits in `_system/inbox` until its file is filed:
 
 - One without a `status` value is still to be read. That is how a person asks for another reading, also of a filed file, and it works while suggestions are off.
-- A `reading` status holds for ten minutes. After that any device takes over. A device keeps its own claims in the cache partition `reading/<vaultId>`, so it takes them over at once after a restart.
-- `error` is a `DocumentProblem`, or `ai:` and an `AiErrorKind` when only the AI service failed. The local suggestion is then kept.
+- A `reading` status holds for ten minutes. After that any device takes over. A device keeps its own claims in the cache partition `reading/<vaultId>`, with how often it has begun, so it takes them over at once after a restart.
 - When two devices have each made one for the same file, the oldest counts.
+- Who reads a file claims it with the status `reading`, which others respect for ten minutes. The result is written only while that very claim stands, nobody has accepted, and the content is still the one that was read. Otherwise the file is read again, or nothing is written. A result never makes an extraction document anew.
+- `error` is `password`, `broken` or `unavailable` from `DocumentError`, `refused` when Drive keeps the file back, `interrupted` when the browser ended three times while it read it, or `ai:` and the kind of an `AiError`. All but the last fail the file until somebody has it read again. After the last the local suggestion stays.
+- A new record without a name from the document is called after its type. Such a document is never clear enough to be filed as suggested, and never matched to a record by title.
+- `replacedBy` in `inbox/plan.ts` says which files of a slot a new one takes the place of: those of its own type, and the policy when it is a renewal.
 - A member who cannot trash one marks it with `vf.status` `removed`. `inbox-accept` trashes those on a device that may, and those that nobody has needed for a day.
 
 The ID of a record that an accept makes is derived from the ID of the extraction document, so two people who accept the same item make one record. The first `accepted` stays. A register that somebody has written after it is left alone, also when it is a removal.
@@ -557,7 +560,7 @@ export interface ActivityEvent {
 }
 ```
 
-Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. The feature that owns an operation supplies its describer.
+Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `inbox.accept` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. `inbox.accept` is written last and on top of the events of its steps: it names the file, the record, the items `created` for the record and the company, and in `data` the keys of the fields, the reminders, the connections and the `tier` of the suggestion. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. An event that several devices may finish and report gets a derived `id`, and readers count it once. The feature that owns an operation supplies its describer.
 
 ### Private store (`appDataFolder`)
 
@@ -688,7 +691,7 @@ The feed has no timer and no DOM access: the shell polls when a household opens,
 export interface OpenVault {
   app: App; id: string; driveId: string | null; me: string; role: 'owner' | 'full' | 'partial';
   model: Model; docs: Docs; feed: Feed;
-  log(e: { type: string; page?: string; file?: string; created?: string[]; data?: Record<string, Json> }): void; // no-op for partial
+  log(e: { id?: string; type: string; page?: string; file?: string; created?: string[]; data?: Record<string, Json> }): void; // no-op for partial
   editable: ReadonlySignal<boolean>;            // false offline, or behind the schema fence
 }
 export function findVaults(app: App): Promise<VaultRef[]>;    // tag query merged with prefs.json
@@ -779,7 +782,7 @@ export interface PageEditor {
 
 `editPage` collects the calls, normalises field values, marks sensitive ones from the registry and seals them when locked fields are on, then writes one patch. A value that does not fit its field rejects with `RangeError` instead of clearing it. Sensitive values never enter `extracted`. It then renames or moves the folder of the page and updates its tags, and logs what changed: `page.update` once with the changed keys, and the types for reminders, connections, archive and type. Features must never call `docs.edit` on a page document.
 
-`vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature; screens that need a sealed value call it. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
+`vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature; screens that need a sealed value call it. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. `openSealed(page): Promise<boolean>` waits until every sealed value of a record is open, and is false when one stays locked; whoever looks for copies of the values in a text must call it first. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
 
 `vault/history.ts` reads earlier versions of a page record (decision 0017):
 
@@ -894,9 +897,9 @@ export type SuggestLocal = (v: OpenVault, text: DocText, fileName: string) => Pr
 export type SuggestWithModel = (ai: AiProvider, v: OpenVault, text: DocText, local: Suggestion, signal: AbortSignal) => Promise<Suggestion>;
 ```
 
-Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: the two suggest functions flag them, and the Inbox job, which knows the file ID, seals them before it writes, with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out: the field stays with a null value and the `warning` `locked`, and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR.
+Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: the two suggest functions flag them, and the Inbox job, which knows the file ID, seals them before it writes, with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out: the field stays with a null value and the `warning` `locked`, and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. `isInPasswords(v, file)` in `suggest/secrets.ts` keeps the files of that category from `suggestWithModel`. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR. An office file may unpack to 50 MB in all and take a minute. The search for columns on a page of a PDF has a fixed budget; beyond it, lines are read across.
 
-`suggestWithModel` takes page type or document type IDs in `types` and answers with the same sort. What the model chose is the only entry, unless the local suggestion was sure of another type: then both are there and a person decides. It returns the reminders of the local suggestion while the type is the same, plus those a model proposed with `ruleId: null`. The Inbox job adds what `autoReminders` finds in the final fields. `warning` is `ambiguous-date` or `check-digit` from the validators, or `unverified` when the quote is on no page; `page` and `quote` are then null.
+`suggestWithModel` takes page type or document type IDs in `types` and answers with the same sort. What the model chose is the only entry, unless the local suggestion was sure of another type: then both are there and a person decides. With another type than the local one it looks for the record again, with `findPlace` of `suggest/local.ts`. A quote or the title of a reminder that repeats a sensitive value is left out or replaced, unless the field is sensitive itself. It returns the reminders of the local suggestion while the type is the same, plus those a model proposed with `ruleId: null`. The Inbox job adds what `autoReminders` finds in the final fields. `warning` is `ambiguous-date` or `check-digit` from the validators, or `unverified` when the quote is on no page; `page` and `quote` are then null.
 
 `readDocument`:
 
@@ -1016,7 +1019,7 @@ Each step of the model is one structured answer: calls of `search`, `get_page`, 
 
 A citation stays only if a tool has returned its ID, and its page only if the model was given that page. Answers are shown with `<Markdown links={false}>`, because an address that a model writes could carry data out of the household.
 
-`ask/hidden.ts` puts `(hidden)` in place of sensitive fields and account numbers, and of copies of them in the notes and files of the same record, also where they are spelt with other spaces. IBANs and the coded lines of passports are covered everywhere. Notes and files of the category Passwords are never read. A value that is locked cannot be found in a text.
+`ask/hidden.ts` puts `(hidden)` in place of sensitive fields and account numbers, and of copies of them in texts, also where they are spelt with other spaces. IBANs and the coded lines of passports are covered everywhere. `ask/cover.ts` decides whose values count: for a record its own, for a file those of its record, of every record it is linked to and of its suggestion in the Inbox. It opens sealed values before each result. A value that stays locked cannot be found in a text, so the notes, summaries and files that may repeat it are then left out, and long numbers in names too. Notes and files of the category Passwords are never read, also when a file is only linked from there. Files that a person adds to a question follow it as a `<result>`, because a file can be called anything.
 
 A result takes at most half of the room that is left in `maxInputChars`, and the earlier turns of a chat at most a quarter of it.
 
