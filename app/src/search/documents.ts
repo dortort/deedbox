@@ -2,6 +2,7 @@ import { categoryOf, docType } from '@deedbox/registry';
 import type { FieldDef } from '@deedbox/registry';
 import { normaliseField } from '@deedbox/registry/fields.ts';
 import type { Address, FieldValue, Money, Share } from '@deedbox/registry/fields.ts';
+import { countryName } from '../forms/names.ts';
 import { locale } from '../i18n/messages.ts';
 import { live } from '../sync/registers.ts';
 import type { Page, VaultFile } from '../vault/model.ts';
@@ -16,10 +17,6 @@ export interface SearchDocument {
   notes: string;
   /** The record a file belongs to. */
   context: string;
-}
-
-function countryName(code: string): string {
-  return new Intl.DisplayNames([locale.value, 'en'], { type: 'region' }).of(code) ?? code;
 }
 
 function textOf(def: FieldDef, value: FieldValue): string {
