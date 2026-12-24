@@ -1207,6 +1207,7 @@ export function startFakeServer(): Promise<{ proxy: string; use(g: FakeGoogle): 
 - Google documents that `keepForever` cannot be set back to false; only deleting the revision clears it. The fake answers 400.
 - The contract suite in `fake-google/contract/` runs against a real account when `DEEDBOX_LIVE_TOKEN`, `DEEDBOX_LIVE_TOKEN_2` and `DEEDBOX_LIVE_EMAIL_2` are set.
 - `drive.google.com/file/d/<id>/view` is a minimal page that applies the permission check, signed in or not, and offers the download.
+- `calendar.google.com` is a minimal page that lists the events of the calendars that apps have made for whoever is signed in.
 
 ### End-to-end harness
 
