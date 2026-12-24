@@ -1,5 +1,5 @@
 import type { VNode } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { accept } from '../../inbox/accept.ts';
 import { forEach, MOST } from '../../inbox/bulk.ts';
 import { extractionsOf } from '../../inbox/extraction.ts';
@@ -39,7 +39,18 @@ export default function InboxList(p: { vault: OpenVault }): VNode {
   const [limit, setLimit] = useState(MOST);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [work, setWork] = useState<Work | null>(null);
-  const barRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const isBusy = work !== null;
+  const wasBusyRef = useRef(false);
+  useEffect(() => {
+    // The buttons of what has just been filed or deleted are gone, and the focus with them.
+    const isLost = document.activeElement === document.body;
+    if (wasBusyRef.current && !isBusy && isLost) {
+      rootRef.current?.querySelector<HTMLElement>('input, a')?.focus();
+    }
+    wasBusyRef.current = isBusy;
+  }, [isBusy]);
 
   const extractions = extractionsOf(vault);
   const items = [...vault.model.files.value.values()]
@@ -51,24 +62,26 @@ export default function InboxList(p: { vault: OpenVault }): VNode {
 
   if (items.length === 0 && !work) {
     return (
-      <EmptyState
-        icon="inbox"
-        title={t('empty')}
-        action={
-          <Link href="/add" class={buttonClass('primary')}>
-            <Icon name="add" />
-            {t('add')}
-          </Link>
-        }
-      >
-        <p>{t('emptyHelp')}</p>
-      </EmptyState>
+      <div ref={rootRef}>
+        <EmptyState
+          icon="inbox"
+          title={t('empty')}
+          action={
+            <Link href="/add" class={buttonClass('primary')}>
+              <Icon name="add" />
+              {t('add')}
+            </Link>
+          }
+        >
+          <p>{t('emptyHelp')}</p>
+        </EmptyState>
+      </div>
     );
   }
 
   const clear = () => {
     // The button for it goes with the selection.
-    barRef.current?.querySelector('input')?.focus();
+    rootRef.current?.querySelector('input')?.focus();
     setTicked(new Set());
   };
   const during = async (label: string, of: number, run: (on: (n: number) => void) => unknown) => {
@@ -112,8 +125,8 @@ export default function InboxList(p: { vault: OpenVault }): VNode {
   );
   const movable = chosen.map(({ file }) => file).filter(({ can }) => can.canEdit);
   return (
-    <div class={styles.list}>
-      <div ref={barRef} class={styles.bar}>
+    <div ref={rootRef} class={styles.list}>
+      <div class={styles.bar}>
         <Checkbox
           label={
             chosen.length > 0
