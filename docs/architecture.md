@@ -133,7 +133,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -983,6 +983,21 @@ export function savedSummary(v: OpenVault): VaultFile | null;          // state.
 `buildSummary` prints what this device can open. `saveSummary` always prints the sensitive values of a household with locked fields as "Locked", also while they are unlocked, because no plaintext of them may be in the vault. Without `sensitive`, copies in other texts go through the covers of `ask/cover.ts`.
 
 There is one saved summary: the oldest file with `vf.src` `summary` directly in the vault root. Saving again replaces its content, then sets `vf.hash`, the digest of the household's name, order, members, record documents and file list. A summary is out of date when `hashOf(sourceOf(v))` differs from the tag. A test in Node stubs `document` with a `baseURI`, because the links lead back to the address of the app.
+
+### Export
+
+```ts
+// app/src/export/ (M4)
+export function exportHousehold(v: OpenVault, o: { name: string; sensitive: boolean; onProgress?: (p: ExportProgress) => void }, signal: AbortSignal): { zip: ReadableStream<Uint8Array>; missing: readonly Missing[] }; // export.ts
+export function sizeOfExport(v: OpenVault, sensitive: boolean): { files: number; bytes: number }; // plan.ts
+export function choosePlace(app: App, name: string, bytes: number): Promise<Place | null>; // place.ts, called while a click is handled
+```
+
+The ZIP is made while it is read. `Records.json` comes after the documents, because it names their paths and has `null` for those that are missing. A document that cannot be read goes to `missing` and the export continues; it fails as a whole only when Google cannot be reached or the sign-in has ended. The saved summary at the vault root is replaced by a new one, and partial members get none, as everywhere else.
+
+Without `sensitive`, records and contacts go through the covers of `summary/document/texts.ts`, and files that `isNeverSent` names stay out. Like a download of the summary, an export shows locked values only while they are unlocked.
+
+Where there is no save picker, the ZIP is first a file `export-<uuid>.zip` in the origin-private storage. It is plaintext, so a Web Lock of its name guards it for as long as its tab needs it, and `clearCopies` removes all others at start. `/settings?export=show` leads to the section.
 
 ### Letters
 
