@@ -92,8 +92,8 @@ describe('apply', () => {
     const [a, b] = await cache.outbox('v');
     expect([a?.fileId, b?.fileId]).toEqual(['a', 'b']);
     if (!a || !b) return;
-    await cache.apply('v', { ...none, outbox: { ...a, head: 'h' } });
-    expect((await cache.outbox('v'))[0]).toEqual({ ...a, head: 'h' });
+    await cache.apply('v', { ...none, outbox: { ...a, uploadedAt: 'now' } });
+    expect((await cache.outbox('v'))[0]).toEqual({ ...a, uploadedAt: 'now' });
     await cache.dropOutbox(a.key);
     await cache.apply('v', { ...none, outbox: a });
     expect(await cache.outbox('v')).toEqual([b]);

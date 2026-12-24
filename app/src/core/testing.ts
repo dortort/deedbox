@@ -22,7 +22,7 @@ export async function settle(turns = 40): Promise<void> {
   for (let i = 0; i < turns; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-export function testClock(start = Date.UTC(2027, 0, 1)): TestClock {
+export function testClock(start = Date.UTC(2027, 0, 1), idle = settle): TestClock {
   let now = start;
   const sleepers = new Set<{ at: number; wake: () => void }>();
   return {
@@ -41,14 +41,14 @@ export function testClock(start = Date.UTC(2027, 0, 1)): TestClock {
     },
     async advance(ms) {
       const end = now + ms;
-      await settle();
+      await idle();
       for (;;) {
         const next = [...sleepers].filter(({ at }) => at <= end).toSorted((a, b) => a.at - b.at)[0];
         if (!next) break;
         now = Math.max(now, next.at);
         sleepers.delete(next);
         next.wake();
-        await settle();
+        await idle();
       }
       now = end;
     },

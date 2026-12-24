@@ -23,7 +23,6 @@ export interface OutboxEntry {
   patch: Json;
   create?: NewItem;
   uploadedAt?: string;
-  head?: string;
   createdAt: string;
 }
 
