@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { AppContext, useApp } from '../app.ts';
 import type { App } from '../app.ts';
 import { locale } from '../i18n/messages.ts';
+import { EntranceBanners } from './Banners.tsx';
 import { CreateHousehold } from './createHousehold.tsx';
 import { closeDialogs, DialogHost } from './dialogs.tsx';
 import { Frame } from './Frame.tsx';
@@ -54,6 +55,7 @@ function NoHousehold(): VNode | null {
 function Entrance(): VNode {
   return (
     <SignedIn>
+      <EntranceBanners />
       <NoHousehold />
     </SignedIn>
   );
