@@ -25,6 +25,14 @@ export function safeLink(href: string): string | null {
   return SAFE.test(address) && URL.canParse(address) ? address : null;
 }
 
+/** Turns links into their words, for a text whose addresses nobody vouches for. */
+export function withoutLinks(tokens: readonly MarkedToken[]): readonly MarkedToken[] {
+  void walkTokens([...tokens], (token) => {
+    if (token.type === 'link') (token as Tokens.Link).href = '';
+  });
+  return tokens;
+}
+
 export const taskMark = (checked: boolean) => (checked ? '[x] ' : '[ ] ');
 
 /**

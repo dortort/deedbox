@@ -51,6 +51,14 @@ it('links only to safe addresses, and loads no picture', async () => {
   expect(root.querySelector('img')).toBeNull();
 });
 
+it('can show the words of links without leading anywhere', () => {
+  const text =
+    '- [site](https://example.com/?q=secret) or https://example.org\n\n| [x](tel:1) |\n|-|';
+  const root = mount(<Markdown text={text} links={false} />);
+  expect(root.querySelector('a')).toBeNull();
+  expect(root.textContent).toBe('site or https://example.orgx');
+});
+
 it('leaves out no level of heading, whichever marks were chosen', () => {
   const root = show('### A\n\n###### B\n\n#### C\n\n## D\n\n### E');
   const levels = Array.from(
