@@ -12,21 +12,14 @@ import { Lazy } from './Lazy.tsx';
 import { Plain } from './Plain.tsx';
 import { route } from './router.ts';
 import { LastScreen, ScreenMark } from './Screen.tsx';
-import {
-  ChooseHousehold,
-  HouseholdMissing,
-  NotFound,
-  NotShared,
-  OpenFailed,
-  Ready,
-} from './screens.tsx';
+import { ChooseHousehold, HouseholdMissing, NotFound, NotShared, OpenFailed } from './screens.tsx';
 import { SignedIn } from './SignedIn.tsx';
 import { ToastHost } from './toasts.tsx';
 
 function RouteScreen(): VNode {
   const { def, path, params, query } = route.value;
   const vault = useApp().vault.value;
-  if (!def) return path === '/' ? <Ready /> : <NotFound path={path} />;
+  if (!def) return <NotFound path={path} />;
   if (def.needs === 'full' && vault?.role === 'partial') return <NotShared path={path} />;
   return (
     <Lazy

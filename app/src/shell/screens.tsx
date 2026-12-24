@@ -1,12 +1,11 @@
 import type { ComponentChildren, VNode } from 'preact';
-import { useApp } from '../app.ts';
 import { Banner } from '../ui/Banner.tsx';
 import { Button, buttonClass } from '../ui/Button.tsx';
 import { EmptyState } from '../ui/EmptyState.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import type { IconName } from '../ui/Icon.tsx';
 import type { VaultRef } from '../vault/open.ts';
-import { householdName, useHouseholds } from './households.ts';
+import { useHouseholds } from './households.ts';
 import type { Phase } from './households.ts';
 import { Link } from './router.ts';
 import { ScreenMark } from './Screen.tsx';
@@ -52,29 +51,6 @@ export function NotShared(p: { path: string }): VNode {
   return (
     <Notice id={p.path} title={t('notShared')} icon="lock" action={<HomeLink />}>
       <p>{t('notSharedHelp')}</p>
-    </Notice>
-  );
-}
-
-/** Stands at the home address until a feature has a screen for it. */
-export function Ready(): VNode {
-  const vault = useApp().vault.value;
-  const link = vault && vault.role !== 'partial' ? vault.model.item(vault.id)?.webViewLink : null;
-  return (
-    <Notice
-      id="/"
-      title={vault ? householdName(vault) : ''}
-      icon="check"
-      action={
-        link && (
-          <a href={link} target="_blank" rel="noopener" class={buttonClass()}>
-            <Icon name="external" />
-            {t('openInDrive')}
-          </a>
-        )
-      }
-    >
-      <p>{t('readyHelp')}</p>
     </Notice>
   );
 }
