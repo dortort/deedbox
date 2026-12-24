@@ -5,6 +5,7 @@ import { expectAccessible, mount } from '../../test/ui.tsx';
 import { GoogleError } from '../google/http.ts';
 import { Button } from '../ui/Button.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
+import { StickyFooter } from '../ui/StickyFooter.tsx';
 import { attempt } from './attempt.ts';
 import { closeDialogs, confirm, DialogHost, openDialog } from './dialogs.tsx';
 import { Lazy } from './Lazy.tsx';
@@ -98,6 +99,42 @@ describe('toasts', () => {
     await vi.advanceTimersByTimeAsync(6000);
     await vi.advanceTimersByTimeAsync(100);
     expect(host.textContent).toBe('');
+  });
+
+  it('gives each message its own time', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    toast('Removed', { action: { label: 'Undo', run: () => {} } });
+    toast('Saved');
+    await vi.waitUntil(() => page.getByText('Saved').query());
+    const host = page.getByRole('status').element();
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(host.textContent).toBe('RemovedUndo');
+    // It may have slid under the pointer.
+    host.dispatchEvent(new PointerEvent('pointerleave'));
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(host.textContent).toBe('');
+  });
+
+  it('leaves the buttons at the end of a screen free', async () => {
+    mount(
+      <>
+        <div style={{ height: '200vh' }} />
+        <StickyFooter>
+          <Button>Import</Button>
+        </StickyFooter>
+      </>,
+    );
+    toast('Saved');
+    const box = async (name: string) => {
+      await expect.element(page.getByText(name)).toBeVisible();
+      return page.getByText(name).element().getBoundingClientRect();
+    };
+    expect((await box('Saved')).bottom).toBeLessThan((await box('Import')).top);
   });
 });
 
