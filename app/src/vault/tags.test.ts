@@ -25,6 +25,8 @@ describe('writeTags', () => {
 describe('readTags', () => {
   it('reads back what was written, next to tags it does not know', () => {
     expect(readTags({ ...writeTags(file), other: 'x' })).toEqual(file);
+    const summary = { kind: 'file', vault: 'v1', src: 'summary', hash: 'a-b_1' } as const;
+    expect(readTags(writeTags(summary))).toEqual(summary);
   });
 
   it('is null for an item that is not of a household', () => {

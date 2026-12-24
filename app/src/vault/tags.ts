@@ -12,6 +12,7 @@ export const TAG = {
   msg: 'vf.msg',
   slot: 'vf.slot',
   doc: 'vf.doc',
+  hash: 'vf.hash',
 } as const;
 
 export type TagKind =
@@ -46,6 +47,8 @@ export interface Tags {
   slot?: string;
   /** On the root: the ID of `vault.json`, known before the file exists. */
   doc?: string;
+  /** On the Family summary: tells whether the records still are what it was made from. */
+  hash?: string;
 }
 
 const MAX_BYTES = 124;
