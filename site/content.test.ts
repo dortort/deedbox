@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { isIncluded, parsePage, readFragments } from './content.ts';
+import { isIncluded, parsePage, readContent, readFragments } from './content.ts';
 import { changelogPage } from './generated/changelog.ts';
 import { recordTypesPage } from './generated/recordTypes.ts';
 import { privacyPage } from './generated/privacy.ts';
@@ -108,6 +108,19 @@ it('leaves the text of a switch that is off out of the privacy page', () => {
   vi.stubEnv('VITE_CALENDAR', 'on');
   expect(titles().filter((title) => !without.includes(title))).toEqual(['Google Calendar']);
   expect(without).toContain('Your Google account');
+});
+
+it('speaks of Google Calendar only where it is on, except to those who host a copy', () => {
+  const speaking = () =>
+    [...readContent(import.meta.dirname), ...readFragments(import.meta.dirname)]
+      .filter(({ markdown }) => /calendar/i.test(markdown))
+      .map((one) => ('path' in one ? one.path : one.title));
+  vi.stubEnv('VITE_CALENDAR', 'off');
+  expect(speaking()).toEqual(['/docs/self-hosting/']);
+  vi.stubEnv('VITE_CALENDAR', 'on');
+  expect(speaking()).toEqual(
+    expect.arrayContaining(['/docs/calendar-reminders/', 'Google Calendar']),
+  );
 });
 
 it('assembles the privacy page, newest change first', () => {
