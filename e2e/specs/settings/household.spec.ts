@@ -76,9 +76,11 @@ test('a household that was trashed on another device can be closed', async ({
   const { testClock } =
     await load<typeof import('@deedbox/app/src/core/testing.ts')>('/src/core/testing.ts');
   const clock = testClock(await page.evaluate(() => Date.now()));
+  // Closed meanwhile, because an open one could learn of it now and say so before it is opened again.
+  await page.goto('about:blank');
   await (await openApp(google, me.user, { clock })).drive.update(id, { trashed: true });
 
-  await page.reload();
+  await app.open();
   await app.signIn();
   await page.getByRole('button', { name: 'Close household' }).click();
   await expect(app.heading).toHaveText('Create your household');
