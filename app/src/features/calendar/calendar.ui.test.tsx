@@ -93,15 +93,17 @@ it('says what Google gets, then turns it on from the click', async () => {
   await expect.element(page.getByText(/at the start of the day/)).toBeVisible();
   await expect.element(page.getByText(/leaves out values it hides/)).toBeVisible();
   await expectAccessible();
+  const allow = requestScope.getMockImplementation();
   requestScope.mockImplementation(async () => {
     // A popup only opens while the click is still being handled.
     expect(navigator.userActivation.isActive).toBe(true);
-    return true;
+    return (await allow?.()) ?? false;
   });
   await userEvent.click(button('Turn on'));
   await expect.element(page.getByText(/calendar “Rivers reminders”/)).toBeVisible();
   expect(doc.value?.calendars?.['v1']?.v).toBe('cal');
   expect(request).toHaveBeenCalledWith('calendar');
+  await expect.element(button('Turn off…')).toHaveFocus();
 });
 
 it.each([
@@ -144,7 +146,7 @@ it('shows how the last update went, and turns off after a question', async () =>
   await expect.element(page.getByText(/could not be deleted/)).toBeVisible();
   expect(doc.value?.calendars?.['v1']?.v).toBe('cal');
   await userEvent.click(button('Delete calendar'));
-  await expect.element(button('Turn on')).toBeVisible();
+  await expect.element(button('Turn on')).toHaveFocus();
   // Home does not ask somebody who has just said no.
   expect(doc.value?.ui?.['calendar.v1']?.v).toBe('hidden');
 });

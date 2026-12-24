@@ -13,7 +13,11 @@ import { prefsOf } from '../../vault/privateStore.ts';
 import styles from './calendar.module.css';
 
 /** What Google gets, and the button. The same words stand wherever it can be turned on. */
-export function TurnOn(p: { vault: OpenVault; children?: ComponentChildren }): VNode {
+export function TurnOn(p: {
+  vault: OpenVault;
+  onTurnedOn?: () => void;
+  children?: ComponentChildren;
+}): VNode {
   const { vault, children } = p;
   const { app, editable, id } = vault;
   const [busy, setBusy] = useState(false);
@@ -28,6 +32,7 @@ export function TurnOn(p: { vault: OpenVault; children?: ComponentChildren }): V
         setProblem(t('notWanted'));
         return;
       }
+      p.onTurnedOn?.();
       toast(t('turnedOn'));
       // How it goes is shown in Settings.
       app.jobs
