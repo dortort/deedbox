@@ -23,9 +23,13 @@ export function Tabs(p: {
 
   // On a phone the list is wider than the screen, and an address can choose any tab.
   useEffect(() => {
-    listRef.current
-      ?.querySelector('[aria-selected=true]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const list = listRef.current;
+    const tab = list?.querySelector('[aria-selected=true]')?.getBoundingClientRect();
+    if (!list || !tab) return;
+    const { left, right } = list.getBoundingClientRect();
+    // Not `scrollIntoView`, which would also move the page down to the tabs.
+    if (tab.left < left) list.scrollLeft -= left - tab.left;
+    else if (tab.right > right) list.scrollLeft += tab.right - right;
   }, [p.selected]);
 
   const onKeyDown = (event: KeyboardEvent) => {
