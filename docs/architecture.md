@@ -130,7 +130,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, On this device 500, Install 600, Account 700, About 800, Delete household 900; 300 and 400 are for later features. The screen draws the card and heading of each section. Page sections: Details 100, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, On this device 500, Install 600, Account 700, About 800, Delete household 900; 300 and 400 are for later features. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -937,6 +937,14 @@ The promise of `enqueue` resolves once every file is in Drive or was given up. A
 A line feed in a `PdfRun` starts a new line. Each line with characters that the font lacks, such as Hebrew, Arabic or an emoji, becomes a picture, so its text cannot be selected. A test in Node has neither the address of the fonts nor a canvas, so it mocks `pdf/fonts.ts` and `pdf/draw.ts` with `app/test/pdf.ts`, whose `readPdf` tells what is on each page.
 
 `markdown/` works on the tokens of `marked` and never makes HTML. Tags show as they were written, links lead only to `http`, `https`, `mailto` and `tel`, and of a picture only its words are shown.
+
+### Letters
+
+A letter is a file with `vf.src=letter` of the type `text/markdown` in the folder of a Family Resources record; the oldest is the letter, and any others are versions of it. `/letters/:pageId?file=<fileId>` opens a certain one. The file is made with the first words, after a search on Drive for one that another device has made.
+
+`features/letters/letter.ts` saves 2 s after the last keystroke. Drive has no conditional write, so a save compares the head revision with the one it knows, and afterwards looks whether another revision slipped in just before its own. In the first case the text on this screen becomes a new file, and in the second the text of the other person does. Text is never merged. What could not be saved stays in memory when the screen is left, until the household is closed.
+
+The PDF of a letter has `vf.src=letter` too, and saving it again replaces its content. The eulogy wizard takes facts from a fixed list of fields that leaves out everything sensitive, contact details and health, and shows them before anything is sent.
 
 ### AI provider
 
