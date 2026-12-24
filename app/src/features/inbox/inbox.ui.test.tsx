@@ -120,8 +120,9 @@ function show({ app }: ReturnType<typeof household>, screen: ComponentChild) {
 const review = (id: string) => show(household(), <Review params={{ fileId: id }} />);
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const pick = async (label: string, option: string) => {
-  await userEvent.click(page.getByRole('combobox', { name: label }));
-  await userEvent.click(page.getByRole('option', { name: option, exact: false }).first());
+  // By keyboard, because the footer that stays in view may be over the place to click.
+  await userEvent.fill(page.getByRole('combobox', { name: label }), option);
+  await userEvent.keyboard('{Enter}');
 };
 
 describe('the list', () => {
@@ -313,6 +314,18 @@ describe('the review', () => {
     await userEvent.click(button('Change nothing'));
     await expect.poll(() => vi.mocked(dropExtractions).mock.calls.length).toBe(1);
     expect(route.value.path).toBe('/f/filed');
+  });
+
+  it('does not offer to finish what this tab is filing', async () => {
+    read('policy', { ...CAR, fields: [] });
+    vi.mocked(accept).mockImplementationOnce(() => {
+      found.value.set('policy', { id: 'x', doc: { accepted: register({}) } });
+      return new Promise(() => {});
+    });
+    review('policy');
+    await userEvent.click(button('File'));
+    await expect.element(page.getByText('Being filed')).toBeVisible();
+    await expect.element(button('Finish filing')).not.toBeInTheDocument();
   });
 
   it('finishes what somebody has accepted', async () => {

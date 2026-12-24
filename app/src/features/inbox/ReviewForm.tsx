@@ -65,6 +65,7 @@ export function ReviewForm(p: {
   error: string | null;
   state: ReadState;
   onQuote: (quote: Quote) => void;
+  onAccepting: (isAccepting: boolean) => void;
   /** Leaves everything as it is, for a document that is filed already. */
   onKeep: (() => void) | null;
   onReadAgain: () => void;
@@ -99,6 +100,7 @@ export function ReviewForm(p: {
       );
       return;
     }
+    p.onAccepting(true);
     void during('accept', () =>
       attempt(async () => {
         const pageId = await accept(vault, file.id, decision);
@@ -110,7 +112,7 @@ export function ReviewForm(p: {
           action: { label: t('open'), run: () => navigate(href) },
         });
         navigate(onKeep ? href : '/inbox');
-      }, t('acceptFailed')),
+      }, t('acceptFailed')).finally(() => p.onAccepting(false)),
     );
   };
   const readOnceMore = () =>
