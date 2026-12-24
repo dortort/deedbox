@@ -5,7 +5,7 @@ order: 200
 summary: Make a record, fill in its details, put records in order, and get earlier values back.
 ---
 
-A record keeps everything about one thing together: a car policy, a passport holder, a bank. Each record has details, notes and documents, and a folder of its own in your Google Drive.
+A record keeps everything about one thing together: a car policy, a family member, a pet. Each record has details, notes and documents, and a folder of its own in your Google Drive.
 
 ## Make a record
 
