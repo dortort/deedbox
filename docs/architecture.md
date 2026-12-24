@@ -556,6 +556,7 @@ export interface Cache {
   apply(vaultId: string, c: { put: CachedItem[]; remove: string[]; cursor?: string; rebuiltAt?: string; outbox?: OutboxEntry & { key?: number }; events?: ActivityEvent[] }): Promise<void>; // one transaction; a cursor without rebuiltAt keeps the old time; an outbox key replaces that entry
   outbox(vaultId: string): Promise<(OutboxEntry & { key: number })[]>; dropOutbox(key: number): Promise<void>;
   events(vaultId: string): Promise<(ActivityEvent & { key: number })[]>; dropEvents(keys: number[]): Promise<void>;
+  withEvents(): Promise<string[]>;                                    // partitions that hold any
   blob(fileId: string): Promise<Blob | null>; sealBlob(fileId: string, b: Blob, m: BlobMeta): Promise<void>;
   blobs(): Promise<(BlobMeta & { fileId: string })[]>; dropBlob(fileId: string): Promise<void>;
   putDraft(d: Draft): Promise<void>; drafts(kind: Draft['kind']): Promise<Draft[]>; dropDraft(id: string): Promise<void>;
@@ -582,6 +583,7 @@ export interface DocRef {
   fileId: string;
   create?: NewItem;                                           // made on first flush if absent
   base?: { [key: string]: Json };                             // members of a new document that are not registers: kind, id, createdAt
+  also?: Json;                                                // what other copies of the document hold; the edit replaces it and it joins this one
 }
 export interface Docs {
   get<T>(fileId: string): T | undefined;                      // cached, upcast
@@ -602,7 +604,7 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs;
 
 `openVault` makes one `Items` signal per vault and gives it to the documents, the feed and the model. The feed and the documents write it, and the model is computed from it. `vaultId` is the cache partition; the private store uses `private`.
 
-`edit` stamps registers (`t = max(now + serverOffset, replaced.t + 1 ms)`), updates the cache and the outbox in one transaction, and resolves then. The save starts by itself, and so do the later check and every retry, so nobody has to call `flush` after an edit; `openVault` calls it once for what an earlier tab left. An edit that sets a register to the value it has writes nothing, whoever wrote that value. `Editor` must be used for every change; nothing writes a register by hand.
+`edit` stamps registers (`t = max(now + serverOffset, replaced.t + 1 ms)`), updates the cache and the outbox in one transaction, and resolves then. The save starts by itself, and so do the later check and every retry, so nobody has to call `flush` after an edit; `openVault` calls it once for what an earlier tab left, and the private store does the same after each sign-in, for its activity files too. An edit that sets a register to the value it has writes nothing, whoever wrote that value. `Editor` must be used for every change; nothing writes a register by hand.
 
 Flush, per file, under Web Lock `doc:<fileId>`:
 
