@@ -7,7 +7,7 @@ const suggestionId = (pageId: string) => `folders:${pageId}`;
 
 const canonical = (name: string) => name.trim().toLowerCase();
 
-/** The folders its type suggests that the record of a person does not have, by their names. */
+/** The folders its type suggests that a record does not have, by their names. */
 export function missingFolders(v: OpenVault, page: Page): string[] {
   const has = new Set(
     [...v.model.folders.value.values()]
@@ -21,7 +21,6 @@ export function offersFolders(v: OpenVault, page: Page): boolean {
   const folder = page.folderId === null ? undefined : v.model.item(page.folderId);
   const { doc } = page;
   return (
-    page.type?.id === 'family.person' &&
     v.editable.value &&
     page.can.canEdit &&
     folder?.capabilities.canAddChildren === true &&
