@@ -196,19 +196,19 @@ export interface AppDeps {
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VITE_GOOGLE_CLIENT_ID` | placeholder | OAuth web client. Tag builds fail on a placeholder. |
+| `VITE_GOOGLE_CLIENT_ID` | placeholder | OAuth web client. `deploy.yml` refuses to start without it, the key and the app ID. |
 | `VITE_GOOGLE_API_KEY` | placeholder | Picker key. Its allowed sites must include the origin and `https://docs.google.com/*`. |
 | `VITE_GOOGLE_APP_ID` | placeholder | Cloud project number |
 | `VITE_DRIVE_SCOPE` | `drive.file` | or `drive` for a self-hosted copy |
-| `VITE_CALENDAR` | `on` | Offers Calendar reminders, and includes the site pages and privacy text about them. Tag builds fail unless it is set to `on` or `off` explicitly. |
+| `VITE_CALENDAR` | `on` | Offers Calendar reminders, and includes the site pages and privacy text about them. `deploy.yml` refuses to start unless it is set to `on` or `off` explicitly. |
 | `VITE_GMAIL_IMPORT` | `off` | Compiles the feature in |
 | `VITE_EXTENSION_ID` | ID from `extension/key.pub` | Extension the app pulls from |
 | `VITE_AI_ENDPOINT` | empty | One extra OpenAI-compatible base URL, added to the CSP |
-| `VITE_PLAY_FINGERPRINT` | empty | Emits `/.well-known/assetlinks.json` |
+| `VITE_PLAY_FINGERPRINT` | empty | Emits `/.well-known/assetlinks.json` for the package `dev.dortort.deedbox` |
 | `VITE_VERSION` | `git describe` | Shown in Settings |
 | `VITE_PSEUDO` | `off` | Offers the pseudo-locale; `build:full` sets it |
 
-`config` is a frozen, typed object. A flag used to drop code must be compared inline (`if (import.meta.env.VITE_GMAIL_IMPORT === 'on')`) so the bundler removes the branch. `config.has('drive')` is the one branch on scope: it hides the grant prompt.
+`config` is a frozen, typed object. A flag used to drop code must be compared inline (`if (import.meta.env.VITE_GMAIL_IMPORT === 'on')`) so the bundler removes the branch. `scripts/env.ts` writes the defaults of the switches into the environment before a build, because an unset one cannot be compared. `config.has('drive')` is the one branch on scope: it hides the grant prompt.
 
 ### Auth
 
@@ -914,9 +914,9 @@ frame-src https://accounts.google.com/gsi/ https://docs.google.com
 ```
 
 - `VITE_GMAIL_IMPORT=on` adds `https://gmail.googleapis.com`; `VITE_AI_ENDPOINT` adds its origin.
-- `main.ts` appends a second `connect-src` policy limited to `'self'`, Google and the hosts of the provider named in `localStorage['deedbox.ai']`. With no provider, AI hosts are closed.
+- `main.ts` appends a second `connect-src` policy, `narrowedPolicy(options, provider)` from `scripts/csp.ts`, limited to `'self'`, Google and the hosts of the provider named in `localStorage['deedbox.ai']`. With no provider, AI hosts are closed.
 - AI hosts are shown as they stand from M3 on (`ai/hosts.ts`, section 9).
-- Every host in `connect-src` and `frame-src` and every scope the app requests must appear in the built `/privacy/` page, and the page must name no other. `check:dist` compares them.
+- Every host in the app policy and every scope the app requests must appear in the built `/privacy/` page as code, written in full (`https://www.googleapis.com`), and the page must name no other as code. `check:dist` compares them. Scopes are found in the bundle as full `https://www.googleapis.com/auth/...` strings, so the app must not assemble them from parts.
 - Site pages: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`. `/unlock/` has `connect-src 'none'`.
 - Allowed console reports: the two blocked inline styles of Google Identity Services and Picker.
 
@@ -966,7 +966,7 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 - `useHouseholds()` from `shell/households.ts` lists, opens, creates and leaves households. A feature that switches household uses it.
 - `launch` from `shell/launch.ts` holds what Drive's Open with or New menu asked for. The shell handles `create`; `open` stays in the signal until a feature takes it.
 - Every screen has one `h1`, a document title and moves focus to the `h1` on navigation.
-- Service worker: `app/src/sw.ts`, built separately, manifest `[url, integrity][]` injected. Messages: `{ type: 'activate' }`. Assets under `/app/vendor/` and lazy chunks are cached on first use. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
+- Service worker: `app/src/sw.ts`, built separately, with two injected lists of `[url, integrity]`. The shell (page, entry, `boot.ts`, their static imports, stylesheet, icons, manifest) is cached at install. Assets under `/app/vendor/` and lazy chunks are cached on first use. Both are checked against their hash, and the hash is part of the cache key. Messages: `{ type: 'activate' }`. The share target comes in M6. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
 
 ## 13. Tests
 
@@ -1059,7 +1059,7 @@ export interface ProbeContext { app: App; vault: OpenVault | null; folderId: str
 |---|---|
 | `pnpm dev` | Vite for the app with the test project's IDs |
 | `pnpm dev:fake` | The same, in a browser wired to the fake, with a seeded vault |
-| `pnpm build` | Assets, app, site into `dist/`; extension zip and release notes into `dist-meta/` |
+| `pnpm build` | Assets, app, site into `dist/`; release notes of a tagged version, and from M6 the extension zip, into `dist-meta/` |
 | `pnpm build:full` | The app with every optional capability on and client, key and app IDs that are not the publisher's, into `dist-full/` |
 | `pnpm typecheck` | Every TypeScript project: scripts and fake, registry, app, workers, app tests, site, extension, e2e |
 | `pnpm lint` | oxlint with type information, then `check-imports.ts` |
@@ -1070,7 +1070,7 @@ export interface ProbeContext { app: App; vault: OpenVault | null; folderId: str
 | `pnpm test:contract` | Contract suite against a real account (`fake-google/**/*.live.test.ts`) |
 | `pnpm release` | Version, changelog, release commit |
 
-`dist/`: site at the root, `/app/`, `/docs/`, `/privacy/`, `/security/`, `/changelog/`, `/unlock/`, `404.html`, optional `/.well-known/assetlinks.json`. The extension zip and release notes go to `dist-meta/`.
+`dist/`: site at the root, `/app/`, `/docs/`, `/privacy/`, `/security/`, `/changelog/`, `/unlock/`, `404.html`, `sitemap.xml`, `search.json`, `CNAME`, `.nojekyll`, optional `/.well-known/assetlinks.json`. Third-party licences are at `/app/vendor/notices/notices.txt`. The extension zip and release notes go to `dist-meta/`.
 
 `scripts/build.ts` runs every `scripts/assets/<name>.ts` (`export default (outDir: string, cacheDir: string) => Promise<void>`), which writes to `/app/vendor/<name>/`. Downloads go to `.cache/assets` and are verified by SHA-256. A work package that needs a large asset adds a file there.
 
@@ -1081,14 +1081,14 @@ export interface ProbeContext { app: App; vault: OpenVault | null; folderId: str
 | Job | Steps |
 |---|---|
 | `check` | pull requests and tags: checkout (full history), `pnpm/setup`, commit check (PR), format, lint, names, types, tests with coverage, `build`, `build:full`, `check:dist`, upload both outputs |
-| `e2e` | needs `check`; checkout, install, Chromium, download outputs, all projects with 4 workers; `webkit` on tags; traces on failure |
+| `e2e` | needs `check`; checkout, install, Chromium, download outputs, projects `desktop`, `mobile` and `selfhosted` with 4 workers (`extension` joins them in M6); `webkit` on tags; traces on failure |
 | `main` | push to `main` only: `scripts/tested-tree.ts`, then `check:repro` and the `webkit` project; `pnpm verify` first if the tree was not tested |
 
 `tested-tree.ts` finds the merged pull request of the commit through `gh api`, compares the tree hash of its head with `HEAD^{tree}`, and checks that `check` and `e2e` succeeded there. The ruleset requires branches to be up to date, so after a rebase merge the trees are equal.
 
 Triggers: `pull_request`, push to `main`, `workflow_call`. Superseded runs cancel. `permissions: contents: read`; `main` adds `pull-requests: read` and `checks: read`. Cached: pnpm store, and `.cache/assets` keyed by the hash of `scripts/assets/**`.
 
-`deploy.yml`: on `v*` tags and dispatch on a tag. Guard (ref is a tag on `main`), `ci.yml`, then `deploy` (Pages, environment `github-pages`) and, on push only, `publish` (release with attested zips).
+`deploy.yml`: on `v*` tags, and on dispatch with the input `tag` for a rollback. A dispatch from a branch only starts the workflow again on that tag, because the environment admits tags only. Guard (ref is a version tag on `main`, required variables are set), `ci.yml`, then `deploy` (Pages, environment `github-pages`) and, on push only, `publish` (release with attested zips).
 
 Action pins:
 
@@ -1115,10 +1115,10 @@ All installed by the foundation, exact versions. Feature work does not edit `pac
 
 ## 15. Site
 
-- `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`. Navigation, search index and sitemap derive from it. A page with `when: calendar` (or `gmail`) is left out when that build flag is off.
+- `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. A value that starts with `[`, `{` or `"` is JSON. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`, and `content/404.md` is `404.html`. Navigation, search index and sitemap derive from it. A page with `when: calendar` (or `gmail`) is left out when that build flag is off.
 - `site/generated/*.ts` default-exports `() => { path, frontMatter, markdown }[]`, and the build collects them with a glob: record types from the registry, the changelog from `CHANGELOG.md`, and `/privacy/`.
 - `/privacy/` is put together from `site/privacy/<topic>.md`. Each fragment has `title`, `order`, an optional `when`, and `changes: [{ date, text }]`, which together form the page's change list. The package that adds a data flow adds or edits its fragment.
-- `site/interactive/<slug>/page.ts` exports `{ title, body, policy? }` and `main.ts` is its script.
+- `site/interactive/<slug>/page.ts` default-exports `{ title, body, policy? }`, where `policy: 'offline'` means `connect-src 'none'`, and `main.ts` is its script.
 - The homepage and security pages are Markdown with a small set of layout classes.
 - Screenshots in docs come from `pnpm report` output copied to `site/content/images/`.
 
