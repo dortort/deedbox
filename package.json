@@ -25,10 +25,10 @@
     "test:ui": "vitest run --project ui",
     "test:coverage": "vitest run --project unit --project int --project ui --coverage",
     "test:contract": "vitest run --project live",
-    "e2e": "playwright test --config e2e/playwright.config.ts --pass-with-no-tests",
+    "e2e": "playwright test --config e2e/playwright.config.ts",
     "report": "playwright test --config e2e/playwright.report.config.ts",
     "release": "node scripts/release.ts",
-    "verify": "pnpm format:check && pnpm lint && pnpm check:names && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm build:full && pnpm check:dist && pnpm e2e"
+    "verify": "pnpm format:check && pnpm lint && pnpm check:names && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm build:full && pnpm check:dist && pnpm e2e --project=desktop --project=mobile --project=selfhosted"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
