@@ -40,7 +40,10 @@ function setup(
     cache: {
       session: { get: async () => session, set: vi.fn(async (s: Session) => void (session = s)) },
       loadVault: async () => o.items ?? [],
-      outbox: async (id: string) => (id === 'v1' ? [{ key: 1 }, { key: 2 }] : [{ key: 3 }]),
+      outbox: async (id: string) =>
+        id === 'v1'
+          ? [{ key: 1 }, { key: 2, uploadedAt: '2027-03-01T09:00:00.000Z' }]
+          : [{ key: 3 }],
     },
     vault: signal<OpenVault | null>(null),
   } as unknown as App;
@@ -223,10 +226,10 @@ describe('creating', () => {
 });
 
 describe('leaving', () => {
-  it('counts edits that Drive does not have yet', async () => {
+  it('counts edits that Drive does not have yet, not those that wait for a last check', async () => {
     const { households } = setup({ found: [ref('v1')] });
     await settled(households, 'open');
-    expect(await households.unsaved()).toBe(3);
+    expect(await households.unsaved()).toBe(2);
   });
 
   it('closes the household before the cache is wiped', async () => {

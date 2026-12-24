@@ -208,7 +208,8 @@ export function createHouseholds(
       const session = await app.cache.session.get();
       const partitions = ['private', ...(session?.vaultId ? [session.vaultId] : [])];
       const waiting = await Promise.all(partitions.map((id) => app.cache.outbox(id)));
-      return waiting.flat().length;
+      // An entry stays for a last check after its upload, and that is no reason to worry anybody.
+      return waiting.flat().filter(({ uploadedAt }) => uploadedAt === undefined).length;
     },
     async signOut() {
       attempt += 1;
