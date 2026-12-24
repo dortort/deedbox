@@ -37,6 +37,8 @@ export interface Revision {
   bytes: Uint8Array<ArrayBuffer>;
   mimeType: string;
   modified: number;
+  /** When newer content came. Google counts the 30 days from here, not from `modified`. */
+  replaced?: number;
   by: User;
   keepForever: boolean;
   md5: string;
@@ -288,7 +290,9 @@ export class DriveTree {
       let spare = item.revisions.filter((r) => !r.keepForever).length - REVISION_COUNT;
       item.revisions = item.revisions.filter(
         (r) =>
-          r === item.head || r.keepForever || (spare-- <= 0 && now - r.modified < REVISION_LIFE),
+          r === item.head ||
+          r.keepForever ||
+          (spare-- <= 0 && now - (r.replaced ?? now) < REVISION_LIFE),
       );
     }
   }
@@ -300,6 +304,7 @@ export class DriveTree {
     keepForever: boolean,
   ): void {
     item.mimeType = media.type;
+    if (item.head) item.head.replaced = this.now();
     item.revisions.push({
       id: newId('0B'),
       bytes: media.bytes,
