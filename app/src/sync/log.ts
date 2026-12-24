@@ -68,11 +68,16 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
 
   const pending = () => cache.events(vaultId);
 
+  /** The ID of the app-data folder cannot be used as a parent, only its name. */
+  function folderOf({ parents: [parent = space] = [] }: DriveItem): string {
+    return space === 'appDataFolder' ? space : parent;
+  }
+
   async function archive(live: DriveItem, events: ActivityEvent[]): Promise<string> {
     const month = events.at(-1)?.t.slice(0, 7) ?? '';
     const name = `${month}.${live.name}`;
     const { driveId } = live;
-    const [parent = space] = live.parents ?? [];
+    const parent = folderOf(live);
     const where = `name='${name.replace(/['\\]/g, '\\$&')}' and '${parent}' in parents`;
     let archived: DriveItem | undefined;
     for await (const found of drive.list(where, { space, ...(driveId && { driveId }) })) {
