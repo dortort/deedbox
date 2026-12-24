@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Record category",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "label", "folder", "icon", "order", "intro", "types", "documents"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z]+$" },
+    "label": { "$ref": "#/$defs/text" },
+    "folder": { "$ref": "#/$defs/text" },
+    "icon": { "$ref": "#/$defs/text" },
+    "order": { "type": "integer", "multipleOf": 100, "minimum": 100 },
+    "intro": { "$ref": "#/$defs/text" },
+    "types": { "type": "array", "items": { "$ref": "#/$defs/pageType" } },
+    "documents": { "type": "array", "items": { "$ref": "#/$defs/docType" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "^\\S(.*\\S)?$" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "typeId": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "fieldKey": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+    "texts": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "typeIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/typeId" } },
+    "pageType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "hints",
+        "fields",
+        "expects",
+        "reminders",
+        "connects",
+        "identifiers"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/typeId" },
+        "label": { "$ref": "#/$defs/text" },
+        "group": { "$ref": "#/$defs/text" },
+        "hints": { "$ref": "#/$defs/texts", "minItems": 1 },
+        "fields": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/field" } },
+        "expects": { "$ref": "#/$defs/typeIds" },
+        "folders": { "$ref": "#/$defs/texts" },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "folder", "accepts"],
+            "properties": {
+              "id": { "$ref": "#/$defs/slug" },
+              "folder": { "$ref": "#/$defs/text" },
+              "accepts": { "$ref": "#/$defs/typeIds", "minItems": 1 }
+            }
+          }
+        },
+        "reminders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "field", "title", "notify", "repeat"],
+            "properties": {
+              "id": { "$ref": "#/$defs/slug" },
+              "field": { "$ref": "#/$defs/fieldKey" },
+              "title": { "$ref": "#/$defs/text" },
+              "notify": {
+                "type": "array",
+                "uniqueItems": true,
+                "minItems": 1,
+                "items": { "enum": ["P0D", "P7D"] }
+              },
+              "repeat": { "enum": ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] }
+            }
+          }
+        },
+        "connects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "label"],
+            "properties": {
+              "type": { "$ref": "#/$defs/typeId" },
+              "label": { "$ref": "#/$defs/text" },
+              "byField": { "$ref": "#/$defs/fieldKey" }
+            }
+          }
+        },
+        "identifiers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/fieldKey" }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "kind"],
+      "properties": {
+        "key": { "$ref": "#/$defs/fieldKey" },
+        "label": { "$ref": "#/$defs/text" },
+        "kind": {
+          "enum": [
+            "text",
+            "multiline",
+            "date",
+            "money",
+            "number",
+            "percent",
+            "boolean",
+            "select",
+            "list",
+            "country",
+            "address",
+            "phone",
+            "email",
+            "url",
+            "shares"
+          ]
+        },
+        "sensitive": { "const": true },
+        "primary": { "const": true },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {
+              "value": { "$ref": "#/$defs/text" },
+              "label": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "validator": { "enum": ["iban", "vin", "swift", "sortcode", "mrz"] },
+        "help": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "kind": { "const": "select" } } },
+      "then": { "required": ["options"] },
+      "else": { "not": { "required": ["options"] } }
+    },
+    "docType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "pageTypes", "hints"],
+      "properties": {
+        "id": { "$ref": "#/$defs/typeId" },
+        "label": { "$ref": "#/$defs/text" },
+        "pageTypes": { "$ref": "#/$defs/typeIds", "minItems": 1 },
+        "hints": { "$ref": "#/$defs/texts", "minItems": 1 },
+        "anchors": { "$ref": "#/$defs/texts", "minItems": 1 },
+        "offline": { "const": true }
+      }
+    }
+  }
+}

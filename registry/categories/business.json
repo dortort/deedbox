@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema.json",
+  "id": "business",
+  "label": "Business",
+  "folder": "Business",
+  "icon": "business",
+  "order": 800,
+  "intro": "Businesses the household owns, with their formation papers and owners.",
+  "types": [],
+  "documents": []
+}

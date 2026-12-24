@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema.json",
+  "id": "resources",
+  "label": "Family Resources",
+  "folder": "Family Resources",
+  "icon": "resources",
+  "order": 1100,
+  "intro": "Letters, instructions and wishes for the people who will need them.",
+  "types": [],
+  "documents": []
+}

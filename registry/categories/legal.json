@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema.json",
+  "id": "legal",
+  "label": "Legal",
+  "folder": "Legal",
+  "icon": "legal",
+  "order": 500,
+  "intro": "Wills, trusts, powers of attorney and other legal papers.",
+  "types": [],
+  "documents": []
+}

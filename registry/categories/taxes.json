@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema.json",
+  "id": "taxes",
+  "label": "Taxes",
+  "folder": "Taxes",
+  "icon": "taxes",
+  "order": 600,
+  "intro": "Tax returns and the papers behind them, one record for each year.",
+  "types": [],
+  "documents": []
+}

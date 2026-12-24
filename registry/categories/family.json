@@ -1,0 +1,668 @@
+{
+  "$schema": "../schema.json",
+  "id": "family",
+  "label": "Family",
+  "folder": "Family",
+  "icon": "family",
+  "order": 100,
+  "intro": "The people and pets of the household, with their identity documents and life records.",
+  "types": [
+    {
+      "id": "family.person",
+      "label": "Family member",
+      "hints": [
+        "family member",
+        "date of birth",
+        "personal details",
+        "identity document",
+        "surname and given names"
+      ],
+      "fields": [
+        {
+          "key": "legalName",
+          "label": "Legal name",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "aliases",
+          "label": "Also known as",
+          "kind": "list",
+          "help": "Earlier names, nicknames and initials. Used to match documents."
+        },
+        {
+          "key": "relationship",
+          "label": "Relationship",
+          "kind": "text"
+        },
+        {
+          "key": "birthDate",
+          "label": "Date of birth",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "birthPlace",
+          "label": "Place of birth",
+          "kind": "text"
+        },
+        {
+          "key": "nationality",
+          "label": "Nationality",
+          "kind": "country"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone",
+          "primary": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "kind": "email",
+          "primary": true
+        },
+        {
+          "key": "address",
+          "label": "Address",
+          "kind": "address"
+        },
+        {
+          "key": "nationalId",
+          "label": "National ID number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "nationalIdExpires",
+          "label": "National ID expires",
+          "kind": "date"
+        },
+        {
+          "key": "taxNumber",
+          "label": "Tax number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "passportNumber",
+          "label": "Passport number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "passportCountry",
+          "label": "Passport country",
+          "kind": "country"
+        },
+        {
+          "key": "passportExpires",
+          "label": "Passport expires",
+          "kind": "date"
+        },
+        {
+          "key": "drivingLicenceNumber",
+          "label": "Driving licence number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "drivingLicenceExpires",
+          "label": "Driving licence expires",
+          "kind": "date"
+        },
+        {
+          "key": "healthCardNumber",
+          "label": "Health card number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "healthCardExpires",
+          "label": "Health card expires",
+          "kind": "date"
+        },
+        {
+          "key": "bloodType",
+          "label": "Blood type",
+          "kind": "select",
+          "options": [
+            {
+              "value": "A+",
+              "label": "A+"
+            },
+            {
+              "value": "A-",
+              "label": "A-"
+            },
+            {
+              "value": "B+",
+              "label": "B+"
+            },
+            {
+              "value": "B-",
+              "label": "B-"
+            },
+            {
+              "value": "AB+",
+              "label": "AB+"
+            },
+            {
+              "value": "AB-",
+              "label": "AB-"
+            },
+            {
+              "value": "O+",
+              "label": "O+"
+            },
+            {
+              "value": "O-",
+              "label": "O-"
+            }
+          ]
+        },
+        {
+          "key": "allergies",
+          "label": "Allergies",
+          "kind": "list"
+        },
+        {
+          "key": "medications",
+          "label": "Medications",
+          "kind": "multiline"
+        },
+        {
+          "key": "doctor",
+          "label": "Doctor",
+          "kind": "text"
+        },
+        {
+          "key": "company",
+          "label": "Company or employer",
+          "kind": "text"
+        },
+        {
+          "key": "jobTitle",
+          "label": "Job title",
+          "kind": "text"
+        }
+      ],
+      "expects": [
+        "family.passport",
+        "family.birth-certificate",
+        "family.national-id",
+        "family.driving-licence",
+        "family.health-card"
+      ],
+      "folders": ["Identity", "Health", "Education", "Life records"],
+      "reminders": [
+        {
+          "id": "national-id-expiry",
+          "field": "nationalIdExpires",
+          "title": "Renew national ID",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "passport-expiry",
+          "field": "passportExpires",
+          "title": "Renew passport",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "driving-licence-expiry",
+          "field": "drivingLicenceExpires",
+          "title": "Renew driving licence",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "health-card-expiry",
+          "field": "healthCardExpires",
+          "title": "Renew health card",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.person",
+          "label": "Doctor",
+          "byField": "doctor"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Employer",
+          "byField": "company"
+        }
+      ],
+      "identifiers": [
+        "passportNumber",
+        "nationalId",
+        "drivingLicenceNumber",
+        "healthCardNumber",
+        "taxNumber"
+      ]
+    },
+    {
+      "id": "family.pet",
+      "label": "Pet",
+      "hints": ["pet", "dog", "cat", "veterinary clinic", "microchip", "animal name and breed"],
+      "fields": [
+        {
+          "key": "species",
+          "label": "Species",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "dog",
+              "label": "Dog"
+            },
+            {
+              "value": "cat",
+              "label": "Cat"
+            },
+            {
+              "value": "bird",
+              "label": "Bird"
+            },
+            {
+              "value": "fish",
+              "label": "Fish"
+            },
+            {
+              "value": "horse",
+              "label": "Horse"
+            },
+            {
+              "value": "rabbit",
+              "label": "Rabbit"
+            },
+            {
+              "value": "reptile",
+              "label": "Reptile"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "breed",
+          "label": "Breed",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "aliases",
+          "label": "Also known as",
+          "kind": "list"
+        },
+        {
+          "key": "birthDate",
+          "label": "Date of birth",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "sex",
+          "label": "Sex",
+          "kind": "select",
+          "options": [
+            {
+              "value": "female",
+              "label": "Female"
+            },
+            {
+              "value": "male",
+              "label": "Male"
+            }
+          ]
+        },
+        {
+          "key": "neutered",
+          "label": "Neutered",
+          "kind": "boolean"
+        },
+        {
+          "key": "colour",
+          "label": "Colour and markings",
+          "kind": "text"
+        },
+        {
+          "key": "microchipNumber",
+          "label": "Microchip number",
+          "kind": "text"
+        },
+        {
+          "key": "licenceNumber",
+          "label": "Licence or tag number",
+          "kind": "text"
+        },
+        {
+          "key": "licenceExpires",
+          "label": "Licence expires",
+          "kind": "date"
+        },
+        {
+          "key": "vaccinationDue",
+          "label": "Next vaccination",
+          "kind": "date"
+        },
+        {
+          "key": "vet",
+          "label": "Vet",
+          "kind": "text"
+        },
+        {
+          "key": "allergies",
+          "label": "Allergies",
+          "kind": "list"
+        },
+        {
+          "key": "medications",
+          "label": "Medications",
+          "kind": "multiline"
+        },
+        {
+          "key": "feeding",
+          "label": "Feeding and care",
+          "kind": "multiline"
+        }
+      ],
+      "expects": ["family.pet-registration", "family.pet-vaccination"],
+      "reminders": [
+        {
+          "id": "pet-licence-expiry",
+          "field": "licenceExpires",
+          "title": "Renew pet licence",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "pet-vaccination",
+          "field": "vaccinationDue",
+          "title": "Book pet vaccination",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Vet",
+          "byField": "vet"
+        },
+        {
+          "type": "insurance.pet",
+          "label": "Insurance"
+        }
+      ],
+      "identifiers": ["microchipNumber"]
+    },
+    {
+      "id": "family.marriage",
+      "label": "Marriage or partnership",
+      "hints": ["marriage", "civil partnership", "wedding", "spouses", "divorce"],
+      "fields": [
+        {
+          "key": "spouses",
+          "label": "Spouses or partners",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "kind",
+          "label": "Kind",
+          "kind": "select",
+          "options": [
+            {
+              "value": "marriage",
+              "label": "Marriage"
+            },
+            {
+              "value": "civil-partnership",
+              "label": "Civil partnership"
+            },
+            {
+              "value": "common-law",
+              "label": "Common-law partnership"
+            }
+          ]
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "kind": "select",
+          "options": [
+            {
+              "value": "current",
+              "label": "Current"
+            },
+            {
+              "value": "separated",
+              "label": "Separated"
+            },
+            {
+              "value": "divorced",
+              "label": "Divorced"
+            },
+            {
+              "value": "widowed",
+              "label": "Widowed"
+            }
+          ]
+        },
+        {
+          "key": "marriageDate",
+          "label": "Date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "marriagePlace",
+          "label": "Place",
+          "kind": "text"
+        },
+        {
+          "key": "marriageCountry",
+          "label": "Country",
+          "kind": "country"
+        },
+        {
+          "key": "certificateNumber",
+          "label": "Certificate number",
+          "kind": "text"
+        },
+        {
+          "key": "endDate",
+          "label": "End date",
+          "kind": "date"
+        }
+      ],
+      "expects": ["family.marriage-certificate"],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Spouse",
+          "byField": "spouses"
+        }
+      ],
+      "identifiers": ["certificateNumber"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "family.passport",
+      "label": "Passport",
+      "pageTypes": ["family.person"],
+      "hints": [
+        "passport",
+        "nationality",
+        "date of expiry",
+        "machine readable zone",
+        "place of birth"
+      ],
+      "anchors": ["P<[A-Z]{3}[A-Z<]{20,}"],
+      "offline": true
+    },
+    {
+      "id": "family.birth-certificate",
+      "label": "Birth certificate",
+      "pageTypes": ["family.person"],
+      "hints": [
+        "certificate of birth",
+        "registration of birth",
+        "name of mother",
+        "name of father"
+      ],
+      "anchors": ["certificate of (live )?birth", "birth certificate"],
+      "offline": true
+    },
+    {
+      "id": "family.national-id",
+      "label": "National ID card",
+      "pageTypes": ["family.person"],
+      "hints": ["identity card", "national identification", "personal number"],
+      "anchors": ["national identity card"],
+      "offline": true
+    },
+    {
+      "id": "family.driving-licence",
+      "label": "Driving licence",
+      "pageTypes": ["family.person"],
+      "hints": [
+        "driver licence",
+        "driver license",
+        "driving licence",
+        "vehicle categories",
+        "licence class"
+      ],
+      "anchors": ["driv(er|er's|ing) licen[cs]e"],
+      "offline": true
+    },
+    {
+      "id": "family.health-card",
+      "label": "Health card",
+      "pageTypes": ["family.person"],
+      "hints": ["health card", "health insurance card", "european health insurance card"],
+      "anchors": ["european health insurance card"],
+      "offline": true
+    },
+    {
+      "id": "family.residence-permit",
+      "label": "Residence permit or visa",
+      "pageTypes": ["family.person"],
+      "hints": ["residence permit", "visa", "permanent resident", "work permit", "immigration"],
+      "anchors": ["residence permit", "permanent resident card"],
+      "offline": true
+    },
+    {
+      "id": "family.citizenship-certificate",
+      "label": "Citizenship certificate",
+      "pageTypes": ["family.person"],
+      "hints": ["certificate of naturalisation", "certificate of naturalization", "citizenship"],
+      "anchors": ["certificate of (naturali[sz]ation|citizenship)"],
+      "offline": true
+    },
+    {
+      "id": "family.social-security-card",
+      "label": "Social security document",
+      "pageTypes": ["family.person"],
+      "hints": ["social security number", "national insurance number", "social insurance number"]
+    },
+    {
+      "id": "family.adoption-record",
+      "label": "Adoption record",
+      "pageTypes": ["family.person"],
+      "hints": ["adoption order", "adoptive parents", "certificate of adoption"],
+      "anchors": ["(order|certificate) of adoption"]
+    },
+    {
+      "id": "family.death-certificate",
+      "label": "Death certificate",
+      "pageTypes": ["family.person"],
+      "hints": ["certificate of death", "cause of death", "date of death"],
+      "anchors": ["certificate of death", "death certificate"]
+    },
+    {
+      "id": "family.medical-record",
+      "label": "Medical record",
+      "pageTypes": ["family.person"],
+      "hints": ["diagnosis", "prescription", "test results", "patient", "hospital discharge"]
+    },
+    {
+      "id": "family.vaccination-record",
+      "label": "Vaccination record",
+      "pageTypes": ["family.person"],
+      "hints": ["immunisation record", "immunization record", "vaccine", "dose", "booster"]
+    },
+    {
+      "id": "family.education-record",
+      "label": "School or degree record",
+      "pageTypes": ["family.person"],
+      "hints": ["diploma", "degree", "transcript", "report card", "university", "school"]
+    },
+    {
+      "id": "family.military-record",
+      "label": "Military record",
+      "pageTypes": ["family.person"],
+      "hints": ["military service", "discharge papers", "service number", "armed forces"]
+    },
+    {
+      "id": "family.marriage-certificate",
+      "label": "Marriage certificate",
+      "pageTypes": ["family.marriage"],
+      "hints": [
+        "certificate of marriage",
+        "civil partnership certificate",
+        "witnesses",
+        "solemnised"
+      ],
+      "anchors": ["certificate of marriage", "marriage certificate"]
+    },
+    {
+      "id": "family.divorce-decree",
+      "label": "Divorce decree",
+      "pageTypes": ["family.marriage"],
+      "hints": [
+        "decree of divorce",
+        "dissolution of marriage",
+        "final order",
+        "petitioner and respondent"
+      ],
+      "anchors": ["(decree|judgment) of divorce", "dissolution of marriage"]
+    },
+    {
+      "id": "family.prenuptial-agreement",
+      "label": "Prenuptial agreement",
+      "pageTypes": ["family.marriage"],
+      "hints": ["prenuptial agreement", "premarital agreement", "marriage contract"],
+      "anchors": ["pre(nuptial|marital) agreement"]
+    },
+    {
+      "id": "family.pet-registration",
+      "label": "Pet registration",
+      "pageTypes": ["family.pet"],
+      "hints": ["pet licence", "pet license", "microchip registration", "pedigree", "pet passport"]
+    },
+    {
+      "id": "family.pet-vaccination",
+      "label": "Pet vaccination record",
+      "pageTypes": ["family.pet"],
+      "hints": ["rabies vaccination", "veterinary certificate", "vaccinated animal"],
+      "anchors": ["rabies (vaccination )?certificate"]
+    },
+    {
+      "id": "family.pet-medical-record",
+      "label": "Vet record",
+      "pageTypes": ["family.pet"],
+      "hints": ["veterinary invoice", "animal hospital", "treatment", "examination of the animal"]
+    }
+  ]
+}

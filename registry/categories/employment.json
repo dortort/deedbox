@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema.json",
+  "id": "employment",
+  "label": "Employment",
+  "folder": "Employment",
+  "icon": "employment",
+  "order": 700,
+  "intro": "Employers, contracts, pay and benefits.",
+  "types": [],
+  "documents": []
+}

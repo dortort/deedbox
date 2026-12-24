@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema.json",
+  "id": "finance",
+  "label": "Finance",
+  "folder": "Finance",
+  "icon": "finance",
+  "order": 200,
+  "intro": "Accounts, cards, loans and investments.",
+  "types": [],
+  "documents": []
+}

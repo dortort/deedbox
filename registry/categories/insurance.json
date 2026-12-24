@@ -1,0 +1,1978 @@
+{
+  "$schema": "../schema.json",
+  "id": "insurance",
+  "label": "Insurance",
+  "folder": "Insurance",
+  "icon": "insurance",
+  "order": 300,
+  "intro": "Every policy that protects the household, with who and what it covers and when it renews.",
+  "types": [
+    {
+      "id": "insurance.home",
+      "label": "Home insurance",
+      "hints": [
+        "homeowners policy",
+        "buildings and contents",
+        "dwelling coverage",
+        "property insurance"
+      ],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "propertyAddress",
+          "label": "Insured property",
+          "kind": "address"
+        },
+        {
+          "key": "dwellingCover",
+          "label": "Building cover",
+          "kind": "money"
+        },
+        {
+          "key": "contentsCover",
+          "label": "Contents cover",
+          "kind": "money"
+        },
+        {
+          "key": "liabilityCover",
+          "label": "Liability cover",
+          "kind": "money"
+        },
+        {
+          "key": "deductible",
+          "label": "Deductible",
+          "kind": "money"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy", "insurance.declarations"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.renters",
+      "label": "Renters insurance",
+      "hints": ["renters policy", "tenant insurance", "personal property coverage"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "propertyAddress",
+          "label": "Insured address",
+          "kind": "address"
+        },
+        {
+          "key": "contentsCover",
+          "label": "Contents cover",
+          "kind": "money"
+        },
+        {
+          "key": "liabilityCover",
+          "label": "Liability cover",
+          "kind": "money"
+        },
+        {
+          "key": "deductible",
+          "label": "Deductible",
+          "kind": "money"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.vehicle",
+      "label": "Vehicle insurance",
+      "hints": [
+        "auto policy",
+        "car insurance",
+        "motor insurance",
+        "named drivers",
+        "collision and comprehensive"
+      ],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "vehicle",
+          "label": "Vehicle",
+          "kind": "text"
+        },
+        {
+          "key": "vin",
+          "label": "Vehicle identification number",
+          "kind": "text",
+          "validator": "vin"
+        },
+        {
+          "key": "plate",
+          "label": "Registration plate",
+          "kind": "text"
+        },
+        {
+          "key": "drivers",
+          "label": "Named drivers",
+          "kind": "list"
+        },
+        {
+          "key": "liabilityCover",
+          "label": "Liability cover",
+          "kind": "money"
+        },
+        {
+          "key": "deductible",
+          "label": "Deductible",
+          "kind": "money"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy", "insurance.card"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Driver",
+          "byField": "drivers"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.life",
+      "label": "Life insurance",
+      "hints": [
+        "life policy",
+        "death benefit",
+        "sum assured",
+        "term life",
+        "whole life",
+        "beneficiary"
+      ],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "insuredPerson",
+          "label": "Insured person",
+          "kind": "text"
+        },
+        {
+          "key": "policyKind",
+          "label": "Kind",
+          "kind": "select",
+          "options": [
+            {
+              "value": "term",
+              "label": "Term"
+            },
+            {
+              "value": "whole",
+              "label": "Whole life"
+            },
+            {
+              "value": "universal",
+              "label": "Universal"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "deathBenefit",
+          "label": "Sum insured",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "cashValue",
+          "label": "Cash value",
+          "kind": "money"
+        },
+        {
+          "key": "beneficiaries",
+          "label": "Beneficiaries",
+          "kind": "shares"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "endDate",
+          "label": "End date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy", "insurance.beneficiaries"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "end",
+          "field": "endDate",
+          "title": "Policy ends",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Insured person",
+          "byField": "insuredPerson"
+        },
+        {
+          "type": "family.person",
+          "label": "Beneficiary",
+          "byField": "beneficiaries"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.health",
+      "label": "Health insurance",
+      "hints": ["medical plan", "health plan", "member ID", "copay", "out-of-pocket maximum"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "planName",
+          "label": "Plan",
+          "kind": "text"
+        },
+        {
+          "key": "memberId",
+          "label": "Member number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "groupNumber",
+          "label": "Group number",
+          "kind": "text"
+        },
+        {
+          "key": "insuredPeople",
+          "label": "Insured people",
+          "kind": "list"
+        },
+        {
+          "key": "deductible",
+          "label": "Deductible",
+          "kind": "money"
+        },
+        {
+          "key": "outOfPocketMaximum",
+          "label": "Most you pay in a year",
+          "kind": "money"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy", "insurance.card", "insurance.benefits"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Insured person",
+          "byField": "insuredPeople"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.dental",
+      "label": "Dental insurance",
+      "hints": ["dental plan", "dentist", "orthodontic cover"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "planName",
+          "label": "Plan",
+          "kind": "text"
+        },
+        {
+          "key": "memberId",
+          "label": "Member number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "groupNumber",
+          "label": "Group number",
+          "kind": "text"
+        },
+        {
+          "key": "insuredPeople",
+          "label": "Insured people",
+          "kind": "list"
+        },
+        {
+          "key": "annualMaximum",
+          "label": "Yearly maximum",
+          "kind": "money"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.card", "insurance.benefits"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Insured person",
+          "byField": "insuredPeople"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.vision",
+      "label": "Vision insurance",
+      "hints": ["vision plan", "eye care", "glasses and contact lenses"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "planName",
+          "label": "Plan",
+          "kind": "text"
+        },
+        {
+          "key": "memberId",
+          "label": "Member number",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "groupNumber",
+          "label": "Group number",
+          "kind": "text"
+        },
+        {
+          "key": "insuredPeople",
+          "label": "Insured people",
+          "kind": "list"
+        },
+        {
+          "key": "annualMaximum",
+          "label": "Yearly maximum",
+          "kind": "money"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.card", "insurance.benefits"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Insured person",
+          "byField": "insuredPeople"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.disability",
+      "label": "Disability insurance",
+      "hints": ["disability policy", "income protection", "elimination period", "monthly benefit"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "insuredPerson",
+          "label": "Insured person",
+          "kind": "text"
+        },
+        {
+          "key": "monthlyBenefit",
+          "label": "Monthly benefit",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "waitingPeriod",
+          "label": "Waiting period",
+          "kind": "text"
+        },
+        {
+          "key": "benefitPeriod",
+          "label": "Benefit period",
+          "kind": "text"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Insured person",
+          "byField": "insuredPerson"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.long-term-care",
+      "label": "Long-term care insurance",
+      "hints": ["long-term care policy", "nursing care cover", "daily benefit", "assisted living"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "insuredPerson",
+          "label": "Insured person",
+          "kind": "text"
+        },
+        {
+          "key": "dailyBenefit",
+          "label": "Daily benefit",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "waitingPeriod",
+          "label": "Waiting period",
+          "kind": "text"
+        },
+        {
+          "key": "benefitPeriod",
+          "label": "Benefit period",
+          "kind": "text"
+        },
+        {
+          "key": "lifetimeMaximum",
+          "label": "Lifetime maximum",
+          "kind": "money"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Insured person",
+          "byField": "insuredPerson"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.umbrella",
+      "label": "Umbrella liability insurance",
+      "hints": ["umbrella policy", "excess liability", "personal liability"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "liabilityCover",
+          "label": "Liability cover",
+          "kind": "money",
+          "primary": true
+        },
+        {
+          "key": "retention",
+          "label": "Self-insured amount",
+          "kind": "money"
+        },
+        {
+          "key": "underlyingPolicies",
+          "label": "Underlying policies",
+          "kind": "list"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "insurance.home",
+          "label": "Underlying policy"
+        },
+        {
+          "type": "insurance.vehicle",
+          "label": "Underlying policy"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.travel",
+      "label": "Travel insurance",
+      "hints": [
+        "travel policy",
+        "trip cancellation",
+        "emergency medical abroad",
+        "assistance hotline"
+      ],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "travellers",
+          "label": "Travellers",
+          "kind": "list"
+        },
+        {
+          "key": "destination",
+          "label": "Destination",
+          "kind": "text"
+        },
+        {
+          "key": "medicalCover",
+          "label": "Medical cover",
+          "kind": "money"
+        },
+        {
+          "key": "emergencyPhone",
+          "label": "Emergency assistance phone",
+          "kind": "phone"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "endDate",
+          "label": "End date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "end",
+          "field": "endDate",
+          "title": "Policy ends",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.person",
+          "label": "Traveller",
+          "byField": "travellers"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    },
+    {
+      "id": "insurance.pet",
+      "label": "Pet insurance",
+      "hints": ["pet policy", "veterinary fees cover", "insured animal"],
+      "fields": [
+        {
+          "key": "insurer",
+          "label": "Insurer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy number",
+          "kind": "text",
+          "primary": true,
+          "sensitive": true
+        },
+        {
+          "key": "policyholder",
+          "label": "Policyholder",
+          "kind": "text"
+        },
+        {
+          "key": "pet",
+          "label": "Pet",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "annualLimit",
+          "label": "Yearly limit",
+          "kind": "money"
+        },
+        {
+          "key": "deductible",
+          "label": "Deductible",
+          "kind": "money"
+        },
+        {
+          "key": "reimbursement",
+          "label": "Share reimbursed",
+          "kind": "percent"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "renewalDate",
+          "label": "Renewal date",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "premium",
+          "label": "Premium",
+          "kind": "money"
+        },
+        {
+          "key": "premiumFrequency",
+          "label": "Premium paid",
+          "kind": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "half-yearly",
+              "label": "Every six months"
+            },
+            {
+              "value": "yearly",
+              "label": "Yearly"
+            },
+            {
+              "value": "single",
+              "label": "One payment"
+            }
+          ]
+        },
+        {
+          "key": "agentName",
+          "label": "Agent or broker",
+          "kind": "text"
+        },
+        {
+          "key": "claimsPhone",
+          "label": "Claims phone",
+          "kind": "phone"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["insurance.policy"],
+      "slots": [
+        {
+          "id": "policy",
+          "folder": "Policy Document",
+          "accepts": ["insurance.policy", "insurance.declarations"]
+        }
+      ],
+      "reminders": [
+        {
+          "id": "renewal",
+          "field": "renewalDate",
+          "title": "Policy renewal",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Insurer",
+          "byField": "insurer"
+        },
+        {
+          "type": "family.person",
+          "label": "Policyholder",
+          "byField": "policyholder"
+        },
+        {
+          "type": "family.pet",
+          "label": "Pet",
+          "byField": "pet"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Agent",
+          "byField": "agentName"
+        }
+      ],
+      "identifiers": ["policyNumber"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "insurance.policy",
+      "label": "Policy document",
+      "pageTypes": [
+        "insurance.home",
+        "insurance.renters",
+        "insurance.vehicle",
+        "insurance.life",
+        "insurance.health",
+        "insurance.dental",
+        "insurance.vision",
+        "insurance.disability",
+        "insurance.long-term-care",
+        "insurance.umbrella",
+        "insurance.travel",
+        "insurance.pet"
+      ],
+      "hints": [
+        "policy wording",
+        "insurance policy",
+        "terms and conditions of cover",
+        "exclusions",
+        "definitions",
+        "insuring agreement"
+      ],
+      "anchors": ["insurance policy", "policy wording"],
+      "offline": true
+    },
+    {
+      "id": "insurance.declarations",
+      "label": "Declarations page",
+      "pageTypes": [
+        "insurance.home",
+        "insurance.renters",
+        "insurance.vehicle",
+        "insurance.life",
+        "insurance.health",
+        "insurance.dental",
+        "insurance.vision",
+        "insurance.disability",
+        "insurance.long-term-care",
+        "insurance.umbrella",
+        "insurance.travel",
+        "insurance.pet"
+      ],
+      "hints": [
+        "declarations page",
+        "policy schedule",
+        "certificate of insurance",
+        "limits of liability",
+        "coverage summary"
+      ],
+      "anchors": ["(policy )?declarations( page)?\\b", "certificate of insurance"],
+      "offline": true
+    },
+    {
+      "id": "insurance.renewal",
+      "label": "Renewal notice",
+      "pageTypes": [
+        "insurance.home",
+        "insurance.renters",
+        "insurance.vehicle",
+        "insurance.life",
+        "insurance.health",
+        "insurance.dental",
+        "insurance.vision",
+        "insurance.disability",
+        "insurance.long-term-care",
+        "insurance.umbrella",
+        "insurance.travel",
+        "insurance.pet"
+      ],
+      "hints": ["renewal notice", "your policy renews", "renewal premium", "renewal date"],
+      "anchors": ["renewal (notice|offer|invitation)"]
+    },
+    {
+      "id": "insurance.card",
+      "label": "Insurance card",
+      "pageTypes": [
+        "insurance.vehicle",
+        "insurance.health",
+        "insurance.dental",
+        "insurance.vision",
+        "insurance.travel"
+      ],
+      "hints": ["insurance card", "member ID", "proof of insurance", "group number"],
+      "anchors": ["(proof of|insurance identification) (insurance|card)"],
+      "offline": true
+    },
+    {
+      "id": "insurance.benefits",
+      "label": "Summary of benefits",
+      "pageTypes": ["insurance.health", "insurance.dental", "insurance.vision"],
+      "hints": ["summary of benefits", "covered services", "copayment", "coinsurance"],
+      "anchors": ["summary of benefits"]
+    },
+    {
+      "id": "insurance.explanation-of-benefits",
+      "label": "Explanation of benefits",
+      "pageTypes": ["insurance.health", "insurance.dental", "insurance.vision"],
+      "hints": [
+        "explanation of benefits",
+        "this is not a bill",
+        "amount allowed",
+        "patient responsibility"
+      ],
+      "anchors": ["explanation of benefits"]
+    },
+    {
+      "id": "insurance.beneficiaries",
+      "label": "Beneficiary form",
+      "pageTypes": ["insurance.life"],
+      "hints": ["beneficiary designation", "primary beneficiary", "contingent beneficiary"],
+      "anchors": ["beneficiary designation"]
+    },
+    {
+      "id": "insurance.bill",
+      "label": "Premium bill",
+      "pageTypes": [
+        "insurance.home",
+        "insurance.renters",
+        "insurance.vehicle",
+        "insurance.life",
+        "insurance.health",
+        "insurance.dental",
+        "insurance.vision",
+        "insurance.disability",
+        "insurance.long-term-care",
+        "insurance.umbrella",
+        "insurance.travel",
+        "insurance.pet"
+      ],
+      "hints": ["premium due", "premium notice", "payment due", "instalment"],
+      "anchors": ["premium (due|notice)"]
+    },
+    {
+      "id": "insurance.claim",
+      "label": "Claim document",
+      "pageTypes": [
+        "insurance.home",
+        "insurance.renters",
+        "insurance.vehicle",
+        "insurance.life",
+        "insurance.health",
+        "insurance.dental",
+        "insurance.vision",
+        "insurance.disability",
+        "insurance.long-term-care",
+        "insurance.umbrella",
+        "insurance.travel",
+        "insurance.pet"
+      ],
+      "hints": ["claim number", "claim form", "loss date", "settlement", "claims adjuster"],
+      "anchors": ["claim (form|number)"]
+    },
+    {
+      "id": "insurance.valuation",
+      "label": "Appraisal or inventory",
+      "pageTypes": ["insurance.home", "insurance.renters"],
+      "hints": ["appraisal", "replacement value", "inventory of contents", "valuation report"]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "$schema": "../schema.json",
+  "id": "contacts",
+  "label": "Contacts",
+  "folder": "Contacts",
+  "icon": "contacts",
+  "order": 1000,
+  "intro": "People and companies the household deals with, and the accounts held with them.",
+  "types": [
+    {
+      "id": "contacts.person",
+      "label": "Person",
+      "hints": [
+        "contact",
+        "business card",
+        "adviser",
+        "doctor",
+        "lawyer",
+        "accountant",
+        "friend",
+        "neighbour"
+      ],
+      "fields": [
+        {
+          "key": "legalName",
+          "label": "Legal name",
+          "kind": "text"
+        },
+        {
+          "key": "aliases",
+          "label": "Also known as",
+          "kind": "list",
+          "help": "Earlier names, nicknames and initials. Used to match documents."
+        },
+        {
+          "key": "relationship",
+          "label": "Relationship",
+          "kind": "text"
+        },
+        {
+          "key": "company",
+          "label": "Company or employer",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "jobTitle",
+          "label": "Job title",
+          "kind": "text"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone",
+          "primary": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "kind": "email",
+          "primary": true
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url"
+        },
+        {
+          "key": "address",
+          "label": "Address",
+          "kind": "address"
+        },
+        {
+          "key": "birthDate",
+          "label": "Date of birth",
+          "kind": "date"
+        }
+      ],
+      "expects": [],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Company",
+          "byField": "company"
+        }
+      ],
+      "identifiers": ["email"]
+    },
+    {
+      "id": "contacts.company",
+      "label": "Company",
+      "hints": [
+        "company",
+        "bank",
+        "insurer",
+        "utility",
+        "service provider",
+        "customer service",
+        "registered office"
+      ],
+      "fields": [
+        {
+          "key": "legalName",
+          "label": "Registered name",
+          "kind": "text"
+        },
+        {
+          "key": "aliases",
+          "label": "Also known as",
+          "kind": "list",
+          "help": "Brand and earlier names. Used to match documents."
+        },
+        {
+          "key": "industry",
+          "label": "Kind of business",
+          "kind": "text"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "kind": "phone",
+          "primary": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "kind": "email",
+          "primary": true
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "kind": "url",
+          "primary": true
+        },
+        {
+          "key": "address",
+          "label": "Address",
+          "kind": "address"
+        },
+        {
+          "key": "contactName",
+          "label": "Contact person",
+          "kind": "text"
+        },
+        {
+          "key": "hours",
+          "label": "Opening hours",
+          "kind": "text"
+        },
+        {
+          "key": "registrationNumber",
+          "label": "Registration number",
+          "kind": "text"
+        }
+      ],
+      "expects": [],
+      "reminders": [],
+      "connects": [
+        {
+          "type": "contacts.person",
+          "label": "Contact person",
+          "byField": "contactName"
+        }
+      ],
+      "identifiers": ["registrationNumber", "website"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "contacts.business-card",
+      "label": "Business card",
+      "pageTypes": ["contacts.person", "contacts.company"],
+      "hints": ["business card", "job title", "mobile", "office"]
+    },
+    {
+      "id": "contacts.bill",
+      "label": "Bill or statement",
+      "pageTypes": ["contacts.company"],
+      "hints": [
+        "account number",
+        "amount due",
+        "billing period",
+        "invoice",
+        "statement date",
+        "payment due"
+      ]
+    },
+    {
+      "id": "contacts.service-agreement",
+      "label": "Service agreement",
+      "pageTypes": ["contacts.company"],
+      "hints": [
+        "terms of service",
+        "service agreement",
+        "subscription",
+        "contract period",
+        "cancellation"
+      ],
+      "anchors": ["service agreement"]
+    },
+    {
+      "id": "contacts.correspondence",
+      "label": "Letter",
+      "pageTypes": ["contacts.person", "contacts.company"],
+      "hints": ["dear", "sincerely", "reference", "re:"]
+    }
+  ]
+}
