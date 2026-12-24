@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../test/ui.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
+import { attempt } from './attempt.ts';
 import { closeDialogs, confirm, DialogHost, openDialog } from './dialogs.tsx';
 import { Lazy } from './Lazy.tsx';
 import { toast, ToastHost } from './toasts.tsx';
@@ -67,6 +68,15 @@ describe('toasts', () => {
     await userEvent.click(page.getByRole('button', { name: 'Undo' }));
     expect(run).toHaveBeenCalledOnce();
     await expect.element(page.getByText('Moved to trash')).not.toBeInTheDocument();
+  });
+
+  it('attempt tells about a failure, and nothing about a success', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await attempt(async () => {}, 'Could not save')).toBe(true);
+    expect(page.getByText('Could not save').query()).toBeNull();
+    expect(await attempt(() => Promise.reject(new Error('offline')), 'Could not save')).toBe(false);
+    await expect.element(page.getByText('Could not save')).toBeVisible();
+    warn.mockRestore();
   });
 
   it('goes by itself, but not under the pointer', async () => {
