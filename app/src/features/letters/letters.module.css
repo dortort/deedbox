@@ -36,6 +36,10 @@
   align-items: start;
 }
 
+.details {
+  max-width: 44rem;
+}
+
 .details:empty {
   display: none;
 }
