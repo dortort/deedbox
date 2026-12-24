@@ -1,12 +1,10 @@
 import type { App } from '../app.ts';
 import { isMissing } from '../sync/converge.ts';
-import type { PrefsDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { prefsOf } from '../vault/privateStore.ts';
 
 /** 'trash': the folder in Drive. 'forget': the list of households and this device. */
 export type DeleteStep = 'trash' | 'forget';
-
-const prefsOf = (app: App) => app.private.doc<PrefsDoc>('prefs.json');
 
 /**
  * The owner's household goes to the trash of Drive, which keeps it for 30 days. When it stops

@@ -7,8 +7,8 @@ import { Link, matchRoute } from '../../shell/router.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Card } from '../../ui/Card.tsx';
 import { Icon } from '../../ui/Icon.tsx';
-import type { PrefsDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { prefsOf } from '../../vault/privateStore.ts';
 import { prefKey, stepsOf } from './overview.ts';
 import type { Step, StepId } from './overview.ts';
 import { t } from './strings.ts';
@@ -84,8 +84,6 @@ function StepRow(p: { step: Step; onDone: () => void }): VNode {
     </li>
   );
 }
-
-const prefsOf = (app: App) => app.private.doc<PrefsDoc>('prefs.json');
 
 async function remember(app: App, what: StepId | 'hidden'): Promise<void> {
   try {

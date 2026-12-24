@@ -12,6 +12,7 @@ import { createLog } from '../sync/log.ts';
 import type { Log } from '../sync/log.ts';
 import { upcast } from '../sync/migrate.ts';
 import { merge } from '../sync/registers.ts';
+import type { PrefsDoc } from './formats.ts';
 import { oldestFirst } from './model.ts';
 
 /** Files of one person, in the app-data folder of their Drive. */
@@ -30,6 +31,9 @@ export interface PrivateStore {
   remove(name: string): Promise<void>;
   removeAll(): Promise<void>;
 }
+
+/** What the person has chosen, on whichever device. */
+export const prefsOf = (app: { private: PrivateStore }) => app.private.doc<PrefsDoc>('prefs.json');
 
 const SPACE = 'appDataFolder';
 const PARTITION = 'private';
