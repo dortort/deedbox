@@ -517,7 +517,7 @@ export interface ActivityEvent {
 }
 ```
 
-Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. The feature that owns an operation supplies its describer.
+Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. The feature that owns an operation supplies its describer.
 
 ### Private store (`appDataFolder`)
 
