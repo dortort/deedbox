@@ -4,7 +4,6 @@ import { attempt } from '../../shell/attempt.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { Link } from '../../shell/router.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
-import { Card } from '../../ui/Card.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { Menu } from '../../ui/Menu.tsx';
 import type { MenuItem } from '../../ui/Menu.tsx';
@@ -72,7 +71,7 @@ export default function FilesPanel(p: { vault: OpenVault; page: Page }): VNode {
   );
 
   return (
-    <Card title={t('files')} actions={buttons}>
+    <div class={styles.panel}>
       {entries.length === 0 && slots.length === 0 && (
         <p class={styles.muted}>{t('noFilesInRecord')}</p>
       )}
@@ -101,7 +100,8 @@ export default function FilesPanel(p: { vault: OpenVault; page: Page }): VNode {
           ))}
         </ul>
       )}
-    </Card>
+      {buttons}
+    </div>
   );
 }
 

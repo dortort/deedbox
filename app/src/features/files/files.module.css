@@ -1,7 +1,12 @@
-.screen {
+.screen,
+.panel {
   display: grid;
   gap: var(--space-5);
   min-width: 0;
+}
+
+.panel {
+  gap: var(--space-4);
 }
 
 .header {
