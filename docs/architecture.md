@@ -1033,10 +1033,10 @@ export function startFakeServer(): Promise<{ proxy: string; use(g: FakeGoogle): 
 
 Some specs need screens from two packages of one wave. Their owner writes them, and they first run on the milestone branch after both are merged.
 
-- Fixtures in `e2e/support/fixtures.ts`: `google`, `person(email)` (a new browser context that can sign in), `seed(person, vaultSpec, { as? })`, `advance(ms)` (moves the fake's clock and `page.clock` in every open context together), `app` (page object with `open`, `signIn`, `goto`, `axe`), `chapter(title, body)`.
-- `chapter` is `test.step` in normal runs. Under `playwright.report.config.ts` it also shows a chapter card and saves a screenshot. So report flows are ordinary specs tagged `@report`, run by `pnpm report` with `bypassCSP: true`, writing `report/<spec>/*.webm` and `*.png`.
+- Fixtures in `e2e/support/fixtures.ts`: `google`, `person(email)` (a new browser context that can sign in), `seed(person, vaultSpec, { as? })`, `advance(ms)` (moves the fake's clock and `page.clock` in every open context together; Google answers nothing meanwhile), `me` (Sam Rivers; `page`, `context` and `app` are his), `app` (page object with `open`, `goto`, `signIn`, `google`, `openMenu`, `signOut`, `axe`), `site` (the served build, with `read`, `replace` and `restore` for one file), `chapter(title, body)`, `picture(name, page?)`, `allowErrors(...patterns)`, `load(path)` (a module of the app in Node, through Vite for its glob imports).
+- `chapter` is `test.step` in normal runs. Under `playwright.report.config.ts` it also shows a chapter card and saves a screenshot. So report flows are ordinary specs tagged `@report`, run by `pnpm report` with `bypassCSP: true`, writing `report/<spec path>/<person>.webm`, `NN-<name>.png` and `flow.json` (title, videos, and chapters with their start in seconds and their pictures). A spec holds at most one such flow.
 - `app/test/seed.ts` builds vaults in the formats above and is used by both runners. `as: 'full' | 'partial-view' | 'partial-edit'` seeds the vault under another owner and opens it as a member with that role. Every package from M2 to M4 has one integration test per role for its own screens.
-- Chromium starts without `--disable-popup-blocking`. Every spec fails on an unexpected console error.
+- Chromium starts without `--disable-popup-blocking`. Every spec fails on an unexpected console error. Chromium prints each failed answer, so a 401 from `www.googleapis.com` and a 404 for a Drive file are expected; so are the inline styles of Google's two libraries that the policy blocks. A test that provokes another error names it with `allowErrors`.
 - Projects: `desktop`; `mobile` (Pixel 7, `@mobile`); `selfhosted` (`dist-full/`, `@selfhosted`: Gmail, `drive` scope); `extension` (persistent full Chromium, `@extension`); `webkit` (`@smoke`, main and tags only, service workers blocked).
 
 ### Platform checks
@@ -1068,7 +1068,7 @@ export interface ProbeContext { app: App; vault: OpenVault | null; folderId: str
 | `pnpm lint` | oxlint with type information, then `check-imports.ts` |
 | `pnpm test`, `pnpm test:int`, `pnpm test:ui` | Unit, integration and interface tests. `pnpm test:coverage` runs all three with the gate, so it needs Playwright's Chromium |
 | `pnpm e2e` | Playwright against `dist/` |
-| `pnpm verify` | Format, lint, imports, names, types, tests with coverage, build, `check:dist`, e2e |
+| `pnpm verify` | Format, lint, imports, names, types, tests with coverage, build, `check:dist`, e2e without the `webkit` project |
 | `pnpm report` | Records the report flows |
 | `pnpm test:contract` | Contract suite against a real account (`fake-google/**/*.live.test.ts`) |
 | `pnpm release` | Version, changelog, release commit |
