@@ -1,4 +1,5 @@
 import { registryLabel } from '../../i18n/messages.ts';
+import { householdName } from '../../shell/households.ts';
 import type { Page, VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
@@ -66,6 +67,7 @@ export function whereIs({ pageId, folderId, status }: VaultFile): FileDest | nul
 export function placeOfFile(v: OpenVault, file: VaultFile): string {
   const dest = whereIs(file);
   if (dest?.to === 'inbox') return t('inbox');
+  if (file.item.parents?.includes(v.id)) return householdName(v);
   return dest && v.model.pages.value.has(dest.pageId) ? placeOf(v, dest) : t('sharedWithYou');
 }
 
