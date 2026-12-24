@@ -138,6 +138,21 @@ it('keeps no copy of an export that failed or was cancelled', async () => {
   expect(saved).toEqual([]);
 });
 
+it('tries again to remove a file that the browser has not let go of yet', async () => {
+  const held = new DOMException('held', 'NoModificationAllowedError');
+  vi.spyOn(FileSystemDirectoryHandle.prototype, 'removeEntry').mockRejectedValueOnce(held);
+  const place = await choosePlace(device().app, 'a.zip', 1);
+  await expect(place?.write(brokenZip(), never())).rejects.toThrow('broken');
+  expect(await names()).toEqual([]);
+
+  const prototype = FileSystemFileHandle.prototype as unknown as { remove(): Promise<void> };
+  vi.spyOn(prototype, 'remove').mockRejectedValueOnce(held);
+  stubPicker(() => pickedFile('New.zip'));
+  const picked = await choosePlace(device().app, 'a.zip', 1);
+  await expect(picked?.write(brokenZip(), never())).rejects.toThrow('broken');
+  expect(await names()).toEqual([]);
+});
+
 it('uses memory where there is no storage, or too little of it', async () => {
   const { app } = device();
   vi.spyOn(navigator.storage, 'estimate').mockResolvedValue({ quota: 100, usage: 50 });
