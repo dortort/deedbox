@@ -26,10 +26,11 @@ export async function saveSummary(
   signal: AbortSignal = new AbortController().signal,
 ): Promise<string> {
   const { drive, locks, upload } = v.app;
-  const saved = await locks.run(`summary:${v.id}`, async () => {
+  const saved = (await locks.run(`summary:${v.id}`, async () => {
     // Taken first. What changes meanwhile then makes the summary out of date, and never the reverse.
     const source = sourceOf(v);
     const blob = await buildSummary(v, { ...options, keepLocked: true }, signal);
+    options.onProgress?.(1);
     const hash = await hashOf(source);
     const file = new File([blob], SUMMARY_NAME, { type: 'application/pdf' });
     const old = await present(v);
@@ -50,7 +51,7 @@ export async function saveSummary(
     const create = { id, name: SUMMARY_NAME, parents: [v.id], appProperties };
     await v.feed.ingest([await uploadFile(upload, create, file, { signal })]);
     return id;
-  });
-  v.log({ type: 'summary.save', file: saved ?? '' });
-  return saved ?? '';
+  })) as string;
+  v.log({ type: 'summary.save', file: saved });
+  return saved;
 }
