@@ -125,12 +125,16 @@ export function reminderBlocks(h: Household, pages: readonly Page[]): PdfBlock[]
       header: [t('due'), t('reminder'), t('record'), t('repeats')],
       rows: open
         .toSorted((a, b) => a.next.localeCompare(b.next))
-        .map(({ next, page, repeat, title }) => [
+        .map(({ next, notes, page, repeat, title }) => [
           [
             { text: formatDate(next) },
             ...(next < now ? [{ text: `\n${t('overdue')}`, bold: true as const }] : []),
           ],
-          run(h.texts.ofPage(page).name(title)),
+          run(
+            [h.texts.ofPage(page).name(title), h.texts.ofPage(page).prose(notes)]
+              .filter(Boolean)
+              .join('\n'),
+          ),
           linkTo(h, page),
           run(t(repeat)),
         ]),
