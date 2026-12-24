@@ -39,7 +39,12 @@ export interface PageEditor {
     o?: { src?: string; by?: 'pipeline'; restore?: Register },
   ): void;
   connection(pageId: string, v: { auto: boolean; label?: string } | null): void;
-  reminder(id: string, v: Reminder | null): void;
+  /**
+   * With `from`, the register its date comes from, it bears the time of that one. So devices that
+   * derive the same write the same, and what a person has changed since wins. Taking it away then
+   * keeps its state, because the date can come back.
+   */
+  reminder(id: string, v: Reminder | null, o?: { from?: Register<unknown> }): void;
   reminderState(id: string, patch: Partial<ReminderState>): void;
   file(fileId: string, patch: Partial<FileEntry> | null): void;
   removed(fileId: string): void;
@@ -164,7 +169,9 @@ function logEdits(v: OpenVault, pageId: string, { before, after }: Edited): void
   for (const id of reminders.gone) log('reminder.remove', { id });
   for (const id of changedKeys(before?.reminderState, after?.reminderState)) {
     const doneThrough = after?.reminderState[id]?.v?.doneThrough;
-    if (!doneThrough || doneThrough === before?.reminderState?.[id]?.v?.doneThrough) continue;
+    // An earlier day is what undoing leaves.
+    if (!doneThrough || doneThrough <= (before?.reminderState?.[id]?.v?.doneThrough ?? ''))
+      continue;
     log('reminder.done', { id, doneThrough });
   }
   const connections = compare('connections');
