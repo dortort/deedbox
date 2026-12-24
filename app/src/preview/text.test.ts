@@ -58,6 +58,17 @@ describe('readingOrder', () => {
     expect(read(rows)[4]).toBe('Buildings insurance for the address 4|418.40');
   });
 
+  it('comes to an end on a page of thousands of scattered letters', () => {
+    // As a chart or a map has them. Always the same, without looking like a grid.
+    const boxes = Array.from({ length: 16_000 }, (_, i) =>
+      box('x', (i * 7919) % 60_000, (i * 104_729) % 80_000, { item: i }),
+    );
+    const start = performance.now();
+    expect(readingOrder(boxes).flat()).toHaveLength(16_000);
+    expect(findQuote(boxes, 'xxx')).toHaveLength(3);
+    expect(performance.now() - start).toBeLessThan(3000);
+  });
+
   it('reads a line of Hebrew from the right', () => {
     const o = { isRightToLeft: true };
     expect(read([box('ראשון', 200, 0, o), box('שני', 100, 0, o)])).toEqual(['ראשון|שני']);

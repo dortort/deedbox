@@ -108,15 +108,27 @@ interface Columns {
   right: Line[];
 }
 
+/**
+ * How often one look for columns may compare a box with a strip. Dense pages of real documents need
+ * a tenth of it. A page of points or of single letters would need billions, and has no columns.
+ */
+const MOST_CHECKS = 3_000_000;
+
+interface Budget {
+  checks: number;
+}
+
 /** The longest run of lines with an empty strip down the page and running text on both sides. */
-function findColumns(lines: readonly Line[]): Columns | null {
+function findColumns(lines: readonly Line[], budget: Budget): Columns | null {
   const boxes = lines.flat();
   const heights = boxes.map(height).toSorted((a, b) => a - b);
   const strip = (heights[Math.floor(heights.length / 2)] ?? 0) * 0.8;
   let best: Columns | null = null;
   for (const x of new Set(boxes.map(({ left }) => Math.floor(left)))) {
-    const isClear = (line: Line) =>
-      line.every(({ left, right }) => right <= x - strip || left >= x);
+    const isClear = (line: Line) => {
+      budget.checks -= line.length;
+      return line.every(({ left, right }) => right <= x - strip || left >= x);
+    };
     for (let from = 0; from < lines.length; from++) {
       let to = from;
       while (lines[to] && isClear(lines[to] ?? [])) to += 1;
@@ -128,24 +140,28 @@ function findColumns(lines: readonly Line[]): Columns | null {
       }
       from = to;
     }
+    if (budget.checks < 0) return null;
   }
   return best;
 }
 
-function inColumns(lines: readonly Line[]): Line[] {
-  const columns = findColumns(lines);
+function inColumns(lines: readonly Line[], budget: Budget): Line[] {
+  const columns = findColumns(lines, budget);
   if (!columns) return lines.filter((line) => line.length > 0);
   const { from, to, left, right } = columns;
-  return [lines.slice(0, from), left, right, lines.slice(to)].flatMap(inColumns);
+  return [lines.slice(0, from), left, right, lines.slice(to)].flatMap((part) =>
+    inColumns(part, budget),
+  );
 }
 
 /** Lines in the order a person reads them. Text that stands sideways comes after the rest. */
 export function readingOrder(boxes: readonly TextBox[]): Line[] {
   const byTurn = [0, 1, 2, 3].map((turns) => boxes.filter((box) => box.turns === turns));
   const chars = (group: TextBox[]) => group.reduce((sum, { text }) => sum + text.length, 0);
+  const budget = { checks: MOST_CHECKS };
   return byTurn
     .toSorted((a, b) => chars(b) - chars(a))
-    .flatMap((group) => inColumns(linesOf(group)));
+    .flatMap((group) => inColumns(linesOf(group), budget));
 }
 
 function textOfLine(line: Line): string {
@@ -166,17 +182,18 @@ const HYPHEN_AT_END = /(?<=\p{L})[-\u00AD\u2010]$/u;
 
 /** One text of many lines, with words made whole again that a line break had cut. */
 export function joinLines(lines: readonly string[]): string {
-  let text = '';
+  const joined: string[] = [];
   for (const raw of lines) {
     const line = raw.trim();
     if (line === '') continue;
-    if (HYPHEN_AT_END.test(text) && /^\p{Ll}/u.test(line)) {
-      text = text.replace(HYPHEN_AT_END, '') + line;
+    const last = joined.at(-1) ?? '';
+    if (HYPHEN_AT_END.test(last.slice(-3)) && /^\p{Ll}/u.test(line)) {
+      joined[joined.length - 1] = last.slice(0, -1) + line;
     } else {
-      text += text === '' ? line : `\n${line}`;
+      joined.push(line);
     }
   }
-  return text.replaceAll('\u00AD', '');
+  return joined.join('\n').replaceAll('\u00AD', '');
 }
 
 const textBoxes = async (page: PDFPageProxy) =>
