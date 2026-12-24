@@ -135,7 +135,7 @@ function Value(p: { page: Page; of: Difference; read: FieldRead<FieldValue> }): 
   const { of, page, read } = p;
   if (read.state === 'empty') return <span class={styles.nothing}>{t('nothing')}</span>;
   if (read.state === 'locked') return <LockedValue label={valueName(of.path, page)} />;
-  const [def, value] = shownAs(of.path, read.v, page);
+  const [def, value] = shownAs(of, read.v, page);
   return <FieldValueView def={def} value={value} />;
 }
 

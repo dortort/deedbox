@@ -16,7 +16,7 @@ import { Icon, iconName } from '../../ui/Icon.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { Menu } from '../../ui/Menu.tsx';
 import { isValuePath, readPast, restoreValues } from '../../vault/history.ts';
-import type { ValuePath } from '../../vault/history.ts';
+import type { PastValue, ValuePath } from '../../vault/history.ts';
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { rename, setArchived } from './actions.ts';
@@ -79,7 +79,7 @@ function LostEdit(p: {
       {read.state === 'value' && (
         <div class={styles.mine}>
           <span>{t('mine')}</span>
-          <PastText path={path} page={page} value={read.v} />
+          <PastText of={mine} page={page} value={read.v} />
         </div>
       )}
       {read.state === 'empty' && <p>{t('mine') + t('removed')}</p>}
@@ -88,11 +88,11 @@ function LostEdit(p: {
 }
 
 export function PastText(p: {
-  path: ValuePath;
+  of: PastValue;
   page: Page;
   value: Parameters<typeof shownAs>[1];
 }): VNode {
-  const [def, value] = shownAs(p.path, p.value, p.page);
+  const [def, value] = shownAs(p.of, p.value, p.page);
   return <FieldValueView def={def} value={value} />;
 }
 

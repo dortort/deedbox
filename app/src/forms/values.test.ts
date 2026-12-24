@@ -137,6 +137,18 @@ describe('fieldsOf', () => {
     ]);
   });
 
+  it('covers what is stored as sensitive, also where its type does not', () => {
+    const { declared } = fieldsOf(pageType('insurance.home') ?? null, {
+      fields: {
+        insurer: { v: 'Acme', ...at, sensitive: true },
+        renewalDate: { v: null, ...at, e: { k: 'k', n: 'n', c: 'c' } },
+        premium: { v: null, ...at, sensitive: true, del: true },
+      } as unknown as PageDoc['fields'],
+    });
+    const covered = declared.filter(({ sensitive }) => sensitive).map(({ key }) => key);
+    expect(covered.toSorted()).toEqual(['insurer', 'policyNumber', 'renewalDate']);
+  });
+
   it('a type this build does not know shows all of them', () => {
     const { declared, other } = fieldsOf(null, { fields });
     expect(declared).toEqual([]);
