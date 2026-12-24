@@ -64,17 +64,19 @@ export function fieldsIn(
     def: FieldDef,
     raw: unknown,
     { n, text }: ReadPage,
-    { start, end, warning }: Pick<Found, 'start' | 'end' | 'warning'>,
+    { kind, start, end, warning }: Pick<Found, 'start' | 'end' | 'warning'> & Partial<Found>,
   ) => {
     const value = normaliseField(def, raw);
     if (value === null || fields.has(def.key)) return;
+    // The coded lines of a passport hold its number, also in the quote for a name.
+    const isSecret = kind === 'mrz' && !def.sensitive;
     fields.set(def.key, {
       key: def.key,
       value,
       ...(def.sensitive && { sensitive: true as const }),
       from: 'validator',
       page: n,
-      quote: text.slice(start, end).replaceAll(/\s+/g, ' ').trim(),
+      quote: isSecret ? null : text.slice(start, end).replaceAll(/\s+/g, ' ').trim(),
       ...(warning && { warning }),
     });
   };

@@ -280,7 +280,13 @@ describe('the fields', () => {
       page: 2,
       quote: lines.replace('\n', ' '),
     });
-    expect(found.fields.find(({ key }) => key === 'birthDate')).not.toHaveProperty('sensitive');
+    const others = found.fields.filter(({ sensitive }) => !sensitive);
+    // Both lines were their quote, and only the number itself is masked.
+    expect(others.map(({ page, quote }) => [page, quote])).toEqual([
+      [2, null],
+      [2, null],
+      [2, null],
+    ]);
   });
 
   it('take a date by the label before it, with the words as the quote', async () => {
