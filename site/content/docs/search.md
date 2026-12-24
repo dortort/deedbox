@@ -16,6 +16,8 @@ Press Ctrl+K on any screen, or ⌘K on a Mac. On a phone, tap Search at the bott
 
 Accents and capital letters make no difference, and a small typing slip is forgiven. If you type several words, a result must have all of them. The start of a word is enough: `ins riv` finds an insurance record that names Rivers.
 
+When filing suggestions have been used on this device, or the household is kept for offline use, the list can end with records that are about the same thing in other words: *dog* also finds a pet. This happens on your device.
+
 Archived records come after the ones in use.
 
 ## What is left out
