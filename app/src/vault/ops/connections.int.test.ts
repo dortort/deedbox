@@ -1,11 +1,11 @@
 import type { FakeUser } from '@deedbox/fake-google';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { world } from '../../../test/world.ts';
 import type { World } from '../../../test/world.ts';
 import type { App } from '../../app.ts';
 import { createVault, openVault } from '../open.ts';
 import type { OpenVault, VaultRef } from '../open.ts';
-import { connect, disconnect } from './connections.ts';
+import { connect, connectionsOf, disconnect } from './connections.ts';
 import { createPage } from './pages.ts';
 
 let w: World;
@@ -71,4 +71,43 @@ it('refuses a page and itself, and two pages that cannot be edited', async () =>
   await expect(connect(v, bee, bee)).rejects.toBeInstanceOf(RangeError);
   await expect(connect(v, 'x', 'y')).rejects.toMatchObject({ kind: 'no-access' });
   await expect(disconnect(v, 'x', 'y')).rejects.toMatchObject({ kind: 'no-access' });
+});
+
+describe('with one side that cannot be edited', () => {
+  let other: OpenVault;
+  const effective = (from: string, to: string, at = v) =>
+    connectionsOf(at.model.pages.value, from).get(to);
+  beforeEach(async () => {
+    const folderOf = (id: string) => v.model.pages.value.get(id)?.folderId ?? '';
+    await connect(v, bee, rex, { label: 'Owner' });
+    await w.clock.advance(120_000);
+    await w.share(app, ref.id, 'reader', bob);
+    await w.share(app, folderOf(bee), 'writer', bob);
+    other = await openVault(await w.app(bob), { ...ref, role: 'partial' });
+  });
+
+  it('both pages show what was written last', async () => {
+    expect(effective(rex, bee, other)).toEqual({ auto: false, label: 'Owner' });
+    await disconnect(other, rex, bee);
+    expect(side(rex, bee, other)).toEqual({ auto: false, label: 'Owner' });
+    expect([effective(bee, rex, other), effective(rex, bee, other)]).toEqual([null, null]);
+  });
+
+  it('a connection that only the other side has can be removed too', async () => {
+    await disconnect(v, bee, rex);
+    await connect(v, bee, rex);
+    await w.clock.advance(120_000);
+    const fresh = await openVault(await w.app(bob), { ...ref, role: 'partial' });
+    // As a merge or an interrupted run leaves it.
+    const record = fresh.model.pages.value.get(bee)?.recordId ?? '';
+    await fresh.docs.edit({ fileId: record }, (e) => e.del(['connections', rex]));
+    await v.docs.edit({ fileId: v.model.pages.value.get(rex)?.recordId ?? '' }, (e) =>
+      e.set(['connections', bee], { auto: true }),
+    );
+    await w.clock.advance(120_000);
+    await fresh.feed.poll();
+    expect(effective(bee, rex, fresh)).toEqual({ auto: true });
+    await disconnect(fresh, bee, rex);
+    expect(effective(bee, rex, fresh)).toBeNull();
+  });
 });
