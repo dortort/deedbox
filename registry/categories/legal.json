@@ -6,6 +6,688 @@
   "icon": "legal",
   "order": 500,
   "intro": "Wills, trusts, powers of attorney and other legal papers.",
-  "types": [],
-  "documents": []
+  "types": [
+    {
+      "id": "legal.will",
+      "label": "Will",
+      "hints": ["last will and testament", "testator", "executor", "bequeath", "residuary estate"],
+      "fields": [
+        {
+          "key": "testator",
+          "label": "Whose will it is",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "executors",
+          "label": "Executors",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "substituteExecutors",
+          "label": "Substitute executors",
+          "kind": "list"
+        },
+        {
+          "key": "guardians",
+          "label": "Guardians for children",
+          "kind": "list"
+        },
+        {
+          "key": "beneficiaries",
+          "label": "Beneficiaries",
+          "kind": "shares"
+        },
+        {
+          "key": "signedDate",
+          "label": "Signed on",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "witnesses",
+          "label": "Witnesses",
+          "kind": "list"
+        },
+        {
+          "key": "lawyer",
+          "label": "Lawyer",
+          "kind": "text"
+        },
+        {
+          "key": "originalLocation",
+          "label": "Where the original is kept",
+          "kind": "text"
+        },
+        {
+          "key": "reviewDate",
+          "label": "Next review",
+          "kind": "date"
+        }
+      ],
+      "expects": ["legal.will-document"],
+      "reminders": [
+        {
+          "id": "review",
+          "field": "reviewDate",
+          "title": "Review the will",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Whose will it is",
+          "byField": "testator"
+        },
+        {
+          "type": "family.person",
+          "label": "Executor",
+          "byField": "executors"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Executor",
+          "byField": "executors"
+        },
+        {
+          "type": "family.person",
+          "label": "Guardian",
+          "byField": "guardians"
+        },
+        {
+          "type": "family.person",
+          "label": "Beneficiary",
+          "byField": "beneficiaries"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Lawyer",
+          "byField": "lawyer"
+        }
+      ],
+      "identifiers": []
+    },
+    {
+      "id": "legal.trust",
+      "label": "Trust",
+      "hints": [
+        "trust agreement",
+        "declaration of trust",
+        "trustee",
+        "settlor",
+        "grantor",
+        "living trust"
+      ],
+      "fields": [
+        {
+          "key": "trustName",
+          "label": "Name of the trust",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "trustKind",
+          "label": "Kind",
+          "kind": "select",
+          "options": [
+            {
+              "value": "revocable",
+              "label": "Revocable"
+            },
+            {
+              "value": "irrevocable",
+              "label": "Irrevocable"
+            },
+            {
+              "value": "will",
+              "label": "Created by a will"
+            },
+            {
+              "value": "special-needs",
+              "label": "Special needs"
+            },
+            {
+              "value": "charitable",
+              "label": "Charitable"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "grantors",
+          "label": "Created by",
+          "kind": "list"
+        },
+        {
+          "key": "trustees",
+          "label": "Trustees",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "successorTrustees",
+          "label": "Successor trustees",
+          "kind": "list"
+        },
+        {
+          "key": "beneficiaries",
+          "label": "Beneficiaries",
+          "kind": "shares"
+        },
+        {
+          "key": "taxId",
+          "label": "Tax ID",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "signedDate",
+          "label": "Signed on",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "assets",
+          "label": "What it holds",
+          "kind": "multiline"
+        },
+        {
+          "key": "lawyer",
+          "label": "Lawyer",
+          "kind": "text"
+        },
+        {
+          "key": "originalLocation",
+          "label": "Where the original is kept",
+          "kind": "text"
+        },
+        {
+          "key": "reviewDate",
+          "label": "Next review",
+          "kind": "date"
+        }
+      ],
+      "expects": ["legal.trust-document"],
+      "reminders": [
+        {
+          "id": "review",
+          "field": "reviewDate",
+          "title": "Review the trust",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Created by",
+          "byField": "grantors"
+        },
+        {
+          "type": "family.person",
+          "label": "Trustee",
+          "byField": "trustees"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Trustee",
+          "byField": "trustees"
+        },
+        {
+          "type": "family.person",
+          "label": "Beneficiary",
+          "byField": "beneficiaries"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Lawyer",
+          "byField": "lawyer"
+        }
+      ],
+      "identifiers": ["taxId"]
+    },
+    {
+      "id": "legal.power-of-attorney",
+      "label": "Power of attorney",
+      "hints": [
+        "power of attorney",
+        "attorney-in-fact",
+        "principal",
+        "authorise to act",
+        "durable power"
+      ],
+      "fields": [
+        {
+          "key": "grantedBy",
+          "label": "Granted by",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "agents",
+          "label": "People who may act",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "substitutes",
+          "label": "Substitutes",
+          "kind": "list"
+        },
+        {
+          "key": "scope",
+          "label": "Covers",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "general",
+              "label": "Everything"
+            },
+            {
+              "value": "finance",
+              "label": "Money and property"
+            },
+            {
+              "value": "health",
+              "label": "Health and care"
+            },
+            {
+              "value": "limited",
+              "label": "One purpose"
+            }
+          ]
+        },
+        {
+          "key": "purpose",
+          "label": "Purpose",
+          "kind": "multiline"
+        },
+        {
+          "key": "durable",
+          "label": "Stays valid if the person loses capacity",
+          "kind": "boolean"
+        },
+        {
+          "key": "signedDate",
+          "label": "Signed on",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "startDate",
+          "label": "Valid from",
+          "kind": "date"
+        },
+        {
+          "key": "expires",
+          "label": "Expires",
+          "kind": "date"
+        },
+        {
+          "key": "registrationNumber",
+          "label": "Registration number",
+          "kind": "text"
+        },
+        {
+          "key": "lawyer",
+          "label": "Lawyer",
+          "kind": "text"
+        },
+        {
+          "key": "originalLocation",
+          "label": "Where the original is kept",
+          "kind": "text"
+        }
+      ],
+      "expects": ["legal.power-of-attorney-document"],
+      "reminders": [
+        {
+          "id": "expiry",
+          "field": "expires",
+          "title": "Power of attorney expires",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Granted by",
+          "byField": "grantedBy"
+        },
+        {
+          "type": "family.person",
+          "label": "May act",
+          "byField": "agents"
+        },
+        {
+          "type": "contacts.person",
+          "label": "May act",
+          "byField": "agents"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Lawyer",
+          "byField": "lawyer"
+        }
+      ],
+      "identifiers": ["registrationNumber"]
+    },
+    {
+      "id": "legal.health-directive",
+      "label": "Health care directive",
+      "hints": [
+        "advance directive",
+        "living will",
+        "health care proxy",
+        "life-sustaining treatment",
+        "organ donation"
+      ],
+      "fields": [
+        {
+          "key": "person",
+          "label": "Whose wishes these are",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "agents",
+          "label": "People who decide",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "wishes",
+          "label": "Wishes",
+          "kind": "multiline"
+        },
+        {
+          "key": "organDonor",
+          "label": "Organ donor",
+          "kind": "boolean"
+        },
+        {
+          "key": "doctor",
+          "label": "Doctor",
+          "kind": "text"
+        },
+        {
+          "key": "signedDate",
+          "label": "Signed on",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "lawyer",
+          "label": "Lawyer",
+          "kind": "text"
+        },
+        {
+          "key": "originalLocation",
+          "label": "Where the original is kept",
+          "kind": "text"
+        },
+        {
+          "key": "reviewDate",
+          "label": "Next review",
+          "kind": "date"
+        }
+      ],
+      "expects": ["legal.health-directive-document"],
+      "reminders": [
+        {
+          "id": "review",
+          "field": "reviewDate",
+          "title": "Review the health care directive",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Whose wishes these are",
+          "byField": "person"
+        },
+        {
+          "type": "family.person",
+          "label": "Decides",
+          "byField": "agents"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Doctor",
+          "byField": "doctor"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Lawyer",
+          "byField": "lawyer"
+        }
+      ],
+      "identifiers": []
+    },
+    {
+      "id": "legal.agreement",
+      "label": "Agreement or case",
+      "hints": [
+        "contract",
+        "agreement between",
+        "settlement",
+        "court case",
+        "terms and conditions"
+      ],
+      "fields": [
+        {
+          "key": "parties",
+          "label": "Parties",
+          "kind": "list",
+          "primary": true
+        },
+        {
+          "key": "subject",
+          "label": "About",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "referenceNumber",
+          "label": "Reference or case number",
+          "kind": "text"
+        },
+        {
+          "key": "signedDate",
+          "label": "Signed on",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "date"
+        },
+        {
+          "key": "endDate",
+          "label": "End date",
+          "kind": "date"
+        },
+        {
+          "key": "amount",
+          "label": "Amount",
+          "kind": "money"
+        },
+        {
+          "key": "lawyer",
+          "label": "Lawyer",
+          "kind": "text"
+        },
+        {
+          "key": "originalLocation",
+          "label": "Where the original is kept",
+          "kind": "text"
+        }
+      ],
+      "expects": ["legal.contract"],
+      "reminders": [
+        {
+          "id": "end",
+          "field": "endDate",
+          "title": "Agreement ends",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Party",
+          "byField": "parties"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Party",
+          "byField": "parties"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Party",
+          "byField": "parties"
+        },
+        {
+          "type": "contacts.person",
+          "label": "Lawyer",
+          "byField": "lawyer"
+        }
+      ],
+      "identifiers": ["referenceNumber"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "legal.will-document",
+      "label": "Signed will",
+      "pageTypes": ["legal.will"],
+      "hints": [
+        "last will and testament",
+        "I revoke all former wills",
+        "executor",
+        "bequeath",
+        "codicil"
+      ],
+      "anchors": ["last will and testament", "this is the last will"],
+      "offline": true
+    },
+    {
+      "id": "legal.codicil",
+      "label": "Codicil",
+      "pageTypes": ["legal.will"],
+      "hints": ["codicil", "amendment to my will"],
+      "anchors": ["(first|second|third|this) codicil", "codicil to (my|the) (last )?will"],
+      "offline": true
+    },
+    {
+      "id": "legal.probate",
+      "label": "Probate papers",
+      "pageTypes": ["legal.will"],
+      "hints": [
+        "grant of probate",
+        "letters testamentary",
+        "letters of administration",
+        "estate of the late"
+      ],
+      "anchors": ["(grant|petition) (of|for) probate", "letters (testamentary|of administration)"]
+    },
+    {
+      "id": "legal.trust-document",
+      "label": "Trust deed",
+      "pageTypes": ["legal.trust"],
+      "hints": [
+        "trust agreement",
+        "declaration of trust",
+        "trust deed",
+        "settlor",
+        "trust property"
+      ],
+      "anchors": ["trust (agreement|deed)", "declaration of trust"],
+      "offline": true
+    },
+    {
+      "id": "legal.trust-certificate",
+      "label": "Trust certificate",
+      "pageTypes": ["legal.trust"],
+      "hints": ["certification of trust", "certificate of trust", "abstract of trust"],
+      "anchors": ["certificat(e|ion) of trust"],
+      "offline": true
+    },
+    {
+      "id": "legal.power-of-attorney-document",
+      "label": "Signed power of attorney",
+      "pageTypes": ["legal.power-of-attorney"],
+      "hints": [
+        "power of attorney",
+        "attorney-in-fact",
+        "appoint as my agent",
+        "lasting power of attorney"
+      ],
+      "anchors": ["power of attorney"],
+      "offline": true
+    },
+    {
+      "id": "legal.health-directive-document",
+      "label": "Living will or advance directive",
+      "pageTypes": ["legal.health-directive"],
+      "hints": ["advance directive", "living will", "health care proxy", "do not resuscitate"],
+      "anchors": [
+        "advance (health ?care )?(directive|decision)",
+        "living will",
+        "health ?care proxy"
+      ],
+      "offline": true
+    },
+    {
+      "id": "legal.contract",
+      "label": "Contract",
+      "pageTypes": ["legal.agreement"],
+      "hints": [
+        "this agreement is made",
+        "the parties agree",
+        "governing law",
+        "in witness whereof"
+      ],
+      "anchors": ["this agreement is made"]
+    },
+    {
+      "id": "legal.court-order",
+      "label": "Court order",
+      "pageTypes": ["legal.agreement"],
+      "hints": [
+        "court order",
+        "it is ordered",
+        "plaintiff and defendant",
+        "case number",
+        "judgment"
+      ],
+      "anchors": ["it is (hereby )?ordered", "court order"]
+    },
+    {
+      "id": "legal.letter",
+      "label": "Letter from a lawyer",
+      "pageTypes": [
+        "legal.agreement",
+        "legal.will",
+        "legal.trust",
+        "legal.power-of-attorney",
+        "legal.health-directive"
+      ],
+      "hints": ["law firm", "our client", "without prejudice", "engagement letter"],
+      "anchors": ["without prejudice"]
+    }
+  ]
 }

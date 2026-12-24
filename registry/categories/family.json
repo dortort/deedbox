@@ -375,6 +375,7 @@
         }
       ],
       "expects": ["family.pet-registration", "family.pet-vaccination"],
+      "folders": ["Health", "Registration"],
       "reminders": [
         {
           "id": "pet-licence-expiry",
@@ -508,7 +509,7 @@
         "machine readable zone",
         "place of birth"
       ],
-      "anchors": ["P<[A-Z]{3}[A-Z<]{20,}"],
+      "anchors": ["\\bP[A-Z<][A-Z<]{3}[A-Z<]*<<[A-Z<]*<<"],
       "offline": true
     },
     {
@@ -574,7 +575,9 @@
       "id": "family.social-security-card",
       "label": "Social security document",
       "pageTypes": ["family.person"],
-      "hints": ["social security number", "national insurance number", "social insurance number"]
+      "hints": ["social security number", "national insurance number", "social insurance number"],
+      "anchors": ["social security card", "(national|social) insurance number (card|letter)"],
+      "offline": true
     },
     {
       "id": "family.adoption-record",

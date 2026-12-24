@@ -6,6 +6,816 @@
   "icon": "property",
   "order": 400,
   "intro": "Homes, vehicles and other things of value.",
-  "types": [],
-  "documents": []
+  "types": [
+    {
+      "id": "property.real-estate",
+      "label": "Real estate",
+      "hints": [
+        "house",
+        "apartment",
+        "land",
+        "title deed",
+        "property address",
+        "landlord and tenant"
+      ],
+      "fields": [
+        {
+          "key": "address",
+          "label": "Address",
+          "kind": "address",
+          "primary": true
+        },
+        {
+          "key": "propertyKind",
+          "label": "Kind",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "house",
+              "label": "House"
+            },
+            {
+              "value": "apartment",
+              "label": "Apartment"
+            },
+            {
+              "value": "land",
+              "label": "Land"
+            },
+            {
+              "value": "holiday-home",
+              "label": "Holiday home"
+            },
+            {
+              "value": "commercial",
+              "label": "Commercial property"
+            },
+            {
+              "value": "storage",
+              "label": "Garage or storage"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "use",
+          "label": "How it is held",
+          "kind": "select",
+          "options": [
+            {
+              "value": "home",
+              "label": "Owned and lived in"
+            },
+            {
+              "value": "let",
+              "label": "Owned and let"
+            },
+            {
+              "value": "empty",
+              "label": "Owned and empty"
+            },
+            {
+              "value": "rented",
+              "label": "Rented from somebody"
+            }
+          ]
+        },
+        {
+          "key": "owners",
+          "label": "Owners",
+          "kind": "shares"
+        },
+        {
+          "key": "purchaseDate",
+          "label": "Bought on",
+          "kind": "date"
+        },
+        {
+          "key": "purchasePrice",
+          "label": "Purchase price",
+          "kind": "money"
+        },
+        {
+          "key": "value",
+          "label": "Value",
+          "kind": "money"
+        },
+        {
+          "key": "valueDate",
+          "label": "Value on",
+          "kind": "date"
+        },
+        {
+          "key": "titleNumber",
+          "label": "Title or parcel number",
+          "kind": "text"
+        },
+        {
+          "key": "yearBuilt",
+          "label": "Year built",
+          "kind": "number"
+        },
+        {
+          "key": "size",
+          "label": "Size",
+          "kind": "text"
+        },
+        {
+          "key": "landlord",
+          "label": "Landlord or agent",
+          "kind": "text"
+        },
+        {
+          "key": "rent",
+          "label": "Rent",
+          "kind": "money"
+        },
+        {
+          "key": "leaseEnds",
+          "label": "Lease ends",
+          "kind": "date"
+        },
+        {
+          "key": "propertyTaxDue",
+          "label": "Property tax due",
+          "kind": "date"
+        },
+        {
+          "key": "warrantyExpires",
+          "label": "Building warranty ends",
+          "kind": "date"
+        },
+        {
+          "key": "shutoffs",
+          "label": "Where to turn off water, gas and power",
+          "kind": "multiline"
+        }
+      ],
+      "expects": ["property.deed", "property.purchase-contract", "property.survey"],
+      "folders": ["Purchase", "Improvements", "Utilities"],
+      "reminders": [
+        {
+          "id": "lease-end",
+          "field": "leaseEnds",
+          "title": "Lease ends",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "property-tax",
+          "field": "propertyTaxDue",
+          "title": "Pay property tax",
+          "notify": ["P0D", "P7D"],
+          "repeat": "YEARLY"
+        },
+        {
+          "id": "warranty-end",
+          "field": "warrantyExpires",
+          "title": "Building warranty ends",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Owner",
+          "byField": "owners"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Landlord or agent",
+          "byField": "landlord"
+        },
+        {
+          "type": "insurance.home",
+          "label": "Insurance"
+        },
+        {
+          "type": "finance.mortgage",
+          "label": "Mortgage"
+        }
+      ],
+      "identifiers": ["titleNumber"]
+    },
+    {
+      "id": "property.vehicle",
+      "label": "Vehicle",
+      "hints": [
+        "vehicle registration",
+        "car",
+        "motorcycle",
+        "licence plate",
+        "vehicle identification number",
+        "odometer"
+      ],
+      "fields": [
+        {
+          "key": "make",
+          "label": "Make",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "model",
+          "label": "Model",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "modelYear",
+          "label": "Year",
+          "kind": "number"
+        },
+        {
+          "key": "vehicleKind",
+          "label": "Kind",
+          "kind": "select",
+          "options": [
+            {
+              "value": "car",
+              "label": "Car"
+            },
+            {
+              "value": "motorcycle",
+              "label": "Motorcycle"
+            },
+            {
+              "value": "van",
+              "label": "Van or truck"
+            },
+            {
+              "value": "camper",
+              "label": "Camper"
+            },
+            {
+              "value": "trailer",
+              "label": "Trailer"
+            },
+            {
+              "value": "boat",
+              "label": "Boat"
+            },
+            {
+              "value": "bicycle",
+              "label": "Bicycle"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "plate",
+          "label": "Registration plate",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "vin",
+          "label": "Vehicle identification number",
+          "kind": "text",
+          "validator": "vin"
+        },
+        {
+          "key": "owners",
+          "label": "Owners",
+          "kind": "list"
+        },
+        {
+          "key": "colour",
+          "label": "Colour",
+          "kind": "text"
+        },
+        {
+          "key": "registrationExpires",
+          "label": "Registration expires",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "inspectionDue",
+          "label": "Next inspection",
+          "kind": "date"
+        },
+        {
+          "key": "serviceDue",
+          "label": "Next service",
+          "kind": "date"
+        },
+        {
+          "key": "warrantyExpires",
+          "label": "Warranty ends",
+          "kind": "date"
+        },
+        {
+          "key": "purchaseDate",
+          "label": "Bought on",
+          "kind": "date"
+        },
+        {
+          "key": "purchasePrice",
+          "label": "Purchase price",
+          "kind": "money"
+        },
+        {
+          "key": "value",
+          "label": "Value",
+          "kind": "money"
+        },
+        {
+          "key": "valueDate",
+          "label": "Value on",
+          "kind": "date"
+        },
+        {
+          "key": "garage",
+          "label": "Garage or dealer",
+          "kind": "text"
+        }
+      ],
+      "expects": [
+        "property.vehicle-registration",
+        "property.vehicle-title",
+        "property.vehicle-inspection"
+      ],
+      "reminders": [
+        {
+          "id": "registration-expiry",
+          "field": "registrationExpires",
+          "title": "Renew vehicle registration",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "inspection",
+          "field": "inspectionDue",
+          "title": "Vehicle inspection due",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "service",
+          "field": "serviceDue",
+          "title": "Vehicle service due",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        },
+        {
+          "id": "warranty-end",
+          "field": "warrantyExpires",
+          "title": "Vehicle warranty ends",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Owner",
+          "byField": "owners"
+        },
+        {
+          "type": "contacts.company",
+          "label": "Garage or dealer",
+          "byField": "garage"
+        },
+        {
+          "type": "insurance.vehicle",
+          "label": "Insurance"
+        },
+        {
+          "type": "finance.auto-loan",
+          "label": "Loan"
+        }
+      ],
+      "identifiers": ["vin", "plate"]
+    },
+    {
+      "id": "property.valuable",
+      "label": "Valuable",
+      "hints": ["jewellery", "artwork", "antique", "appraisal", "serial number", "warranty card"],
+      "fields": [
+        {
+          "key": "valuableKind",
+          "label": "Kind",
+          "kind": "select",
+          "primary": true,
+          "options": [
+            {
+              "value": "jewellery",
+              "label": "Jewellery or watch"
+            },
+            {
+              "value": "art",
+              "label": "Art or antique"
+            },
+            {
+              "value": "instrument",
+              "label": "Musical instrument"
+            },
+            {
+              "value": "electronics",
+              "label": "Electronics"
+            },
+            {
+              "value": "appliance",
+              "label": "Appliance"
+            },
+            {
+              "value": "furniture",
+              "label": "Furniture"
+            },
+            {
+              "value": "collection",
+              "label": "Collection"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "maker",
+          "label": "Maker or artist",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "model",
+          "label": "Model",
+          "kind": "text"
+        },
+        {
+          "key": "serialNumber",
+          "label": "Serial number",
+          "kind": "text"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "kind": "multiline"
+        },
+        {
+          "key": "location",
+          "label": "Where it is kept",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "owner",
+          "label": "Owner",
+          "kind": "text"
+        },
+        {
+          "key": "purchaseDate",
+          "label": "Bought on",
+          "kind": "date"
+        },
+        {
+          "key": "purchasePrice",
+          "label": "Purchase price",
+          "kind": "money"
+        },
+        {
+          "key": "value",
+          "label": "Value",
+          "kind": "money"
+        },
+        {
+          "key": "valueDate",
+          "label": "Value on",
+          "kind": "date"
+        },
+        {
+          "key": "warrantyExpires",
+          "label": "Warranty ends",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "intendedFor",
+          "label": "Meant for",
+          "kind": "text",
+          "help": "Who should have it one day. A wish written here has no legal force."
+        }
+      ],
+      "expects": ["property.receipt", "property.appraisal", "property.warranty"],
+      "reminders": [
+        {
+          "id": "warranty-end",
+          "field": "warrantyExpires",
+          "title": "Warranty ends",
+          "notify": ["P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "family.person",
+          "label": "Owner",
+          "byField": "owner"
+        },
+        {
+          "type": "family.person",
+          "label": "Meant for",
+          "byField": "intendedFor"
+        }
+      ],
+      "identifiers": ["serialNumber"]
+    },
+    {
+      "id": "property.domain",
+      "label": "Domain name",
+      "hints": [
+        "domain name",
+        "domain registration",
+        "registrar",
+        "name servers",
+        "domain renewal"
+      ],
+      "fields": [
+        {
+          "key": "domainName",
+          "label": "Domain name",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "registrar",
+          "label": "Registrar",
+          "kind": "text",
+          "primary": true
+        },
+        {
+          "key": "registrant",
+          "label": "Registered to",
+          "kind": "text"
+        },
+        {
+          "key": "registeredDate",
+          "label": "Registered on",
+          "kind": "date"
+        },
+        {
+          "key": "expires",
+          "label": "Expires",
+          "kind": "date",
+          "primary": true
+        },
+        {
+          "key": "autoRenews",
+          "label": "Renews by itself",
+          "kind": "boolean"
+        },
+        {
+          "key": "renewalPrice",
+          "label": "Renewal price",
+          "kind": "money"
+        },
+        {
+          "key": "transferCode",
+          "label": "Transfer code",
+          "kind": "text",
+          "sensitive": true
+        },
+        {
+          "key": "nameServers",
+          "label": "Name servers",
+          "kind": "list"
+        },
+        {
+          "key": "usedFor",
+          "label": "Used for",
+          "kind": "text"
+        },
+        {
+          "key": "website",
+          "label": "Registrar’s website",
+          "kind": "url"
+        }
+      ],
+      "expects": ["property.domain-registration"],
+      "reminders": [
+        {
+          "id": "domain-expiry",
+          "field": "expires",
+          "title": "Renew domain name",
+          "notify": ["P0D", "P7D"],
+          "repeat": "NONE"
+        }
+      ],
+      "connects": [
+        {
+          "type": "contacts.company",
+          "label": "Registrar",
+          "byField": "registrar"
+        },
+        {
+          "type": "family.person",
+          "label": "Registered to",
+          "byField": "registrant"
+        },
+        {
+          "type": "business.company",
+          "label": "Business",
+          "byField": "registrant"
+        }
+      ],
+      "identifiers": ["domainName"]
+    }
+  ],
+  "documents": [
+    {
+      "id": "property.deed",
+      "label": "Deed",
+      "pageTypes": ["property.real-estate"],
+      "hints": [
+        "title deed",
+        "warranty deed",
+        "land registry",
+        "grantor and grantee",
+        "title register"
+      ],
+      "anchors": ["(title|warranty|quitclaim|transfer) deed", "land registry"]
+    },
+    {
+      "id": "property.purchase-contract",
+      "label": "Purchase contract",
+      "pageTypes": ["property.real-estate", "property.vehicle"],
+      "hints": [
+        "purchase agreement",
+        "contract of sale",
+        "buyer and seller",
+        "completion date",
+        "closing disclosure"
+      ],
+      "anchors": [
+        "(purchase|sales?) (agreement|contract)",
+        "contract (of|for) sale",
+        "closing disclosure"
+      ]
+    },
+    {
+      "id": "property.lease",
+      "label": "Lease",
+      "pageTypes": ["property.real-estate"],
+      "hints": ["lease agreement", "tenancy agreement", "landlord", "tenant", "security deposit"],
+      "anchors": ["(residential )?lease agreement", "tenancy agreement"]
+    },
+    {
+      "id": "property.survey",
+      "label": "Survey or floor plan",
+      "pageTypes": ["property.real-estate"],
+      "hints": ["land survey", "boundary", "floor plan", "site plan", "plat"],
+      "anchors": ["(land|boundary|building) survey"]
+    },
+    {
+      "id": "property.building-inspection",
+      "label": "Building inspection",
+      "pageTypes": ["property.real-estate"],
+      "hints": [
+        "home inspection",
+        "structural survey",
+        "condition report",
+        "energy performance certificate"
+      ],
+      "anchors": ["(home|building) inspection report", "energy performance certificate"]
+    },
+    {
+      "id": "property.building-permit",
+      "label": "Building permit",
+      "pageTypes": ["property.real-estate"],
+      "hints": [
+        "building permit",
+        "planning permission",
+        "certificate of occupancy",
+        "completion certificate"
+      ],
+      "anchors": ["building permit", "planning permission", "certificate of occupancy"]
+    },
+    {
+      "id": "property.tax-bill",
+      "label": "Property tax bill",
+      "pageTypes": ["property.real-estate"],
+      "hints": ["property tax", "council tax", "assessed value", "rates notice"],
+      "anchors": ["property tax (bill|statement|notice)", "council tax bill"]
+    },
+    {
+      "id": "property.utility-bill",
+      "label": "Utility bill",
+      "pageTypes": ["property.real-estate"],
+      "hints": ["electricity bill", "water bill", "gas bill", "meter reading", "kilowatt hours"],
+      "anchors": ["(electricity|water|gas|utility) bill"]
+    },
+    {
+      "id": "property.improvement",
+      "label": "Building work",
+      "pageTypes": ["property.real-estate"],
+      "hints": ["renovation", "contractor invoice", "estimate for work", "roof", "extension"]
+    },
+    {
+      "id": "property.vehicle-registration",
+      "label": "Vehicle registration",
+      "pageTypes": ["property.vehicle"],
+      "hints": [
+        "vehicle registration",
+        "registration certificate",
+        "registered keeper",
+        "licence plate number"
+      ],
+      "anchors": ["vehicle registration (certificate|card|document)", "registered keeper"],
+      "offline": true
+    },
+    {
+      "id": "property.vehicle-title",
+      "label": "Vehicle title",
+      "pageTypes": ["property.vehicle"],
+      "hints": ["certificate of title", "title number", "lienholder", "odometer reading"],
+      "anchors": ["certificate of title", "vehicle title"]
+    },
+    {
+      "id": "property.vehicle-inspection",
+      "label": "Vehicle inspection",
+      "pageTypes": ["property.vehicle"],
+      "hints": [
+        "roadworthiness test",
+        "emissions test",
+        "MOT test certificate",
+        "inspection sticker"
+      ],
+      "anchors": ["MOT test certificate", "vehicle inspection", "emissions (test|inspection)"]
+    },
+    {
+      "id": "property.vehicle-service",
+      "label": "Service record",
+      "pageTypes": ["property.vehicle"],
+      "hints": ["service history", "oil change", "labour and parts", "mileage"],
+      "anchors": ["service (history|record)"]
+    },
+    {
+      "id": "property.appraisal",
+      "label": "Appraisal",
+      "pageTypes": ["property.valuable", "property.real-estate"],
+      "hints": ["appraisal", "estimated value", "valuation certificate", "fair market value"],
+      "anchors": ["appraisal (report|certificate)", "valuation certificate"]
+    },
+    {
+      "id": "property.receipt",
+      "label": "Receipt",
+      "pageTypes": ["property.valuable", "property.vehicle"],
+      "hints": ["receipt", "amount paid", "order number", "proof of purchase"],
+      "anchors": ["proof of purchase"]
+    },
+    {
+      "id": "property.warranty",
+      "label": "Warranty",
+      "pageTypes": ["property.valuable", "property.vehicle", "property.real-estate"],
+      "hints": [
+        "limited warranty",
+        "warranty period",
+        "guarantee certificate",
+        "manufacturer’s warranty"
+      ],
+      "anchors": ["(limited|extended|manufacturer[’']s) warranty", "guarantee certificate"]
+    },
+    {
+      "id": "property.authenticity",
+      "label": "Certificate of authenticity",
+      "pageTypes": ["property.valuable"],
+      "hints": [
+        "certificate of authenticity",
+        "provenance",
+        "gemstone report",
+        "diamond grading report"
+      ],
+      "anchors": ["certificate of authenticity", "(diamond|gemstone) (grading )?report"]
+    },
+    {
+      "id": "property.photo",
+      "label": "Photo",
+      "pageTypes": ["property.valuable", "property.vehicle", "property.real-estate"],
+      "hints": ["photograph", "picture of the item"]
+    },
+    {
+      "id": "property.manual",
+      "label": "Manual",
+      "pageTypes": ["property.valuable", "property.vehicle", "property.real-estate"],
+      "hints": ["user manual", "owner’s manual", "instructions for use", "installation guide"],
+      "anchors": ["(user|owner[’']s) manual"]
+    },
+    {
+      "id": "property.domain-registration",
+      "label": "Domain registration",
+      "pageTypes": ["property.domain"],
+      "hints": ["domain registration", "domain renewal", "registrar", "name servers", "WHOIS"],
+      "anchors": ["domain (name )?(registration|renewal)"]
+    }
+  ]
 }
