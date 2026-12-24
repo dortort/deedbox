@@ -80,6 +80,8 @@ export interface Cache {
   ): Promise<void>;
   outbox(vaultId: string): Promise<(OutboxEntry & { key: number })[]>;
   dropOutbox(key: number): Promise<void>;
+  /** How many edits Drive does not have yet, in one partition or in all of them. */
+  unsent(vaultId?: string): Promise<number>;
   events(vaultId: string): Promise<(ActivityEvent & { key: number })[]>;
   dropEvents(keys: number[]): Promise<void>;
   /** The partitions with events that Drive may not have yet. */
@@ -162,7 +164,7 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
 
   /** `idOf` names the sign-in that a call belongs to, at the time it is made. */
   function handle(idOf: () => string | null): Cache {
-    async function queued<T extends object>(store: 'outbox' | 'events', vaultId: string) {
+    async function queued<T extends object>(store: 'outbox' | 'events', vaultId?: string) {
       const key = await cacheKey(db, idOf());
       if (!key) return [];
       const found: Promise<(T & { key: number })[]>[] = [];
@@ -255,6 +257,11 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
 
       outbox: (vaultId) => queued<OutboxEntry>('outbox', vaultId),
       dropOutbox: (key) => db.delete('outbox', key),
+      async unsent(vaultId) {
+        // An entry stays for a last check after its upload, and that is no reason to worry anybody.
+        const entries = await queued<OutboxEntry>('outbox', vaultId);
+        return entries.filter(({ uploadedAt }) => uploadedAt === undefined).length;
+      },
       events: (vaultId) => queued<ActivityEvent>('events', vaultId),
       async dropEvents(keys) {
         const tx = db.transaction('events', 'readwrite');

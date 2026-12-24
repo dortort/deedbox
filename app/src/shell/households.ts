@@ -32,7 +32,7 @@ export interface Households {
   /** Looks again, and shows the list even when there is only one. With none, it asks for one. */
   choose(): Promise<void>;
   retry(): Promise<void>;
-  /** Edits on this device that Drive does not have yet. */
+  /** Edits on this device that Drive does not have yet, in any household. */
   unsaved(): Promise<number>;
   signOut(): Promise<void>;
   stop(): void;
@@ -204,13 +204,7 @@ export function createHouseholds(
       await look(null, { list: true });
     },
     retry: start,
-    async unsaved() {
-      const session = await app.cache.session.get();
-      const partitions = ['private', ...(session?.vaultId ? [session.vaultId] : [])];
-      const waiting = await Promise.all(partitions.map((id) => app.cache.outbox(id)));
-      // An entry stays for a last check after its upload, and that is no reason to worry anybody.
-      return waiting.flat().filter(({ uploadedAt }) => uploadedAt === undefined).length;
-    },
+    unsaved: () => app.cache.unsent(),
     async signOut() {
       attempt += 1;
       // First, so that no job or poll writes to the cache while it is being wiped.

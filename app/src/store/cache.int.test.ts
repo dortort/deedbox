@@ -109,6 +109,16 @@ describe('apply', () => {
     expect(await cache.outbox('v')).toEqual([b]);
   });
 
+  it('counts what Drive does not have yet, in one vault or in all', async () => {
+    const cache = await signedIn();
+    expect(await cache.unsent()).toBe(0);
+    await cache.apply('v', { ...none, outbox: patch('a') });
+    await cache.apply('v', { ...none, outbox: { ...patch('b'), uploadedAt: 'now' } });
+    await cache.apply('private', { ...none, outbox: patch('c') });
+    expect(await cache.unsent('v')).toBe(1);
+    expect(await cache.unsent()).toBe(2);
+  });
+
   it('keeps events until they are dropped', async () => {
     const cache = await signedIn();
     await cache.apply('v', { ...none, events: [event('1'), event('2'), event('3')] });
