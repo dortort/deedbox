@@ -87,6 +87,23 @@ function drop(map: keyof PageDoc, key: string): Step {
   };
 }
 
+function derive(
+  [map, key]: [keyof PageDoc, string],
+  value: object | null,
+  from: Register<unknown>,
+): Step {
+  return (e, doc) => {
+    const before = (doc?.[map] as Record<string, Register> | undefined)?.[key];
+    if (before && before.t >= from.t) {
+      if (value === null) e.del([map, key]);
+      else e.set([map, key], value as Json);
+      return;
+    }
+    const { t, by } = from;
+    e.adopt([map, key], value === null ? { v: null, del: true, t, by } : { v: value, t, by });
+  };
+}
+
 interface FieldCall {
   value: FieldValue | null;
   src?: string;
@@ -135,7 +152,11 @@ function collect(change: (e: PageEditor) => void, strays: VaultFile[], by: strin
       calls.fields.set(key, { value, ...o });
     },
     connection: (pageId, value) => put('connections', pageId, value),
-    reminder(id, value) {
+    reminder(id, value, { from } = {}) {
+      if (from) {
+        steps.push(derive(['reminders', id], value, from));
+        return;
+      }
       put('reminders', id, value);
       if (value === null) steps.push(drop('reminderState', id));
     },

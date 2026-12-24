@@ -300,6 +300,43 @@ describe('editPage', () => {
     expect(await types()).toEqual(['reminder.create', 'reminder.done', 'reminder.remove']);
   });
 
+  it('does not log a reminder as done when that is undone', async () => {
+    await editPage(v, rex, (e) => e.reminder('r1', reminder));
+    for (const doneThrough of ['2027-05-01', '2028-05-01', '2027-05-01', null]) {
+      await editPage(v, rex, (e) => e.reminderState('r1', { doneThrough }));
+    }
+    expect(await types()).toEqual(['reminder.create', 'reminder.done', 'reminder.done']);
+  });
+
+  it('a reminder that follows a date bears its time, so what a person changed since wins', async () => {
+    const auto = { ...reminder, auto: 'pet-vaccination' };
+    const id = 'auto:pet-vaccination';
+    await editPage(v, rex, (e) => e.field('vaccinationDue', '2027-05-01'));
+    const from = page(rex)?.doc.fields['vaccinationDue'];
+    if (!from) throw new Error('the date was set');
+    await saved();
+    const other = await w.open(ann, ref);
+    await editPage(v, rex, (e) => e.reminder(id, auto, { from }));
+    expect(page(rex)?.doc.reminders[id]).toEqual({ v: auto, t: from.t, by: from.by });
+    await editPage(v, rex, (e) => {
+      e.reminder(id, { ...auto, notes: 'Bring the card' });
+      e.reminderState(id, { muted: true });
+    });
+    await saved();
+    // Has not seen the change yet, and derives the same later.
+    expect(page(rex, other)?.doc.reminders[id]).toBeUndefined();
+    await editPage(other, rex, (e) => e.reminder(id, auto, { from }));
+    await saved();
+    expect(record('Family/Rex').reminders[id]?.v?.notes).toBe('Bring the card');
+
+    // On top of a later change it is a change of its own.
+    await editPage(v, rex, (e) => e.reminder(id, { ...auto, due: '2027-06-01' }, { from }));
+    expect(page(rex)?.doc.reminders[id]?.v?.due).toBe('2027-06-01');
+    await editPage(v, rex, (e) => e.reminder(id, null, { from }));
+    expect(page(rex)?.doc.reminders[id]?.del).toBe(true);
+    expect(page(rex)?.doc.reminderState[id]?.v?.muted).toBe(true);
+  });
+
   it('merges file entries, and never keeps sensitive values in them', async () => {
     const extracted = { breed: 'Beagle', passportNumber: 'X123' };
     await editPage(v, rex, (e) => {
