@@ -222,7 +222,7 @@ it('Tabs bring the selected one into sight', async () => {
     label,
   }));
   mount(
-    <div style={{ width: '390px' }}>
+    <div style={{ width: '390px', paddingTop: '3000px' }}>
       <Tabs label="Household" tabs={tabs} selected="Activity" onSelect={() => {}}>
         Panel
       </Tabs>
@@ -234,6 +234,7 @@ it('Tabs bring the selected one into sight', async () => {
   await expect
     .poll(() => right(page.getByRole('tab', { name: 'Activity' }).element()))
     .toBeLessThanOrEqual(right(list) + 1);
+  expect(scrollY).toBe(0);
 });
 
 describe('SortableList', () => {
