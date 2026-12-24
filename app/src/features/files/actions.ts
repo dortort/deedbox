@@ -56,6 +56,17 @@ export const actions: FileAction[] = [
   },
   {
     target: 'file',
+    id: 'type',
+    order: 350,
+    title: () => t('typeAction'),
+    icon: 'file',
+    when: mayChange,
+    async run({ vault, file }) {
+      await openDialog(() => import('./TypeDialog.tsx'), { vault, file });
+    },
+  },
+  {
+    target: 'file',
     id: 'move',
     order: 400,
     title: () => t('moveAction'),

@@ -23,6 +23,7 @@ vi.mock('../../vault/ops/files.ts', () => ({
   renameFile: vi.fn(async () => {}),
   renameFolder: vi.fn(async () => {}),
   reorderFiles: vi.fn(async () => {}),
+  setFileType: vi.fn(async () => {}),
   trashFile: vi.fn(async () => {}),
   trashFolder: vi.fn(async () => {}),
   unlinkFile: vi.fn(async () => {}),
@@ -382,6 +383,44 @@ describe('one file', () => {
     await submit('Delete');
     await expect.poll(() => route.value.path).toBe('/p/trip');
     expect(trashFile).toHaveBeenCalledOnce();
+  });
+
+  it('gets its type from its menu or its details', async () => {
+    const { setFileType } = vi.mocked(ops);
+    const home = household({ content: async () => new Blob(['x']) });
+    show(home, <File params={{ fileId: 'policy' }} />);
+    const facts = page.getByRole('region', { name: 'Details' });
+    await expect.element(facts).toMatchTextContent(/Document type\s*Policy/);
+    await choose('Policy.pdf', 'Document type…');
+    const field = page.getByRole('dialog').getByRole('combobox', { name: 'Document type' });
+    await userEvent.click(field);
+    const options = page.getByRole('option').elements();
+    expect(options.slice(1, 4).every((o) => o.textContent?.endsWith('Insurance'))).toBe(true);
+    await expectAccessible();
+    await userEvent.fill(field, 'passport');
+    await userEvent.keyboard('{Enter}');
+    await submit('Save');
+    await expect
+      .poll(() => setFileType.mock.calls)
+      .toEqual([[home.v, 'policy', 'family.passport']]);
+
+    await userEvent.click(button('Change the document type'));
+    await pick('Document type', 'No type');
+    setFileType.mockRejectedValueOnce(new GoogleError('offline', 0, 'x'));
+    await submit('Save');
+    await expect.element(page.getByText(/^The document type was not saved/)).toBeVisible();
+    await submit('Save');
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+    expect(setFileType).toHaveBeenLastCalledWith(home.v, 'policy', null);
+  });
+
+  it('shows its type without a way to change it to those who can only read', async () => {
+    const files = [{ id: 'scan', entry: { docType: 'family.passport' }, dest: HOME, can: NO }];
+    show(household({ files }), <File params={{ fileId: 'scan' }} />);
+    await expect.element(page.getByText('Passport', { exact: true })).toBeVisible();
+    expect(button('Change the document type').query()).toBeNull();
+    await userEvent.click(button(/^Actions for/));
+    expect(page.getByRole('menuitem', { name: 'Document type…' }).query()).toBeNull();
   });
 
   it('that is gone leads back to the others', async () => {
