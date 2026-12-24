@@ -1,7 +1,12 @@
-.screen {
+.screen,
+.step {
   display: grid;
   gap: var(--space-5);
   max-width: 44rem;
+}
+
+.step:focus {
+  outline: none;
 }
 
 .list {
@@ -23,8 +28,7 @@
 }
 
 .badges,
-.buttons,
-.footer {
+.buttons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -32,12 +36,4 @@
 
 .muted {
   color: var(--muted);
-}
-
-/* Within reach also under a long list. */
-.footer {
-  position: sticky;
-  bottom: var(--bar-height, 0px);
-  padding: var(--space-3) 0;
-  background: var(--bg);
 }

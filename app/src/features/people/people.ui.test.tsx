@@ -24,6 +24,7 @@ const record = (id: string) => {
 };
 const titles = () => [...v.model.pages.value.values()].map(({ title }) => title).toSorted();
 const button = (name: string) => page.getByRole('button', { name, exact: true });
+const step = () => page.getByRole('group', { name: 'Import contacts' });
 const hosts = (
   <>
     <DialogHost />
@@ -63,6 +64,7 @@ it('imports what is selected and leaves out who is known already', async () => {
   showImport();
   await expectAccessible();
   await choose('FN:Dana Lee', 'FN:Zoe Fox\r\nTEL:555 0100', 'FN:Acme\r\nORG:Acme', 'X:1');
+  await expect.element(step()).toHaveFocus();
   await expect.element(page.getByRole('heading', { name: '3 contacts found' })).toBeVisible();
   await expect.element(page.getByText('1 card could not be read and is left out.')).toBeVisible();
   await expect.element(page.getByText('Same name as Dana Lee')).toBeVisible();
@@ -75,11 +77,26 @@ it('imports what is selected and leaves out who is known already', async () => {
   await userEvent.click(page.getByRole('checkbox', { name: 'Zoe Fox' }));
   await userEvent.click(button('Import 1 contact'));
   await expect.element(page.getByText('1 contact imported')).toBeVisible();
+  await expect.element(step()).toHaveFocus();
   expect(titles()).toEqual(['Dana Lee', 'Zoe Fox']);
   await expectAccessible();
   await userEvent.click(button('Import more'));
   await choose();
   await expect.element(page.getByText(/^No contacts were found/)).toBeVisible();
+});
+
+it('says when a file cannot be read', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  showImport();
+  const gone = vi
+    .spyOn(File.prototype, 'arrayBuffer')
+    .mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+  await choose('FN:Dana Lee');
+  await expect.element(page.getByText(/^The file could not be read/)).toBeVisible();
+  gone.mockRestore();
+  await choose('FN:Dana Lee');
+  await expect.element(button('Import 1 contact')).toBeEnabled();
+  warn.mockRestore();
 });
 
 it('says how many failed and imports them with another try', async () => {
@@ -110,6 +127,7 @@ it('stops in the middle and goes on from there', async () => {
   await choose(...'ABCDEF'.split('').map((name) => `FN:${name}`));
   await userEvent.click(button('Import 6 contacts'));
   await expect.element(page.getByRole('progressbar')).toBeVisible();
+  await expect.element(step()).toHaveFocus();
   await expectAccessible();
   await userEvent.click(button('Stop'));
   release();
