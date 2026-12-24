@@ -19,5 +19,5 @@ export default {
   gone: 'The folder of this household is no longer in your Google Drive. If you moved it to the trash by mistake, restore it there and reload.',
   stepForget: 'Removing it from this device',
   stepTrash: 'Moving the folder to the trash of Google Drive',
-  typeName: 'Type {name} to confirm',
+  typeName: 'Type “{name}” to confirm',
 } as const satisfies Messages;
