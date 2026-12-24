@@ -365,6 +365,25 @@ describe('a calendar that is gone from Google', () => {
     expect(titles()).toEqual(['Renew the insurance']);
   });
 
+  it('is not the new one that another device has made meanwhile', async () => {
+    const laptop = await w.app(ann);
+    let isAsked = false;
+    const v = await mirrored({
+      async before({ url }) {
+        if (!isAsked || !url.includes('/calendar/v3/')) return;
+        isAsked = false;
+        await prefsOf(laptop).edit((e) => e.set(['calendars', ref.id], 'new'));
+      },
+    });
+    await byHand('DELETE');
+    await setReminder(v, { due: '2027-06-01' });
+    isAsked = true;
+    await mirror(v);
+    const prefs = await prefsOf(await w.app(ann)).load();
+    expect(calendarOf(prefs, v.id)).toBe('new');
+    expect(offerOf(prefs, v.id)).toBeNull();
+  });
+
   it('is not one whose event was deleted while it was changed', async () => {
     const v = await mirrored();
     await setReminder(v, { due: '2027-06-01' });
@@ -483,7 +502,7 @@ describe('leftCalendars', () => {
     expect(await leftCalendars(app)).toEqual([{ vaultId: ref.id, name: 'Rivers' }]);
   });
 
-  it('finds the calendar of somebody whose access was narrowed', async () => {
+  it.each(['ended', 'was narrowed to looking'])('finds it when the access %s', async (how) => {
     ref = await seedVault(w.google, ann, { name: 'Rivers', pages: PAGES }, { as: 'full' });
     const v = await device();
     await turnOnCalendar(v);
@@ -492,7 +511,8 @@ describe('leftCalendars', () => {
     const owner = await w.app(w.google.user('owner@example.com'));
     const permissions = await owner.drive.permissions.list(ref.id);
     const mine = permissions.find(({ emailAddress }) => emailAddress === ann.email);
-    await owner.drive.permissions.delete(ref.id, mine?.id ?? '');
+    if (how === 'ended') await owner.drive.permissions.delete(ref.id, mine?.id ?? '');
+    else await owner.drive.permissions.update(ref.id, mine?.id ?? '', { role: 'reader' });
     expect(await leftCalendars(await w.app(ann))).toMatchObject([{ vaultId: ref.id }]);
   });
 
