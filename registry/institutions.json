@@ -1,0 +1,2183 @@
+[
+  {
+    "name": "A1 Telekom Austria",
+    "aliases": ["A1 Telekom"],
+    "country": "AT",
+    "website": "https://www.a1.net/"
+  },
+  { "name": "AAMI", "aliases": [], "country": "AU", "website": "https://www.aami.com.au/" },
+  {
+    "name": "ABN AMRO",
+    "aliases": ["ABN AMRO Bank"],
+    "country": "NL",
+    "website": "https://www.abnamro.com/"
+  },
+  {
+    "name": "Absa Group",
+    "aliases": ["Absa Bank"],
+    "country": "ZA",
+    "website": "https://www.absa.africa/"
+  },
+  {
+    "name": "ADAC",
+    "aliases": ["Allgemeiner Deutscher Automobil-Club"],
+    "country": "DE",
+    "website": "https://www.adac.de/"
+  },
+  {
+    "name": "Admiral Group",
+    "aliases": ["Admiral Insurance"],
+    "country": "GB",
+    "website": "https://www.admiral.com/"
+  },
+  {
+    "name": "ADT Inc.",
+    "aliases": ["ADT Security Services"],
+    "country": "US",
+    "website": "https://www.adt.com/"
+  },
+  { "name": "Aegon", "aliases": [], "country": "NL", "website": "https://www.aegon.com/" },
+  { "name": "Aetna", "aliases": [], "country": "US", "website": "https://www.aetna.com/" },
+  {
+    "name": "Aflac",
+    "aliases": ["American Family Life Assurance Company"],
+    "country": "US",
+    "website": "https://www.aflac.com/"
+  },
+  { "name": "Ageas", "aliases": [], "country": "BE", "website": "https://www.ageas.com/" },
+  { "name": "AGL Energy", "aliases": [], "country": "AU", "website": "https://www.agl.com.au/" },
+  { "name": "AIA Group", "aliases": [], "country": "HK", "website": "https://www.aia.com/" },
+  { "name": "AJ Bell", "aliases": [], "country": "GB", "website": "https://www.ajbell.co.uk/" },
+  {
+    "name": "Allianz",
+    "aliases": ["Allianz Versicherung", "Allianz SE", "Allianz Versicherungs-AG"],
+    "country": "DE",
+    "website": "https://www.allianz.com/"
+  },
+  {
+    "name": "Allianz Australia",
+    "aliases": [],
+    "country": "AU",
+    "website": "https://www.allianz.com.au/"
+  },
+  {
+    "name": "Allied Irish Banks",
+    "aliases": ["AIB Group"],
+    "country": "IE",
+    "website": "https://aib.ie/"
+  },
+  {
+    "name": "Allstate",
+    "aliases": ["Allstate Insurance"],
+    "country": "US",
+    "website": "https://www.allstate.com/"
+  },
+  {
+    "name": "Ally Bank",
+    "aliases": ["Ally Financial", "Ally Invest"],
+    "country": "US",
+    "website": "https://www.ally.com/"
+  },
+  {
+    "name": "Amazon",
+    "aliases": ["Amazon.com", "Amazon Web Services"],
+    "country": "US",
+    "website": "https://www.amazon.com/"
+  },
+  {
+    "name": "American Automobile Association",
+    "aliases": ["AAA Insurance"],
+    "country": "US",
+    "website": "https://www.aaa.com/",
+    "phone": "+1 800 222 4357"
+  },
+  {
+    "name": "American Electric Power",
+    "aliases": ["AEP Ohio", "AEP Texas"],
+    "country": "US",
+    "website": "https://www.aep.com/"
+  },
+  {
+    "name": "American Express",
+    "aliases": ["Amex"],
+    "country": "US",
+    "website": "https://www.americanexpress.com/"
+  },
+  {
+    "name": "American Family Insurance",
+    "aliases": ["AmFam", "American Family Mutual"],
+    "country": "US",
+    "website": "https://www.amfam.com/",
+    "phone": "+1 800 692 6326"
+  },
+  {
+    "name": "American International Group",
+    "aliases": ["AIG"],
+    "country": "US",
+    "website": "https://www.aig.com/"
+  },
+  {
+    "name": "American Water",
+    "aliases": ["American Water Works"],
+    "country": "US",
+    "website": "https://www.amwater.com/"
+  },
+  {
+    "name": "Amica Mutual Insurance",
+    "aliases": ["Amica Mutual", "Amica"],
+    "country": "US",
+    "website": "https://www.amica.com/",
+    "phone": "+1 800 242 6422"
+  },
+  {
+    "name": "Anglian Water",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.anglianwater.co.uk/"
+  },
+  {
+    "name": "ANZ Bank",
+    "aliases": ["Australia and New Zealand Banking Group"],
+    "country": "AU",
+    "website": "https://www.anz.com.au/"
+  },
+  {
+    "name": "Apple Inc.",
+    "aliases": ["AppleCare"],
+    "country": "US",
+    "website": "https://www.apple.com/",
+    "phone": "+1 800 275 2273"
+  },
+  {
+    "name": "Arizona Public Service",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.aps.com/"
+  },
+  { "name": "ASB Bank", "aliases": [], "country": "NZ", "website": "https://www.asb.co.nz/" },
+  { "name": "Assurant", "aliases": [], "country": "US", "website": "https://www.assurant.com/" },
+  {
+    "name": "AT&T",
+    "aliases": ["AT&T Mobility"],
+    "country": "US",
+    "website": "https://www.att.com/"
+  },
+  {
+    "name": "Australian Taxation Office",
+    "aliases": [],
+    "country": "AU",
+    "website": "https://www.ato.gov.au/"
+  },
+  {
+    "name": "AustralianSuper",
+    "aliases": [],
+    "country": "AU",
+    "website": "https://www.australiansuper.com/",
+    "phone": "+61 1300 300 273"
+  },
+  {
+    "name": "Auto-Owners Insurance",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.auto-owners.com/"
+  },
+  {
+    "name": "Automatic Data Processing",
+    "aliases": ["ADP"],
+    "country": "US",
+    "website": "https://www.adp.com/"
+  },
+  {
+    "name": "Aviva",
+    "aliases": ["Aviva Insurance", "Aviva Life"],
+    "country": "GB",
+    "website": "https://www.aviva.co.uk/"
+  },
+  {
+    "name": "AXA",
+    "aliases": ["AXA Insurance", "AXA Assurances"],
+    "country": "FR",
+    "website": "https://www.axa.com/"
+  },
+  { "name": "Axis Bank", "aliases": [], "country": "IN", "website": "https://www.axis.bank.in/" },
+  {
+    "name": "Banco Sabadell",
+    "aliases": [],
+    "country": "ES",
+    "website": "https://www.bancsabadell.com/"
+  },
+  {
+    "name": "Banco Santander",
+    "aliases": [],
+    "country": "ES",
+    "website": "https://www.santander.com/"
+  },
+  {
+    "name": "Bank of America",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.bankofamerica.com/"
+  },
+  {
+    "name": "Bank of Ireland",
+    "aliases": [],
+    "country": "IE",
+    "website": "https://www.bankofireland.com/"
+  },
+  {
+    "name": "Bank of New Zealand",
+    "aliases": [],
+    "country": "NZ",
+    "website": "https://www.bnz.co.nz/",
+    "phone": "+64 800 240 000"
+  },
+  {
+    "name": "Bank of Scotland",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.bankofscotland.co.uk/"
+  },
+  {
+    "name": "Barclays",
+    "aliases": ["Barclays Bank", "Barclaycard"],
+    "country": "GB",
+    "website": "https://www.barclays.co.uk/",
+    "phone": "+44 345 734 5345"
+  },
+  {
+    "name": "Barmer",
+    "aliases": ["BARMER Ersatzkasse"],
+    "country": "DE",
+    "website": "https://www.barmer.de/",
+    "phone": "+49 800 3331010"
+  },
+  {
+    "name": "BBVA",
+    "aliases": ["Banco Bilbao Vizcaya Argentaria"],
+    "country": "ES",
+    "website": "https://www.bbva.com/"
+  },
+  {
+    "name": "BC Hydro",
+    "aliases": [],
+    "country": "CA",
+    "website": "https://www.bchydro.com/",
+    "phone": "+1 800 224 9376"
+  },
+  {
+    "name": "Belfius",
+    "aliases": ["Belfius Bank"],
+    "country": "BE",
+    "website": "https://www.belfius.be/"
+  },
+  {
+    "name": "Bell Canada",
+    "aliases": ["Bell Mobility"],
+    "country": "CA",
+    "website": "https://www.bell.ca/"
+  },
+  {
+    "name": "Bendigo Bank",
+    "aliases": ["Bendigo and Adelaide Bank"],
+    "country": "AU",
+    "website": "https://www.bendigobank.com.au/"
+  },
+  {
+    "name": "Best Buy",
+    "aliases": ["Geek Squad"],
+    "country": "US",
+    "website": "https://www.bestbuy.com/"
+  },
+  {
+    "name": "Betterment",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.betterment.com/"
+  },
+  {
+    "name": "Bharti Airtel",
+    "aliases": ["Airtel India"],
+    "country": "IN",
+    "website": "https://www.airtel.in/"
+  },
+  { "name": "BlackRock", "aliases": [], "country": "US", "website": "https://www.blackrock.com/" },
+  {
+    "name": "Blue Cross Blue Shield Association",
+    "aliases": ["Blue Cross Blue Shield", "Blue Cross and Blue Shield"],
+    "country": "US",
+    "website": "https://www.bcbs.com/",
+    "phone": "+1 888 574 4704"
+  },
+  {
+    "name": "BMO",
+    "aliases": ["Bank of Montreal", "BMO Harris Bank", "BMO Bank"],
+    "country": "CA",
+    "website": "https://www.bmo.com/"
+  },
+  { "name": "BNP Paribas", "aliases": [], "country": "FR", "website": "https://group.bnpparibas/" },
+  {
+    "name": "Boursorama",
+    "aliases": ["BoursoBank"],
+    "country": "FR",
+    "website": "https://www.boursorama.com/"
+  },
+  {
+    "name": "Bradesco",
+    "aliases": ["Banco Bradesco"],
+    "country": "BR",
+    "website": "https://banco.bradesco/"
+  },
+  {
+    "name": "British Gas",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.britishgas.co.uk/"
+  },
+  {
+    "name": "BT Group",
+    "aliases": ["British Telecom", "British Telecommunications"],
+    "country": "GB",
+    "website": "https://www.bt.com/"
+  },
+  { "name": "Bunq", "aliases": [], "country": "NL", "website": "https://www.bunq.com/" },
+  {
+    "name": "Bupa",
+    "aliases": ["British United Provident Association"],
+    "country": "GB",
+    "website": "https://www.bupa.co.uk/"
+  },
+  {
+    "name": "Caixa Geral de Depósitos",
+    "aliases": [],
+    "country": "PT",
+    "website": "https://www.cgd.pt/"
+  },
+  { "name": "CaixaBank", "aliases": [], "country": "ES", "website": "https://www.caixabank.es/" },
+  {
+    "name": "Canada Life",
+    "aliases": ["Great-West Life"],
+    "country": "CA",
+    "website": "https://www.canadalife.com/"
+  },
+  {
+    "name": "Canada Revenue Agency",
+    "aliases": ["Agence du revenu du Canada"],
+    "country": "CA",
+    "website": "https://canada.ca/revenue-agency"
+  },
+  {
+    "name": "Canadian Imperial Bank of Commerce",
+    "aliases": ["CIBC"],
+    "country": "CA",
+    "website": "https://www.cibc.com/"
+  },
+  {
+    "name": "Capital One",
+    "aliases": ["Capital One Bank"],
+    "country": "US",
+    "website": "https://www.capitalone.com/",
+    "phone": "+1 877 383 4802"
+  },
+  {
+    "name": "Capitec Bank",
+    "aliases": [],
+    "country": "ZA",
+    "website": "https://www.capitecbank.co.za/"
+  },
+  {
+    "name": "Centene",
+    "aliases": ["Ambetter"],
+    "country": "US",
+    "website": "https://www.centene.com/"
+  },
+  {
+    "name": "CenturyLink",
+    "aliases": ["Lumen Technologies"],
+    "country": "US",
+    "website": "https://www.centurylink.com/"
+  },
+  {
+    "name": "Charles Schwab",
+    "aliases": ["Charles Schwab & Co.", "Schwab Bank"],
+    "country": "US",
+    "website": "https://www.schwab.com/",
+    "phone": "+1 800 435 4000"
+  },
+  {
+    "name": "Charter Communications",
+    "aliases": ["Charter Spectrum", "Spectrum Mobile"],
+    "country": "US",
+    "website": "https://www.charter.com/"
+  },
+  {
+    "name": "Chase Bank",
+    "aliases": ["JPMorgan Chase", "Chase Credit Card", "Chase Sapphire", "Chase Freedom"],
+    "country": "US",
+    "website": "https://www.chase.com/"
+  },
+  {
+    "name": "Chubb",
+    "aliases": ["Chubb Limited", "Chubb Insurance"],
+    "country": "US",
+    "website": "https://www.chubb.com/"
+  },
+  {
+    "name": "Churchill Insurance",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.churchill.com/"
+  },
+  {
+    "name": "Cigna",
+    "aliases": ["Cigna Healthcare", "The Cigna Group"],
+    "country": "US",
+    "website": "https://www.cigna.com/"
+  },
+  {
+    "name": "Citibank",
+    "aliases": ["Citigroup", "Citibank N.A."],
+    "country": "US",
+    "website": "https://www.citi.com/"
+  },
+  {
+    "name": "Citizens Bank",
+    "aliases": ["Citizens Financial Group"],
+    "country": "US",
+    "website": "https://www.citizensbank.com/"
+  },
+  {
+    "name": "Cleveland Clinic",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.clevelandclinic.org/",
+    "phone": "+1 800 223 2273"
+  },
+  {
+    "name": "Cloudflare",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.cloudflare.com/"
+  },
+  { "name": "CNP Assurances", "aliases": [], "country": "FR", "website": "https://www.cnp.fr/" },
+  { "name": "Coinbase", "aliases": [], "country": "US", "website": "https://www.coinbase.com/" },
+  {
+    "name": "Colonial Penn",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.colonialpenn.com/"
+  },
+  {
+    "name": "Comcast",
+    "aliases": ["Xfinity"],
+    "country": "US",
+    "website": "https://corporate.comcast.com/"
+  },
+  {
+    "name": "Comerica",
+    "aliases": ["Comerica Bank"],
+    "country": "US",
+    "website": "https://www.comerica.com/"
+  },
+  {
+    "name": "Commerzbank",
+    "aliases": [],
+    "country": "DE",
+    "website": "https://www.commerzbank.de/",
+    "phone": "+49 69 13620"
+  },
+  {
+    "name": "Commonwealth Bank of Australia",
+    "aliases": ["Commonwealth Bank", "CommBank"],
+    "country": "AU",
+    "website": "https://www.commbank.com.au/",
+    "phone": "+61 13 2221"
+  },
+  {
+    "name": "Commonwealth Edison",
+    "aliases": ["ComEd"],
+    "country": "US",
+    "website": "https://www.comed.com/"
+  },
+  {
+    "name": "Consolidated Edison",
+    "aliases": ["Con Edison", "ConEd"],
+    "country": "US",
+    "website": "https://www.coned.com/",
+    "phone": "+1 800 752 6633"
+  },
+  {
+    "name": "Consumers Energy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.consumersenergy.com/",
+    "phone": "+1 800 477 5050"
+  },
+  {
+    "name": "Costco",
+    "aliases": ["Costco Wholesale"],
+    "country": "US",
+    "website": "https://www.costco.com/"
+  },
+  { "name": "Coutts", "aliases": [], "country": "GB", "website": "https://www.coutts.com/" },
+  {
+    "name": "Coventry Building Society",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.coventrybuildingsociety.co.uk/"
+  },
+  {
+    "name": "Cox Communications",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.cox.com/"
+  },
+  { "name": "CPS Energy", "aliases": [], "country": "US", "website": "https://www.cpsenergy.com/" },
+  {
+    "name": "Crédit Agricole",
+    "aliases": ["Credit Agricole"],
+    "country": "FR",
+    "website": "https://www.credit-agricole.com/"
+  },
+  {
+    "name": "Crédit Mutuel",
+    "aliases": ["Credit Mutuel"],
+    "country": "FR",
+    "website": "https://www.creditmutuel.fr/"
+  },
+  {
+    "name": "CVS Health",
+    "aliases": ["CVS Pharmacy", "CVS Caremark"],
+    "country": "US",
+    "website": "https://cvshealth.com/",
+    "phone": "+1 800 746 7287"
+  },
+  { "name": "Danske Bank", "aliases": [], "country": "DK", "website": "https://danskebank.com/" },
+  { "name": "DBS Bank", "aliases": [], "country": "SG", "website": "https://www.dbs.com.sg/" },
+  { "name": "Debeka", "aliases": [], "country": "DE", "website": "https://www.debeka.de/" },
+  {
+    "name": "Delta Dental",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.deltadental.com/"
+  },
+  {
+    "name": "Department of Veterans Affairs",
+    "aliases": ["Veterans Affairs", "U.S. Department of Veterans Affairs"],
+    "country": "US",
+    "website": "https://www.va.gov/",
+    "phone": "+1 800 827 1000"
+  },
+  {
+    "name": "Desjardins Group",
+    "aliases": ["Desjardins"],
+    "country": "CA",
+    "website": "https://www.desjardins.com/"
+  },
+  {
+    "name": "Deutsche Bank",
+    "aliases": [],
+    "country": "DE",
+    "website": "https://www.deutsche-bank.de/"
+  },
+  {
+    "name": "Deutsche Telekom",
+    "aliases": ["Telekom Deutschland"],
+    "country": "DE",
+    "website": "https://www.telekom.com/",
+    "phone": "+49 228 1810"
+  },
+  {
+    "name": "Die Mobiliar",
+    "aliases": ["Swiss Mobiliar"],
+    "country": "CH",
+    "website": "https://www.mobiliar.ch/"
+  },
+  {
+    "name": "Direct Line",
+    "aliases": ["Direct Line Insurance", "Direct Line Group"],
+    "country": "GB",
+    "website": "https://www.directline.com/"
+  },
+  {
+    "name": "DirecTV",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.directv.com/",
+    "phone": "+1 800 531 5000"
+  },
+  {
+    "name": "Discover Bank",
+    "aliases": ["Discover Card", "Discover Financial Services"],
+    "country": "US",
+    "website": "https://www.discover.com/",
+    "phone": "+1 800 347 2683"
+  },
+  {
+    "name": "Discovery Limited",
+    "aliases": ["Discovery Health"],
+    "country": "ZA",
+    "website": "https://www.discovery.co.za/"
+  },
+  {
+    "name": "Dish Network",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.dish.com/",
+    "phone": "+1 800 333 3474"
+  },
+  {
+    "name": "DKB",
+    "aliases": ["Deutsche Kreditbank"],
+    "country": "DE",
+    "website": "https://www.dkb.de/"
+  },
+  { "name": "DNB", "aliases": ["DNB Bank"], "country": "NO", "website": "https://www.dnb.no/" },
+  {
+    "name": "Dominion Energy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.dominionenergy.com/"
+  },
+  {
+    "name": "Driver and Vehicle Licensing Agency",
+    "aliases": ["DVLA"],
+    "country": "GB",
+    "website": "https://gov.uk/dvla"
+  },
+  {
+    "name": "DTE Energy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.dteenergy.com/",
+    "phone": "+1 800 477 4747"
+  },
+  {
+    "name": "Duke Energy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.duke-energy.com/"
+  },
+  { "name": "DZ Bank", "aliases": [], "country": "DE", "website": "https://www.dzbank.de/" },
+  {
+    "name": "E-Trade",
+    "aliases": ["E*TRADE", "E*Trade Securities"],
+    "country": "US",
+    "website": "https://www.etrade.com/",
+    "phone": "+1 800 387 2331"
+  },
+  {
+    "name": "E.ON",
+    "aliases": ["E.ON Energie Deutschland"],
+    "country": "DE",
+    "website": "https://www.eon.com/"
+  },
+  {
+    "name": "E.ON UK",
+    "aliases": ["E.ON Next", "E.ON Energy"],
+    "country": "GB",
+    "website": "https://www.eonenergy.com/"
+  },
+  { "name": "EDF Energy", "aliases": [], "country": "GB", "website": "https://www.edfenergy.com/" },
+  {
+    "name": "Edward Jones",
+    "aliases": ["Edward Jones Investments"],
+    "country": "US",
+    "website": "https://www.edwardjones.com/"
+  },
+  { "name": "EE Limited", "aliases": [], "country": "GB", "website": "https://www.ee.co.uk/" },
+  { "name": "Eir", "aliases": ["eircom"], "country": "IE", "website": "https://www.eir.ie/" },
+  {
+    "name": "Electric Ireland",
+    "aliases": [],
+    "country": "IE",
+    "website": "https://www.electricireland.ie/"
+  },
+  {
+    "name": "Elevance Health",
+    "aliases": ["Anthem Blue Cross", "Anthem Inc."],
+    "country": "US",
+    "website": "https://www.elevancehealth.com/"
+  },
+  {
+    "name": "Emirates NBD",
+    "aliases": [],
+    "country": "AE",
+    "website": "https://www.emiratesnbd.com/",
+    "phone": "+971 600 540000"
+  },
+  {
+    "name": "Empower Retirement",
+    "aliases": ["Empower Annuity Insurance Company"],
+    "country": "US",
+    "website": "https://www.empower.com/"
+  },
+  {
+    "name": "Enbridge",
+    "aliases": ["Enbridge Gas"],
+    "country": "CA",
+    "website": "https://www.enbridge.com/"
+  },
+  {
+    "name": "EnBW",
+    "aliases": ["EnBW Energie Baden-Württemberg"],
+    "country": "DE",
+    "website": "https://www.enbw.com/"
+  },
+  { "name": "Endesa", "aliases": [], "country": "ES", "website": "https://www.endesa.com/" },
+  {
+    "name": "Enel",
+    "aliases": ["Enel Energia"],
+    "country": "IT",
+    "website": "https://www.enel.com/"
+  },
+  {
+    "name": "EnergyAustralia",
+    "aliases": [],
+    "country": "AU",
+    "website": "https://www.energyaustralia.com.au/"
+  },
+  { "name": "Engie", "aliases": [], "country": "FR", "website": "https://www.engie.com/" },
+  {
+    "name": "Eni",
+    "aliases": ["Eni Plenitude"],
+    "country": "IT",
+    "website": "https://www.eni.com/"
+  },
+  {
+    "name": "Entergy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.entergy.com/",
+    "phone": "+1 800 368 3749"
+  },
+  {
+    "name": "Ergo Group",
+    "aliases": ["ERGO Versicherung"],
+    "country": "DE",
+    "website": "https://www.ergo.com/"
+  },
+  {
+    "name": "Erie Insurance",
+    "aliases": ["Erie Insurance Exchange", "Erie Indemnity"],
+    "country": "US",
+    "website": "https://www.erieinsurance.com/"
+  },
+  {
+    "name": "Erste Group",
+    "aliases": ["Erste Bank"],
+    "country": "AT",
+    "website": "https://www.erstegroup.com/"
+  },
+  { "name": "Esure", "aliases": [], "country": "GB", "website": "https://www.esure.com/" },
+  {
+    "name": "Eversource Energy",
+    "aliases": ["Eversource"],
+    "country": "US",
+    "website": "https://www.eversource.com/"
+  },
+  { "name": "Exelon", "aliases": [], "country": "US", "website": "https://www.exeloncorp.com/" },
+  {
+    "name": "Fannie Mae",
+    "aliases": ["Federal National Mortgage Association"],
+    "country": "US",
+    "website": "https://www.fanniemae.com/"
+  },
+  {
+    "name": "Farmers Insurance",
+    "aliases": ["Farmers Insurance Exchange", "Farmers Insurance Group"],
+    "country": "US",
+    "website": "https://www.farmers.com/"
+  },
+  {
+    "name": "Fidelity Investments",
+    "aliases": ["Fidelity Brokerage Services", "Fidelity NetBenefits"],
+    "country": "US",
+    "website": "https://www.fidelity.com/",
+    "phone": "+1 800 343 3548"
+  },
+  {
+    "name": "Fidelity National Financial",
+    "aliases": ["Fidelity National Title"],
+    "country": "US",
+    "website": "https://www.fnf.com/"
+  },
+  {
+    "name": "Fifth Third Bank",
+    "aliases": ["Fifth Third Bancorp"],
+    "country": "US",
+    "website": "https://www.53.com/"
+  },
+  {
+    "name": "First American Financial",
+    "aliases": ["First American Title"],
+    "country": "US",
+    "website": "https://www.firstam.com/"
+  },
+  {
+    "name": "First Citizens Bank",
+    "aliases": ["First-Citizens Bank & Trust"],
+    "country": "US",
+    "website": "https://www.firstcitizens.com/",
+    "phone": "+1 888 323 4732"
+  },
+  {
+    "name": "First Direct",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.firstdirect.com/"
+  },
+  {
+    "name": "Florida Power & Light",
+    "aliases": ["FPL"],
+    "country": "US",
+    "website": "https://www.fpl.com/",
+    "phone": "+1 800 468 8243"
+  },
+  {
+    "name": "Folksam",
+    "aliases": [],
+    "country": "SE",
+    "website": "https://www.folksam.se/",
+    "phone": "+46 771 950 950"
+  },
+  {
+    "name": "Ford Motor Company",
+    "aliases": ["Ford Credit", "Ford Motor Credit"],
+    "country": "US",
+    "website": "https://www.ford.com/"
+  },
+  {
+    "name": "Franklin Templeton",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.franklintempleton.com/"
+  },
+  {
+    "name": "Freddie Mac",
+    "aliases": ["Federal Home Loan Mortgage Corporation"],
+    "country": "US",
+    "website": "https://www.freddiemac.com/"
+  },
+  {
+    "name": "GEICO",
+    "aliases": ["Government Employees Insurance Company"],
+    "country": "US",
+    "website": "https://www.geico.com/"
+  },
+  {
+    "name": "General Motors",
+    "aliases": ["GM Financial"],
+    "country": "US",
+    "website": "https://www.gm.com/"
+  },
+  {
+    "name": "Generali",
+    "aliases": ["Assicurazioni Generali", "Generali Italia"],
+    "country": "IT",
+    "website": "https://www.generali.com/",
+    "phone": "+39 040 671111"
+  },
+  {
+    "name": "Genworth Financial",
+    "aliases": ["Genworth"],
+    "country": "US",
+    "website": "https://www.genworth.com/"
+  },
+  {
+    "name": "Georgia Power",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.georgiapower.com/",
+    "phone": "+1 888 660 5890"
+  },
+  {
+    "name": "Gjensidige",
+    "aliases": ["Gjensidige Forsikring"],
+    "country": "NO",
+    "website": "https://gjensidige.no/",
+    "phone": "+47 915 03 100"
+  },
+  {
+    "name": "Globe Life",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.globelifeinsurance.com/"
+  },
+  { "name": "GoDaddy", "aliases": [], "country": "US", "website": "https://www.godaddy.com/" },
+  {
+    "name": "Goldman Sachs",
+    "aliases": ["Marcus by Goldman Sachs", "Goldman Sachs Bank"],
+    "country": "US",
+    "website": "https://www.goldmansachs.com/",
+    "phone": "+1 212 902 1000"
+  },
+  {
+    "name": "Google Fiber",
+    "aliases": [],
+    "country": "US",
+    "website": "https://fiber.google.com/"
+  },
+  { "name": "Groupama", "aliases": [], "country": "FR", "website": "https://www.groupama.fr/" },
+  {
+    "name": "Guardian Life",
+    "aliases": ["Guardian Life Insurance Company of America"],
+    "country": "US",
+    "website": "https://www.guardianlife.com/",
+    "phone": "+1 888 482 7342"
+  },
+  {
+    "name": "Halifax Bank",
+    "aliases": ["Halifax Mortgage"],
+    "country": "GB",
+    "website": "https://www.halifax.co.uk/"
+  },
+  {
+    "name": "Handelsbanken",
+    "aliases": ["Svenska Handelsbanken"],
+    "country": "SE",
+    "website": "https://www.handelsbanken.se/"
+  },
+  {
+    "name": "Hang Seng Bank",
+    "aliases": [],
+    "country": "HK",
+    "website": "https://www.hangseng.com/"
+  },
+  { "name": "Hargreaves Lansdown", "aliases": [], "country": "GB", "website": "https://hl.co.uk/" },
+  { "name": "HDFC Bank", "aliases": [], "country": "IN", "website": "https://hdfc.bank.in/" },
+  { "name": "Highmark", "aliases": [], "country": "US", "website": "https://www.highmark.com/" },
+  {
+    "name": "Hiscox",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.hiscoxgroup.com/",
+    "phone": "+44 20 7448 6000"
+  },
+  {
+    "name": "HM Land Registry",
+    "aliases": ["Land Registry"],
+    "country": "GB",
+    "website": "https://www.gov.uk/government/organisations/land-registry"
+  },
+  {
+    "name": "HM Revenue and Customs",
+    "aliases": ["HMRC", "HM Revenue & Customs"],
+    "country": "GB",
+    "website": "https://www.gov.uk/government/organisations/hm-revenue-customs"
+  },
+  {
+    "name": "HSBC",
+    "aliases": ["HSBC Bank", "HSBC UK"],
+    "country": "GB",
+    "website": "https://www.hsbc.co.uk/"
+  },
+  {
+    "name": "HUK-Coburg",
+    "aliases": ["HUK24"],
+    "country": "DE",
+    "website": "https://www.huk.de/",
+    "phone": "+49 9561 96101"
+  },
+  { "name": "Humana", "aliases": [], "country": "US", "website": "https://www.humana.com/" },
+  {
+    "name": "Huntington Bank",
+    "aliases": ["Huntington National Bank", "Huntington Bancshares"],
+    "country": "US",
+    "website": "https://www.huntington.com/"
+  },
+  { "name": "Hydro One", "aliases": [], "country": "CA", "website": "https://www.hydroone.com/" },
+  {
+    "name": "Hydro-Québec",
+    "aliases": ["Hydro-Quebec"],
+    "country": "CA",
+    "website": "https://www.hydroquebec.com/"
+  },
+  { "name": "Iberdrola", "aliases": [], "country": "ES", "website": "https://www.iberdrola.com/" },
+  {
+    "name": "ICICI Bank",
+    "aliases": ["ICICI Lombard"],
+    "country": "IN",
+    "website": "https://www.icici.bank.in/"
+  },
+  {
+    "name": "If P&C Insurance",
+    "aliases": ["If Skadeförsäkring"],
+    "country": "SE",
+    "website": "https://www.if.no/"
+  },
+  { "name": "ING Group", "aliases": ["ING Bank"], "country": "NL", "website": "https://ing.com/" },
+  {
+    "name": "Inland Revenue Department",
+    "aliases": [],
+    "country": "NZ",
+    "website": "https://www.ird.govt.nz/"
+  },
+  {
+    "name": "Insurance Corporation of British Columbia",
+    "aliases": [],
+    "country": "CA",
+    "website": "https://www.icbc.com/"
+  },
+  {
+    "name": "Intact Financial",
+    "aliases": ["Intact Insurance"],
+    "country": "CA",
+    "website": "https://www.intactfc.com/"
+  },
+  {
+    "name": "Interactive Brokers",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.interactivebrokers.com/"
+  },
+  {
+    "name": "Internal Revenue Service",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.irs.gov/",
+    "phone": "+1 800 829 1040"
+  },
+  {
+    "name": "Intesa Sanpaolo",
+    "aliases": [],
+    "country": "IT",
+    "website": "https://www.intesasanpaolo.com/"
+  },
+  {
+    "name": "Irish Life",
+    "aliases": ["Irish Life Assurance"],
+    "country": "IE",
+    "website": "https://www.irishlife.ie/"
+  },
+  {
+    "name": "Itaú Unibanco",
+    "aliases": ["Banco Itaú"],
+    "country": "BR",
+    "website": "https://www.itau.com.br/"
+  },
+  {
+    "name": "John Hancock",
+    "aliases": ["John Hancock Life Insurance"],
+    "country": "US",
+    "website": "https://www.johnhancock.com/"
+  },
+  {
+    "name": "John Lewis & Partners",
+    "aliases": ["John Lewis", "John Lewis Finance"],
+    "country": "GB",
+    "website": "https://www.johnlewis.com/",
+    "phone": "+44 345 610 0329"
+  },
+  {
+    "name": "Kaiser Permanente",
+    "aliases": ["Kaiser Foundation Health Plan"],
+    "country": "US",
+    "website": "https://www.kaiserpermanente.org/"
+  },
+  {
+    "name": "KBC Bank",
+    "aliases": ["KBC Group"],
+    "country": "BE",
+    "website": "https://www.kbc.be/"
+  },
+  {
+    "name": "KeyBank",
+    "aliases": ["KeyCorp"],
+    "country": "US",
+    "website": "https://www.key.com/",
+    "phone": "+1 800 539 2968"
+  },
+  { "name": "Kiwibank", "aliases": [], "country": "NZ", "website": "https://www.kiwibank.co.nz/" },
+  {
+    "name": "Klarna",
+    "aliases": ["Klarna Bank"],
+    "country": "SE",
+    "website": "https://www.klarna.com/"
+  },
+  { "name": "KPN", "aliases": [], "country": "NL", "website": "https://www.kpn.com/" },
+  {
+    "name": "La Banque postale",
+    "aliases": [],
+    "country": "FR",
+    "website": "https://www.labanquepostale.fr/"
+  },
+  {
+    "name": "Labcorp",
+    "aliases": ["Laboratory Corporation of America"],
+    "country": "US",
+    "website": "https://www.labcorp.com/"
+  },
+  {
+    "name": "Leeds Building Society",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.leedsbuildingsociety.co.uk/"
+  },
+  {
+    "name": "Legal & General",
+    "aliases": ["Legal and General"],
+    "country": "GB",
+    "website": "https://www.legalandgeneralgroup.com/"
+  },
+  {
+    "name": "Lemonade Insurance",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.lemonade.com/",
+    "phone": "+1 844 733 8666"
+  },
+  {
+    "name": "LendingClub",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.lendingclub.com/"
+  },
+  {
+    "name": "Liberty Mutual",
+    "aliases": ["Liberty Mutual Insurance"],
+    "country": "US",
+    "website": "https://www.libertymutual.com/"
+  },
+  {
+    "name": "Life Insurance Corporation",
+    "aliases": ["Life Insurance Corporation of India"],
+    "country": "IN",
+    "website": "https://licindia.in/"
+  },
+  {
+    "name": "Lincoln Financial",
+    "aliases": ["Lincoln National", "Lincoln Financial Group"],
+    "country": "US",
+    "website": "https://www.lincolnfinancial.com/"
+  },
+  {
+    "name": "Liverpool Victoria",
+    "aliases": ["LV= General Insurance", "LV Insurance"],
+    "country": "GB",
+    "website": "https://www.lv.com/"
+  },
+  {
+    "name": "Lloyds Bank",
+    "aliases": ["Lloyds Banking Group"],
+    "country": "GB",
+    "website": "https://www.lloydsbank.com/"
+  },
+  {
+    "name": "Lowe's",
+    "aliases": ["Lowe's Companies"],
+    "country": "US",
+    "website": "https://lowes.com/",
+    "phone": "+1 800 445 6937"
+  },
+  {
+    "name": "Länsförsäkringar",
+    "aliases": [],
+    "country": "SE",
+    "website": "https://www.lansforsakringar.se/"
+  },
+  {
+    "name": "M&G",
+    "aliases": ["M&G Investments"],
+    "country": "GB",
+    "website": "https://www.mandg.com/"
+  },
+  {
+    "name": "M&T Bank",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www3.mtb.com/",
+    "phone": "+1 800 724 2440"
+  },
+  {
+    "name": "Macquarie Group",
+    "aliases": ["Macquarie Bank"],
+    "country": "AU",
+    "website": "https://www.macquarie.com/"
+  },
+  { "name": "MAIF", "aliases": [], "country": "FR", "website": "https://www.maif.fr/" },
+  {
+    "name": "Manulife",
+    "aliases": ["Manulife Financial"],
+    "country": "CA",
+    "website": "https://www.manulife.ca/"
+  },
+  { "name": "Mapfre", "aliases": [], "country": "ES", "website": "https://www.mapfre.com/" },
+  {
+    "name": "MassMutual",
+    "aliases": ["Massachusetts Mutual Life Insurance"],
+    "country": "US",
+    "website": "https://www.massmutual.com/"
+  },
+  { "name": "Mayo Clinic", "aliases": [], "country": "US", "website": "https://mayoclinic.org/" },
+  {
+    "name": "Medibank",
+    "aliases": ["Medibank Private"],
+    "country": "AU",
+    "website": "https://www.medibank.com.au/"
+  },
+  {
+    "name": "Mercury Insurance",
+    "aliases": ["Mercury General"],
+    "country": "US",
+    "website": "https://www.mercuryinsurance.com/"
+  },
+  {
+    "name": "Mercury NZ",
+    "aliases": ["Mercury Energy"],
+    "country": "NZ",
+    "website": "https://www.mercury.co.nz/"
+  },
+  {
+    "name": "Merrill Lynch",
+    "aliases": ["Merrill Edge"],
+    "country": "US",
+    "website": "https://www.ml.com/"
+  },
+  {
+    "name": "MetLife",
+    "aliases": ["Metropolitan Life Insurance Company"],
+    "country": "US",
+    "website": "https://www.metlife.com/"
+  },
+  {
+    "name": "Metro Bank",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://metrobankonline.co.uk/",
+    "phone": "+44 345 080 8500"
+  },
+  { "name": "Microsoft", "aliases": [], "country": "US", "website": "https://www.microsoft.com/" },
+  {
+    "name": "Millennium BCP",
+    "aliases": ["Banco Comercial Português"],
+    "country": "PT",
+    "website": "https://www.millenniumbcp.pt/"
+  },
+  {
+    "name": "Molina Healthcare",
+    "aliases": [],
+    "country": "US",
+    "website": "https://molinahealthcare.com/"
+  },
+  { "name": "Monzo", "aliases": ["Monzo Bank"], "country": "GB", "website": "https://monzo.com/" },
+  {
+    "name": "Morgan Stanley",
+    "aliases": ["Morgan Stanley Smith Barney", "Morgan Stanley Wealth Management"],
+    "country": "US",
+    "website": "https://www.morganstanley.com/"
+  },
+  {
+    "name": "Mr. Cooper",
+    "aliases": ["Nationstar Mortgage"],
+    "country": "US",
+    "website": "https://www.mrcooper.com/"
+  },
+  { "name": "MUFG Bank", "aliases": [], "country": "JP", "website": "https://www.bk.mufg.jp/" },
+  {
+    "name": "Mutual of Omaha",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.mutualofomaha.com/",
+    "phone": "+1 800 775 6000"
+  },
+  { "name": "N26", "aliases": [], "country": "DE", "website": "https://n26.com/" },
+  { "name": "Namecheap", "aliases": [], "country": "US", "website": "https://www.namecheap.com/" },
+  {
+    "name": "National Australia Bank",
+    "aliases": [],
+    "country": "AU",
+    "website": "https://www.nab.com.au/"
+  },
+  {
+    "name": "National Bank of Canada",
+    "aliases": [],
+    "country": "CA",
+    "website": "https://www.nbc.ca/"
+  },
+  {
+    "name": "National Grid",
+    "aliases": ["National Grid USA"],
+    "country": "GB",
+    "website": "https://nationalgrid.com/"
+  },
+  {
+    "name": "National Health Service",
+    "aliases": ["NHS England"],
+    "country": "GB",
+    "website": "https://www.nhs.uk/"
+  },
+  {
+    "name": "National Savings and Investments",
+    "aliases": ["NS&I"],
+    "country": "GB",
+    "website": "https://nsandi.com/"
+  },
+  {
+    "name": "Nationale-Nederlanden",
+    "aliases": ["NN Group"],
+    "country": "NL",
+    "website": "https://www.nn.nl/",
+    "phone": "+31 88 663 0663"
+  },
+  {
+    "name": "Nationwide Building Society",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.nationwide.co.uk/",
+    "phone": "+44 345 730 2010"
+  },
+  {
+    "name": "Nationwide Mutual Insurance",
+    "aliases": ["Nationwide Mutual", "Nationwide Insurance"],
+    "country": "US",
+    "website": "https://www.nationwide.com/"
+  },
+  {
+    "name": "Naturgy",
+    "aliases": [],
+    "country": "ES",
+    "website": "https://www.naturgy.com/",
+    "phone": "+34 912 100 100"
+  },
+  {
+    "name": "NatWest",
+    "aliases": ["National Westminster Bank", "NatWest Group"],
+    "country": "GB",
+    "website": "https://www.natwest.com/"
+  },
+  { "name": "Navient", "aliases": [], "country": "US", "website": "https://www.navient.com/" },
+  {
+    "name": "Navy Federal Credit Union",
+    "aliases": ["Navy Federal"],
+    "country": "US",
+    "website": "https://www.navyfederal.org/",
+    "phone": "+1 888 842 6328"
+  },
+  { "name": "Nedbank", "aliases": [], "country": "ZA", "website": "https://www.nedbank.co.za/" },
+  { "name": "Nelnet", "aliases": [], "country": "US", "website": "https://nelnet.com/" },
+  {
+    "name": "New York Life",
+    "aliases": ["New York Life Insurance Company"],
+    "country": "US",
+    "website": "https://newyorklife.com/",
+    "phone": "+1 800 225 5695"
+  },
+  {
+    "name": "NFU Mutual",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.nfumutual.co.uk/"
+  },
+  {
+    "name": "Nordea",
+    "aliases": ["Nordea Bank"],
+    "country": "FI",
+    "website": "https://www.nordea.com/"
+  },
+  {
+    "name": "Northwestern Mutual",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.northwesternmutual.com/",
+    "phone": "+1 866 950 4644"
+  },
+  {
+    "name": "NRMA Insurance",
+    "aliases": [],
+    "country": "AU",
+    "website": "https://www.nrma.com.au/"
+  },
+  { "name": "Nubank", "aliases": [], "country": "BR", "website": "https://nubank.com.br/" },
+  {
+    "name": "Nutmeg Saving and Investment",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.nutmeg.com/"
+  },
+  { "name": "NV Energy", "aliases": [], "country": "US", "website": "https://www.nvenergy.com/" },
+  { "name": "Nykredit", "aliases": [], "country": "DK", "website": "https://www.nykredit.com/" },
+  {
+    "name": "OCBC Bank",
+    "aliases": ["Oversea-Chinese Banking Corporation"],
+    "country": "SG",
+    "website": "https://www.ocbc.com/"
+  },
+  {
+    "name": "Octopus Energy",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.octopusenergy.group/"
+  },
+  { "name": "Old Mutual", "aliases": [], "country": "ZA", "website": "https://www.oldmutual.com/" },
+  {
+    "name": "OP Financial Group",
+    "aliases": ["OP Ryhmä"],
+    "country": "FI",
+    "website": "https://www.op.fi/"
+  },
+  {
+    "name": "Optus",
+    "aliases": ["Singtel Optus"],
+    "country": "AU",
+    "website": "https://www.optus.com.au/"
+  },
+  {
+    "name": "Orange S.A.",
+    "aliases": ["Orange France"],
+    "country": "FR",
+    "website": "https://www.orange.com/"
+  },
+  {
+    "name": "Origin Energy",
+    "aliases": [],
+    "country": "AU",
+    "website": "https://www.originenergy.com.au/"
+  },
+  {
+    "name": "Oscar Health",
+    "aliases": ["Oscar Insurance"],
+    "country": "US",
+    "website": "https://www.hioscar.com/"
+  },
+  {
+    "name": "OVO Energy",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.ovoenergy.com/",
+    "phone": "+44 330 303 5063"
+  },
+  {
+    "name": "Pacific Gas and Electric Company",
+    "aliases": ["PG&E", "Pacific Gas & Electric"],
+    "country": "US",
+    "website": "https://www.pge.com/",
+    "phone": "+1 800 743 5000"
+  },
+  {
+    "name": "Pacific Life",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.pacificlife.com/"
+  },
+  { "name": "Paychex", "aliases": [], "country": "US", "website": "https://www.paychex.com/" },
+  { "name": "PayPal", "aliases": [], "country": "US", "website": "https://www.paypal.com/" },
+  {
+    "name": "Permanent TSB",
+    "aliases": [],
+    "country": "IE",
+    "website": "https://www.permanenttsb.ie/"
+  },
+  {
+    "name": "Phoenix Group",
+    "aliases": ["Phoenix Life"],
+    "country": "GB",
+    "website": "https://www.thephoenixgroup.com/",
+    "phone": "+44 20 3567 9100"
+  },
+  { "name": "PKO Bank Polski", "aliases": [], "country": "PL", "website": "https://pkobp.pl/" },
+  {
+    "name": "PNC Bank",
+    "aliases": ["PNC Financial Services"],
+    "country": "US",
+    "website": "https://www.pnc.com/"
+  },
+  { "name": "Postbank", "aliases": [], "country": "DE", "website": "https://www.postbank.de/" },
+  {
+    "name": "Poste Italiane",
+    "aliases": ["BancoPosta"],
+    "country": "IT",
+    "website": "https://www.poste.it/"
+  },
+  {
+    "name": "PostFinance",
+    "aliases": [],
+    "country": "CH",
+    "website": "https://www.postfinance.ch/",
+    "phone": "+41 58 448 14 14"
+  },
+  {
+    "name": "Principal Financial Group",
+    "aliases": ["Principal Life Insurance"],
+    "country": "US",
+    "website": "https://www.principal.com/",
+    "phone": "+1 800 986 3343"
+  },
+  {
+    "name": "Progressive Insurance",
+    "aliases": ["Progressive Casualty", "Progressive Corporation", "Progressive Direct"],
+    "country": "US",
+    "website": "https://www.progressive.com/"
+  },
+  { "name": "Proximus", "aliases": [], "country": "BE", "website": "https://www.proximus.be/" },
+  {
+    "name": "Prudential Financial",
+    "aliases": ["Prudential Insurance Company of America"],
+    "country": "US",
+    "website": "https://prudential.com/"
+  },
+  {
+    "name": "Prudential plc",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.prudentialplc.com/"
+  },
+  {
+    "name": "PSEG",
+    "aliases": ["Public Service Electric and Gas", "PSE&G"],
+    "country": "US",
+    "website": "https://www.pseg.com/"
+  },
+  {
+    "name": "Puget Sound Energy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.pse.com/",
+    "phone": "+1 888 225 5773"
+  },
+  {
+    "name": "PZU",
+    "aliases": ["Powszechny Zakład Ubezpieczeń"],
+    "country": "PL",
+    "website": "https://www.pzu.pl/"
+  },
+  {
+    "name": "QBE Insurance",
+    "aliases": ["QBE Insurance Group"],
+    "country": "AU",
+    "website": "https://www.qbe.com/"
+  },
+  {
+    "name": "Quest Diagnostics",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.questdiagnostics.com/"
+  },
+  { "name": "R+V Versicherung", "aliases": [], "country": "DE", "website": "https://www.ruv.de/" },
+  { "name": "Rabobank", "aliases": [], "country": "NL", "website": "https://www.rabobank.com/" },
+  {
+    "name": "RAC Motoring Services",
+    "aliases": ["RAC Breakdown"],
+    "country": "GB",
+    "website": "https://www.rac.co.uk/",
+    "phone": "+44 330 159 1111"
+  },
+  {
+    "name": "Raiffeisen Schweiz",
+    "aliases": [],
+    "country": "CH",
+    "website": "https://www.raiffeisen.ch/"
+  },
+  {
+    "name": "Rakuten Bank",
+    "aliases": [],
+    "country": "JP",
+    "website": "https://www.rakuten-bank.co.jp/"
+  },
+  {
+    "name": "Raymond James",
+    "aliases": ["Raymond James Financial"],
+    "country": "US",
+    "website": "https://www.raymondjames.com/"
+  },
+  {
+    "name": "Regions Bank",
+    "aliases": ["Regions Financial"],
+    "country": "US",
+    "website": "https://www.regions.com/"
+  },
+  { "name": "Reliance Jio", "aliases": [], "country": "IN", "website": "https://www.jio.com/" },
+  {
+    "name": "Reliant Energy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.reliant.com/"
+  },
+  {
+    "name": "Republic Services",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.republicservices.com/"
+  },
+  { "name": "Revolut", "aliases": [], "country": "GB", "website": "https://www.revolut.com/" },
+  {
+    "name": "Ring LLC",
+    "aliases": ["Ring Doorbell"],
+    "country": "US",
+    "website": "https://ring.com/"
+  },
+  {
+    "name": "Robinhood",
+    "aliases": ["Robinhood Financial", "Robinhood Markets"],
+    "country": "US",
+    "website": "https://www.robinhood.com/"
+  },
+  {
+    "name": "Rocket Mortgage",
+    "aliases": ["Quicken Loans"],
+    "country": "US",
+    "website": "https://www.rocketmortgage.com/"
+  },
+  {
+    "name": "Rogers Communications",
+    "aliases": ["Rogers Wireless"],
+    "country": "CA",
+    "website": "https://www.rogers.com/"
+  },
+  {
+    "name": "Root Insurance",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.joinroot.com/",
+    "phone": "+1 866 980 9431"
+  },
+  {
+    "name": "Royal Bank of Canada",
+    "aliases": ["RBC Royal Bank", "RBC Direct Investing"],
+    "country": "CA",
+    "website": "https://www.rbc.com/"
+  },
+  {
+    "name": "Royal Bank of Scotland",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.rbs.co.uk/"
+  },
+  {
+    "name": "Royal London Group",
+    "aliases": ["Royal London"],
+    "country": "GB",
+    "website": "https://www.royallondon.com/"
+  },
+  {
+    "name": "RSA Insurance Group",
+    "aliases": ["RSA Insurance", "Royal & Sun Alliance"],
+    "country": "GB",
+    "website": "https://www.rsagroup.com/"
+  },
+  {
+    "name": "Safeco",
+    "aliases": ["Safeco Insurance"],
+    "country": "US",
+    "website": "https://www.safeco.com/"
+  },
+  {
+    "name": "Saga Services",
+    "aliases": ["Saga Insurance"],
+    "country": "GB",
+    "website": "https://www.saga.co.uk/"
+  },
+  {
+    "name": "Sainsbury's Bank",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.sainsburysbank.co.uk/"
+  },
+  { "name": "Sallie Mae", "aliases": [], "country": "US", "website": "https://salliemae.com/" },
+  {
+    "name": "San Diego Gas & Electric",
+    "aliases": ["SDG&E"],
+    "country": "US",
+    "website": "https://www.sdge.com/"
+  },
+  { "name": "Sanlam", "aliases": [], "country": "ZA", "website": "https://www.sanlam.co.za/" },
+  {
+    "name": "Santander Bank",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.santanderbank.com/",
+    "phone": "+1 877 768 2265"
+  },
+  {
+    "name": "Santander UK",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.santander.co.uk/"
+  },
+  {
+    "name": "Scotiabank",
+    "aliases": ["Bank of Nova Scotia"],
+    "country": "CA",
+    "website": "https://www.scotiabank.com/"
+  },
+  {
+    "name": "Scottish Water",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.scottishwater.co.uk/",
+    "phone": "+44 800 077 8778"
+  },
+  {
+    "name": "Scottish Widows",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.scottishwidows.co.uk/"
+  },
+  {
+    "name": "ScottishPower",
+    "aliases": ["Scottish Power"],
+    "country": "GB",
+    "website": "https://www.scottishpower.co.uk/"
+  },
+  {
+    "name": "Severn Trent",
+    "aliases": ["Severn Trent Water"],
+    "country": "GB",
+    "website": "https://www.stwater.co.uk/",
+    "phone": "+44 800 783 4444"
+  },
+  {
+    "name": "SFR",
+    "aliases": ["Société française du radiotéléphone"],
+    "country": "FR",
+    "website": "https://www.sfr.fr/"
+  },
+  { "name": "Singtel", "aliases": [], "country": "SG", "website": "https://www.singtel.com/" },
+  {
+    "name": "Skandinaviska Enskilda Banken",
+    "aliases": [],
+    "country": "SE",
+    "website": "https://www.seb.se/"
+  },
+  {
+    "name": "Skipton Building Society",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.skipton.co.uk/"
+  },
+  {
+    "name": "Sky UK",
+    "aliases": ["Sky Broadband", "Sky Mobile"],
+    "country": "GB",
+    "website": "https://www.sky.com/"
+  },
+  {
+    "name": "Social Security Administration",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.ssa.gov/"
+  },
+  {
+    "name": "Société Générale",
+    "aliases": ["Societe Generale"],
+    "country": "FR",
+    "website": "https://www.societegenerale.com/"
+  },
+  { "name": "SoFi", "aliases": ["SoFi Bank"], "country": "US", "website": "https://sofi.com/" },
+  {
+    "name": "Southern California Edison",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.sce.com/",
+    "phone": "+1 800 655 4555"
+  },
+  {
+    "name": "Southern California Gas Company",
+    "aliases": ["SoCalGas"],
+    "country": "US",
+    "website": "https://www.socalgas.com/"
+  },
+  {
+    "name": "Southern Water",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.southernwater.co.uk/"
+  },
+  {
+    "name": "Spark New Zealand",
+    "aliases": [],
+    "country": "NZ",
+    "website": "https://www.spark.co.nz/"
+  },
+  {
+    "name": "Squarespace",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.squarespace.com/"
+  },
+  {
+    "name": "SSE plc",
+    "aliases": ["SSE Energy Services"],
+    "country": "GB",
+    "website": "https://www.sse.com/"
+  },
+  {
+    "name": "Standard Bank",
+    "aliases": [],
+    "country": "ZA",
+    "website": "https://standardbank.co.za/"
+  },
+  {
+    "name": "Standard Chartered",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.sc.com/"
+  },
+  {
+    "name": "Standard Life",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.standardlife.co.uk/"
+  },
+  {
+    "name": "Starling Bank",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.starlingbank.com/"
+  },
+  {
+    "name": "State Bank of India",
+    "aliases": [],
+    "country": "IN",
+    "website": "https://sbi.bank.in/",
+    "phone": "+91 1800 1234"
+  },
+  {
+    "name": "State Farm",
+    "aliases": ["State Farm Mutual", "State Farm Insurance"],
+    "country": "US",
+    "website": "https://www.statefarm.com/"
+  },
+  {
+    "name": "Sun Life",
+    "aliases": ["Sun Life Financial", "Sun Life Assurance Company of Canada"],
+    "country": "CA",
+    "website": "https://www.sunlife.com/"
+  },
+  {
+    "name": "Suncorp Group",
+    "aliases": ["Suncorp Insurance", "Suncorp Bank"],
+    "country": "AU",
+    "website": "https://suncorpgroup.com.au/"
+  },
+  { "name": "Swedbank", "aliases": [], "country": "SE", "website": "https://www.swedbank.com/" },
+  { "name": "Swiss Life", "aliases": [], "country": "CH", "website": "https://www.swisslife.com/" },
+  { "name": "Swisscom", "aliases": [], "country": "CH", "website": "https://www.swisscom.ch/" },
+  {
+    "name": "Synchrony Bank",
+    "aliases": ["Synchrony Financial"],
+    "country": "US",
+    "website": "https://www.synchronybank.com/",
+    "phone": "+1 866 226 5638"
+  },
+  {
+    "name": "T-Mobile US",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.t-mobile.com/",
+    "phone": "+1 800 937 8997"
+  },
+  {
+    "name": "T. Rowe Price",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.troweprice.com/",
+    "phone": "+1 410 345 2000"
+  },
+  {
+    "name": "TalkTalk Group",
+    "aliases": ["TalkTalk"],
+    "country": "GB",
+    "website": "https://www.talktalkgroup.com/"
+  },
+  {
+    "name": "TD Bank",
+    "aliases": ["TD Bank N.A."],
+    "country": "US",
+    "website": "https://www.td.com/"
+  },
+  {
+    "name": "Techniker Krankenkasse",
+    "aliases": [],
+    "country": "DE",
+    "website": "https://www.tk.de/",
+    "phone": "+49 800 2858585"
+  },
+  { "name": "Telecom Italia", "aliases": [], "country": "IT", "website": "https://www.tim.it/" },
+  {
+    "name": "Telefónica",
+    "aliases": ["Movistar"],
+    "country": "ES",
+    "website": "https://www.telefonica.com/"
+  },
+  { "name": "Telenor", "aliases": [], "country": "NO", "website": "https://telenor.com/" },
+  {
+    "name": "Telia Company",
+    "aliases": ["Telia Sverige"],
+    "country": "SE",
+    "website": "https://www.teliacompany.com/"
+  },
+  { "name": "Telstra", "aliases": [], "country": "AU", "website": "https://www.telstra.com.au/" },
+  {
+    "name": "Telus",
+    "aliases": ["TELUS Mobility"],
+    "country": "CA",
+    "website": "https://www.telus.com/"
+  },
+  { "name": "Tesco Bank", "aliases": [], "country": "GB", "website": "https://www.tescobank.com/" },
+  {
+    "name": "Tesla",
+    "aliases": ["Tesla Motors", "Tesla Insurance"],
+    "country": "US",
+    "website": "https://www.tesla.com/",
+    "phone": "+1 877 798 3752"
+  },
+  {
+    "name": "Thames Water",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.thameswater.co.uk/"
+  },
+  {
+    "name": "The AA",
+    "aliases": ["AA Insurance"],
+    "country": "GB",
+    "website": "https://www.theaa.com/"
+  },
+  {
+    "name": "The Co-operative Bank",
+    "aliases": ["Co-operative Bank"],
+    "country": "GB",
+    "website": "https://www.co-operativebank.co.uk/",
+    "phone": "+44 345 721 2212"
+  },
+  {
+    "name": "The Hartford",
+    "aliases": ["Hartford Fire Insurance"],
+    "country": "US",
+    "website": "https://www.thehartford.com/"
+  },
+  {
+    "name": "The Home Depot",
+    "aliases": ["Home Depot"],
+    "country": "US",
+    "website": "https://www.homedepot.com/",
+    "phone": "+1 800 466 3337"
+  },
+  {
+    "name": "TIAA",
+    "aliases": ["TIAA-CREF"],
+    "country": "US",
+    "website": "https://www.tiaa.org/",
+    "phone": "+1 800 842 2252"
+  },
+  {
+    "name": "Toronto-Dominion Bank",
+    "aliases": ["TD Canada Trust"],
+    "country": "CA",
+    "website": "https://www.td.com/"
+  },
+  {
+    "name": "Toyota Financial Services",
+    "aliases": ["Toyota Motor Credit"],
+    "country": "US",
+    "website": "https://www.toyotafinancial.com/",
+    "phone": "+1 800 874 8822"
+  },
+  {
+    "name": "Transamerica",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.transamerica.com/"
+  },
+  {
+    "name": "Travelers Insurance",
+    "aliases": ["The Travelers Companies", "Travelers Indemnity", "The Travelers"],
+    "country": "US",
+    "website": "https://www.travelers.com/"
+  },
+  {
+    "name": "Truist",
+    "aliases": ["Truist Bank", "Truist Financial"],
+    "country": "US",
+    "website": "https://www.truist.com/",
+    "phone": "+1 844 487 8478"
+  },
+  {
+    "name": "Tryg",
+    "aliases": ["Tryg Forsikring"],
+    "country": "DK",
+    "website": "https://www.tryg.com/"
+  },
+  { "name": "TSB Bank", "aliases": [], "country": "GB", "website": "https://www.tsb.co.uk/" },
+  {
+    "name": "U.S. Bank",
+    "aliases": ["US Bank", "U.S. Bancorp"],
+    "country": "US",
+    "website": "https://www.usbank.com/"
+  },
+  {
+    "name": "UBS",
+    "aliases": ["UBS Switzerland"],
+    "country": "CH",
+    "website": "https://www.ubs.com/"
+  },
+  {
+    "name": "UniCredit",
+    "aliases": ["UniCredit Bank"],
+    "country": "IT",
+    "website": "https://www.unicreditgroup.eu/",
+    "phone": "+39 02 88621"
+  },
+  {
+    "name": "UnipolSai",
+    "aliases": ["Unipol"],
+    "country": "IT",
+    "website": "https://www.unipol.com/"
+  },
+  {
+    "name": "Uniqa Insurance Group",
+    "aliases": ["UNIQA"],
+    "country": "AT",
+    "website": "https://www.uniqagroup.com/"
+  },
+  {
+    "name": "United Overseas Bank",
+    "aliases": [],
+    "country": "SG",
+    "website": "https://www.uobgroup.com/"
+  },
+  {
+    "name": "United Utilities",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.unitedutilities.com/",
+    "phone": "+44 845 746 2200"
+  },
+  {
+    "name": "UnitedHealthcare",
+    "aliases": ["UnitedHealth Group", "United Healthcare"],
+    "country": "US",
+    "website": "https://www.uhc.com/"
+  },
+  { "name": "Unum", "aliases": [], "country": "US", "website": "https://www.unum.com/" },
+  {
+    "name": "USAA",
+    "aliases": ["United Services Automobile Association"],
+    "country": "US",
+    "website": "https://www.usaa.com/",
+    "phone": "+1 800 531 8722"
+  },
+  {
+    "name": "Vanguard",
+    "aliases": ["The Vanguard Group", "Vanguard Brokerage", "Vanguard Group"],
+    "country": "US",
+    "website": "https://investor.vanguard.com/"
+  },
+  {
+    "name": "Vattenfall",
+    "aliases": [],
+    "country": "SE",
+    "website": "https://www.vattenfall.com/"
+  },
+  {
+    "name": "Verizon",
+    "aliases": ["Verizon Wireless", "Verizon Communications"],
+    "country": "US",
+    "website": "https://www.verizon.com/",
+    "phone": "+1 800 922 0204"
+  },
+  { "name": "VHI Healthcare", "aliases": [], "country": "IE", "website": "https://www.vhi.ie/" },
+  {
+    "name": "Vienna Insurance Group",
+    "aliases": ["Wiener Städtische"],
+    "country": "AT",
+    "website": "https://www.vig.com/"
+  },
+  {
+    "name": "Virgin Media O2",
+    "aliases": ["Virgin Media", "Telefónica UK"],
+    "country": "GB",
+    "website": "https://www.virginmediao2.co.uk/"
+  },
+  {
+    "name": "Virgin Money UK",
+    "aliases": ["Virgin Money"],
+    "country": "GB",
+    "website": "https://uk.virginmoney.com/"
+  },
+  {
+    "name": "VitalityHealth",
+    "aliases": ["VitalityLife"],
+    "country": "GB",
+    "website": "https://www.vitality.co.uk/"
+  },
+  { "name": "Vodafone", "aliases": [], "country": "GB", "website": "https://www.vodafone.co.uk/" },
+  {
+    "name": "VSP Vision Care",
+    "aliases": ["VSP"],
+    "country": "US",
+    "website": "https://vspglobal.com/",
+    "phone": "+1 800 877 7195"
+  },
+  { "name": "Walgreens", "aliases": [], "country": "US", "website": "https://www.walgreens.com/" },
+  {
+    "name": "Waste Management",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.wm.com/",
+    "phone": "+1 713 512 6200"
+  },
+  {
+    "name": "Wealthfront",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.wealthfront.com/",
+    "phone": "+1 844 995 8437"
+  },
+  {
+    "name": "Wealthsimple",
+    "aliases": [],
+    "country": "CA",
+    "website": "https://www.wealthsimple.com/",
+    "phone": "+1 855 255 9038"
+  },
+  {
+    "name": "Wells Fargo",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.wellsfargo.com/"
+  },
+  {
+    "name": "Westpac",
+    "aliases": ["Westpac Banking Corporation"],
+    "country": "AU",
+    "website": "https://www.westpac.com.au/"
+  },
+  {
+    "name": "Wise Payments",
+    "aliases": ["TransferWise"],
+    "country": "GB",
+    "website": "https://wise.com/"
+  },
+  {
+    "name": "Xcel Energy",
+    "aliases": [],
+    "country": "US",
+    "website": "https://www.xcelenergy.com/"
+  },
+  {
+    "name": "Yorkshire Building Society",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.ybs.co.uk/"
+  },
+  {
+    "name": "Yorkshire Water",
+    "aliases": [],
+    "country": "GB",
+    "website": "https://www.yorkshirewater.com/"
+  },
+  { "name": "Zions Bank", "aliases": [], "country": "US", "website": "https://www.zionsbank.com/" },
+  {
+    "name": "Zurich Insurance Group",
+    "aliases": ["Zurich Insurance", "Zurich Versicherung"],
+    "country": "CH",
+    "website": "https://www.zurich.com/"
+  },
+  {
+    "name": "Électricité de France",
+    "aliases": [],
+    "country": "FR",
+    "website": "https://www.edf.fr/"
+  }
+]
