@@ -44,6 +44,8 @@ function print(events: ActivityEvent[]): string {
   return events.map((event) => `${JSON.stringify(event)}\n`).join('');
 }
 
+type Queued = ActivityEvent & { key: number };
+
 function withoutKey(queued: ActivityEvent & { key?: number }): ActivityEvent {
   const event = { ...queued };
   delete event.key;
@@ -58,13 +60,15 @@ function has(events: ActivityEvent[], wanted: ActivityEvent[]): boolean {
 export function createLog(d: SyncDeps, o: LogOptions): Log {
   const { auth, cache, clock, drive, locks } = d;
   const { fileId, vaultId, space } = o;
+  /** By cache key: when an event was last uploaded, and the archive it went to. */
   const uploads = new Map<number, number>();
+  const archivedIn = new Map<number, string>();
   const wake = createWake(clock, () => void flushQuietly());
   const idle = createWake(clock, () => void flushQuietly());
 
   const pending = () => cache.events(vaultId);
 
-  async function archive(live: DriveItem, events: ActivityEvent[]): Promise<void> {
+  async function archive(live: DriveItem, events: ActivityEvent[]): Promise<string> {
     const month = events.at(-1)?.t.slice(0, 7) ?? '';
     const name = `${month}.${live.name}`;
     const { driveId } = live;
@@ -90,39 +94,54 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
       },
     );
     if (!saved) throw new GoogleError('conflict', 409, 'archive');
+    return saved.item.id;
   }
 
-  /** Runs under the lock of the file. */
-  async function save(): Promise<void> {
-    const queued = await pending();
-    const sent = queued.filter(({ key }) => uploads.has(key));
-    const due = Math.max(...sent.map(({ key }) => uploads.get(key) ?? 0)) + RECHECK_MS;
-    const isCheck = sent.length === queued.length;
-    if (queued.length === 0) return;
-    if (isCheck && clock.now() < due) return wake(due);
-
-    const mine = queued.map(withoutKey);
-    const merger = {
-      parse,
-      next: (remote: ActivityEvent[] = []) =>
-        has(remote, mine) ? null : print(union(remote, mine)),
-    };
-    const saved = await converge(drive, o, merger);
-    if (!saved) return wake(clock.now() + RETRY_MS);
-    if (isCheck && !saved.wrote) {
-      await cache.dropEvents(queued.map(({ key }) => key));
-      for (const { key } of queued) uploads.delete(key);
-      return;
+  /** Uploads what `ref` lacks. Drops events that are still there RECHECK_MS after their upload. */
+  async function store(ref: DocRef, queued: Queued[]): Promise<Saved<ActivityEvent[]> | null> {
+    if (queued.length === 0) return null;
+    const isCheck = queued.every(({ key }) => uploads.has(key));
+    const due = Math.max(...queued.map(({ key }) => uploads.get(key) ?? 0)) + RECHECK_MS;
+    if (isCheck && clock.now() < due) {
+      wake(due);
+      return null;
     }
-    for (const { key } of queued) uploads.set(key, clock.now());
-    wake(clock.now() + RECHECK_MS);
-    if (new Blob([print(saved.value)]).size > MAX_BYTES) await split(saved);
+    const mine = queued.map(withoutKey);
+    const saved = await converge(drive, ref, {
+      parse,
+      next: (remote = []) => (has(remote, mine) ? null : print(union(remote, mine))),
+    });
+    if (!saved) {
+      wake(clock.now() + RETRY_MS);
+    } else if (isCheck && !saved.wrote) {
+      await cache.dropEvents(queued.map(({ key }) => key));
+    } else {
+      for (const { key } of queued) uploads.set(key, clock.now());
+      wake(clock.now() + RECHECK_MS);
+    }
+    return saved;
   }
 
-  async function split({ item, value }: Saved<ActivityEvent[]>): Promise<void> {
+  /** Runs under the lock of the live file. */
+  async function save(): Promise<void> {
+    const all = await pending();
+    for (const archiveId of new Set(archivedIn.values())) {
+      const moved = all.filter(({ key }) => archivedIn.get(key) === archiveId);
+      await store({ fileId: archiveId }, moved);
+    }
+    const queued = all.filter(({ key }) => !archivedIn.has(key));
+    const saved = await store(o, queued);
+    if (saved && new Blob([print(saved.value)]).size > MAX_BYTES) await split(saved, queued);
+  }
+
+  async function split({ item, value }: Saved<ActivityEvent[]>, queued: Queued[]): Promise<void> {
     const half = Math.ceil(value.length / 2);
+    const older = value.slice(0, half);
     // The archive first. Stopping in between leaves events in both files, and readers join by ID.
-    await archive(item, value.slice(0, half));
+    const archiveId = await archive(item, older);
+    const moved = new Set(older.map(({ id }) => id));
+    // Their last check must look in the archive, or it would put them back into the live file.
+    for (const { id, key } of queued) if (moved.has(id)) archivedIn.set(key, archiveId);
     await drive.replaceText(fileId, print(value.slice(half)), MIME);
   }
 

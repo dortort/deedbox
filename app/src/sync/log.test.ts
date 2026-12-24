@@ -181,6 +181,19 @@ describe('at 512 KB', () => {
     expect(s.drive.lists).toEqual(["name='2027-01.ann.jsonl' and 'activity' in parents"]);
   });
 
+  it('late events that belong in the archive are checked there and stay out of the live file', async () => {
+    const s = setup();
+    s.drive.put('live', ndjson(older.slice(1)), LIVE);
+    await s.log.append(big(0));
+    await s.log.append(big(500));
+    await s.log.flush();
+    const uploads = s.uploads();
+    await s.clock.advance(60_000);
+    expect(await s.pending()).toBe(0);
+    expect(s.uploads()).toBe(uploads);
+    expect(lines(s.drive.text('live'))).toHaveLength(250);
+  });
+
   it('stopping between the two writes loses nothing', async () => {
     let stop = true;
     const s = setup({
