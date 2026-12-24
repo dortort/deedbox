@@ -1,0 +1,574 @@
+{
+  "$schema": "./readiness.schema.json",
+  "questions": [
+    {
+      "id": "partner",
+      "text": "Is anybody in the household married or in a registered partnership?"
+    },
+    {
+      "id": "dependants",
+      "text": "Does anybody depend on you, such as children?"
+    },
+    {
+      "id": "employed",
+      "text": "Does anybody work for an employer?"
+    },
+    {
+      "id": "business",
+      "text": "Does anybody own a business?"
+    },
+    {
+      "id": "pension",
+      "text": "Does anybody have a pension or retirement account?"
+    },
+    {
+      "id": "loans",
+      "text": "Do you have a mortgage or another loan?"
+    },
+    {
+      "id": "health-insurance",
+      "text": "Does anybody have private health insurance?"
+    },
+    {
+      "id": "vehicle",
+      "text": "Do you have a car or another vehicle?"
+    },
+    {
+      "id": "two-step",
+      "text": "Is 2-Step Verification on for the Google account that holds this household?"
+    },
+    {
+      "id": "trusted-person",
+      "text": "Does somebody you trust know about these records, and how to reach them if you cannot?"
+    }
+  ],
+  "areas": [
+    {
+      "id": "people",
+      "label": "People and identity",
+      "icon": "family",
+      "items": [
+        {
+          "id": "person",
+          "label": "Records for you and your family",
+          "why": "Everything about a person starts there: documents, doctors and dates.",
+          "points": 3,
+          "condition": {
+            "kind": "record",
+            "types": ["family.person"]
+          }
+        },
+        {
+          "id": "identity-document",
+          "label": "An identity document for everyone",
+          "why": "A copy helps when the original is lost, stolen or far away.",
+          "points": 5,
+          "condition": {
+            "kind": "person-document",
+            "documents": [
+              "family.passport",
+              "family.national-id",
+              "family.driving-licence",
+              "family.residence-permit"
+            ]
+          }
+        },
+        {
+          "id": "birth-certificate",
+          "label": "A birth certificate for everyone",
+          "why": "Schools, courts and pension offices ask for it, and a new one takes weeks.",
+          "points": 3,
+          "condition": {
+            "kind": "person-document",
+            "documents": [
+              "family.birth-certificate",
+              "family.adoption-record",
+              "family.citizenship-certificate"
+            ]
+          }
+        },
+        {
+          "id": "marriage-certificate",
+          "label": "Your marriage certificate",
+          "why": "A partner needs it for pensions, insurance and inheritance.",
+          "points": 2,
+          "unless": "partner",
+          "condition": {
+            "kind": "document",
+            "documents": ["family.marriage-certificate"]
+          }
+        },
+        {
+          "id": "identity-reminder",
+          "label": "A reminder before each identity document expires",
+          "why": "Renewing a passport can take months.",
+          "points": 2,
+          "condition": {
+            "kind": "reminder",
+            "types": ["family.person"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "Money",
+      "icon": "finance",
+      "items": [
+        {
+          "id": "bank-account",
+          "label": "The bank account you use most",
+          "why": "Whoever steps in for you must know which bank to call.",
+          "points": 4,
+          "condition": {
+            "kind": "record",
+            "types": ["finance.checking", "finance.savings", "finance.money-market"]
+          }
+        },
+        {
+          "id": "account-number",
+          "label": "The number of each bank account",
+          "why": "With it, bills can be paid and the bank finds the account.",
+          "points": 2,
+          "condition": {
+            "kind": "field",
+            "types": ["finance.checking", "finance.savings", "finance.money-market"],
+            "fields": ["accountNumber", "iban"]
+          }
+        },
+        {
+          "id": "statement",
+          "label": "A recent account statement",
+          "why": "It shows what comes in and which payments go out every month.",
+          "points": 2,
+          "condition": {
+            "kind": "document",
+            "documents": ["finance.statement"]
+          }
+        },
+        {
+          "id": "retirement-account",
+          "label": "Your pension or retirement account",
+          "why": "Old ones are easily forgotten, and nobody claims what they do not know about.",
+          "points": 3,
+          "unless": "pension",
+          "condition": {
+            "kind": "record",
+            "types": ["finance.retirement"]
+          }
+        },
+        {
+          "id": "loan",
+          "label": "Your mortgage and other loans",
+          "why": "Payments go on, also when you cannot see to them.",
+          "points": 2,
+          "unless": "loans",
+          "condition": {
+            "kind": "record",
+            "types": ["finance.mortgage", "finance.auto-loan", "finance.student-loan"]
+          }
+        },
+        {
+          "id": "tax-return",
+          "label": "Your latest tax return or assessment",
+          "why": "It is the quickest overview of income and assets.",
+          "points": 2,
+          "condition": {
+            "kind": "document",
+            "documents": ["taxes.return", "taxes.assessment"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "label": "Insurance",
+      "icon": "insurance",
+      "items": [
+        {
+          "id": "home-insurance",
+          "label": "Insurance for your home or its contents",
+          "why": "After a fire or a burst pipe you need the policy the same day.",
+          "points": 4,
+          "condition": {
+            "kind": "record",
+            "types": ["insurance.home", "insurance.renters"]
+          }
+        },
+        {
+          "id": "health-insurance",
+          "label": "Your health insurance",
+          "why": "Hospitals ask for the details before anything else.",
+          "points": 3,
+          "unless": "health-insurance",
+          "condition": {
+            "kind": "record",
+            "types": ["insurance.health"]
+          }
+        },
+        {
+          "id": "vehicle-insurance",
+          "label": "Your vehicle insurance",
+          "why": "You need the number of the insurer at the side of the road.",
+          "points": 2,
+          "unless": "vehicle",
+          "condition": {
+            "kind": "record",
+            "types": ["insurance.vehicle"]
+          }
+        },
+        {
+          "id": "life-insurance",
+          "label": "Life or disability insurance",
+          "why": "It replaces your income for those who depend on it.",
+          "points": 3,
+          "unless": "dependants",
+          "condition": {
+            "kind": "record",
+            "types": ["insurance.life", "insurance.disability"]
+          }
+        },
+        {
+          "id": "policy-document",
+          "label": "The document of a policy",
+          "why": "It says what is covered and what is not.",
+          "points": 1,
+          "condition": {
+            "kind": "document",
+            "documents": ["insurance.policy", "insurance.declarations"]
+          }
+        },
+        {
+          "id": "renewal-reminder",
+          "label": "A reminder before your home insurance renews",
+          "why": "That is the time to compare prices, or to notice that it has ended.",
+          "points": 2,
+          "condition": {
+            "kind": "reminder",
+            "types": ["insurance.home", "insurance.renters"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "property",
+      "label": "Home and property",
+      "icon": "property",
+      "items": [
+        {
+          "id": "home",
+          "label": "A record for your home",
+          "why": "Owned or rented, it is what most papers belong to.",
+          "points": 2,
+          "condition": {
+            "kind": "record",
+            "types": ["property.real-estate"]
+          }
+        },
+        {
+          "id": "deed",
+          "label": "The deed or lease of your home",
+          "why": "It proves that you own the home, or that you may live there.",
+          "points": 3,
+          "condition": {
+            "kind": "document",
+            "documents": ["property.deed", "property.purchase-contract", "property.lease"]
+          }
+        },
+        {
+          "id": "shutoffs",
+          "label": "Where to turn off water, gas and power",
+          "why": "Somebody else may have to do it in a hurry.",
+          "points": 3,
+          "condition": {
+            "kind": "field",
+            "types": ["property.real-estate"],
+            "fields": ["shutoffs"]
+          }
+        },
+        {
+          "id": "vehicle",
+          "label": "A record for your vehicle",
+          "why": "Its papers, dates and keys then have one place.",
+          "points": 1,
+          "unless": "vehicle",
+          "condition": {
+            "kind": "record",
+            "types": ["property.vehicle"]
+          }
+        },
+        {
+          "id": "vehicle-papers",
+          "label": "The registration or title of your vehicle",
+          "why": "Without it, nobody can sell or move the vehicle for you.",
+          "points": 1,
+          "unless": "vehicle",
+          "condition": {
+            "kind": "document",
+            "documents": ["property.vehicle-registration", "property.vehicle-title"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "legal",
+      "label": "Legal and wishes",
+      "icon": "legal",
+      "items": [
+        {
+          "id": "will",
+          "label": "A will or a trust",
+          "why": "Without one, the law decides who gets what.",
+          "points": 3,
+          "condition": {
+            "kind": "record",
+            "types": ["legal.will", "legal.trust"]
+          }
+        },
+        {
+          "id": "will-document",
+          "label": "The signed will or trust deed",
+          "why": "A copy shows what was decided, even while the original is somewhere safe.",
+          "points": 4,
+          "condition": {
+            "kind": "document",
+            "documents": ["legal.will-document", "legal.trust-document"]
+          }
+        },
+        {
+          "id": "executors",
+          "label": "Who carries out your will or trust",
+          "why": "That person has to be found and told first.",
+          "points": 2,
+          "condition": {
+            "kind": "field",
+            "types": ["legal.will", "legal.trust"],
+            "fields": ["executors", "trustees"]
+          }
+        },
+        {
+          "id": "original",
+          "label": "Where the signed original is kept",
+          "why": "A court usually accepts only the original.",
+          "points": 1,
+          "condition": {
+            "kind": "field",
+            "types": ["legal.will", "legal.trust"],
+            "fields": ["originalLocation"]
+          }
+        },
+        {
+          "id": "guardians",
+          "label": "Who would look after your children",
+          "why": "Otherwise a court decides.",
+          "points": 2,
+          "unless": "dependants",
+          "condition": {
+            "kind": "field",
+            "types": ["legal.will"],
+            "fields": ["guardians"]
+          }
+        },
+        {
+          "id": "power-of-attorney",
+          "label": "A power of attorney",
+          "why": "It lets somebody you chose act for you while you are alive.",
+          "points": 2,
+          "condition": {
+            "kind": "document",
+            "documents": ["legal.power-of-attorney-document"]
+          }
+        },
+        {
+          "id": "health-directive",
+          "label": "A health care directive",
+          "why": "Doctors then know what you want when you cannot say it.",
+          "points": 3,
+          "condition": {
+            "kind": "document",
+            "documents": ["legal.health-directive-document"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "label": "Work and business",
+      "icon": "employment",
+      "items": [
+        {
+          "id": "employer",
+          "label": "A record for each employer",
+          "why": "Pay, sick leave and benefits all run through them.",
+          "points": 3,
+          "unless": "employed",
+          "condition": {
+            "kind": "record",
+            "types": ["employment.employer"]
+          }
+        },
+        {
+          "id": "employment-contract",
+          "label": "Your employment contract",
+          "why": "It says what you are owed when something changes.",
+          "points": 2,
+          "unless": "employed",
+          "condition": {
+            "kind": "document",
+            "documents": ["employment.contract", "employment.offer"]
+          }
+        },
+        {
+          "id": "work-contact",
+          "label": "Whom to call at work",
+          "why": "Somebody has to let them know when you cannot.",
+          "points": 1,
+          "unless": "employed",
+          "condition": {
+            "kind": "field",
+            "types": ["employment.employer"],
+            "fields": ["manager", "hrPhone", "hrEmail"]
+          }
+        },
+        {
+          "id": "business",
+          "label": "A record for your business",
+          "why": "Owners, numbers and yearly dates in one place.",
+          "points": 1,
+          "unless": "business",
+          "condition": {
+            "kind": "record",
+            "types": ["business.company"]
+          }
+        },
+        {
+          "id": "business-papers",
+          "label": "The formation papers of your business",
+          "why": "Banks and buyers ask for them first.",
+          "points": 1,
+          "unless": "business",
+          "condition": {
+            "kind": "document",
+            "documents": ["business.formation", "business.owners-agreement"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "digital",
+      "label": "Digital access",
+      "icon": "passwords",
+      "items": [
+        {
+          "id": "email-account",
+          "label": "How to get into your main email account",
+          "why": "Most other accounts can be opened again from there.",
+          "points": 3,
+          "condition": {
+            "kind": "record",
+            "types": ["passwords.login"]
+          }
+        },
+        {
+          "id": "device-code",
+          "label": "The code of your phone, computer or safe",
+          "why": "Photos, contacts and sign-in codes are behind it.",
+          "points": 3,
+          "condition": {
+            "kind": "record",
+            "types": ["passwords.pin", "passwords.code"]
+          }
+        },
+        {
+          "id": "access-instructions",
+          "label": "Instructions for everything else",
+          "why": "For example where your password manager is and who may open it.",
+          "points": 2,
+          "condition": {
+            "kind": "record",
+            "types": ["passwords.access"]
+          }
+        },
+        {
+          "id": "two-step",
+          "label": "2-Step Verification for your Google account",
+          "why": "Your records are as safe as the account that holds them.",
+          "points": 2,
+          "condition": {
+            "kind": "question",
+            "question": "two-step"
+          }
+        }
+      ]
+    },
+    {
+      "id": "emergency",
+      "label": "Emergency and legacy",
+      "icon": "readiness",
+      "items": [
+        {
+          "id": "emergency-contact",
+          "label": "Somebody to call in an emergency",
+          "why": "A neighbour, a friend or a relative who lives nearby.",
+          "points": 2,
+          "condition": {
+            "kind": "record",
+            "types": ["contacts.person"]
+          }
+        },
+        {
+          "id": "doctor",
+          "label": "The doctor of each person",
+          "why": "Doctors know more than fits into any record.",
+          "points": 1,
+          "condition": {
+            "kind": "field",
+            "types": ["family.person"],
+            "fields": ["doctor"]
+          }
+        },
+        {
+          "id": "health-facts",
+          "label": "Blood type, allergies or medicines of each person",
+          "why": "Paramedics ask for these first.",
+          "points": 2,
+          "condition": {
+            "kind": "field",
+            "types": ["family.person"],
+            "fields": ["bloodType", "allergies", "medications"]
+          }
+        },
+        {
+          "id": "letter",
+          "label": "A letter or instructions for your family",
+          "why": "Tell them what no document says.",
+          "points": 2,
+          "condition": {
+            "kind": "record",
+            "types": ["resources.letter", "resources.instructions"]
+          }
+        },
+        {
+          "id": "funeral-wishes",
+          "label": "Your funeral wishes",
+          "why": "Those you leave behind then do not have to guess.",
+          "points": 1,
+          "condition": {
+            "kind": "record",
+            "types": ["resources.funeral-wishes"]
+          }
+        },
+        {
+          "id": "trusted-person",
+          "label": "Somebody who knows about these records",
+          "why": "The best records do not help if nobody knows that they exist.",
+          "points": 2,
+          "condition": {
+            "kind": "question",
+            "question": "trusted-person"
+          }
+        }
+      ]
+    }
+  ]
+}

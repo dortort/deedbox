@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Readiness score",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["questions", "areas"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/slug"
+          },
+          "text": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "areas": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "icon", "items"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/slug"
+          },
+          "label": {
+            "$ref": "#/$defs/text"
+          },
+          "icon": {
+            "$ref": "#/$defs/text"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/item"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "typeIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]+\\.[a-z0-9]+(-[a-z0-9]+)*$"
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "why", "points", "condition"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "why": {
+          "$ref": "#/$defs/text"
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unless": {
+          "$ref": "#/$defs/slug"
+        },
+        "condition": {
+          "$ref": "#/$defs/condition"
+        }
+      }
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "types"],
+          "properties": {
+            "kind": {
+              "const": "record"
+            },
+            "types": {
+              "$ref": "#/$defs/typeIds"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "types", "fields"],
+          "properties": {
+            "kind": {
+              "const": "field"
+            },
+            "types": {
+              "$ref": "#/$defs/typeIds"
+            },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][A-Za-z0-9]*$"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "documents"],
+          "properties": {
+            "kind": {
+              "const": "document"
+            },
+            "documents": {
+              "$ref": "#/$defs/typeIds"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "documents"],
+          "properties": {
+            "kind": {
+              "const": "person-document"
+            },
+            "documents": {
+              "$ref": "#/$defs/typeIds"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "types"],
+          "properties": {
+            "kind": {
+              "const": "reminder"
+            },
+            "types": {
+              "$ref": "#/$defs/typeIds"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "question"],
+          "properties": {
+            "kind": {
+              "const": "question"
+            },
+            "question": {
+              "$ref": "#/$defs/slug"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
