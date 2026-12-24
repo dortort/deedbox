@@ -151,14 +151,14 @@ describe('the panels of other features', () => {
   it('shows cards, and tabs whose choice is in the address', async () => {
     registered.panels = [
       panel('home.tab', 'files', 'Files'),
-      panel('home.tab', 'reminders', 'Reminders'),
+      { ...panel('home.tab', 'reminders', 'Reminders'), badge: () => 3 },
       panel('home.card', 'readiness', 'Readiness score'),
     ];
     setup().show();
     const card = page.getByRole('region', { name: 'Readiness score' });
     await expect.element(card.getByText('The content of Readiness score')).toBeVisible();
     await expect.element(page.getByText('The content of Files')).toBeVisible();
-    await userEvent.click(page.getByRole('tab', { name: 'Reminders' }));
+    await userEvent.click(page.getByRole('tab', { name: 'Reminders 3' }));
     await expect.element(page.getByText('The content of Reminders')).toBeVisible();
     await expect.element(page.getByText('The content of Files')).not.toBeInTheDocument();
     expect(route.value.query.get('tab')).toBe('reminders');

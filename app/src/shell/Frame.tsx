@@ -56,9 +56,9 @@ export async function signOut(households: Households): Promise<void> {
   navigate('/', { replace: true });
 }
 
-function NavLink(p: { entry: NavEntry; class: string | undefined }): VNode {
+function NavLink(p: { vault: OpenVault; entry: NavEntry; class: string | undefined }): VNode {
   const { entry } = p;
-  const count = entry.badge?.() ?? 0;
+  const count = entry.badge?.(p.vault) ?? 0;
   return (
     <Link
       href={entry.href}
@@ -130,7 +130,7 @@ export function Frame(p: { vault: OpenVault; children: ComponentChildren }): VNo
         {entries.length > 0 && (
           <nav aria-label={t('mainNavigation')} class={styles.nav}>
             {entries.map((entry) => (
-              <NavLink key={entry.id} entry={entry} class={styles.link} />
+              <NavLink key={entry.id} vault={vault} entry={entry} class={styles.link} />
             ))}
           </nav>
         )}
@@ -154,7 +154,7 @@ export function Frame(p: { vault: OpenVault; children: ComponentChildren }): VNo
       </main>
       <nav aria-label={t('mainNavigation')} class={styles.bar}>
         {barEntries.map((entry) => (
-          <NavLink key={entry.id} entry={entry} class={styles.barItem} />
+          <NavLink key={entry.id} vault={vault} entry={entry} class={styles.barItem} />
         ))}
         <Menu
           label={t('more')}

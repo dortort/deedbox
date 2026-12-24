@@ -53,7 +53,11 @@ function HouseholdTabs(p: { vault: OpenVault; chosen: string | null }): VNode | 
   return (
     <Tabs
       label={t('tabs')}
-      tabs={panels.map(({ id, title }) => ({ id, label: title() }))}
+      tabs={panels.map(({ id, title, badge }) => ({
+        id,
+        label: title(),
+        count: badge?.({ vault }) ?? 0,
+      }))}
       selected={panel.id}
       onSelect={(id) => navigate(`/?tab=${encodeURIComponent(id)}`, { replace: true })}
     >
