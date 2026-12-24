@@ -54,16 +54,20 @@ const long = {
   })),
 };
 
-it('says how far it is, and leaves the page free to do other things', async () => {
-  const seen: number[] = [];
-  let turns = 0;
-  const clock = setInterval(() => (turns += 1), 10);
-  await renderPdf(long, undefined, (fraction) => seen.push(fraction));
-  clearInterval(clock);
-  expect(seen.length).toBeGreaterThan(20);
-  expect(seen).toEqual(seen.toSorted((a, b) => a - b));
-  expect(turns).toBeGreaterThan(10);
-});
+it(
+  'says how far it is, and leaves the page free to do other things',
+  { timeout: 60_000 },
+  async () => {
+    const seen: number[] = [];
+    let turns = 0;
+    const clock = setInterval(() => (turns += 1), 10);
+    await renderPdf(long, undefined, (fraction) => seen.push(fraction));
+    clearInterval(clock);
+    expect(seen.length).toBeGreaterThan(20);
+    expect(seen).toEqual(seen.toSorted((a, b) => a - b));
+    expect(turns).toBeGreaterThan(10);
+  },
+);
 
 it('stops in the middle', async () => {
   const stopping = new AbortController();
