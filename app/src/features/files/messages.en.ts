@@ -122,6 +122,7 @@ export default {
   moveTitleMany: { one: 'Move {n} file', other: 'Move {n} files' },
   moveTo: 'Record',
   name: 'Name',
+  nameFailed: 'The name was not saved. Check your connection and try again.',
   nameNeeded: 'Give it a name.',
   newFolder: 'New folder',
   noFiles: 'No files yet',

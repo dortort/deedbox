@@ -9,21 +9,22 @@ import { trashFile, trashFolder } from '../../vault/ops/files.ts';
 import { linkedPages } from './places.ts';
 import { t } from './strings.ts';
 
-/** One that fails does not stop the others. Gives the number of those that worked. */
-export async function attemptEach(
+/** One that fails does not stop the others. Gives what those rejected with. */
+export async function runEach(
   files: readonly VaultFile[],
   run: (file: VaultFile) => Promise<unknown>,
-): Promise<number> {
+): Promise<unknown[]> {
   const places = createLimit(4);
   const results = await Promise.allSettled(files.map((file) => places(() => run(file))));
   const failed = results.flatMap((result): unknown[] =>
     result.status === 'rejected' ? [result.reason] : [],
   );
-  if (failed.length > 0) {
-    console.warn(...failed);
-    toast(explain(failed[0], t('notDone', { n: failed.length })));
-  }
-  return files.length - failed.length;
+  if (failed.length > 0) console.warn(...failed);
+  return failed;
+}
+
+export function tellFailed(failed: readonly unknown[]): void {
+  if (failed.length > 0) toast(explain(failed[0], t('notDone', { n: failed.length })));
 }
 
 /** Trashes them after asking. False when the person thought better of it. */
@@ -47,7 +48,9 @@ export async function trashFiles(v: OpenVault, files: readonly VaultFile[]): Pro
     danger: true,
   });
   if (!isSure) return false;
-  const n = await attemptEach(files, ({ id }) => trashFile(v, id));
+  const failed = await runEach(files, ({ id }) => trashFile(v, id));
+  tellFailed(failed);
+  const n = files.length - failed.length;
   if (n > 0) toast(t('trashed', { n }));
   if (n > 0 && route.peek().path === `/f/${only.id}`) {
     navigate(only.pageId === null ? '/files' : `/p/${only.pageId}`, { replace: true });

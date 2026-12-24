@@ -268,7 +268,9 @@ describe('the files of a record', () => {
     await userEvent.fill(page.getByRole('textbox', { name: 'Folder name' }), ' Letters ');
     createFolder.mockRejectedValueOnce(new GoogleError('offline', 0, 'network'));
     await submit('Create');
-    await expect.element(page.getByText(/That needs a connection/)).toBeVisible();
+    await expect
+      .element(page.getByText(/^The name was not saved\. Check your connection/))
+      .toBeVisible();
     await submit('Create');
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
     expect(createFolder).toHaveBeenLastCalledWith(v, 'home', 'Letters');
