@@ -545,7 +545,8 @@
           "points": 2,
           "condition": {
             "kind": "record",
-            "types": ["resources.letter", "resources.instructions"]
+            "types": ["resources.letter", "resources.instructions"],
+            "written": true
           }
         },
         {

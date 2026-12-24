@@ -8,7 +8,12 @@ export interface ReadinessQuestion {
 
 export type ReadinessCondition =
   /** One record of any of these types. */
-  | { kind: 'record'; types: string[] }
+  | {
+      kind: 'record';
+      types: string[];
+      /** It only counts with notes, a detail or a document in it. */
+      written?: true;
+    }
   /** One of the fields is filled in, on every record of these types. */
   | { kind: 'field'; types: string[]; fields: string[] }
   /** One document of any of these types, in any record. */

@@ -109,6 +109,9 @@
             },
             "types": {
               "$ref": "#/$defs/typeIds"
+            },
+            "written": {
+              "const": true
             }
           }
         },
