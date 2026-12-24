@@ -132,13 +132,13 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900; 300 is for a later feature. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Calendar reminders 300, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
 An `activity` describer says what was done without naming who did it, for example `connected “House policy” to “Sam”`, because the screen that lists events adds the person and the time.
 
-A `banner` panel whose elements float over the screen marks each of them with `data-floating`, so that the banners leave no gap for it.
+A `banner` panel whose elements float over the screen marks each of them with `data-floating`, so that the banners leave no gap for it. Banner panels also show to somebody who is signed in without an open household, where `vault` is null.
 
 ### Routes
 
@@ -575,7 +575,7 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 | `chat-<id>.json` | `{ schema, kind:'chat', vaultId: Register<string>, title: Register<string>, turns: { [key]: Register<{ role, text, citations: { kind:'page'\|'file', id, page }[], files: string[], checklist: { title, items, pageId? }\|null }> } }` |
 | `ai.json` | `{ schema, kind:'ai', provider: Register<string>, model: Register<string>, key: Register<string> }` |
 
-`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, `inbox.suggestions` (on unless `false`), and `home.start.` followed by `twoStep`, `install` or `hidden`. The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, `docs<T>(prefix)` for all documents of one kind, and `log(name)`. A key of `turns` is the time in milliseconds with 13 digits, `-`, eight random characters, and `.0` for a question or `.1` for its answer, so two devices can ask in one chat at once and the order of the keys is the order of the turns. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
+`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, `inbox.suggestions` (on unless `false`), and `home.start.` followed by `twoStep`, `install` or `hidden`, and `calendar.` followed by a vault ID (`gone` when the calendar was deleted in Google Calendar, `hidden` when the person declined). The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, `docs<T>(prefix)` for all documents of one kind, and `log(name)`. A key of `turns` is the time in milliseconds with 13 digits, `-`, eight random characters, and `.0` for a question or `.1` for its answer, so two devices can ask in one chat at once and the order of the keys is the order of the turns. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
 
 ### Local storage and IndexedDB
 
@@ -1046,7 +1046,7 @@ changeMember(v, memberId, to: Pick<Member, 'role' | 'scope' | 'expiresAt'>): Pro
 // app/src/sharing/links.ts
 endLink(v, linkId): Promise<void>;
 // app/src/reminders/calendar.ts (M4)
-removeCalendar(app, vaultId): Promise<boolean>;            // drops the prefs entry only after 2xx, 404 or 410
+removeCalendar(app, vaultId): Promise<boolean>;            // asks for no permission: false without it, or when the delete failed; drops the prefs entry only after 2xx, 404 or 410
 // app/src/household/delete.ts (M2: trash root, then forget; M5 puts endLink, removeMember and removeCalendar before the trash)
 deleteHousehold(v, onStep): Promise<void>;
 forgetHousehold(app, id): Promise<void>;                   // closes it, wipes its cache, drops the prefs entry last
@@ -1071,7 +1071,9 @@ With the `drive` scope, `missingGrants` is always empty and `/join` opens the ho
 
 **Shared drives.** Full access is membership of the whole drive, and everyone already in the drive can read the vault, `_system` included. So the creation wizard lists the permissions of the drive, or of the picked folder when that is refused. It shows who already has access, asks the person to confirm that they all get Full access and that the drive is used only for Deedbox, and passes them to `createVault` as members. The Full invite dialog says that access covers the whole drive. The `drift` job compares drive membership with the roster.
 
-**Calendars of people who lost access.** Reminders live in each person's own calendar, so nobody else can remove them. At start, before any vault opens, the `calendar` feature checks each `prefs.calendars` entry. If the vault root is gone or this person's role is no longer full, a banner offers to delete that calendar. The dialogs for deleting a household and for removing or narrowing a member say that the other person's calendar mail stops when they next open Deedbox. Leave household calls `removeCalendar` before it drops the household from `prefs.json`.
+**What an event says.** The title and notes of the reminder and the name of its record, covered like the texts for an AI service: no sensitive value, account number or coded line. When a record has sealed values, the notes stay out and long numbers in names are covered, on every device alike, or an unlocked and a locked device would overwrite each other. A reminder in Passwords only says that there is one.
+
+**Calendars of people who lost access.** Reminders live in each person's own calendar, so nobody else can remove them. At start, before any vault opens, the `calendar` feature checks each `prefs.calendars` entry. It does so again whenever a vault opens or closes. If the vault root is gone or this person's role is no longer full, a banner offers to delete that calendar. The dialogs for deleting a household and for removing or narrowing a member say that the other person's calendar mail stops when they next open Deedbox. Leave household calls `removeCalendar` before it drops the household from `prefs.json`.
 
 ## 11. Security
 
