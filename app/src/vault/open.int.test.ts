@@ -72,6 +72,25 @@ async function onlyVault(app: App): Promise<VaultRef> {
 }
 
 describe('createVault', () => {
+  it('makes a folder that was lost to the network later, with the ID it has in the document', async () => {
+    let isDown = true;
+    const app = await w.app(ann, {
+      async before(r) {
+        const isIt = isDown && r.method === 'POST' && (await r.clone().text()).includes('"Taxes"');
+        if (isIt) throw new TypeError('fetch failed');
+      },
+    });
+    await createVault(app, { name: 'Home' }).catch(() => {});
+    await w.clock.advance(5 * MINUTE);
+    const before = folderIds();
+    expect([before['taxes'], w.file('Home/Taxes')]).toEqual([expect.any(String), undefined]);
+    isDown = false;
+    await w.open(ann, await onlyVault(app));
+    await w.clock.advance(5 * MINUTE);
+    expectWhole();
+    expect(folderIds()).toEqual(before);
+  });
+
   it('makes the whole layout, with its owner on the roster', async () => {
     const ref = await createVault(await w.app(ann), { name: 'Home' });
     expect(ref).toEqual({ id: w.file('Home')?.id, name: 'Home', driveId: null, role: 'owner' });
@@ -285,6 +304,24 @@ describe('a household that lost something', () => {
     expectWhole();
     expect(await asked).toBe(folderIds()['taxes']);
     expect(folderIds()).toEqual({ ...before, taxes: w.file('Home/Taxes')?.id });
+  });
+
+  it('keeps the ID of a folder while Drive only fails for a time', async () => {
+    const { drive } = await w.app(ann);
+    const before = folderIds();
+    const taxes = before['taxes'] ?? '';
+    let isDown = true;
+    const isAboutIt = (r: Request) => isDown && r.method === 'GET' && r.url.includes(taxes);
+    w.google.fail(isAboutIt, new Response('{}', { status: 503 }), Infinity);
+    await drive.update(taxes, { trashed: true });
+    await w.open(ann, ref);
+    await w.clock.advance(5 * MINUTE);
+    expect(folderIds()).toEqual(before);
+    isDown = false;
+    await w.open(ann, ref);
+    await w.clock.advance(5 * MINUTE);
+    expectWhole();
+    expect(folderIds()).toEqual(before);
   });
 
   it('gets back a document that was deleted for good or put in the trash', async () => {
