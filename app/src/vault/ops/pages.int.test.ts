@@ -149,6 +149,36 @@ describe('createPage', () => {
     expect(await types(other)).toEqual([]);
   });
 
+  it('with the same ID in a second tab waits for the record of the first', async () => {
+    let isOnline = true;
+    const o = {
+      name: 'same-id',
+      locks: app.locks,
+      async before(r: Request) {
+        if (!r.url.includes('/upload/')) return;
+        await w.clock.sleep(5000);
+        if (!isOnline) throw new TypeError('fetch failed');
+      },
+    };
+    const tabs = [await w.app(ann, o), await w.app(ann, o)];
+    const [one, two] = await Promise.all(tabs.map((tab) => openVault(tab, ref)));
+    if (!one || !two) throw new Error('two tabs were opened');
+    await w.clock.advance(2 * MINUTE);
+    const input = { type: 'family.pet', title: 'Rex', id: 'same' };
+    const make = () => Promise.all([createPage(one, input), createPage(two, input)]);
+    isOnline = false;
+    const offline = expect(make()).rejects.toMatchObject({ kind: 'offline' });
+    await w.clock.advance(20_000);
+    await offline;
+    isOnline = true;
+    const made = make();
+    await w.clock.advance(3 * MINUTE);
+    await made;
+    expect(page('same', two)?.title).toBe('Rex');
+    expect(inside('Family')).toEqual(['Family', 'Family/Rex', 'Family/Rex/page.json']);
+    expect(record('Family/Rex').title.v).toBe('Rex');
+  });
+
   it.each([
     ['before', false],
     ['after', true],

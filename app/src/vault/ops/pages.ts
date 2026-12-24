@@ -1,6 +1,7 @@
 import { categoryOf, pageType } from '@deedbox/registry';
 import { uuid } from '../../core/ids.ts';
 import type { Json } from '../../core/json.ts';
+import { GoogleError } from '../../google/http.ts';
 import { isPassing } from '../../sync/converge.ts';
 import { live } from '../../sync/registers.ts';
 import { householdFolder } from '../bootstrap.ts';
@@ -40,6 +41,18 @@ export interface PageEditor {
   accountNumber(id: string, v: string | null): void;
 }
 
+/** Another tab may have made the record, and be about to save it. */
+async function awaitRecord(v: OpenVault, pageId: string): Promise<void> {
+  const queued = (await v.app.cache.outbox(v.id)).find(({ create }) => {
+    const tags = readTags(create?.appProperties);
+    return tags?.kind === 'record' && tags.id === pageId;
+  });
+  if (!queued) return;
+  await v.docs.flush();
+  const { found } = await v.feed.ingest([queued.fileId]);
+  if (found.length === 0) throw new GoogleError('offline', 0, 'the page is not saved');
+}
+
 /** With an ID that exists, it makes only what is missing, so an interrupted run can be repeated. */
 export async function createPage(
   v: OpenVault,
@@ -65,7 +78,10 @@ export async function createPage(
       model.items(kind).find(({ appProperties }) => readTags(appProperties)?.id === id)?.id;
     const isWhole = () => known('page') !== undefined && known('record') !== undefined;
     if (!isWhole() && i.itemIds) await feed.ingest([i.itemIds.folder, i.itemIds.record]);
-    if (!isWhole() && i.id !== undefined) await feed.ingest(await findTagged(v, { id }));
+    if (!isWhole() && i.id !== undefined) {
+      await feed.ingest(await findTagged(v, { id }));
+      if (known('record') === undefined) await awaitRecord(v, id);
+    }
 
     const isNew = known('record') === undefined;
     const fresh = i.itemIds ? [i.itemIds.folder, i.itemIds.record] : await app.drive.ids(2);
