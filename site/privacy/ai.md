@@ -1,7 +1,7 @@
 ---
 title: Reading documents with AI
 order: 270
-changes: [{ "date": "2026-12-24", "text": "You can turn on an AI service that reads documents, answers questions about your household and drafts eulogies for you. It also reads what others in your household have added to the Inbox. This is off until you turn it on." }]
+changes: [{ "date": "2026-12-24", "text": "Deedbox never sends a saved Family summary to an AI service." }, { "date": "2026-12-24", "text": "You can turn on an AI service that reads documents, answers questions about your household and drafts eulogies for you. It also reads what others in your household have added to the Inbox. This is off until you turn it on." }]
 ---
 
 Deedbox suggests where to file a document without sending it anywhere. You can turn on an AI service in **Settings** that reads more out of a document, answers your questions and drafts eulogies. It is off until you turn it on, and you turn it on for each device separately.
@@ -15,7 +15,7 @@ Deedbox suggests where to file a document without sending it anywhere. You can t
 - The kinds of records and fields that Deedbox knows, which are the same for everyone
 - The key you entered, which tells the service whose account to bill
 
-Deedbox never sends it the documents of the category Passwords. Before you file it, Deedbox does not know that a document belongs there, so add such documents directly to their record. It sends nothing else either, neither your Google sign-in nor other records and documents. All this goes straight from your browser to the service, and the publisher sees none of it. You use the service under your own agreement with it, so its rules decide how long it keeps the text.
+Deedbox never sends it the documents of the category Passwords, nor the **Family summary** that it saved to your household. A summary that you download and add again yourself is a document like any other. Before you file it, Deedbox does not know that a document belongs there, so add such documents directly to their record. It sends nothing else either, neither your Google sign-in nor other records and documents. All this goes straight from your browser to the service, and the publisher sees none of it. You use the service under your own agreement with it, so its rules decide how long it keeps the text.
 
 ### Services that others in your household use
 
