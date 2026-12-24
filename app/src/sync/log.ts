@@ -1,4 +1,4 @@
-import type { DriveItem, NewItem } from '../google/drive.ts';
+import type { Drive, DriveItem, NewItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
 import { converge, isMissing, RECHECK_MS, RETRY_MS, retryAt } from './converge.ts';
@@ -10,6 +10,11 @@ export interface Log {
   append(e: ActivityEvent): Promise<void>;
   read(): Promise<ActivityEvent[]>;
   flush(): Promise<void>;
+  /**
+   * Forgets everything for good: the archives, the earlier versions and what is unsent. Another
+   * device that has added something in the last minute can put that back.
+   */
+  clear(): Promise<void>;
 }
 
 export interface LogOptions extends DocRef {
@@ -33,9 +38,22 @@ function parse(text: string): ActivityEvent[] {
   });
 }
 
+export async function readEvents(
+  drive: Pick<Drive, 'content'>,
+  fileId: string,
+): Promise<ActivityEvent[]> {
+  return parse(await (await drive.content(fileId)).text());
+}
+
+/** The month up to which an archive goes, or null for a live file. */
+export function archiveMonth(name: string): string | null {
+  return /^(\d{4}-\d{2})\../.exec(name)?.[1] ?? null;
+}
+
 const order = ({ t, id }: ActivityEvent) => `${t} ${id}`;
 
-function union(...lists: ActivityEvent[][]): ActivityEvent[] {
+/** Each event once, the oldest first. */
+export function union(...lists: ActivityEvent[][]): ActivityEvent[] {
   const byId = new Map(lists.flat().map((event) => [event.id, event]));
   return [...byId.values()].toSorted((a, b) => (order(a) < order(b) ? -1 : 1));
 }
@@ -173,6 +191,37 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
     }
   }
 
+  /** Archives, and further copies that devices have made at the same time. */
+  async function others(live: DriveItem): Promise<string[]> {
+    const { driveId, name } = live;
+    const where = `'${folderOf(live)}' in parents`;
+    const found: string[] = [];
+    for await (const item of drive.list(where, { space, ...(driveId && { driveId }) })) {
+      const isArchive = archiveMonth(item.name) !== null && item.name.endsWith(`.${name}`);
+      if (item.id !== fileId && (item.name === name || isArchive)) found.push(item.id);
+    }
+    return found;
+  }
+
+  async function removeSaved(): Promise<void> {
+    const live = await drive.get(fileId);
+    for (const id of await others(live)) {
+      await drive.delete(id).catch((error: unknown) => {
+        if (!isMissing(error)) throw error;
+      });
+    }
+    const emptied = await converge(
+      d,
+      { fileId },
+      { parse, next: (remote = []) => (remote.length > 0 ? '' : null) },
+    );
+    if (!emptied) throw new GoogleError('conflict', 409, 'clear');
+    const revisions = await drive.revisions(fileId);
+    // Only those before it, because another device may have saved something since.
+    const at = revisions.findIndex(({ id }) => id === emptied.item.headRevisionId);
+    for (const { id } of revisions.slice(0, at)) await drive.deleteRevision(fileId, id);
+  }
+
   const flushQuietly = () => flush().catch(() => {});
 
   return {
@@ -186,7 +235,7 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
     async read() {
       let saved: ActivityEvent[] = [];
       try {
-        saved = parse(await (await drive.content(fileId)).text());
+        saved = await readEvents(drive, fileId);
       } catch (error) {
         if (!isMissing(error)) throw error;
       }
@@ -194,5 +243,16 @@ export function createLog(d: SyncDeps, o: LogOptions): Log {
     },
 
     flush,
+
+    async clear() {
+      await auth.token();
+      await locks.run(`doc:${fileId}`, async () => {
+        const queued = await pending();
+        await removeSaved().catch((error: unknown) => {
+          if (!isMissing(error)) throw error;
+        });
+        await cache.dropEvents(queued.map(({ key }) => key));
+      });
+    },
   };
 }
