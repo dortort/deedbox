@@ -1,0 +1,23 @@
+{
+  "type": "family.person",
+  "documentType": "family.passport",
+  "candidates": [
+    "family.person",
+    "contacts.person",
+    "family.marriage",
+    "insurance.travel",
+    "family.pet"
+  ],
+  "pages": [
+    "BUNDESREPUBLIK DEUTSCHLAND\nFEDERAL REPUBLIC OF GERMANY\n\nReisepass / Passport\n\nType P   Code D   Passport No. C01X00T47\n\n1. Name / Surname\nMUSTERMANN\n2. Vornamen / Given names\nERIKA\n3. Staatsangehörigkeit / Nationality\nDEUTSCH\n4. Geburtstag / Date of birth\n12.08.1964\n6. Geburtsort / Place of birth\nBERLIN\n7. Ausstellungsdatum / Date of issue\n14.10.2024\n8. Gültig bis / Date of expiry\n13.10.2034"
+  ],
+  "fields": {
+    "legalName": "Erika Mustermann",
+    "birthDate": "1964-08-12",
+    "birthPlace": "Berlin",
+    "nationality": "DE",
+    "passportNumber": "C01X00T47",
+    "passportCountry": "DE",
+    "passportExpires": "2034-10-13"
+  }
+}

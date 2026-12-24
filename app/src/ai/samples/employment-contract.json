@@ -1,0 +1,32 @@
+{
+  "type": "employment.employer",
+  "documentType": "employment.contract",
+  "candidates": [
+    "legal.agreement",
+    "employment.employer",
+    "business.company",
+    "contacts.company",
+    "insurance.health"
+  ],
+  "pages": [
+    "CONTRACT OF EMPLOYMENT\n\nbetween Lindqvist Design AB, Storgatan 8, 411 38 Göteborg, Sweden (the Employer)\nand Sara Holm (the Employee)\n\n1. The Employee starts work on 1 September 2027 as Product Designer, full time.\n2. The Employee reports to Nils Åberg.",
+    "3. The gross salary is SEK 46,500.00 a month.\n4. The Employee has 30 days of paid holiday a year and an occupational pension.\n5. Questions about this contract go to people@lindqvist.example."
+  ],
+  "fields": {
+    "employer": "Lindqvist Design AB",
+    "person": "Sara Holm",
+    "jobTitle": "Product Designer",
+    "startDate": "2027-09-01",
+    "pay": { "amount": "46500.00", "currency": "SEK" },
+    "payFrequency": "month",
+    "manager": "Nils Åberg",
+    "hrEmail": "people@lindqvist.example",
+    "address": {
+      "lines": ["Storgatan 8"],
+      "city": "Göteborg",
+      "region": "",
+      "postcode": "411 38",
+      "country": "SE"
+    }
+  }
+}
