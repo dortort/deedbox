@@ -245,6 +245,25 @@ describe('the reminders', () => {
     expect(writes().filter((line) => line.startsWith('DELETE'))).toEqual([]);
   });
 
+  it('stay while Drive cannot tell whether this device knows all of them', async () => {
+    const phone = await mirrored();
+    let isDown = false;
+    const laptop = await device(ann, {
+      before: (r) => {
+        if (isDown && r.url.includes('/drive/v3/changes')) throw new TypeError('fetch failed');
+      },
+    });
+    await setReminder(phone, { title: 'Read the meter' }, 'r2');
+    await mirror(phone);
+    sent = [];
+    isDown = true;
+    const work = mirror(laptop).catch((error: unknown) => error);
+    await w.clock.advance(600_000);
+    expect(await work).toBeInstanceOf(Error);
+    expect(events()).toHaveLength(2);
+    expect(writes()).toEqual([]);
+  });
+
   it('reach a second person in a calendar of their own, and only once they turn it on', async () => {
     ref = await seedVault(w.google, ann, { name: 'Rivers', pages: PAGES }, { as: 'full' });
     const mine = await device();
