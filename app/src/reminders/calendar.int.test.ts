@@ -74,6 +74,15 @@ const events = (user = ann) => calendars(user)[0]?.events ?? [];
 const writes = () => sent.filter((line) => !line.startsWith('GET'));
 const titles = (user = ann) => events(user).map(({ body }) => body['summary']);
 
+/** Another device that starts once Drive has the preferences that `v` has changed. */
+async function nextDevice({ app }: Pick<OpenVault, 'app'>): Promise<App> {
+  await vi.waitFor(async () => {
+    const waiting = (await app.cache.outbox('private')).filter((entry) => !entry.uploadedAt);
+    expect(waiting).toEqual([]);
+  });
+  return w.app(ann);
+}
+
 /** Google Calendar as the person uses it. */
 async function byHand(method: string, path = '', json?: object): Promise<void> {
   const call = w.google.fetchFor(ann, ['calendar']);
@@ -109,7 +118,7 @@ describe('turning it on', () => {
       summary: 'Rivers reminders',
       timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    const prefs = await prefsOf(await w.app(ann)).load();
+    const prefs = await prefsOf(await nextDevice(v)).load();
     expect(calendarOf(prefs, v.id)).toBe(calendar?.id);
     expect(offerOf(prefs, v.id)).toBeNull();
   });
@@ -119,6 +128,7 @@ describe('turning it on', () => {
     const laptop = await device();
     await prefsOf(laptop.app).load();
     await turnOnCalendar(phone);
+    await nextDevice(phone);
     await turnOnCalendar(laptop);
     expect(calendars()).toHaveLength(1);
   });
@@ -354,7 +364,7 @@ describe('a calendar that is gone from Google', () => {
     await byHand('DELETE');
     await setReminder(v, { due: '2027-06-01' });
     await mirror(v);
-    const prefs = await prefsOf(await w.app(ann)).load();
+    const prefs = await prefsOf(await nextDevice(v)).load();
     expect(calendarOf(prefs, v.id)).toBeNull();
     expect(offerOf(prefs, v.id)).toBe('gone');
     await mirror(v);
@@ -373,13 +383,14 @@ describe('a calendar that is gone from Google', () => {
         if (!isAsked || !url.includes('/calendar/v3/')) return;
         isAsked = false;
         await prefsOf(laptop).edit((e) => e.set(['calendars', ref.id], 'new'));
+        await nextDevice({ app: laptop });
       },
     });
     await byHand('DELETE');
     await setReminder(v, { due: '2027-06-01' });
     isAsked = true;
     await mirror(v);
-    const prefs = await prefsOf(await w.app(ann)).load();
+    const prefs = await prefsOf(await nextDevice(v)).load();
     expect(calendarOf(prefs, v.id)).toBe('new');
     expect(offerOf(prefs, v.id)).toBeNull();
   });
@@ -428,10 +439,9 @@ it('knows the households that a person has a calendar for', async () => {
   expect(await householdsWithCalendar(v.app)).toEqual([]);
   await turnOnCalendar(v);
   // This device has not heard of it.
-  const other = await w.app(ann);
-  expect(await householdsWithCalendar(other)).toEqual([v.id]);
+  expect(await householdsWithCalendar(await nextDevice(v))).toEqual([v.id]);
   await removeCalendar(v.app, v.id);
-  expect(await householdsWithCalendar(other)).toEqual([]);
+  expect(await householdsWithCalendar(await nextDevice(v))).toEqual([]);
 });
 
 describe('removeCalendar', () => {
@@ -498,7 +508,7 @@ describe('leftCalendars', () => {
     const v = await mirrored();
     v.feed.stop();
     await v.app.drive.update(ref.id, { trashed: true });
-    const app = await w.app(ann);
+    const app = await nextDevice(v);
     expect(await leftCalendars(app)).toEqual([{ vaultId: ref.id, name: 'Rivers' }]);
   });
 
@@ -513,7 +523,7 @@ describe('leftCalendars', () => {
     const mine = permissions.find(({ emailAddress }) => emailAddress === ann.email);
     if (how === 'ended') await owner.drive.permissions.delete(ref.id, mine?.id ?? '');
     else await owner.drive.permissions.update(ref.id, mine?.id ?? '', { role: 'reader' });
-    expect(await leftCalendars(await w.app(ann))).toMatchObject([{ vaultId: ref.id }]);
+    expect(await leftCalendars(await nextDevice(v))).toMatchObject([{ vaultId: ref.id }]);
   });
 
   it('claims nothing when Drive cannot be asked', async () => {
