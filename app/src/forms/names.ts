@@ -7,6 +7,8 @@ function namesOf(type: 'region' | 'currency'): Intl.DisplayNames {
 }
 
 export function countryName(code: string): string {
+  // Anything else makes the browser throw.
+  if (!/^[A-Z]{2}$/.test(code)) return code;
   return registryLabel(namesOf('region').of(code) ?? code);
 }
 

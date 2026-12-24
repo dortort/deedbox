@@ -38,21 +38,23 @@ export function cardOf(page: Page): Card {
     const value = valueOf(key);
     return typeof value === 'string' ? value : '';
   };
-  const texts = (key: string) => [text(key)].filter(Boolean);
+  /** Without what an older version or another program has stored in some other form. */
+  const fitting = <T extends FieldValue>(kind: FieldKind, key: string) => {
+    const value = normalised(kind, valueOf(key));
+    return value === null ? [] : [value as T];
+  };
   const aliases = valueOf('aliases');
-  const address = valueOf('address');
   return {
     isCompany: page.type?.id === 'contacts.company',
     name: page.title,
     aliases: Array.isArray(aliases) ? aliases.filter((name) => typeof name === 'string') : [],
     company: text('company'),
     jobTitle: text('jobTitle'),
-    phones: texts('phone'),
-    emails: texts('email'),
-    websites: texts('website'),
-    addresses:
-      typeof address === 'object' && 'lines' in address && 'postcode' in address ? [address] : [],
-    birthDate: text('birthDate'),
+    phones: fitting<string>('phone', 'phone'),
+    emails: fitting<string>('email', 'email'),
+    websites: fitting<string>('url', 'website'),
+    addresses: fitting<Address>('address', 'address'),
+    birthDate: fitting<string>('date', 'birthDate')[0] ?? '',
     birthday: '',
     notes: page.doc.notes.v ?? '',
   };
