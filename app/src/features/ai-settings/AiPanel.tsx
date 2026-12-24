@@ -6,6 +6,7 @@ import {
   forgetChoice,
   isOnDevice,
   loadChoice,
+  nameOf,
   providerHere,
   providers,
   startOnDevice,
@@ -13,8 +14,8 @@ import {
   turnOnHere,
 } from '../../ai/active.ts';
 import type { Choice } from '../../ai/active.ts';
-import { activeProvider } from '../../ai/types.ts';
-import type { AiErrorKind, AiProvider, ProviderDef } from '../../ai/types.ts';
+import { activeProvider, AiError } from '../../ai/types.ts';
+import type { AiProvider, ProviderDef } from '../../ai/types.ts';
 import { online } from '../../core/online.ts';
 import { attempt } from '../../shell/attempt.ts';
 import { confirm, openDialog } from '../../shell/dialogs.tsx';
@@ -25,26 +26,28 @@ import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Progress } from '../../ui/Progress.tsx';
 import { Spinner } from '../../ui/Spinner.tsx';
-import { explain, hostOf, nameOf, tryOut } from './services.ts';
+import { explain, explainDownload, hostOf, tryOut, whyUnavailable } from './services.ts';
 import { t } from './strings.ts';
 import styles from './AiPanel.module.css';
 
 type Availability = Awaited<ReturnType<ProviderDef['state']>>;
 
-/** What the browser says about a provider. Undefined until it has said so. */
-function useAvailability(def: ProviderDef, again: unknown): Availability | undefined {
-  const [state, setState] = useState<Availability>();
+/** What the browser says about a provider, and why it is unavailable. Empty until it has said so. */
+function useAvailability(def: ProviderDef, again: unknown): { state?: Availability; why?: string } {
+  const [found, setFound] = useState<{ state?: Availability; why?: string }>({});
   useEffect(() => {
     let current = true;
-    def.state().then(
-      (found) => current && setState(found),
-      () => current && setState('unavailable'),
-    );
+    const ask = async () => {
+      const state = await def.state().catch(() => 'unavailable' as const);
+      const next = state === 'unavailable' ? { state, why: await whyUnavailable(def) } : { state };
+      if (current) setFound(next);
+    };
+    void ask();
     return () => {
       current = false;
     };
   }, [def, again]);
-  return state;
+  return found;
 }
 
 async function setUp(def: ProviderDef, now?: Choice): Promise<boolean> {
@@ -56,7 +59,7 @@ async function setUp(def: ProviderDef, now?: Choice): Promise<boolean> {
 function useTest(def: ProviderDef, ai: AiProvider | null) {
   const ref = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState(0);
-  const [result, setResult] = useState<AiErrorKind | 'works' | 'checking' | null>(null);
+  const [result, setResult] = useState<AiError | 'works' | 'checking' | null>(null);
 
   const isAsked = route.value.query.get('ai') === 'check';
   useEffect(() => {
@@ -70,15 +73,15 @@ function useTest(def: ProviderDef, ai: AiProvider | null) {
   useEffect(() => {
     if (asked === 0 || !ai) return;
     const stopped = new AbortController();
-    const show = (found: AiErrorKind | 'works') => {
+    const show = (found: AiError | 'works') => {
       if (!stopped.signal.aborted) setResult(found);
     };
     setResult('checking');
     tryOut(ai, stopped.signal).then(
-      (kind) => show(kind ?? 'works'),
+      (failed) => show(failed ?? 'works'),
       (error: unknown) => {
         console.warn(error);
-        show('bad-output');
+        show(new AiError('bad-output'));
       },
     );
     return () => stopped.abort();
@@ -88,7 +91,7 @@ function useTest(def: ProviderDef, ai: AiProvider | null) {
   const runOnce = () => setAsked((times) => times || 1);
   const run = () => setAsked((times) => times + 1);
   const isBusy = result === 'checking';
-  const problem = result === null || result === 'works' || isBusy ? null : explain(result, def);
+  const problem = result instanceof AiError ? explain(result, def) : null;
   return { ref, run, runOnce, isBusy, works: result === 'works', problem };
 }
 
@@ -99,13 +102,20 @@ function Active({ choice }: { choice: Choice }): VNode {
   const ai = activeProvider.value;
   const test = useTest(def, ai);
   const [fraction, setFraction] = useState<number | null>(null);
-  const state = useAvailability(def, ai);
+  const [downloadProblem, setDownloadProblem] = useState<string | null>(null);
+  const { state, why } = useAvailability(def, ai);
   const service = nameOf(def);
   const onDevice = isOnDevice(def);
 
   const download = async () => {
     setFraction(0);
-    await attempt(() => startOnDevice(choice, setFraction), t('downloadFailed'));
+    setDownloadProblem(null);
+    try {
+      await startOnDevice(choice, setFraction);
+    } catch (error) {
+      console.warn(error);
+      setDownloadProblem(explainDownload(error, def));
+    }
     setFraction(null);
   };
   const removeModel = async () => {
@@ -131,9 +141,8 @@ function Active({ choice }: { choice: Choice }): VNode {
       </div>
       {fraction !== null && <Progress label={t('downloading')} value={fraction} />}
       {!ai && state === 'downloading' && fraction === null && <Progress label={t('downloading')} />}
-      {!ai && state === 'unavailable' && (
-        <Banner tone="warn">{t('noDownload', { service })}</Banner>
-      )}
+      {!ai && state === 'unavailable' && <Banner tone="warn">{why}</Banner>}
+      {downloadProblem !== null && <Banner tone="danger">{downloadProblem}</Banner>}
       {test.isBusy && <Spinner label={t('checking', { service })} />}
       {test.works && <Banner tone="ok">{t('works', { service })}</Banner>}
       {test.problem !== null && <Banner tone="danger">{test.problem}</Banner>}
@@ -216,7 +225,7 @@ function Elsewhere({ choice }: { choice: Choice }): VNode {
 }
 
 function Offer({ def }: { def: ProviderDef }): VNode {
-  const state = useAvailability(def, null);
+  const { state, why } = useAvailability(def, null);
   const service = nameOf(def);
   return (
     <li class={styles.entry}>
@@ -225,10 +234,9 @@ function Offer({ def }: { def: ProviderDef }): VNode {
         <span class={styles.muted}>
           {isOnDevice(def) ? t('placeDevice') : t('placeCloud', { host: hostOf(def) })}
         </span>
+        {why !== undefined && <span class={styles.muted}>{why}</span>}
       </div>
-      {state === 'unavailable' ? (
-        <span class={styles.muted}>{t('unavailable')}</span>
-      ) : (
+      {state !== 'unavailable' && (
         <Button aria-label={t('setUpService', { service })} onClick={() => void setUp(def)}>
           {t('setUp')}
         </Button>

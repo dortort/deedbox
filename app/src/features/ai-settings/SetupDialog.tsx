@@ -1,11 +1,11 @@
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
 import { useApp } from '../../app.ts';
-import { isOnDevice, turnOn } from '../../ai/active.ts';
+import { isOnDevice, nameOf, turnOn } from '../../ai/active.ts';
 import type { ProviderDef } from '../../ai/types.ts';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
-import { disclosures, KEY_PAGES, nameOf } from './services.ts';
+import { disclosures, KEY_PAGES } from './services.ts';
 import { t } from './strings.ts';
 import styles from './AiPanel.module.css';
 
