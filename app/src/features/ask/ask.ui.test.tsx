@@ -100,6 +100,17 @@ const put = async (text: string) => {
   await userEvent.keyboard('{Enter}');
 };
 
+it('shows the numbers and bullets of a list in an answer', async () => {
+  show([says('Do this:\n\n1. Call\n2. Sign\n\n- Pen\n- Paper')]);
+  await put('What now?');
+  await expect.element(page.getByText('Sign')).toBeVisible();
+  const styleOf = (text: string) => {
+    const item = page.getByRole('listitem').filter({ hasText: new RegExp(`^${text}$`) });
+    return getComputedStyle(item.element()).listStyleType;
+  };
+  expect([styleOf('Call'), styleOf('Pen')]).toEqual(['decimal', 'disc']);
+});
+
 describe('without a model', () => {
   it('explains the three ways to get one', async () => {
     show();
