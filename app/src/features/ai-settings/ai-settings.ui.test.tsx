@@ -173,6 +173,13 @@ it('says what a model on this device lacks, when it is downloaded and when it is
   await expect.element(page.getByRole('alert')).toMatchTextContent(NO_ROOM);
 });
 
+it('says whose documents go to the service, and which never do', () => {
+  const text = disclosures(def('anthropic', 'ready', fakeProvider([]))).join(' ');
+  expect(text).toContain('also what others have added and what is there already');
+  expect(text).toContain('when somebody has it read again or replaces it');
+  expect(text).toContain('Documents in Passwords are never sent');
+});
+
 it('says that what Ask looks up goes to the service too', () => {
   const none = fakeProvider([]);
   expect(disclosures(def('anthropic', 'ready', none)).join(' ')).toMatch(/When you use Ask/);

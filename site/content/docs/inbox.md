@@ -13,7 +13,7 @@ You find the Inbox in the menu and as a tab on Home. The number beside it says h
 
 Deedbox reads documents on your device, two at a time, while it is open. It recognizes the text in scans and photos too. A scan can take a minute, and you can do something else meanwhile. If you use an [AI service](/docs/ai/), that service reads the text as well and usually finds more. The [privacy policy](/privacy/#what-an-ai-service-receives) says what it receives.
 
-If several people or devices have the household open, only one of them reads each document.
+If several people or devices have the household open, only one of them reads each document. If a member of your household uses an AI service, their device may be the one that reads yours, and its text then goes to that service.
 
 To stop this, open **Settings** and turn off **Read new documents and suggest where to file them** under **Filing suggestions**. This applies to you. You can still file by hand and have single documents read with **Read again**.
 
@@ -35,11 +35,13 @@ Deedbox never replaces a value on its own. If the record says something else tha
 
 ### Renewals
 
-When you file a new policy into the folder of the old one, the new document takes its place there. The old one moves to the other files of the record. The reminder gets the new date.
+When you file a new policy into the folder of the old one, the new document takes its place there. The old one moves to the other files of the record. Its declarations stay beside the policy, until you file newer ones. The reminder gets the new date.
 
 ### When nothing is recognized
 
-Choose the type and the record yourself. With **Add another detail** you can enter values from the document. Files protected with a password, damaged files and some old formats cannot be read, but can still be filed.
+Choose the type and the record yourself. With **Add another detail** you can enter values from the document. Files protected with a password, damaged files and some old formats cannot be read, but can still be filed. The list says so beside each of them. Deedbox also stops with a file that Google Drive does not hand out, and with one during which it was closed three times. **Read again** tries once more.
+
+A document without a name in it, such as a birth certificate that Deedbox could not read well, is never filed as suggested. You choose the record, so that the papers of two people do not end up in one.
 
 ## Documents you have already
 

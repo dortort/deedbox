@@ -11,7 +11,7 @@ export default {
   aboutLocal: 'The text of your documents stays on this device.',
   aboutRouter: 'OpenRouter passes the text on to the company that runs the model.',
   aboutText:
-    'The text of each document you add goes from your browser to {host}, with the names, numbers and amounts in it.',
+    'Deedbox reads what waits in the Inbox of your household, also what others have added and what is there already. The text of each of these documents goes from your browser to {host}, with the names, numbers and amounts in it. So does the text of a filed document when somebody has it read again or replaces it. Documents in Passwords are never sent.',
   aboutWebgpu:
     'The model is about 1 GB. Your browser downloads it once from huggingface.co and keeps it.',
   aboutWriting:
@@ -32,11 +32,13 @@ export default {
   downloading: 'Downloading the model',
   elsewhere:
     '{service} is set up for your account, but it is off on this device. Nothing is sent from here until you turn it on.',
-  elsewhereCloud: 'While it is on, the text of documents you add goes to {host}.',
+  elsewhereCloud:
+    'While it is on, the text of the documents in the Inbox of your household goes to {host}, whoever added them.',
   failed: 'Your choice could not be saved. Check your connection and try again.',
   forget: 'Stop using it everywhere',
   forgetFailed: 'It could not be turned off everywhere. Check your connection and try again.',
-  hereCloud: 'The text of documents you add goes to {host}.',
+  hereCloud:
+    'The text of the documents in the Inbox of your household goes to {host}, whoever added them.',
   hereDevice: 'The text of your documents stays on this device.',
   intro:
     'Deedbox can suggest where to file a document without sending it anywhere. An AI service also fills in details and shows the page it found them on. You review everything before it is saved.',
