@@ -7,6 +7,8 @@ import { readText, report, root, sri, walk } from './lib.ts';
 
 const ORIGIN = 'https://deedbox.invalid';
 const SCOPE = /https:\/\/www\.googleapis\.com\/auth\/[a-z][a-z._]*[a-z]/g;
+// The app joins the common prefix to these at run time, so the bundle holds only the short names.
+const SHORT_SCOPE = /(?<=["'`}/ ])(?:drive|calendar|gmail)(?:\.[a-z]+)+(?=["'` ])/g;
 const APP_PAGE = 'app/index.html';
 
 export interface Expected extends PolicyOptions {
@@ -107,6 +109,12 @@ function unique(values: Iterable<string>): string[] {
   return [...new Set(values)];
 }
 
+export function scopesIn(code: string): string[] {
+  return unique(code.match(SHORT_SCOPE) ?? [])
+    .filter((name) => !name.endsWith('.com'))
+    .map((name) => `https://www.googleapis.com/auth/${name}`);
+}
+
 /** Compares the hosts and scopes that the page prints as code with those the app uses. */
 export function checkPrivacy(html: string, hosts: string[], scopes: string[]): string[] {
   const code = [...html.matchAll(/<code>([^<]*)<\/code>/g)].map(([, text = '']) => text);
@@ -140,11 +148,7 @@ export function checkDist(dir: string, o: Expected): string[] {
   problems.push(...pages.flatMap((page) => checkPage(dir, page, o)));
   if (files.includes('privacy/index.html')) {
     problems.push(
-      ...checkPrivacy(
-        readText(dir, 'privacy/index.html'),
-        policyHosts(o),
-        unique(code.match(SCOPE) ?? []),
-      ),
+      ...checkPrivacy(readText(dir, 'privacy/index.html'), policyHosts(o), scopesIn(code)),
     );
   }
   if (!o.gmailImport) {

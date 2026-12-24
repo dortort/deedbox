@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { checkDist } from './check-dist.ts';
+import { checkDist, scopesIn } from './check-dist.ts';
 import type { Expected } from './check-dist.ts';
 import { appPolicy, policyHosts, sitePolicy } from './csp.ts';
 import { policyTag } from './html.ts';
@@ -123,6 +123,15 @@ it('compares the privacy page with the hosts and scopes in use, in both directio
   expect(checkDist(dir, expected)).toEqual([
     `privacy/index.html: does not name the scope ${SCOPE}`,
   ]);
+});
+
+it('finds scopes however the bundler wrote them', () => {
+  expect(
+    scopesIn(
+      'a=`${b}drive.install`;c="drive.file";d="https://www.googleapis.com/auth/calendar.app.created";e="drive.file drive.appdata"',
+    ).map((scope) => scope.split('/').at(-1)),
+  ).toEqual(['drive.install', 'drive.file', 'calendar.app.created', 'drive.appdata']);
+  expect(scopesIn('drive.files.list();u="https://drive.google.com/x";v="a@gmail.com"')).toEqual([]);
 });
 
 it('keeps gated code and foreign IDs out, and requires its own IDs', () => {
