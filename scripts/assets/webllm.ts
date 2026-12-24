@@ -1,26 +1,9 @@
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { LIBRARY } from '../../app/src/ai/providers/webgpu/model.ts';
 import { root } from '../lib.ts';
-
-const isIntact = (bytes: Uint8Array) =>
-  createHash('sha256').update(bytes).digest('hex') === LIBRARY.sha256;
-
-async function library(cacheDir: string): Promise<Uint8Array> {
-  const cached = join(cacheDir, `${LIBRARY.sha256}.wasm`);
-  if (existsSync(cached)) {
-    const kept = readFileSync(cached);
-    if (isIntact(kept)) return kept;
-  }
-  const response = await fetch(LIBRARY.url);
-  if (!response.ok) throw new Error(`${LIBRARY.url} answered ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (!isIntact(bytes)) throw new Error(`${LIBRARY.url} is not the file it was`);
-  writeFileSync(cached, bytes);
-  return bytes;
-}
+import { pinnedFile } from '../pinned.ts';
 
 /**
  * The engine of the model that runs on WebGPU. It is not among the chunks of the app, because those
@@ -43,5 +26,6 @@ export default async function webllm(outDir: string, cacheDir: string): Promise<
       },
     },
   });
-  writeFileSync(join(outDir, LIBRARY.file), await library(cacheDir));
+  const library = await pinnedFile(LIBRARY.url, LIBRARY.sha256, cacheDir);
+  writeFileSync(join(outDir, LIBRARY.file), library);
 }
