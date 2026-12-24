@@ -1,6 +1,7 @@
 import type { VNode } from 'preact';
 import type { SlotProps } from '../../feature.ts';
 import { forgetHousehold } from '../../household/delete.ts';
+import { confirm } from '../../shell/dialogs.tsx';
 import { useHouseholds } from '../../shell/households.ts';
 import { navigate } from '../../shell/router.ts';
 import { Banner } from '../../ui/Banner.tsx';
@@ -13,6 +14,16 @@ export default function GoneBanner(p: SlotProps['banner']): VNode | null {
   const households = useHouseholds();
   if (!vault) return null;
   const close = async () => {
+    const n = await vault.app.cache.unsent(vault.id);
+    if (n > 0) {
+      const isSure = await confirm({
+        title: t('closeTitle'),
+        body: <p>{t('closeLoses', { n })}</p>,
+        confirm: t('closeAnyway'),
+        danger: true,
+      });
+      if (!isSure) return;
+    }
     await forgetHousehold(vault.app, vault.id);
     navigate('/', { replace: true });
     await households.choose();
