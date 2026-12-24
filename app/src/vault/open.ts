@@ -10,10 +10,10 @@ import { createDocs } from '../sync/docs.ts';
 import type { Docs, Items } from '../sync/docs.ts';
 import { createFeed } from '../sync/feed.ts';
 import type { Feed } from '../sync/feed.ts';
-import { exclusively, show } from '../sync/items.ts';
+import { showCached } from '../sync/items.ts';
 import { createLog } from '../sync/log.ts';
 import type { Log } from '../sync/log.ts';
-import { fence, upcast } from '../sync/migrate.ts';
+import { fence } from '../sync/migrate.ts';
 import { activityFile, completeVault, keepMembers } from './bootstrap.ts';
 import { collect } from './find.ts';
 import type { AccessDoc, ActivityEvent, ManifestDoc, Member, PrefsDoc } from './formats.ts';
@@ -153,14 +153,7 @@ async function assemble(app: App, ref: VaultRef): Promise<OpenVault> {
   const items: Items = signal(new Map());
   const feed = createFeed(app, ref, items);
   try {
-    const cached = await app.cache.loadVault(ref.id);
-    await exclusively(items, async () => {
-      const unseen = cached.filter(({ item }) => !items.value.has(item.id));
-      show(
-        items,
-        unseen.map(({ item, doc }) => (doc === undefined ? { item } : { item, doc: upcast(doc) })),
-      );
-    });
+    await showCached(app.cache, ref.id, items);
     const model = createModel(items, ref.id, me);
     const isKnown = () => model.item(ref.id) !== undefined || ownManifest(model) !== null;
     if (!isKnown()) await feed.rebuild();

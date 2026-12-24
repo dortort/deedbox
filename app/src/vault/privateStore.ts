@@ -7,7 +7,7 @@ import type { Cache, CachedItem, OutboxEntry } from '../store/cache.ts';
 import { isMissing, isPassing, revision } from '../sync/converge.ts';
 import { createDocs } from '../sync/docs.ts';
 import type { DocRef, Docs, Editor, Items, SyncDeps } from '../sync/docs.ts';
-import { exclusively, show, withPending } from '../sync/items.ts';
+import { exclusively, show, showCached, withPending } from '../sync/items.ts';
 import { createLog } from '../sync/log.ts';
 import type { Log } from '../sync/log.ts';
 import { upcast } from '../sync/migrate.ts';
@@ -84,16 +84,7 @@ function valueOf<T>(s: Shelf, name: string): T | undefined {
   return mergeAll(copies(s, name)) as T | undefined;
 }
 
-async function adoptCached({ cache, items }: Shelf): Promise<void> {
-  await exclusively(items, async () => {
-    const cached = await cache.loadVault(PARTITION);
-    const unseen = cached.filter(({ item }) => !items.value.has(item.id));
-    show(
-      items,
-      unseen.map(({ item, doc }) => (doc === undefined ? { item } : { item, doc: upcast(doc) })),
-    );
-  });
-}
+const adoptCached = ({ cache, items }: Shelf) => showCached(cache, PARTITION, items);
 
 export function createPrivateStore(d: SyncDeps): PrivateStore {
   const { auth, drive, locks } = d;

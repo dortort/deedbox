@@ -45,6 +45,20 @@ export async function withPending(
   });
 }
 
+/**
+ * Shows what this device has kept. The cache is read in turn with everything else, so that what
+ * another tab removes from now on is removed here afterwards.
+ */
+export function showCached(cache: Cache, vaultId: string, items: Items): Promise<void> {
+  return exclusively(items, async () => {
+    const unseen = (await cache.loadVault(vaultId))
+      .filter(({ item }) => !items.value.has(item.id))
+      .map(({ item, doc }) => (doc === undefined ? { item } : { item, doc: upcast(doc) }));
+    // Of two tabs that edit one document, each stores it without the edit of the other.
+    show(items, await withPending(cache, vaultId, unseen));
+  });
+}
+
 export function isSame(a: CachedItem | undefined, b: CachedItem): boolean {
   return a === b || canonicalJson(a) === canonicalJson(b);
 }

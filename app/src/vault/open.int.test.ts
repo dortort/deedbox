@@ -10,6 +10,7 @@ import { completeVault, householdFolder } from './bootstrap.ts';
 import type { AccessDoc, ActivityEvent, Member, VaultDoc } from './formats.ts';
 import { createVault, findVaults, openVault } from './open.ts';
 import type { OpenVault, VaultRef } from './open.ts';
+import { createPage } from './ops/pages.ts';
 import { writeTags } from './tags.ts';
 
 const SECOND = 1000;
@@ -540,6 +541,55 @@ describe('an open household', () => {
     const offline = await openVault(next, { ...v, name: 'Home' });
     expect(offline.role).toBe('owner');
     expect(offline.model.vault.value?.name.v).toBe('Home');
+  });
+
+  it('opens from the cache with every unsent edit, also of two tabs', async () => {
+    let isOnline = true;
+    const o = {
+      name: app.cache.name,
+      locks: app.locks,
+      before() {
+        if (!isOnline) throw new TypeError('fetch failed');
+      },
+    };
+    const tabs = [await w.app(ann, o), await w.app(ann, o)];
+    const open = tabs.map((tab) => openVault(tab, { ...v, name: 'Home' }));
+    const opened = await Promise.all(open);
+    await w.clock.advance(2 * MINUTE);
+    isOnline = false;
+    const fileId = v.model.items('vaultdoc')[0]?.id ?? '';
+    for (const [i, { docs }] of opened.entries()) {
+      await docs.edit({ fileId }, (e) => e.set(['onboarding', `q${i}`], 'yes'));
+    }
+    const next = await openVault(await w.app(ann, { ...o, stayExpired: true }), {
+      ...v,
+      name: 'Home',
+    });
+    expect(next.model.vault.value?.onboarding).toMatchObject({
+      q0: { v: 'yes' },
+      q1: { v: 'yes' },
+    });
+  });
+
+  it('does not show what another tab removed while it was opening', async () => {
+    const page = await createPage(v, { type: 'family.person', title: 'Bee' });
+    await w.clock.advance(2 * MINUTE);
+    const folderId = v.model.pages.value.get(page)?.folderId ?? '';
+    const next = await w.app(ann, { name: app.cache.name, locks: app.locks });
+    const { loadVault } = next.cache;
+    next.cache.loadVault = async (id) => {
+      const loaded = await loadVault(id);
+      if (id === v.id) await w.clock.sleep(SECOND);
+      return loaded;
+    };
+    const opening = openVault(next, { ...v, name: 'Home' });
+    await w.clock.advance(0);
+    await app.drive.update(folderId, { trashed: true });
+    await v.feed.poll();
+    await w.clock.advance(MINUTE);
+    const opened = await opening;
+    await opened.feed.poll();
+    expect([v, opened].map(({ model }) => model.item(folderId))).toEqual([undefined, undefined]);
   });
 
   it('is read-only while there is no network, and stays so while it tries again', async () => {
