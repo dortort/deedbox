@@ -13,7 +13,7 @@ import {
   fileName,
   LEFT_OUT,
   offeredRecords,
-  sameRecord,
+  recordFor,
   slotOf,
   titleOf,
 } from './plan.ts';
@@ -60,8 +60,7 @@ export function startDraft(
 ): Draft {
   const isUnsure = (s?.types.length ?? 0) > 1;
   const offered = s ? offeredRecords(v, s) : [];
-  const makes =
-    s?.pageType && !isUnsure ? (sameRecord(v, s.pageType, recordTitle(s))?.id ?? NEW) : null;
+  const makes = s?.pageType && !isUnsure ? (recordFor(v, s, recordTitle)?.id ?? NEW) : null;
   const sure = s?.pageId && offered.some(({ id }) => id === s.pageId) ? s.pageId : null;
   return {
     docType: file.entry?.docType ?? (isUnsure ? null : (s?.docType ?? null)),

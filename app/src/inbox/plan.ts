@@ -146,13 +146,26 @@ export function subjectOf(s: Suggestion): string | null {
   return s.institution;
 }
 
+/**
+ * The record that a paper about the same subject has made. A title that is only the name of the
+ * type says nothing: two birth certificates would seem to be of one child.
+ */
+export function recordFor(
+  v: OpenVault,
+  s: Suggestion,
+  recordTitle: (s: Suggestion) => string,
+): Page | undefined {
+  return subjectOf(s) === null ? undefined : sameRecord(v, s.pageType ?? '', recordTitle(s));
+}
+
 /** Whether a person's own name is the whole title of a record of this type. */
 export const isNamedAfter = (type: string | null) =>
   pageType(type ?? '')?.fields.some(({ key }) => key === 'legalName') ?? false;
 
 /**
  * What to do with an item that needs no decision, or null for one that does: more than one type or
- * record is possible, it is filed already, or a value has to be checked or chosen.
+ * record is possible, a new record would have no name of its own, it is filed already, or a value
+ * has to be checked or chosen.
  */
 export function clearDecision(
   v: OpenVault,
@@ -168,8 +181,8 @@ export function clearDecision(
   const offered = offeredRecords(v, s);
   if (offered.length > 1 || (offered.length === 1 && offered[0]?.id !== s.pageId)) return null;
 
-  const title = recordTitle(s);
-  const page = offered[0] ?? sameRecord(v, s.pageType, title);
+  const page = offered[0] ?? recordFor(v, s, recordTitle);
+  if (!page && subjectOf(s) === null) return null;
   const type = page?.type ?? pageType(s.pageType);
   const fields = fieldsFor(type, s.fields);
   if (fields.some(({ e, warning }) => warning !== undefined || (e && !fieldLock.value)))
@@ -182,7 +195,7 @@ export function clearDecision(
   return {
     place: page
       ? { to: 'page', pageId: page.id, ...where }
-      : { create: { type: s.pageType, title }, ...where },
+      : { create: { type: s.pageType, title: recordTitle(s) }, ...where },
     name: s.title === null ? file.item.name : fileName(s.title, file),
     docType: s.docType,
     summary: s.summary,
