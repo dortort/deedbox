@@ -39,7 +39,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `boot.ts` | Creates `App`, opens the cache, mounts the shell, starts sync and jobs | M0 |
 | `config.ts` | `config` | M0 |
 | `feature.ts`, `features.ts` | Registration contract; glob loader | M0 |
-| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `online.ts` (what the browser says about its connection), `spawnWorker.ts`, `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (M6) | M0 |
+| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `online.ts` (what the browser says about its connection), `spawnWorker.ts`, `reusable.ts` (keeps a tool that is slow to start, and ends it when idle), `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (M6) | M0 |
 | `i18n/` | `t`, plural and Intl helpers, pseudo-locale | M0 |
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
@@ -575,6 +575,8 @@ IndexedDB `deedbox`, one per origin, is wiped when a different account signs in:
 
 Sealed means `{ iv, c }`, AES-256-GCM under the cache key.
 
+Cache Storage holds `deedbox-files` (the app itself) and, once somebody has downloaded the WebGPU model, `webllm/model`, `webllm/config` and `webllm/wasm`. The model holds nothing personal, so only its `remove()` deletes it.
+
 The key record is `{ id, key }`. Only `session.start` makes one, at a sign-in on a clean device, and only `wipe()` removes it. Every write checks the `id` in its own transaction and is rejected with `signedOut()` when the sign-in it belongs to is over; reads are then empty. A cache handle follows the present sign-in. `pin()` gives one that never follows into the next: an open vault (`v.app.cache`) and the private documents of a person use such a handle.
 
 The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a fixed version, 1, and a single store, `files`, with key path `id` and a `Draft` of kind `shared` as its value (`openIncoming` in `store/db.ts`). So an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as somebody is signed in and the cache key is available; until then the files stay where they are. The app-lock screen says how many files are waiting. `wipe()` without a vault clears both databases.
@@ -877,6 +879,15 @@ export type SuggestWithModel = (ai: AiProvider, v: OpenVault, text: DocText, loc
 
 Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: flagged, and sealed with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR.
 
+`readDocument`:
+
+- Rejects with a `DocumentError` (`preview/problem.ts`) whose `problem` is `password`, `broken` or `unavailable`, or with the reason of `signal`. `unavailable` means that a file of the app could not be loaded, for example offline, so trying again may help. `<Preview>` uses the same three.
+- `truncated` is true whenever there was more to read. A file over 50 MB gives no pages and `truncated`. A kind of file without words that Deedbox can read, such as a video or a photo in a format this browser cannot show, gives no pages and `truncated: false`.
+- `n` counts from 1: pages of a PDF, slides, or sheets of a workbook. Everything else is one page. What has no pages of a fixed size stops at a million characters.
+- Lines come in the order a person reads them, separated by `\n`: across a row that holds a label and its value, down a column of running text. A word cut by a hyphen at the end of a line is whole. Cells of a table in an office file are separated by a tab, and dates in a workbook read `YYYY-MM-DD`.
+- `from` is `ocr` when the page had fewer than 32 characters of its own and its picture gave more.
+- It may be called several times at once. Text recognition takes one page at a time. Cancelling stops it within the page.
+
 `reminders/auto.ts` holds the one rule function, `autoReminders(type: PageType, fields): { ruleId; title; due; notify; repeat }[]`, built in M3 for suggestions and used by the `auto-reminders` job in M4. Accepting writes a reminder with a `ruleId` under `auto:<ruleId>` with `auto` set, so the job finds it and adds no second one. Only a reminder a model proposed gets a UUID.
 
 ### Uploads, preview and PDF
@@ -907,7 +918,7 @@ export type PdfBlock =
 
 The promise of `enqueue` resolves once every file is in Drive or was given up. A file that failed holds it up until somebody retries or cancels it, so a caller can keep its copy until then. While the session has ended, uploads show as `paused` and go on after the next sign-in.
 
-`highlight` marks the quote in the pdf.js text layer, ignoring differences in white space.
+`highlight` opens the PDF at that page, marks the quote in the pdf.js text layer and scrolls to it. Only letters and digits are compared, in the reading order of `readDocument`, so white space, hyphens and capitals do not matter. A page that is only a picture is shown without a mark. The page changes when the page number or the quote does.
 
 ### AI provider
 
@@ -930,6 +941,8 @@ export interface ProviderDef {
   remove?(): Promise<void>;                                                                             // deletes a downloaded model
 }
 ```
+
+The two models on the device, `chrome` and `webgpu`, need no key and ignore `model`, because each has one. If `state()` is `unavailable`, `create` rejects with an `AiError` of kind `browser-blocked`, and its message says why in the language of the person: no graphics processor, too little space and so on. Other kinds carry a technical message. `create` for a `webgpu` model that is here already loads nothing: the engine starts with the first question and ends after five minutes without one. It runs in a worker that `scripts/assets/webllm.ts` builds into `/app/vendor/webllm/`, so that it is not among the chunks kept for offline use. Files in `ai/providers/` itself are providers; what a provider needs lies in a folder of its name.
 
 Schemas use only `type`, `properties`, `required` (all), `additionalProperties: false`, `items`, `enum`, and `["string","null"]`. `ai/types.ts` is complete in M0, including `checkShape`.
 
@@ -1121,7 +1134,7 @@ export function startFakeServer(): Promise<{ proxy: string; use(g: FakeGoogle): 
 
 Some specs need screens from two packages of one wave. Their owner writes them, and they first run on the milestone branch after both are merged.
 
-- Fixtures in `e2e/support/fixtures.ts`: `google`, `person(email)` (a new browser context that can sign in), `seed(person, vaultSpec, { as? })`, `advance(ms)` (moves the fake's clock and `page.clock` in every open context together, once no request is under way), `me` (Sam Rivers; `page`, `context` and `app` are his), `app` (page object with `open`, `goto`, `signIn`, `google`, `openMenu`, `signOut`, `axe`), `site` (the served build, with `read`, `replace` and `restore` for one file), `chapter(title, body)`, `picture(name, page?)`, `allowErrors(...patterns)`, `load(path)` (a module of the app in Node, through Vite for its glob imports), `inPage(path)` (a module of the sources in `page`, for code that no screen uses yet).
+- Fixtures in `e2e/support/fixtures.ts`: `google`, `person(email)` (a new browser context that can sign in), `seed(person, vaultSpec, { as? })`, `advance(ms)` (moves the fake's clock and `page.clock` in every open context together, once no request is under way), `me` (Sam Rivers; `page`, `context` and `app` are his), `app` (page object with `open`, `goto`, `signIn`, `google`, `openMenu`, `signOut`, `axe`), `site` (the served build, with `read`, `replace` and `restore` for one file), `chapter(title, body)`, `picture(name, page?)`, `allowErrors(...patterns)`, `load(path)` (a module of the app in Node, through Vite for its glob imports), `inPage(path)` (a module of the sources in `page`, with its workers and styles, for code that no screen uses yet; a module with only a default export gives that export).
 - `chapter` is `test.step` in normal runs. Under `playwright.report.config.ts` it also shows a chapter card and saves a screenshot. So report flows are ordinary specs tagged `@report`, run by `pnpm report` with `bypassCSP: true`, writing `report/<spec path>/<person>.webm`, `NN-<name>.png` and `flow.json` (title, videos, and chapters with their start in seconds and their pictures). A spec holds at most one such flow.
 - `app/test/seed.ts` builds vaults in the formats above and is used by both runners. `as: 'full' | 'partial-view' | 'partial-edit'` seeds the vault under another owner and opens it as a member with that role. Every package from M2 to M4 has one integration test per role for its own screens.
 - Chromium starts without `--disable-popup-blocking`. Every spec fails on an unexpected console error. Chromium prints each failed answer, so a 401 from `www.googleapis.com` and a 404 for a Drive file are expected; so are the inline styles of Google's two libraries that the policy blocks. A test that provokes another error names it with `allowErrors`.
