@@ -48,7 +48,7 @@ The build finds new files by their place and name, so none of these needs a cent
 
 **A record type.** Add it to its category's JSON file in `registry/`, with its fields, the documents it expects and its reminder rules. IDs read `<category>.<name>` and never change once released, because they are stored in people's Drives. See [the registry](docs/architecture.md#registry).
 
-**An institution.** Add its name, aliases, country and website to `registry/institutions.json`, in the order of the names. Add a phone number only when you have read it on the institution's own site, and give that page in the pull request. Without one, leave `phone` out: people call these numbers after a death or a theft, so a missing number is better than a wrong one.
+**An institution.** Add its name, aliases, country and website to `registry/institutions.json`, in the order of the names. Add a phone number only when you have read it on the institution's own site as its line for existing customers, and give that page in the pull request. Where the site refuses to be read, a regulator's or a government's page will do. A head office, a sales line or an emergency line is not that number. Without one, leave `phone` out: people call these numbers after a death or a theft, so a missing number is better than a wrong one.
 
 **A platform check.** When code relies on behaviour of Google or a browser that a test cannot prove, add a probe beside that code as `<name>.probe.ts`. See [platform checks](docs/architecture.md#platform-checks).
 
