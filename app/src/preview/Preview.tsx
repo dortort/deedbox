@@ -10,8 +10,8 @@ import type { VaultFile } from '../vault/model.ts';
 import { downloadFile, saveBlob, sizeOf } from './download.ts';
 import { MAX_PREVIEW_BYTES, previewKind } from './kind.ts';
 import type { PreviewKind } from './kind.ts';
-import type { PdfProblem } from './pdf.ts';
 import { PdfView } from './PdfView.tsx';
+import type { DocumentProblem } from './problem.ts';
 import { t } from './strings.ts';
 import styles from './Preview.module.css';
 
@@ -23,6 +23,7 @@ export interface PreviewProps {
   blob?: Blob;
   /** Of a PDF, from 1. */
   page?: number;
+  /** Opens a PDF at this page and marks the quote in it, unless the page is only a picture. */
   highlight?: { page: number; quote: string };
 }
 
@@ -130,12 +131,14 @@ function Failed(p: { text: string; onRetry: () => void }): VNode {
 
 function Shown(p: PreviewProps & { kind: PreviewKind; content: Blob; onRetry: () => void }): VNode {
   const { kind, content, file } = p;
-  const [problem, setProblem] = useState<PdfProblem | null>(null);
+  const [problem, setProblem] = useState<DocumentProblem | null>(null);
   if (problem === 'unavailable') return <Failed text={t('unavailable')} onRetry={p.onRetry} />;
   if (problem !== null) return <Instead {...p} text={t(problem)} />;
   switch (kind) {
     case 'pdf':
-      return <PdfView blob={content} page={p.page ?? 1} onProblem={setProblem} />;
+      return (
+        <PdfView blob={content} page={p.page ?? 1} highlight={p.highlight} onProblem={setProblem} />
+      );
     case 'image':
       return (
         <ImageView

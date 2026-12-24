@@ -1,23 +1,14 @@
 import { getDocument, PasswordException, PDFWorker, TextLayer } from 'pdfjs-dist';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { spawnWorker } from '../core/spawnWorker.ts';
+import { DocumentError } from './problem.ts';
+import { boxesOf, findQuote } from './text.ts';
+import type { QuotePart } from './text.ts';
 
 /** The build copies these files out of the package. The development server has them in place. */
 const ASSETS = import.meta.env.DEV
   ? { worker: 'node_modules/pdfjs-dist/build/', data: 'node_modules/pdfjs-dist/' }
   : { worker: 'vendor/pdfjs/', data: 'vendor/pdfjs/' };
-
-export type PdfProblem = 'password' | 'broken' | 'unavailable';
-
-export class PdfError extends Error {
-  override name = 'PdfError';
-  problem: PdfProblem;
-
-  constructor(problem: PdfProblem) {
-    super(problem);
-    this.problem = problem;
-  }
-}
 
 interface Running {
   worker: PDFWorker;
@@ -34,7 +25,7 @@ function pdfWorker(): Running {
   const failed = new Promise<never>((_, reject) => {
     port.addEventListener('error', () => {
       running = null;
-      reject(new PdfError('unavailable'));
+      reject(new DocumentError('unavailable'));
     });
   });
   // Nobody may be waiting for a document when it fails.
@@ -43,7 +34,7 @@ function pdfWorker(): Running {
   return running;
 }
 
-/** Rejects with a `PdfError`. The caller ends it with `loadingTask.destroy()`. */
+/** Rejects with a `DocumentError`. The caller ends it with `loadingTask.destroy()`. */
 export async function loadPdf(file: Blob): Promise<PDFDocumentProxy> {
   const { worker, failed } = pdfWorker();
   const data = `${new URL(import.meta.env.BASE_URL, document.baseURI).href}${ASSETS.data}`;
@@ -60,8 +51,8 @@ export async function loadPdf(file: Blob): Promise<PDFDocumentProxy> {
     return await Promise.race([task.promise, failed]);
   } catch (error) {
     void task.destroy();
-    if (error instanceof PdfError) throw error;
-    throw new PdfError(error instanceof PasswordException ? 'password' : 'broken');
+    if (error instanceof DocumentError) throw error;
+    throw new DocumentError(error instanceof PasswordException ? 'password' : 'broken');
   }
 }
 
@@ -106,12 +97,23 @@ export async function layText(
   pdf: PDFDocumentProxy,
   n: number,
   container: HTMLElement,
-  width: number,
+  o: { width: number; quote?: string | undefined },
 ): Promise<void> {
   const page = await pdf.getPage(n);
-  const scale = width / page.getViewport({ scale: 1 }).width;
+  const scale = o.width / page.getViewport({ scale: 1 }).width;
   container.style.setProperty('--total-scale-factor', String(scale));
   const viewport = page.getViewport({ scale });
-  const textContentSource = await page.getTextContent();
-  await new TextLayer({ textContentSource, container, viewport }).render();
+  const content = await page.getTextContent();
+  const layer = new TextLayer({ textContentSource: content, container, viewport });
+  await layer.render();
+  if (o.quote) mark(layer.textDivs, findQuote(boxesOf(content, viewport.transform), o.quote));
+}
+
+function mark(elements: readonly HTMLElement[], parts: readonly QuotePart[]): void {
+  for (const { item, from, to } of parts) {
+    const text = elements[item]?.textContent ?? '';
+    const marked = document.createElement('mark');
+    marked.textContent = text.slice(from, to);
+    elements[item]?.replaceChildren(text.slice(0, from), marked, text.slice(to));
+  }
 }
