@@ -39,6 +39,17 @@ function Panel({ vault }: { vault: OpenVault }): VNode {
   const place = usePlace(size.bytes);
 
   const focusStart = () => ref.current?.querySelector<HTMLElement>('[data-start]')?.focus();
+  const outcomeRef = useRef<HTMLDivElement>(null);
+  const state = last?.state;
+  const seenRef = useRef(state);
+  useEffect(() => {
+    if (seenRef.current === state) return;
+    seenRef.current = state;
+    const { bottom = 0, top = 0 } = ref.current?.getBoundingClientRect() ?? {};
+    // Whoever has gone on to another section is left alone there.
+    if (bottom > 0 && top < innerHeight) outcomeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [state]);
+
   const isAsked = route.value.query.get('export') === 'show';
   useEffect(() => {
     if (!isAsked) return;
@@ -77,19 +88,23 @@ function Panel({ vault }: { vault: OpenVault }): VNode {
           </span>
         )}
       </div>
-      {last?.state === 'running' && (
-        <Running
-          progress={last.progress}
-          total={last.total}
-          onCancel={() => {
-            cancelExport();
-            // The button to cancel goes away and would take the focus with it.
-            focusStart();
-          }}
-        />
+      {last && (
+        <div ref={outcomeRef}>
+          {last.state === 'running' && (
+            <Running
+              progress={last.progress}
+              total={last.total}
+              onCancel={() => {
+                cancelExport();
+                // The button to cancel goes away and would take the focus with it.
+                focusStart();
+              }}
+            />
+          )}
+          {last.state === 'failed' && <Banner tone="danger">{last.message}</Banner>}
+          {last.state === 'done' && <Done {...last} />}
+        </div>
       )}
-      {last?.state === 'failed' && <Banner tone="danger">{last.message}</Banner>}
-      {last?.state === 'done' && <Done {...last} />}
     </div>
   );
 }
