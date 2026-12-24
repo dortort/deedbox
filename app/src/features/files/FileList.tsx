@@ -1,5 +1,5 @@
 import type { VNode } from 'preact';
-import { useId, useState } from 'preact/hooks';
+import { useId, useRef, useState } from 'preact/hooks';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { Link } from '../../shell/router.ts';
 import { toast } from '../../shell/toasts.tsx';
@@ -30,6 +30,7 @@ export default function FileList(p: { vault: OpenVault }): VNode {
   const { vault } = p;
   const [limit, setLimit] = useState(STEP);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const barRef = useRef<HTMLDivElement>(null);
   const prefs = prefsOf(vault.app);
   const view: View = prefs.value.value?.ui?.['files.view']?.v === 'cards' ? 'cards' : 'list';
 
@@ -65,6 +66,11 @@ export default function FileList(p: { vault: OpenVault }): VNode {
     }
     setTicked(next);
   };
+  const clear = () => {
+    // The button for it goes with the selection.
+    barRef.current?.querySelector('input')?.focus();
+    setTicked(new Set());
+  };
   const setView = (next: View) => {
     prefs.edit((e) => e.set(['ui', 'files.view'], next)).catch(console.warn);
   };
@@ -72,7 +78,7 @@ export default function FileList(p: { vault: OpenVault }): VNode {
   return (
     <div class={styles.screen}>
       <Toolbar vault={vault} files={all} view={view} onView={setView} />
-      <div class={styles.bar}>
+      <div ref={barRef} class={styles.bar}>
         <Checkbox
           label={chosen.length > 0 ? t('selected', { n: chosen.length }) : t('selectAll')}
           checked={chosen.length > 0 && chosen.length === found.length}
@@ -86,7 +92,7 @@ export default function FileList(p: { vault: OpenVault }): VNode {
           }
         />
         {chosen.length > 0 ? (
-          <Bulk vault={vault} files={chosen} onDone={() => setTicked(new Set())} />
+          <Bulk vault={vault} files={chosen} onDone={clear} />
         ) : (
           <span class={styles.muted} role="status">
             {t('fileCount', { n: found.length })}

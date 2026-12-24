@@ -175,6 +175,14 @@ describe('the list of all files', () => {
     await expect.element(page.getByText('Select all')).toBeVisible();
   });
 
+  it('goes back to the box for all of them when the selection is cleared', async () => {
+    show(household(), <Files />);
+    await userEvent.click(page.getByRole('checkbox', { name: 'Select all' }));
+    await userEvent.click(page.getByRole('button', { name: 'Clear selection' }));
+    await expect.element(page.getByRole('checkbox', { name: 'Select all' })).toHaveFocus();
+    await expect.element(page.getByRole('checkbox', { name: 'Select all' })).not.toBeChecked();
+  });
+
   it('deletes what is selected, and says when some of it failed', async () => {
     const { trashFile } = vi.mocked(ops);
     trashFile.mockRejectedValueOnce(new GoogleError('server', 500, 'backendError'));
