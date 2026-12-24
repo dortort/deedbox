@@ -35,7 +35,7 @@ You can come back at any time. Sign in again, and Deedbox finds your households.
 
 ## Delete a household
 
-Only the owner can delete a household.
+Only the owner can delete a household. If you want to keep a copy, [export it](/docs/export/) first.
 
 1. In **Settings**, choose **Delete household**.
 2. Type its name to confirm.

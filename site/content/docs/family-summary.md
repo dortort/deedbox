@@ -30,7 +30,7 @@ The file `Family summary.pdf` is then in the folder of your household in Google 
 
 Under **Saved summary** you see when it was last saved. **Out of date** means that a record, a document or somebody's access has changed since then. Deedbox does not save a new one by itself.
 
-Select **Download** to get the PDF without saving it to the household, for example to print it.
+Select **Download** to get the PDF without saving it to the household, for example to print it. An [export](/docs/export/) has a new summary together with all documents.
 
 A large household takes a while. Stay on the screen until it is done, or select **Cancel**.
 

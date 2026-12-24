@@ -6,7 +6,7 @@ changes: [{ "date": "2026-12-24", "text": "You can export a household as a ZIP f
 
 When you export a household, your browser downloads its documents from your Google Drive and makes the ZIP file on your device. Neither the publisher nor anybody else receives it.
 
-The ZIP is not encrypted. It has the documents, the records, the contacts and a Family summary, with account numbers, passport numbers, codes and passwords unless you leave them out. If you do, Deedbox also leaves out the documents of the category Passwords, and copies of such details in notes and names where it recognises them. All other documents are in it as they are.
+The ZIP is not encrypted. It has the documents, the records, the contacts and a Family summary, with account numbers, passport numbers, codes and passwords unless you leave them out. If you do, Deedbox also leaves out the documents of the category Passwords, copies of the Family summary that are in a record, and copies of such details in notes and names where it recognises them. All other documents are in it as they are.
 
 Some browsers cannot write the ZIP straight to the place you choose. Deedbox then makes it in the browser's own storage on your device, also not encrypted, and deletes that copy about five minutes after it is saved, or when you sign out. If you close the tab earlier, the copy is deleted the next time Deedbox starts.
 
