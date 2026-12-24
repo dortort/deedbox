@@ -62,6 +62,19 @@ describe('drive', () => {
     expect(google.files.size).toBe(1);
   });
 
+  it('documents of any size are saved', async () => {
+    const { drive } = await person('ann@example.com');
+    const [id = ''] = await drive.ids(1);
+    const text = (letter: string) => JSON.stringify({ notes: letter.repeat(3_000_000) });
+    const mimeType = 'application/json';
+    const inTime = { deadline: clock.now() + 30_000 };
+    const create = { id, name: 'page.json', parents: ['root'], mimeType };
+    expect(await drive.createText(create, text('é'), inTime)).toMatchObject({ id, mimeType });
+    expect(await (await drive.content(id)).text()).toBe(text('é'));
+    await drive.replaceText(id, text('ü'), mimeType, inTime);
+    expect(await (await drive.content(id)).text()).toBe(text('ü'));
+  });
+
   it('a file of somebody else is out of reach until it is shared and granted', async () => {
     const ann = await person('ann@example.com');
     const bobUser = google.user('bob@example.com');

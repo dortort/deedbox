@@ -162,6 +162,8 @@ export interface Drive {
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+/** Google takes no more than this in one request with the metadata. */
+const MAX_MULTIPART = 5_000_000;
 const FOLDER = 'application/vnd.google-apps.folder';
 const SHORTCUT = 'application/vnd.google-apps.shortcut';
 const PERMISSION_FIELDS =
@@ -201,6 +203,36 @@ function multipart(metadata: object, text: string, mimeType: string) {
   };
 }
 
+/** The address that takes the content. */
+export async function startUpload(
+  http: Http,
+  {
+    metadata,
+    type,
+    size,
+    headers,
+    ...r
+  }: Pick<GoogleRequest, 'method' | 'url' | 'headers' | 'signal' | 'deadline'> & {
+    metadata: object;
+    type: string;
+    size: number;
+  },
+): Promise<string> {
+  const response = await http.send({
+    ...r,
+    query: { uploadType: 'resumable', supportsAllDrives: true, fields: ITEM_FIELDS },
+    headers: {
+      ...headers,
+      'X-Upload-Content-Type': type,
+      'X-Upload-Content-Length': String(size),
+    },
+    json: metadata,
+  });
+  const location = response.headers.get('Location');
+  if (!location) throw new GoogleError('server', response.status, 'no upload session');
+  return location;
+}
+
 /** A retry of a create that had already worked answers 409. */
 export async function createdBefore<T>(
   id: string | undefined,
@@ -228,6 +260,38 @@ export function createDrive(http: Http): Drive {
     const url = `${API}/files/${encodeURIComponent(id)}${rest}`;
     const key = resourceKeys.get(id);
     return key ? { url, headers: { 'X-Goog-Drive-Resource-Keys': `${id}/${key}` } } : { url };
+  }
+
+  const headersOf = (id: string) => {
+    const { headers } = file(id);
+    return headers && { headers };
+  };
+
+  async function writeText(
+    r: Pick<GoogleRequest, 'url' | 'headers' | 'deadline'> & { method: 'POST' | 'PATCH' },
+    metadata: { mimeType?: string },
+    text: string,
+  ): Promise<DriveItem> {
+    const type = metadata.mimeType ?? 'text/plain';
+    const { body: parts, headers } = multipart(metadata, text, type);
+    if (new Blob([parts]).size <= MAX_MULTIPART) {
+      return http.json({
+        ...r,
+        query: { ...item, uploadType: 'multipart' },
+        headers: { ...r.headers, ...headers },
+        body: parts,
+      });
+    }
+    const body = new Blob([text]);
+    const url = await startUpload(http, { ...r, metadata, type, size: body.size });
+    const { deadline } = r;
+    return http.json({
+      method: 'PUT',
+      url,
+      headers: { 'Content-Type': type },
+      body,
+      ...(deadline !== undefined && { deadline }),
+    });
   }
 
   const get = (id: string, o: InTime = {}) =>
@@ -313,28 +377,12 @@ export function createDrive(http: Http): Drive {
     createFolder: (m) => create(m, { mimeType: FOLDER }),
 
     createText(m, text, o = {}) {
-      const send = () =>
-        http.json<DriveItem>({
-          method: 'POST',
-          url: filesUrl(),
-          query: { ...item, uploadType: 'multipart' },
-          ...multipart(m, text, m.mimeType ?? 'text/plain'),
-          ...o,
-        });
+      const send = () => writeText({ method: 'POST', url: filesUrl(), ...o }, m, text);
       return createdBefore(m.id, send, (id) => get(id, o));
     },
 
-    replaceText(id, text, mimeType, o = {}) {
-      const { body, headers } = multipart({ mimeType }, text, mimeType);
-      return http.json({
-        method: 'PATCH',
-        url: filesUrl(id),
-        query: { ...item, uploadType: 'multipart' },
-        body,
-        headers: { ...file(id).headers, ...headers },
-        ...o,
-      });
-    },
+    replaceText: (id, text, mimeType, o = {}) =>
+      writeText({ method: 'PATCH', url: filesUrl(id), ...headersOf(id), ...o }, { mimeType }, text),
 
     update: (id, { addParents, removeParents, ...json }) =>
       http.json({

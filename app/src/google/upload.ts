@@ -1,7 +1,7 @@
 import type { Clock } from '../app.ts';
 import { createLimit } from '../core/limit.ts';
 import type { Auth } from './auth.ts';
-import { createdBefore, createDrive, filesUrl, ITEM_FIELDS } from './drive.ts';
+import { createdBefore, createDrive, filesUrl, startUpload } from './drive.ts';
 import type { DriveItem, NewItem } from './drive.ts';
 import { backoff, GoogleError, isRetryable, MAX_TRIES, toGoogleError } from './http.ts';
 import type { Fetch, Http } from './http.ts';
@@ -59,19 +59,8 @@ async function transfer(
   let tries = 0;
   let replayed = false;
 
-  async function start(): Promise<string> {
-    const response = await d.http.send({
-      method,
-      url,
-      query: { uploadType: 'resumable', supportsAllDrives: true, fields: ITEM_FIELDS },
-      headers: { 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(file.size) },
-      json: metadata,
-      ...abort,
-    });
-    const location = response.headers.get('Location');
-    if (!location) throw new GoogleError('server', response.status, 'no upload session');
-    return location;
-  }
+  const start = () =>
+    startUpload(d.http, { method, url, metadata, type, size: file.size, ...abort });
 
   async function put(headers: Record<string, string>, body: Blob, from?: number) {
     const token = await d.auth.token(signal);
