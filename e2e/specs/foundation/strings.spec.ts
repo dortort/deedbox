@@ -40,6 +40,8 @@ test('every screen takes its words from the messages @selfhosted', async ({
   const { features } =
     await load<typeof import('@deedbox/app/src/features.ts')>('/src/features.ts');
   const routes = features.flatMap((feature) => feature.routes ?? []);
+  // Only a screen that differs from the last one takes the focus, and the first path is this one.
+  await app.goto('/somewhere/else');
   for (const { path } of routes) {
     await app.goto(path.replace(':pageId', PAGE_ID).replace(/:\w+/g, 'unknown'));
     await expectBracketed(path);
