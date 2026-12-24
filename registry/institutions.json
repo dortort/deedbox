@@ -88,8 +88,7 @@
     "name": "American Automobile Association",
     "aliases": ["AAA Insurance"],
     "country": "US",
-    "website": "https://www.aaa.com/",
-    "phone": "+1 800 222 4357"
+    "website": "https://www.aaa.com/"
   },
   {
     "name": "American Electric Power",
@@ -229,7 +228,7 @@
     "aliases": [],
     "country": "NZ",
     "website": "https://www.bnz.co.nz/",
-    "phone": "+64 800 240 000"
+    "phone": "+64 800 275 269"
   },
   {
     "name": "Bank of Scotland",
@@ -249,7 +248,7 @@
     "aliases": ["BARMER Ersatzkasse"],
     "country": "DE",
     "website": "https://www.barmer.de/",
-    "phone": "+49 800 3331010"
+    "phone": "+49 202 568 333 10 10"
   },
   {
     "name": "BBVA",
@@ -305,8 +304,7 @@
     "name": "Blue Cross Blue Shield Association",
     "aliases": ["Blue Cross Blue Shield", "Blue Cross and Blue Shield"],
     "country": "US",
-    "website": "https://www.bcbs.com/",
-    "phone": "+1 888 574 4704"
+    "website": "https://www.bcbs.com/"
   },
   {
     "name": "BMO",
@@ -483,7 +481,7 @@
     "aliases": [],
     "country": "DE",
     "website": "https://www.commerzbank.de/",
-    "phone": "+49 69 13620"
+    "phone": "+49 69 5 8000 8000"
   },
   {
     "name": "Commonwealth Bank of Australia",
@@ -565,7 +563,7 @@
     "aliases": ["Veterans Affairs", "U.S. Department of Veterans Affairs"],
     "country": "US",
     "website": "https://www.va.gov/",
-    "phone": "+1 800 827 1000"
+    "phone": "+1 800 698 2411"
   },
   {
     "name": "Desjardins Group",
@@ -583,8 +581,7 @@
     "name": "Deutsche Telekom",
     "aliases": ["Telekom Deutschland"],
     "country": "DE",
-    "website": "https://www.telekom.com/",
-    "phone": "+49 228 1810"
+    "website": "https://www.telekom.com/"
   },
   {
     "name": "Die Mobiliar",
@@ -831,7 +828,7 @@
     "aliases": ["FPL"],
     "country": "US",
     "website": "https://www.fpl.com/",
-    "phone": "+1 800 468 8243"
+    "phone": "+1 888 988 8249"
   },
   {
     "name": "Folksam",
@@ -875,7 +872,7 @@
     "aliases": ["Assicurazioni Generali", "Generali Italia"],
     "country": "IT",
     "website": "https://www.generali.com/",
-    "phone": "+39 040 671111"
+    "phone": "+39 800 880 880"
   },
   {
     "name": "Genworth Financial",
@@ -951,7 +948,7 @@
     "aliases": [],
     "country": "GB",
     "website": "https://www.hiscoxgroup.com/",
-    "phone": "+44 20 7448 6000"
+    "phone": "+44 800 280 0351"
   },
   {
     "name": "HM Land Registry",
@@ -1066,7 +1063,7 @@
     "aliases": ["John Lewis", "John Lewis Finance"],
     "country": "GB",
     "website": "https://www.johnlewis.com/",
-    "phone": "+44 345 610 0329"
+    "phone": "+44 345 604 9049"
   },
   {
     "name": "Kaiser Permanente",
@@ -1324,7 +1321,7 @@
     "aliases": [],
     "country": "GB",
     "website": "https://www.nationwide.co.uk/",
-    "phone": "+44 345 730 2010"
+    "phone": "+44 345 730 2011"
   },
   {
     "name": "Nationwide Mutual Insurance",
@@ -1451,7 +1448,7 @@
     "aliases": ["PG&E", "Pacific Gas & Electric"],
     "country": "US",
     "website": "https://www.pge.com/",
-    "phone": "+1 800 743 5000"
+    "phone": "+1 877 660 6789"
   },
   {
     "name": "Pacific Life",
@@ -1471,8 +1468,7 @@
     "name": "Phoenix Group",
     "aliases": ["Phoenix Life"],
     "country": "GB",
-    "website": "https://www.thephoenixgroup.com/",
-    "phone": "+44 20 3567 9100"
+    "website": "https://www.thephoenixgroup.com/"
   },
   { "name": "PKO Bank Polski", "aliases": [], "country": "PL", "website": "https://pkobp.pl/" },
   {
@@ -1559,7 +1555,7 @@
     "aliases": ["RAC Breakdown"],
     "country": "GB",
     "website": "https://www.rac.co.uk/",
-    "phone": "+44 330 159 1111"
+    "phone": "+44 330 159 0740"
   },
   {
     "name": "Raiffeisen Schweiz",
@@ -1723,7 +1719,7 @@
     "aliases": ["Severn Trent Water"],
     "country": "GB",
     "website": "https://www.stwater.co.uk/",
-    "phone": "+44 800 783 4444"
+    "phone": "+44 345 750 0500"
   },
   {
     "name": "SFR",
@@ -1871,7 +1867,7 @@
     "aliases": [],
     "country": "US",
     "website": "https://www.troweprice.com/",
-    "phone": "+1 410 345 2000"
+    "phone": "+1 800 537 6172"
   },
   {
     "name": "TalkTalk Group",
@@ -2015,8 +2011,7 @@
     "name": "UniCredit",
     "aliases": ["UniCredit Bank"],
     "country": "IT",
-    "website": "https://www.unicreditgroup.eu/",
-    "phone": "+39 02 88621"
+    "website": "https://www.unicreditgroup.eu/"
   },
   {
     "name": "UnipolSai",
@@ -2040,8 +2035,7 @@
     "name": "United Utilities",
     "aliases": [],
     "country": "GB",
-    "website": "https://www.unitedutilities.com/",
-    "phone": "+44 845 746 2200"
+    "website": "https://www.unitedutilities.com/"
   },
   {
     "name": "UnitedHealthcare",
@@ -2114,8 +2108,7 @@
     "name": "Waste Management",
     "aliases": [],
     "country": "US",
-    "website": "https://www.wm.com/",
-    "phone": "+1 713 512 6200"
+    "website": "https://www.wm.com/"
   },
   {
     "name": "Wealthfront",
