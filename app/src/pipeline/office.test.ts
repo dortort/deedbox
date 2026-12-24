@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { officeKind, officeText } from './office.ts';
 import type { OfficeKind } from './office.ts';
 
-const MB = 1024 ** 2;
+const LIMITS = { maxBytes: 1024 ** 2, maxPages: 200, maxChars: 1_000_000 };
 
 /** Stored, not packed. Real files are packed, as in `packed` below. */
 const zipped = (files: Record<string, string>) =>
   downloadZip(Object.entries(files).map(([name, input]) => ({ name, input }))).blob();
 
 async function read(kind: OfficeKind, files: Record<string, string>) {
-  return (await officeText(await zipped(files), kind, MB)).pages;
+  return (await officeText(await zipped(files), kind, LIMITS)).pages;
 }
 
 /** One file, packed the way every office program does it. */
@@ -62,10 +62,10 @@ describe('a Word document', () => {
     const xml = paragraph('Will of Sam Rivers').repeat(5000);
     const file = await packed('word/document.xml', xml);
     expect(file.size).toBeLessThan(xml.length / 10);
-    const whole = await officeText(file, 'document', MB);
+    const whole = await officeText(file, 'document', LIMITS);
     expect(whole.isCut).toBe(false);
     expect(whole.pages[0]?.split('\n')).toHaveLength(5000);
-    const cut = await officeText(file, 'document', 1000);
+    const cut = await officeText(file, 'document', { ...LIMITS, maxBytes: 1000 });
     expect(cut.isCut).toBe(true);
     expect(cut.pages[0]).toMatch(/^Will of Sam Rivers\n/);
   });
@@ -125,9 +125,86 @@ describe('a workbook', () => {
   });
 });
 
+describe('a file that was made to do harm', () => {
+  const MB = 1024 ** 2;
+  /** Far more than it takes, and far less than what grows with the square of the length. */
+  const inTime = async <T>(work: Promise<T>): Promise<T> => {
+    const start = performance.now();
+    const result = await work;
+    expect(performance.now() - start).toBeLessThan(3000);
+    return result;
+  };
+  const large = { ...LIMITS, maxBytes: 50 * MB };
+  const text = async (xml: string) =>
+    (await officeText(await zipped({ 'word/document.xml': xml }), 'document', large)).pages[0];
+
+  it.each([
+    ['tags that never end', '<a'.repeat(MB / 2)],
+    ['quotes that never end', `<a "`.repeat(MB / 4)],
+    ['comments that never end', '<!'.repeat(MB / 2)],
+    ['a line of spaces', `<w:t>a${' '.repeat(MB)}b</w:t>`],
+  ])('is read in time: %s', async (_, xml) => {
+    expect(await inTime(text(`${xml}${paragraph('The end')}`))).toMatch(/The end$/);
+  });
+
+  it('is read in time: a format of nothing but brackets', async () => {
+    const formatCode = '['.repeat(MB / 2);
+    const file = await zipped({
+      'xl/workbook.xml': '',
+      'xl/styles.xml': `<numFmt numFmtId="200" formatCode="${formatCode}"/>`,
+      'xl/worksheets/sheet1.xml': '<row><c><v>7</v></c></row>',
+    });
+    expect((await inTime(officeText(file, 'workbook', large))).pages).toEqual(['7']);
+  });
+
+  it('counts what all its parts unpack to, together', async () => {
+    const slide = `<a:t>${'word '.repeat(2000)}</a:t>`;
+    const slides = Object.fromEntries(
+      Array.from({ length: 50 }, (_, i) => [`ppt/slides/slide${i + 1}.xml`, slide]),
+    );
+    const file = await zipped({ 'ppt/presentation.xml': '', ...slides });
+    const { isCut, pages } = await officeText(file, 'slides', {
+      ...LIMITS,
+      maxBytes: slide.length * 3,
+    });
+    expect(isCut).toBe(true);
+    expect(pages.filter(Boolean)).toHaveLength(3);
+  });
+
+  it('stops at the last page and the last character that count', async () => {
+    const slide = '<a:t>0123456789</a:t>';
+    const slides = Object.fromEntries(
+      Array.from({ length: 9 }, (_, i) => [`ppt/slides/slide${i + 1}.xml`, slide]),
+    );
+    const file = await zipped({ 'ppt/presentation.xml': '', ...slides });
+    const few = await officeText(file, 'slides', { ...LIMITS, maxPages: 4 });
+    expect([few.pages.length, few.isCut]).toEqual([4, true]);
+    const short = await officeText(file, 'slides', { ...LIMITS, maxChars: 25 });
+    expect([short.pages.length, short.isCut]).toEqual([3, true]);
+
+    const cells = '<c t="s"><v>0</v></c>'.repeat(20_000);
+    const book = await zipped({
+      'xl/workbook.xml': '',
+      'xl/sharedStrings.xml': `<si><t>${'x'.repeat(100_000)}</t></si>`,
+      'xl/worksheets/sheet1.xml': `<row>${cells}</row>`,
+    });
+    const { isCut, pages } = await inTime(officeText(book, 'workbook', LIMITS));
+    expect(isCut).toBe(true);
+    expect(pages[0]?.length).toBeLessThan(1_200_000);
+  });
+
+  it('is refused when it has more parts than any real one', async () => {
+    const parts = Array.from({ length: 10_001 }, (_, i) => [`word/header${i}.xml`, '']);
+    const file = await zipped({ 'word/document.xml': '', ...Object.fromEntries(parts) });
+    await expect(officeText(file, 'document', LIMITS)).rejects.toMatchObject({
+      problem: 'broken',
+    });
+  });
+});
+
 describe('a file that cannot be read', () => {
   const problem = (kind: OfficeKind, file: Blob) =>
-    officeText(file, kind, MB).then(
+    officeText(file, kind, LIMITS).then(
       () => 'none',
       (error: { problem?: string }) => error.problem,
     );

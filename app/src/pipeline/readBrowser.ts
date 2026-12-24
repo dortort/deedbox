@@ -15,6 +15,9 @@ const MAX_PIXELS = 6_500_000;
 /** Small print gains nothing from being drawn larger than 300 dots per inch. */
 const MAX_PDF_SCALE = 300 / 72;
 
+/** Large workbooks take some seconds. What takes longer has been made to. */
+const OFFICE_MS = 60_000;
+
 const scaleFor = (width: number, height: number, max: number) =>
   Math.min(max, Math.sqrt(MAX_PIXELS / (width * height)));
 
@@ -63,6 +66,7 @@ const draw: ReadTools<HTMLCanvasElement>['draw'] = async (file, type) => {
 
 const office: ReadTools<HTMLCanvasElement>['office'] = async ({ signal, ...request }) => {
   const worker = spawnWorker(officeWorker);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const answer = new Promise<OfficeText>((resolve, reject) => {
     worker.addEventListener('message', ({ data }: MessageEvent<OfficeAnswer>) => {
       if ('text' in data) resolve(data.text);
@@ -71,12 +75,14 @@ const office: ReadTools<HTMLCanvasElement>['office'] = async ({ signal, ...reque
     worker.addEventListener('error', ({ message }) =>
       reject(new DocumentError('unavailable', message)),
     );
+    timer = setTimeout(() => reject(new DocumentError('broken', 'it took too long')), OFFICE_MS);
   });
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has none
   worker.postMessage(request);
   try {
     return await untilAborted(answer, signal);
   } finally {
+    clearTimeout(timer);
     worker.terminate();
   }
 };

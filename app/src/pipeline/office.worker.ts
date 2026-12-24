@@ -4,9 +4,9 @@ import type { OfficeAnswer, OfficeRequest } from './office.ts';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-async function answer({ file, kind, maxBytes }: OfficeRequest): Promise<OfficeAnswer> {
+async function answer({ file, kind, ...limits }: OfficeRequest): Promise<OfficeAnswer> {
   try {
-    return { text: await officeText(file, kind, maxBytes) };
+    return { text: await officeText(file, kind, limits) };
   } catch (error) {
     return { problem: error instanceof DocumentError ? error.problem : 'broken' };
   }
