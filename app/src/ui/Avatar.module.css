@@ -1,0 +1,50 @@
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.medium {
+  width: 2rem;
+  height: 2rem;
+  font-size: var(--text-xs);
+}
+
+.large {
+  width: 4rem;
+  height: 4rem;
+  font-size: var(--text-xl);
+}
+
+.tone0 {
+  background: light-dark(#dcebe6, #21443a);
+  color: light-dark(#17594a, #a5dfce);
+}
+
+.tone1 {
+  background: light-dark(#e1e7f6, #28355a);
+  color: light-dark(#2f4687, #bccbf7);
+}
+
+.tone2 {
+  background: light-dark(#f6e4dc, #54301f);
+  color: light-dark(#8a3d1b, #f5c0a6);
+}
+
+.tone3 {
+  background: light-dark(#efe2f2, #462a4e);
+  color: light-dark(#6d3380, #e3bdf0);
+}
+
+.tone4 {
+  background: light-dark(#f3ead0, #463814);
+  color: light-dark(#6b4e00, #ebcf87);
+}
+
+.tone5 {
+  background: light-dark(#dcebf2, #1c404f);
+  color: light-dark(#1b5269, #a8d9ee);
+}

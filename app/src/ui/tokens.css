@@ -1,0 +1,171 @@
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f4f6f3, #111513);
+  --surface: light-dark(#ffffff, #1a1f1c);
+  --sunken: light-dark(#eaeee9, #242a27);
+  --text: light-dark(#1a211d, #e8ece9);
+  --muted: light-dark(#535f58, #a5b1aa);
+  --line: light-dark(#d8dfd9, #323a35);
+  /* Outlines of controls need 3:1 against the surface, unlike decorative lines. */
+  --outline: light-dark(#7a877f, #75827b);
+
+  --accent: light-dark(#17594a, #86d1bb);
+  --accent-hover: light-dark(#104437, #a3dfcd);
+  --accent-soft: light-dark(#e0eee9, #1f3831);
+  --on-accent: light-dark(#ffffff, #0c211b);
+
+  --danger: light-dark(#a3271f, #f4a79d);
+  --danger-soft: light-dark(#fbe9e6, #40221e);
+  --on-danger: light-dark(#ffffff, #2e0d09);
+  --warn: light-dark(#735000, #e8c06c);
+  --warn-soft: light-dark(#faf0d7, #382d14);
+  --ok: light-dark(#23662f, #92d39d);
+  --ok-soft: light-dark(#e4f2e5, #1e3522);
+  --focus: light-dark(#1f6feb, #8fbcff);
+  --backdrop: light-dark(rgb(20 30 25 / 45%), rgb(0 0 0 / 65%));
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-title: ui-serif, 'Iowan Old Style', Charter, 'Noto Serif', Georgia, serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.875rem;
+
+  --radius-sm: 0.375rem;
+  --radius: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 1px 2px light-dark(rgb(26 40 33 / 8%), rgb(0 0 0 / 40%));
+  --shadow:
+    0 1px 2px light-dark(rgb(26 40 33 / 8%), rgb(0 0 0 / 40%)),
+    0 8px 28px light-dark(rgb(26 40 33 / 16%), rgb(0 0 0 / 55%));
+
+  --control: 2.5rem;
+  --fast: 120ms;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control: 2.75rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--text-md) / 1.5 var(--font);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+h1 {
+  font: 600 var(--text-2xl) / 1.2 var(--font-title);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+h3 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* A heading only takes focus from the router, to tell screen readers where they are. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

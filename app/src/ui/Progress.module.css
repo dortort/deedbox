@@ -1,0 +1,46 @@
+.wrap {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.bar {
+  width: 100%;
+  height: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  appearance: none;
+  background: var(--sunken);
+  accent-color: var(--accent);
+}
+
+.bar::-webkit-progress-bar {
+  background: var(--sunken);
+}
+
+.bar::-webkit-progress-value {
+  background: var(--accent);
+  transition: inline-size 200ms;
+}
+
+.bar::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.bar:indeterminate {
+  background: repeating-linear-gradient(90deg, var(--accent) 0 25%, var(--sunken) 25% 50%) 0 / 200%
+    100%;
+  animation: slide 1.6s linear infinite;
+}
+
+.bar:indeterminate::-webkit-progress-bar,
+.bar:indeterminate::-moz-progress-bar {
+  background: transparent;
+}
+
+@keyframes slide {
+  from {
+    background-position: 100% 0;
+  }
+}

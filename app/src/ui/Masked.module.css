@@ -1,0 +1,19 @@
+.masked {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.masked > :first-child {
+  margin-right: var(--space-2);
+}
+
+.value {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

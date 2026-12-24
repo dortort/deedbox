@@ -1,0 +1,78 @@
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.help {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.control {
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  line-height: 1.375;
+}
+
+.control::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.control:disabled,
+.control:read-only:not(select) {
+  background: var(--sunken);
+}
+
+.area {
+  resize: vertical;
+  field-sizing: content;
+  min-height: 5rem;
+  max-height: 24rem;
+}
+
+.select {
+  padding-right: var(--space-6);
+  appearance: none;
+}
+
+.selectWrap {
+  position: relative;
+  display: grid;
+}
+
+.selectWrap svg {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  color: var(--muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}

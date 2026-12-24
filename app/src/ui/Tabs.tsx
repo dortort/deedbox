@@ -1,0 +1,78 @@
+import type { ComponentChildren, VNode } from 'preact';
+import { useId, useRef } from 'preact/hooks';
+import { Badge } from './Badge.tsx';
+import styles from './Tabs.module.css';
+
+export interface Tab {
+  id: string;
+  label: string;
+  /** Nothing is shown for 0. */
+  count?: number;
+}
+
+export function Tabs(p: {
+  label: string;
+  tabs: readonly Tab[];
+  selected: string;
+  onSelect: (id: string) => void;
+  /** The panel of the selected tab. */
+  children: ComponentChildren;
+}): VNode {
+  const id = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const at = p.tabs.findIndex((tab) => tab.id === p.selected);
+    const next = {
+      ArrowRight: p.tabs[(at + 1) % p.tabs.length],
+      ArrowLeft: p.tabs.at(at - 1),
+      Home: p.tabs[0],
+      End: p.tabs.at(-1),
+    }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    p.onSelect(next.id);
+    listRef.current?.querySelectorAll<HTMLElement>('[role=tab]')[p.tabs.indexOf(next)]?.focus();
+  };
+
+  return (
+    <div class={styles.wrap}>
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={p.label}
+        class={styles.list}
+        onKeyDown={onKeyDown}
+      >
+        {p.tabs.map((tab) => {
+          const selected = tab.id === p.selected;
+          return (
+            <button
+              key={tab.id}
+              id={`${id}-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={selected ? `${id}-panel` : undefined}
+              tabIndex={selected ? 0 : -1}
+              class={styles.tab}
+              onClick={() => p.onSelect(tab.id)}
+            >
+              {tab.label}
+              {tab.count ? <Badge tone="accent">{tab.count}</Badge> : null}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-${p.selected}`}
+        tabIndex={0}
+        class={styles.panel}
+      >
+        {p.children}
+      </div>
+    </div>
+  );
+}
