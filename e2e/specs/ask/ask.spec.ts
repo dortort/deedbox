@@ -34,7 +34,9 @@ const TITLE = 'Papers to find';
 /** Looks things up like a real model would, but always gives the same answers. */
 function reply(request: AiRequest): object {
   const texts = messagesOf(request);
-  const asked = texts.findLastIndex((text) => !/<result/.test(text) && !text.startsWith('{"calls'));
+  const asked = texts.findLastIndex(
+    (text) => !text.startsWith('<result') && !text.startsWith('{"calls'),
+  );
   const question = texts[asked] ?? '';
   const told = texts.slice(asked + 1);
   const file = idOf('file', 'Rosa passport\\.pdf', told);

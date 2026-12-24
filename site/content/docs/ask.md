@@ -43,8 +43,9 @@ Only you can see your chats. They are in the part of your Google Drive that belo
 
 - It sees only what you can see. If somebody shared a part of a household with you, it knows nothing of the rest.
 - It can search, open a record, read a document and list missing documents. It cannot change, send or delete anything, whatever a document tells it to do.
-- Values that Deedbox hides, such as passport numbers, account numbers and codes, are replaced by "(hidden)". This also covers copies of them in notes and documents. While hidden values are locked, Deedbox does not know them, so it can only cover bank account numbers and the coded lines of passports there.
-- Notes and documents in Passwords are never read.
+- Values that Deedbox hides, such as passport numbers, account numbers and codes, are replaced by "(hidden)". This also covers copies of them in notes, titles, file names and documents, and in a document that still waits in your Inbox.
+- While the locked fields of a record are locked, Deedbox cannot find copies of them. It then keeps back the notes and documents of that record, and longer numbers in names. Unlock them on the record to ask about its documents.
+- Notes and documents in Passwords are never read, also when a document is only linked from there.
 
 The [privacy policy](/privacy/) lists what a service receives.
 

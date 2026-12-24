@@ -26,12 +26,10 @@ const NEITHER = 'You neither called a tool nor answered.';
 const sizeOf = (messages: readonly Message[]) =>
   messages.reduce((sum, { content }) => sum + content.length, 0);
 
-function withFiles(v: OpenVault, { files, text }: Pick<Turn, 'files' | 'text'>): string {
-  const names = files.flatMap((id) => {
-    const name = v.model.files.peek().get(id)?.item.name;
-    return name === undefined ? [] : [`(Added file ${id}: ${name})`];
-  });
-  return [text, ...names].join('\n');
+/** A file can be called anything, so its line is marked as data like all the others. */
+async function withFiles(tools: Tools, turn: Pick<Turn, 'files' | 'text'>): Promise<string> {
+  const about = await tools.about(turn.files);
+  return about ? `${turn.text}\n<result tool="added_files">\n${about}\n</result>` : turn.text;
 }
 
 const reply = (turn: Turn): Reply => ({
@@ -42,14 +40,14 @@ const reply = (turn: Turn): Reply => ({
 });
 
 /** The latest questions with an answer, as many as fit. */
-function past(v: OpenVault, turns: readonly Turn[], room: number): Message[] {
+async function past(tools: Tools, turns: readonly Turn[], room: number): Promise<Message[]> {
   const messages: Message[] = [];
   let left = room;
   for (let i = turns.length - 1; i > 0; i -= 1) {
     const [asked, answered] = [turns[i - 1], turns[i]];
     if (asked?.role !== 'user' || answered?.role !== 'assistant') continue;
     const pair: Message[] = [
-      { role: 'user', content: withFiles(v, asked) },
+      { role: 'user', content: await withFiles(tools, asked) },
       { role: 'assistant', content: JSON.stringify(reply(answered)) },
     ];
     left -= sizeOf(pair);
@@ -102,9 +100,9 @@ export async function ask(
   ]);
   const tools = createTools(v, { read, signal, known });
   const system = instructions(v);
-  const content = withFiles(v, question);
+  const content = await withFiles(tools, question);
   const messages: Message[] = [
-    ...past(v, turns.slice(0, -1), ai.maxInputChars / 4),
+    ...(await past(tools, turns.slice(0, -1), ai.maxInputChars / 4)),
     { role: 'user', content },
   ];
   const roomLeft = () => ai.maxInputChars - system.length - sizeOf(messages);
