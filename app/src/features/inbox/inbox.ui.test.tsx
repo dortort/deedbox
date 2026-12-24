@@ -100,6 +100,7 @@ beforeEach(() => {
   found.value = new Map();
   vi.clearAllMocks();
   vi.mocked(findDuplicateOf).mockReturnValue(null);
+  vi.mocked(trashFile).mockResolvedValue();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -175,6 +176,23 @@ describe('the list', () => {
         company: 'Harbour Mutual',
       },
     ]);
+    // The button is gone.
+    await expect.element(page.getByRole('checkbox', { name: 'Select all' })).toHaveFocus();
+  });
+
+  it('leaves the focus on what is there to do once the last one is gone', async () => {
+    const at = household();
+    const files = signal(at.v.model.files.value);
+    Object.assign(at.v, { model: { ...at.v.model, files } });
+    vi.mocked(trashFile).mockImplementation(async (_, fileId) => {
+      files.value = new Map([...files.value].filter(([id]) => id !== fileId));
+    });
+    show(at, <Inbox />);
+    await userEvent.click(page.getByRole('checkbox', { name: 'Select all' }));
+    await userEvent.click(button('Delete'));
+    await userEvent.click(page.getByRole('dialog').getByRole('button', { name: 'Delete' }));
+    await expect.element(page.getByText('3 documents deleted.')).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Add documents' })).toHaveFocus();
   });
 
   it('deletes and moves many, and says what did not work', async () => {
