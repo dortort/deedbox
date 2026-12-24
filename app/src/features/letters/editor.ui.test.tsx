@@ -276,6 +276,9 @@ it('says what is sent where, and what went wrong', async () => {
     await userEvent.click(button('Write a draft'));
     await expect.element(page.getByText(text)).toBeVisible();
   }
+  await userEvent.click(button('Back'));
+  expect(page.getByText(/declined to write/).query()).toBeNull();
+  await userEvent.click(button('Next'));
   generateStructured.mockResolvedValueOnce({ text: 'Lola was kind.' });
   await userEvent.click(button('Write a draft'));
   await expect.element(page.getByText(/^The draft is in the letter/)).toBeVisible();
@@ -300,6 +303,8 @@ it('stops a draft that somebody no longer waits for', async () => {
   expect(asked?.aborted).toBe(false);
   await userEvent.click(button('Back'));
   expect(asked?.aborted).toBe(true);
+  await userEvent.click(button('Next'));
+  await expect.element(button('Write a draft')).not.toHaveAttribute('aria-disabled');
   await userEvent.keyboard('{Escape}');
   await expect.element(button('Help me write')).toHaveFocus();
   expect(value()).toBe('');

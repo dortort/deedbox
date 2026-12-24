@@ -40,6 +40,11 @@
   display: none;
 }
 
+/* Most letters are for one or two people. The field grows with more. */
+.details textarea {
+  min-height: var(--control);
+}
+
 .label {
   font-size: var(--text-sm);
   font-weight: 600;
@@ -49,8 +54,10 @@
   color: var(--muted);
 }
 
+/* As wide as the finished letter, which is easier to read than whole lines of a large screen. */
 .writing {
   display: grid;
+  max-width: 44rem;
   gap: var(--space-2);
   min-width: 0;
 }
