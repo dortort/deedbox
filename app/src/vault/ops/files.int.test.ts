@@ -142,6 +142,41 @@ describe('uploadTo', () => {
     });
   });
 
+  it('a slot again after the answer about its folder was lost', async () => {
+    const slot: FileDest = { to: 'page', pageId: home, slot: 'policy' };
+    let isLost = true;
+    const { folderId } = v.model.pages.value.get(home) ?? {};
+    const first = await openVault(
+      await w.app(ann, {
+        async after(r) {
+          if (!isLost || r.method !== 'POST' || !r.url.includes('/drive/v3/files?')) return;
+          isLost = false;
+          throw new TypeError('fetch failed');
+        },
+      }),
+      ref,
+    );
+    await saved();
+    await expect(upload(slot, 'a.pdf', first)).rejects.toMatchObject({ kind: 'offline' });
+    await upload(slot, 'a.pdf', first);
+    const inside = [...w.google.files.values()].filter(({ parents }) => parents[0] === folderId);
+    expect(inside.map(({ name }) => name).toSorted()).toEqual(['Policy Document', 'page.json']);
+  });
+
+  it('a slot whose folder another device has just made', async () => {
+    const slot: FileDest = { to: 'page', pageId: home, slot: 'policy' };
+    const other = await w.open(ann, ref);
+    await upload(slot, '1.txt');
+    await upload(slot, '2.txt', other);
+    expect(names('Insurance/House')).toEqual([
+      '',
+      'Policy Document',
+      'Policy Document/1.txt',
+      'Policy Document/2.txt',
+      'page.json',
+    ]);
+  });
+
   it('a slot, whose folder is made once', async () => {
     const slot: FileDest = { to: 'page', pageId: home, slot: 'policy' };
     const ids = await Promise.all([upload(slot, 'a.pdf'), upload(slot, 'b.pdf')]);

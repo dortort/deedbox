@@ -3,7 +3,7 @@ import { uploadFile } from '../../google/upload.ts';
 import type { UploadOptions } from '../../google/upload.ts';
 import { isMissing } from '../../sync/converge.ts';
 import { householdFolder } from '../bootstrap.ts';
-import { collect } from '../find.ts';
+import { collect, findTagged } from '../find.ts';
 import type { FileEntry } from '../formats.ts';
 import type { Page, VaultFile, VaultFolder } from '../model.ts';
 import type { OpenVault } from '../open.ts';
@@ -38,14 +38,18 @@ function nameOf(text: string): string {
 /** The first folder of a slot is made when something is put into it. */
 async function slotFolder(v: OpenVault, pageId: string, slot: string): Promise<string> {
   const made = await v.app.locks.run(`slot:${pageId}/${slot}`, async () => {
-    const same = [...v.model.folders.peek().values()].filter(
-      (folder) => folder.pageId === pageId && folder.slot === slot,
-    );
-    const known = same.find(({ can }) => can.canAddChildren);
-    if (known) return known.id;
+    // The oldest, so that devices which both made one agree from then on.
+    const known = () =>
+      [...v.model.folders.peek().values()].find(
+        (folder) => folder.pageId === pageId && folder.slot === slot && folder.can.canAddChildren,
+      )?.id;
+    const shown = known();
+    if (shown) return shown;
     const def = pageOf(v, pageId).type?.slots?.find(({ id }) => id === slot);
     if (!def) throw new RangeError(`the page has no slot ${slot}`);
-    return createFolder(v, pageId, def.folder, { slot });
+    // It may be from another device, or from a request whose answer was lost.
+    await v.feed.ingest(await findTagged(v, { kind: 'folder', id: pageId, slot }));
+    return known() ?? createFolder(v, pageId, def.folder, { slot });
   });
   return made ?? '';
 }
