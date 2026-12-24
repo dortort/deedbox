@@ -74,6 +74,16 @@ describe('openContent', () => {
     expect(await read(await openVault(later, ref))).toBe('first');
   });
 
+  it.each([403, 404])('shows no older version of what Drive refuses with %i', async (status) => {
+    await read();
+    await w.clock.advance(0);
+    await change('second');
+    await v.feed.poll();
+    const refusal = new Response('{}', { status });
+    w.google.fail((r) => r.url.includes('alt=media'), refusal, 9);
+    await expect(read()).rejects.toMatchObject({ status });
+  });
+
   it('is not stopped by a full disk, and does not keep large files', async () => {
     vi.spyOn(v.app.cache, 'sealBlob').mockRejectedValue(new Error('quota'));
     expect(await read()).toBe('first');
