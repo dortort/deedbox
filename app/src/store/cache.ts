@@ -1,7 +1,12 @@
+import { open, seal } from '../core/crypto.ts';
+import type { Bytes } from '../core/crypto.ts';
 import type { Json } from '../core/json.ts';
 import type { Account } from '../google/auth.ts';
 import type { DriveItem, NewItem } from '../google/drive.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
+import { cacheKey } from './cacheKey.ts';
+import { openDb, openIncoming } from './db.ts';
+import type { SealedRecord } from './db.ts';
 
 export interface Session {
   account: Account;
@@ -39,6 +44,8 @@ export interface Draft {
 }
 
 export interface Cache {
+  /** The database name, and the BroadcastChannel its tabs talk over. */
+  name: string;
   session: { get(): Promise<Session | null>; set(s: Session): Promise<void> };
   loadVault(vaultId: string): Promise<CachedItem[]>;
   cursor(vaultId: string): Promise<{ token: string; rebuiltAt: string } | null>;
@@ -49,7 +56,10 @@ export interface Cache {
       put: CachedItem[];
       remove: string[];
       cursor?: string;
-      outbox?: OutboxEntry;
+      /** Set after a rebuild. A cursor without it keeps the time of the last one. */
+      rebuiltAt?: string;
+      /** With a key it replaces that entry, unless the entry is gone. */
+      outbox?: OutboxEntry & { key?: number };
       events?: ActivityEvent[];
     },
   ): Promise<void>;
@@ -69,7 +79,194 @@ export interface Cache {
   wipe(vaultId?: string): Promise<void>;
 }
 
+async function sealBytes(key: CryptoKey, bytes: Bytes): Promise<SealedRecord> {
+  const { iv, c } = await seal(key, bytes);
+  return { iv: iv.buffer, c: c.buffer };
+}
+
+function openBytes(key: CryptoKey, { iv, c }: SealedRecord): Promise<Bytes> {
+  return open(key, { iv: new Uint8Array(iv), c: new Uint8Array(c) });
+}
+
+function sealJson(key: CryptoKey, value: unknown): Promise<SealedRecord> {
+  return sealBytes(key, new TextEncoder().encode(JSON.stringify(value)));
+}
+
+async function openJson<T>(key: CryptoKey, record: SealedRecord): Promise<T> {
+  return JSON.parse(new TextDecoder().decode(await openBytes(key, record))) as T;
+}
+
+/** The type is sealed with the bytes, one length byte in front of it. */
+async function sealFile(key: CryptoKey, blob: Blob): Promise<SealedRecord> {
+  const type = new TextEncoder().encode(blob.type).slice(0, 255);
+  const file = new Blob([new Uint8Array([type.length]), type, blob]);
+  return sealBytes(key, new Uint8Array(await file.arrayBuffer()));
+}
+
+async function openFile(key: CryptoKey, record: SealedRecord): Promise<Blob> {
+  const bytes = await openBytes(key, record);
+  const start = 1 + (bytes[0] ?? 0);
+  const type = new TextDecoder().decode(bytes.subarray(1, start));
+  return new Blob([bytes.subarray(start)], { type });
+}
+
+/** A record sealed before another tab wiped the cache cannot be opened, and is as good as absent. */
+async function readable<T>(opening: Promise<T>): Promise<T[]> {
+  try {
+    return [await opening];
+  } catch {
+    return [];
+  }
+}
+
+const inVault = (vaultId: string) => IDBKeyRange.bound([vaultId], [vaultId, []]);
+
 /** Shared files wait in a second database, `<name>-incoming`. */
-export function openCache(name = 'deedbox'): Promise<Cache> {
-  throw new Error('not implemented');
+export async function openCache(name = 'deedbox'): Promise<Cache> {
+  const db = await openDb(name);
+  const incoming = await openIncoming(name);
+
+  async function queued<T extends object>(store: 'outbox' | 'events', vaultId: string) {
+    const key = await cacheKey(db);
+    const found: Promise<(T & { key: number })[]>[] = [];
+    const tx = db.transaction(store);
+    for await (const { primaryKey, value } of tx.store.index('vaultId').iterate(vaultId)) {
+      const opening = openJson<T>(key, value);
+      found.push(readable(opening.then((entry) => ({ ...entry, key: primaryKey }))));
+    }
+    return (await Promise.all(found)).flat();
+  }
+
+  return {
+    name,
+
+    session: {
+      get: async () => ((await db.get('session', 'last')) as Session | undefined) ?? null,
+      async set(session) {
+        await db.put('session', session, 'last');
+      },
+    },
+
+    async loadVault(vaultId) {
+      const key = await cacheKey(db);
+      const records = await db.getAll('items', inVault(vaultId));
+      const opened = await Promise.all(
+        records.map((record) => readable(openJson<CachedItem>(key, record))),
+      );
+      const items = opened.flat();
+      if (items.length === records.length) return items;
+      // The cursor stands for a complete copy. Without it the feed fetches everything again.
+      await db.delete('cursors', vaultId);
+      return items;
+    },
+
+    cursor: async (vaultId) => (await db.get('cursors', vaultId)) ?? null,
+
+    async apply(vaultId, { put, remove, cursor, rebuiltAt, outbox, events = [] }) {
+      const key = await cacheKey(db);
+      const sealedItems = await Promise.all(
+        put.map(async (item) => [item.item.id, await sealJson(key, item)] as const),
+      );
+      const { key: outboxKey, ...entry } = outbox ?? {};
+      const sealedEntry = outbox && { vaultId, ...(await sealJson(key, entry)) };
+      const sealedEvents = await Promise.all(events.map((event) => sealJson(key, event)));
+
+      const stores = ['items', 'cursors', 'outbox', 'events'] as const;
+      const tx = db.transaction(stores, 'readwrite');
+      const items = tx.objectStore('items');
+      for (const [id, sealed] of sealedItems) void items.put(sealed, [vaultId, id]);
+      for (const id of remove) void items.delete([vaultId, id]);
+      for (const sealed of sealedEvents) {
+        void tx.objectStore('events').add({ vaultId, ...sealed });
+      }
+      if (sealedEntry) {
+        const queue = tx.objectStore('outbox');
+        if (outboxKey === undefined) void queue.add(sealedEntry);
+        else if (await queue.getKey(outboxKey)) void queue.put(sealedEntry, outboxKey);
+      }
+      if (cursor !== undefined) {
+        const cursors = tx.objectStore('cursors');
+        const since = rebuiltAt ?? (await cursors.get(vaultId))?.rebuiltAt;
+        if (since !== undefined) void cursors.put({ token: cursor, rebuiltAt: since }, vaultId);
+      }
+      await tx.done;
+    },
+
+    outbox: (vaultId) => queued<OutboxEntry>('outbox', vaultId),
+    dropOutbox: (key) => db.delete('outbox', key),
+    events: (vaultId) => queued<ActivityEvent>('events', vaultId),
+    async dropEvents(keys) {
+      const tx = db.transaction('events', 'readwrite');
+      for (const key of keys) void tx.store.delete(key);
+      await tx.done;
+    },
+
+    async blob(fileId) {
+      const record = await db.get('blobs', fileId);
+      if (!record) return null;
+      return (await readable(openFile(await cacheKey(db), record)))[0] ?? null;
+    },
+    async sealBlob(fileId, blob, meta) {
+      const sealed = await sealFile(await cacheKey(db), blob);
+      await db.put('blobs', { ...meta, ...sealed }, fileId);
+    },
+    async blobs() {
+      const found: (BlobMeta & { fileId: string })[] = [];
+      for await (const { primaryKey, value } of db.transaction('blobs').store) {
+        const { vaultId, md5, size, usedAt, critical } = value;
+        found.push({ fileId: primaryKey, vaultId, md5, size, usedAt, critical });
+      }
+      return found;
+    },
+    dropBlob: (fileId) => db.delete('blobs', fileId),
+
+    putDraft,
+    async drafts(kind) {
+      const key = await cacheKey(db);
+      const records = (await db.getAll('drafts')).filter((record) => record.kind === kind);
+      const opened = records.map(async ({ head, parts }) => ({
+        ...(await openJson<Omit<Draft, 'parts'>>(key, head)),
+        parts: await Promise.all(parts.map((part) => openFile(key, part))),
+      }));
+      const drafts = (await Promise.all(opened.map(readable))).flat();
+      return drafts.toSorted((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+    },
+    dropDraft: (id) => db.delete('drafts', id),
+
+    incomingCount: () => incoming.count('files'),
+    async adoptIncoming() {
+      for (const held of await incoming.getAll('files')) {
+        await putDraft({ ...held, kind: 'shared' });
+        await incoming.delete('files', held.id);
+      }
+    },
+
+    async wipe(vaultId) {
+      if (vaultId === undefined) {
+        const tx = db.transaction(db.objectStoreNames, 'readwrite');
+        for (const store of db.objectStoreNames) void tx.objectStore(store).clear();
+        await Promise.all([tx.done, incoming.clear('files')]);
+        return;
+      }
+      const stores = ['items', 'blobs', 'outbox', 'events', 'cursors'] as const;
+      const tx = db.transaction(stores, 'readwrite');
+      void tx.objectStore('items').delete(inVault(vaultId));
+      void tx.objectStore('cursors').delete(vaultId);
+      for (const store of ['blobs', 'outbox', 'events'] as const) {
+        const rows = tx.objectStore(store).index('vaultId').iterate(vaultId);
+        for await (const row of rows) void row.delete();
+      }
+      await tx.done;
+    },
+  };
+
+  async function putDraft({ parts, ...head }: Draft): Promise<void> {
+    const key = await cacheKey(db);
+    const sealed = {
+      kind: head.kind,
+      head: await sealJson(key, head),
+      parts: await Promise.all(parts.map((part) => sealFile(key, part))),
+    };
+    await db.put('drafts', sealed, head.id);
+  }
 }
