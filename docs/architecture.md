@@ -127,7 +127,11 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 `features/search` owns the whole command palette: its `start` binds Cmd/Ctrl+K, and the palette and `/search` are one component that lists recents, live results and `commands` from every feature. The shell has no palette code.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Page sections: Details 100, Connections 200, Files 300, Notes 400, Reminders 500, Accounts 250.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Page sections: Details 100, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+
+The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
+
+A describer in `activity` says what was done without naming who did it ("renamed …"), because the list shows the person beside it.
 
 ### Routes
 
@@ -728,6 +732,17 @@ export interface PageEditor {
 `editPage` collects the calls, normalises field values, marks sensitive ones from the registry and seals them when locked fields are on, then writes one patch. A value that does not fit its field rejects with `RangeError` instead of clearing it. Sensitive values never enter `extracted`. It then renames or moves the folder of the page and updates its tags, and logs what changed: `page.update` once with the changed keys, and the types for reminders, connections, archive and type. Features must never call `docs.edit` on a page document.
 
 `vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature; screens that need a sealed value call it. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
+
+`vault/history.ts` reads earlier versions of a page record (decision 0017):
+
+```ts
+listVersions(v, pageId): Promise<Version[]>;                               // newest first, without the present one
+openVersion(v, pageId, versionId): Promise<PageDoc>;
+compareVersion(page, past): Difference[];                                  // title, type, fields and notes
+restoreValues(v, pageId, values: PastValue[]): Promise<void>;              // also for a value in docs.overruled
+```
+
+`forms/` has the controls for registry fields. `<FieldInput def value onChange>` calls `onChange` only with values that fit, and `onProblem` when what is typed does not. `<FieldValueView def value>` shows a value, masked when it is sensitive, and `<FieldReadView def read>` takes what `readField` gives and offers to unlock. `valueText(def, value)` in `forms/values.ts` is the same as plain text.
 
 ### Jobs
 
