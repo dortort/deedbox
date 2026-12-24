@@ -72,14 +72,28 @@ function urlOf(file: string): string {
   return path ? `/${path}/` : '/';
 }
 
+/** Two pages in one place of the navigation would change places with their titles. */
+function assertOrder(pages: readonly SitePage[]): void {
+  const taken = new Map<string, string>();
+  for (const { frontMatter, path } of pages) {
+    const { order, section } = frontMatter;
+    if (section === undefined || order === undefined) continue;
+    const place = `${section} ${order}`;
+    const other = taken.get(place);
+    if (other !== undefined) throw new Error(`${other} and ${path} both have the order ${place}`);
+    taken.set(place, path);
+  }
+}
+
 export function readContent(root: string): SitePage[] {
-  return globSync('**/*.md', { cwd: join(root, 'content') })
+  const pages = globSync('**/*.md', { cwd: join(root, 'content') })
     .toSorted()
     .map((file) => ({
       path: urlOf(file),
       ...parsePage<FrontMatter>(readFileSync(join(root, 'content', file), 'utf8'), file),
-    }))
-    .filter(({ frontMatter }) => isIncluded(frontMatter));
+    }));
+  assertOrder(pages);
+  return pages.filter(({ frontMatter }) => isIncluded(frontMatter));
 }
 
 export function readFragments(root: string): (Fragment & { markdown: string })[] {

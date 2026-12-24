@@ -1,7 +1,7 @@
 ---
 title: Reminders
 section: guides
-order: 375
+order: 360
 summary: See what is due next, let dates in your records remind you, and add reminders of your own.
 ---
 
