@@ -37,6 +37,12 @@ it('every description is of a type that the architecture lists', () => {
   expect(described.filter((type) => !documented.has(type))).toEqual([]);
 });
 
+it('every description reads on from the name of a person', () => {
+  const all = features.flatMap(({ activity = {} }) => Object.entries(activity));
+  const texts = all.map(([type, describer]) => describer(event(type), v));
+  expect(texts.filter((text) => !/^\p{Ll}/u.test(text))).toEqual([]);
+});
+
 describe('describeEvent', () => {
   it('has a line for a type of a newer build', () => {
     expect(describeEvent(event('tax.return'), v)).toBe('made a change');

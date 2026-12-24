@@ -32,5 +32,5 @@ export default {
   didSave: 'The summary is saved.',
   failed: 'The summary could not be made. Try again.',
   saveFailed: 'The summary was not saved. Try again.',
-  eventSaved: 'Saved the Family summary',
+  eventSaved: 'saved the Family summary',
 } as const satisfies Messages;
