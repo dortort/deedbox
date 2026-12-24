@@ -68,7 +68,9 @@ export function Menu(p: MenuProps): VNode {
         aria-expanded={open}
         popovertarget={id}
         onKeyDown={(event) => {
-          if (event.key !== 'ArrowDown' || open) return;
+          // The focus moves a moment after the menu opens, and somebody may type faster.
+          if (popoverRef.current?.matches(':popover-open')) return onKeyDown(event);
+          if (event.key !== 'ArrowDown') return;
           event.preventDefault();
           event.currentTarget.click();
         }}
@@ -87,7 +89,9 @@ export function Menu(p: MenuProps): VNode {
         onToggle={(event) => {
           const opened = event.newState === 'open';
           setOpen(opened);
-          if (opened) entries()[0]?.focus();
+          if (opened && !event.currentTarget.contains(document.activeElement)) {
+            entries()[0]?.focus();
+          }
         }}
       >
         {p.items.map((item) => (
