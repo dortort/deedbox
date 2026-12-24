@@ -122,6 +122,16 @@ describe('sign in', () => {
     expect(auth.signIn).toHaveBeenCalledOnce();
   });
 
+  it('has a privacy link that is no wider than its words', async () => {
+    setup({ auth: { status: 'signed-out' } }).show();
+    const link = page.getByRole('link', { name: 'What Deedbox does with your data' });
+    await expect.element(link).toBeVisible();
+    const words = document.createRange();
+    words.selectNodeContents(link.element());
+    const widthOf = (box: Range | Element) => Math.round(box.getBoundingClientRect().width);
+    expect(widthOf(link.element())).toBe(widthOf(words));
+  });
+
   it('says so when the copy can see the whole Drive', async () => {
     setup({ auth: { status: 'signed-out' }, drive: true }).show();
     await expect.element(page.getByText(/all files in your Google Drive/)).toBeVisible();

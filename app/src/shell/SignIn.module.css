@@ -39,6 +39,10 @@
   font-weight: 550;
 }
 
+.disclosure > a {
+  justify-self: start;
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;
