@@ -119,6 +119,12 @@ describe('uploadFile', () => {
     ]);
   });
 
+  it('gives up when nothing ever arrives, in whichever session', async () => {
+    const { deps, starts, puts, sleeps } = setup(Array.from({ length: 50 }, () => status(308)));
+    await expect(uploadFile(deps, META, FILE, {})).rejects.toMatchObject({ kind: 'server' });
+    expect([starts.length, puts.length, sleeps.length]).toEqual([6, 6, 5]);
+  });
+
   it('gives up after six failures without progress', async () => {
     const { deps, sleeps } = setup(Array.from({ length: 20 }, () => status(503)));
     await expect(uploadFile(deps, META, FILE, {})).rejects.toMatchObject({ kind: 'server' });
