@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { world } from '../../../test/world.ts';
 import type { World } from '../../../test/world.ts';
 import type { App } from '../../app.ts';
+import { isCritical } from '../content.ts';
 import { writeTags } from '../tags.ts';
 import type { ActivityEvent, PageDoc } from '../formats.ts';
 import { createVault, openVault } from '../open.ts';
@@ -16,6 +17,7 @@ import {
   renameFile,
   renameFolder,
   reorderFiles,
+  setFileType,
   trashFile,
   trashFolder,
   unlinkFile,
@@ -408,6 +410,69 @@ describe('moveFile', () => {
     ]) {
       await expect(run).rejects.toMatchObject({ kind: 'no-access' });
     }
+  });
+});
+
+describe('the type of a document', () => {
+  const typeOf = (id: string, at = v) => at.model.item(id)?.appProperties?.['vf.type'];
+
+  it('is that of the slot it is put into, unless it has one', async () => {
+    const slot: FileDest = { to: 'page', pageId: home, slot: 'policy' };
+    const id = await upload(slot);
+    const folderId = file(id)?.folderId ?? '';
+    const moved = await upload(INBOX, 'b.pdf');
+    await moveFile(v, moved, { to: 'page', pageId: home, folderId });
+    for (const one of [id, moved]) {
+      expect(typeOf(one)).toBe('insurance.policy');
+      expect(entry(home, one)?.docType).toBe('insurance.policy');
+      expect(isCritical(v, one)).toBe(true);
+    }
+    const known = { source: 'upload', docType: 'insurance.declarations' };
+    const other = await uploadTo(v, slot, new File(['c'], 'c.pdf'), known);
+    expect(entry(home, other)?.docType).toBe('insurance.declarations');
+  });
+
+  it('is set and taken back on every record that shows the file', async () => {
+    const id = await upload(on(bee));
+    await linkFile(v, id, home);
+    expect(isCritical(v, id)).toBe(false);
+    await setFileType(v, id, 'family.passport');
+    expect(typeOf(id)).toBe('family.passport');
+    expect([entry(bee, id)?.docType, entry(home, id)?.docType]).toEqual([
+      'family.passport',
+      'family.passport',
+    ]);
+    expect(entry(home, id)?.linkedFrom).toBe(bee);
+    expect(isCritical(v, id)).toBe(true);
+    await setFileType(v, id, null);
+    expect(typeOf(id)).toBeUndefined();
+    expect(entry(bee, id)?.docType).toBeNull();
+  });
+
+  it('is kept on a file in the Inbox, and goes along when it is filed', async () => {
+    const id = await upload(INBOX);
+    await setFileType(v, id, 'family.passport');
+    expect(isCritical(v, id)).toBe(true);
+    await moveFile(v, id, on(bee));
+    expect(entry(bee, id)?.docType).toBe('family.passport');
+  });
+
+  it('is set also where the file has no entry yet', async () => {
+    const id = await upload(on(bee));
+    await v.docs.edit({ fileId: v.model.pages.value.get(bee)?.recordId ?? '' }, (e) =>
+      e.del(['files', id]),
+    );
+    await setFileType(v, id, 'family.passport');
+    expect(entry(bee, id)).toMatchObject({ docType: 'family.passport', source: 'upload' });
+  });
+
+  it('is not changed by somebody who may only read', async () => {
+    const id = await upload(on(bee));
+    await w.share(app, ref.id, 'reader', bob);
+    const reader = await openVault(await w.app(bob), { ...ref, role: 'full' });
+    await expect(setFileType(reader, id, 'family.passport')).rejects.toMatchObject({
+      kind: 'no-access',
+    });
   });
 });
 

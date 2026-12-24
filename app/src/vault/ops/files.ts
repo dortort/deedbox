@@ -54,6 +54,15 @@ async function slotFolder(v: OpenVault, pageId: string, slot: string): Promise<s
   return made ?? '';
 }
 
+/** What is put into a folder that a type of record suggests is taken for what belongs in there. */
+function usualType(v: OpenVault, dest: FileDest): string | undefined {
+  if (dest.to === 'inbox') return undefined;
+  const { folderId, pageId } = dest;
+  const id = folderId === undefined ? dest.slot : v.model.folders.peek().get(folderId)?.slot;
+  const slot = pageOf(v, pageId).type?.slots?.find((other) => other.id === id);
+  return slot?.accepts[0];
+}
+
 interface Destination {
   parent: string;
   tags: Pick<Tags, 'id' | 'cat' | 'status'>;
@@ -117,7 +126,8 @@ export async function uploadTo(
   file: File,
   o: UploadToOptions,
 ): Promise<string> {
-  const { source, docType, msg, onProgress, signal } = o;
+  const { source, msg, onProgress, signal } = o;
+  const docType = o.docType ?? usualType(v, dest);
   const { app, feed } = v;
   const { parent, tags } = await resolve(v, dest);
   const id = o.id ?? (await app.drive.ids(1))[0] ?? '';
@@ -197,13 +207,18 @@ export async function moveFile(v: OpenVault, fileId: string, dest: FileDest): Pr
   const isThere = file.pageId === target;
   const here = isThere ? undefined : file.entry;
   const known = here ?? left[0]?.entry ?? file.entry ?? defaultEntry(file);
+  const docType = known.docType ?? usualType(v, dest) ?? null;
+  const isNew = docType !== known.docType;
 
-  const moved = await relocate(v, fileId, { parent, tags });
+  const moved = await relocate(v, fileId, {
+    parent,
+    tags: { ...tags, ...(isNew && typeTag(docType)) },
+  });
   if (target === null) {
     await unlink(v, fileId);
   } else {
     const link = said.find(({ page, entry }) => page.id === target && !isHome(entry));
-    await writePage(v, target, (e) => e.file(fileId, { ...known, ...NOT_LINKED }));
+    await writePage(v, target, (e) => e.file(fileId, { ...known, ...NOT_LINKED, docType }));
     await dropShortcut(v, link?.entry.shortcutId);
     for (const { page, entry: other } of said) {
       const isStale = !isHome(other) && other.linkedFrom !== target;
@@ -218,6 +233,31 @@ export async function moveFile(v: OpenVault, fileId: string, dest: FileDest): Pr
   const page = target ?? file.pageId;
   const type = wasInInbox ? 'file.file' : 'file.move';
   v.log({ type, file: fileId, ...(page !== null && { page }) });
+}
+
+/** Named also when there is none, so that a type the file had goes. */
+const typeTag = (docType: string | null) =>
+  ({ type: docType ?? undefined }) as unknown as Pick<Tags, 'type'>;
+
+/** Says what kind of document a file is, or that nobody knows. Safe to repeat, as `moveFile` is. */
+export async function setFileType(
+  v: OpenVault,
+  fileId: string,
+  docType: string | null,
+): Promise<void> {
+  const file = fileOf(v, fileId);
+  if (!file.can.canEdit) throw noAccess('file is read-only');
+  await relocate(v, fileId, { tags: typeTag(docType) });
+  const shownOn = mentions(v, fileId).map(({ page }) => page.id);
+  for (const id of new Set([...(file.pageId === null ? [] : [file.pageId]), ...shownOn])) {
+    const page = v.model.pages.peek().get(id);
+    if (!page?.can.canEdit) continue;
+    const register = page.doc.files[fileId];
+    const entry = register?.del ? null : register?.v;
+    if (entry?.docType === docType) continue;
+    await writePage(v, id, (e) => e.file(fileId, { ...(entry ?? defaultEntry(file)), docType }));
+    v.log({ type: 'page.update', page: id, data: { keys: ['files'] } });
+  }
 }
 
 /** Shows a filed file on a second page. A Drive shortcut stands for it in the folder there. */

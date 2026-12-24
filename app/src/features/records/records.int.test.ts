@@ -220,9 +220,13 @@ describe('suggested documents', () => {
       '/add',
       { page: CAR, docType: 'insurance.card' },
     ]);
-    const { createFolder } = await import('../../vault/ops/files.ts');
+    const { createFolder, uploadTo } = await import('../../vault/ops/files.ts');
     const folder = await createFolder(v, CAR, 'Policy Document', { slot: 'policy' });
     expect(query(uploadAddress(v, page(v), 'insurance.policy'))[1]).toMatchObject({ folder });
+    // As with the plus sign beside the folder, which names no type.
+    const dest = { to: 'page', pageId: CAR, folderId: folder } as const;
+    await uploadTo(v, dest, new File(['x'], 'x.pdf'), { source: 'upload' });
+    expect(missingDocuments(v, page(v))).toEqual([]);
   });
 });
 
