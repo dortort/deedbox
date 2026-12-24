@@ -16,8 +16,8 @@ export function subjectName({ file, page }: ActivityEvent, { model }: OpenVault)
 
 export const activity: NonNullable<Feature['activity']> = {
   view: (e, v) => t('didOpen', { what: subjectName(e, v) }),
-  'drive.add': (e, v) => t('didAdd', { what: subjectName(e, v) }),
+  'outside.add': (e, v) => t('didAdd', { what: subjectName(e, v) }),
   // Nobody can tell where a member without a log has made a change.
-  'drive.change': (e, v) =>
+  'outside.change': (e, v) =>
     t(hasLog(v, e.by) ? 'didChangeInDrive' : 'didChange', { what: subjectName(e, v) }),
 };

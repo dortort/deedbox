@@ -85,7 +85,7 @@ function Outcome(p: { vault: OpenVault; outcome: ActivityEvent }): VNode {
 function SeeChanges(p: { vault: OpenVault; event: ActivityEvent }): VNode | null {
   const { event, vault } = p;
   const page = vault.model.pages.value.get(event.page ?? '');
-  if (event.type !== 'drive.change' || event.file !== undefined || !page) return null;
+  if (event.type !== 'outside.change' || event.file !== undefined || !page) return null;
   // The version before the change is the newest one that the record's own history offers.
   const history = actionsFor('page', { vault, page }).find(({ id }) => id === 'history');
   if (!history) return null;

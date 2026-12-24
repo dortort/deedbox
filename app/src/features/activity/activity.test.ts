@@ -47,9 +47,9 @@ describe('describeEvent', () => {
     ['view', { file: 'policy' }, 'opened Policy.pdf'],
     ['view', { page: 'gone' }, 'opened a record'],
     ['view', { file: 'gone' }, 'opened a file'],
-    ['drive.add', { page: 'car', file: 'policy' }, 'added Policy.pdf'],
-    ['drive.change', { page: 'car' }, 'changed “Family car”'],
-    ['drive.change', { page: 'bank' }, 'changed a record in Passwords'],
+    ['outside.add', { page: 'car', file: 'policy' }, 'added Policy.pdf'],
+    ['outside.change', { page: 'car' }, 'changed “Family car”'],
+    ['outside.change', { page: 'bank' }, 'changed a record in Passwords'],
     ['view', { file: 'codes' }, 'opened a file in Passwords'],
   ])('%s %o', (type, o, text) => {
     expect(describeEvent(event(type, o), v)).toBe(text);
@@ -57,10 +57,10 @@ describe('describeEvent', () => {
 
   it('says that a change was made in Drive only when a log would tell of others', () => {
     const spy = vi.spyOn(v.model, 'items').mockReturnValue([{ name: 'ann.jsonl' } as DriveItem]);
-    expect(describeEvent(event('drive.change', { page: 'car' }), v)).toBe(
+    expect(describeEvent(event('outside.change', { page: 'car' }), v)).toBe(
       'changed “Family car” in Google Drive',
     );
-    expect(describeEvent(event('drive.change', { page: 'car', by: 'bob' }), v)).toBe(
+    expect(describeEvent(event('outside.change', { page: 'car', by: 'bob' }), v)).toBe(
       'changed “Family car”',
     );
     spy.mockRestore();
