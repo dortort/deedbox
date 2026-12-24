@@ -100,6 +100,9 @@
       frame.src = `${HOME}?${query}`;
       content.append(frame);
       this.#dialog.append(content);
+      // Set by script, as the real library does, because it depends on the size of the window.
+      Object.assign(this.#dialog.style, { left: '5%', top: '5%', width: '90%', height: '90%' });
+      this.#background.style.opacity = '0.75';
       this.#background.hidden = true;
       this.#dialog.hidden = true;
       document.body.append(this.#background, this.#dialog);
