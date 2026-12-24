@@ -140,7 +140,7 @@ function Sheet(p: {
       // Drawing the page again in another size must not move what the person has scrolled to.
       const shown = `${page} ${quote ?? ''}`;
       if (shown !== shownRef.current)
-        words.querySelector('mark')?.scrollIntoView({ block: 'center' });
+        words.querySelector('mark')?.scrollIntoView({ block: 'nearest' });
       shownRef.current = shown;
     };
     show().catch((error: unknown) => {
