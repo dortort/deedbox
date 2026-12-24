@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { App } from '../app.ts';
+import { onDevice } from '../offline/copies.ts';
 import { openContent } from './content.ts';
 import { createVault, openVault } from './open.ts';
 import type { OpenVault, VaultRef } from './open.ts';
@@ -76,6 +77,7 @@ describe('openContent', () => {
   it('is not stopped by a full disk, and does not keep large files', async () => {
     vi.spyOn(v.app.cache, 'sealBlob').mockRejectedValue(new Error('quota'));
     expect(await read()).toBe('first');
+    await w.clock.advance(0);
     vi.restoreAllMocks();
     const large = new Blob([new Uint8Array(20 * 1024 ** 2 + 1)]);
     vi.spyOn(app.drive, 'content').mockResolvedValue(large);
@@ -83,6 +85,13 @@ describe('openContent', () => {
     await w.clock.advance(0);
     expect(await app.cache.blobs()).toEqual([]);
     vi.restoreAllMocks();
+  });
+
+  it('says which documents this device can show', async () => {
+    expect(onDevice.value.has(id)).toBe(false);
+    await read();
+    await w.clock.advance(0);
+    expect(onDevice.value.has(id)).toBe(true);
   });
 
   it('refuses what is not there, and stops when it is told to', async () => {
