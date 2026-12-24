@@ -41,7 +41,7 @@ export interface NavEntry {
   href: string;
   order: number;
   when?: (v: OpenVault) => boolean;
-  badge?: () => number;
+  badge?: (v: OpenVault) => number;
 }
 
 export interface CommandDef {
@@ -79,6 +79,8 @@ export type PanelDef = {
     order: number;
     title: () => string;
     when?: (p: SlotProps[S]) => boolean;
+    /** Shown on a tab, unless it is 0. */
+    badge?: (p: SlotProps[S]) => number;
     load: () => Promise<{ default: ComponentType<SlotProps[S]> }>;
   };
 }[keyof SlotProps];
