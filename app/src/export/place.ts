@@ -11,6 +11,10 @@ const COPY_LIFE = 5 * 60_000;
 /** Chrome writes to a second file beside it, with a longer name. */
 const COPY = /^export-[\w-]+\.zip/;
 
+/** Together about five seconds. */
+const REMOVE_TRIES = 100;
+const REMOVE_WAIT = 50;
+
 export type PlaceKind = 'picked' | 'device' | 'memory';
 
 export interface Place {
@@ -47,6 +51,19 @@ export async function kindOfPlace(bytes: number): Promise<PlaceKind> {
   return (await hasRoomFor(bytes)) ? 'device' : 'memory';
 }
 
+/** A browser can hold on to a file for a moment after the writing to it has ended. */
+async function onceReleased(remove: () => Promise<void>): Promise<void> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await remove();
+    } catch (error) {
+      const isHeld = error instanceof DOMException && error.name === 'NoModificationAllowedError';
+      if (!isHeld || tries === REMOVE_TRIES) return console.warn(error);
+      await new Promise((resolve) => setTimeout(resolve, REMOVE_WAIT));
+    }
+  }
+}
+
 async function throughPicker(pick: SavePicker, suggestedName: string): Promise<Place> {
   const types = [{ description: t('zipType'), accept: { 'application/zip': ['.zip'] } }];
   const handle = await pick({ suggestedName, types });
@@ -59,16 +76,15 @@ async function throughPicker(pick: SavePicker, suggestedName: string): Promise<P
       try {
         await zip.pipeTo(await handle.createWritable(), { signal });
       } catch (error) {
-        if (isNew) await handle.remove?.().catch(() => {});
+        if (isNew) await onceReleased(async () => handle.remove?.());
         throw error;
       }
     },
   };
 }
 
-async function removeCopy(folder: FileSystemDirectoryHandle, name: string): Promise<void> {
-  await folder.removeEntry(name).catch((error: unknown) => console.warn(error));
-}
+const removeCopy = (folder: FileSystemDirectoryHandle, name: string) =>
+  onceReleased(() => folder.removeEntry(name));
 
 function throughDevice({ auth, clock, locks }: App, name: string): Place {
   return {
