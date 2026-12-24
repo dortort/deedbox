@@ -8,7 +8,7 @@ import { toast } from '../../shell/toasts.tsx';
 import type { Reminder, ReminderState } from '../../vault/formats.ts';
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { createPage, editPage } from '../../vault/ops/pages.ts';
+import { createPage, editPage, restorePage } from '../../vault/ops/pages.ts';
 import { currentDay } from './day.ts';
 import type { Listed } from './listing.ts';
 import { t } from './strings.ts';
@@ -81,7 +81,10 @@ export function householdRecordId(v: OpenVault): Promise<string> {
 
 export async function householdRecord(v: OpenVault): Promise<string> {
   const id = await householdRecordId(v);
-  return createPage(v, { id, type: 'resources.instructions', title: t('householdRecord') });
+  await createPage(v, { id, type: 'resources.instructions', title: t('householdRecord') });
+  // A member who deletes a record that somebody else owns can only hide it.
+  if (!v.model.pages.peek().has(id)) await restorePage(v, id);
+  return id;
 }
 
 /** Without a record, the dialog asks for one. */
