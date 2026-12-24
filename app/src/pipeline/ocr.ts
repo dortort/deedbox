@@ -2,7 +2,7 @@ import { createReusable, untilAborted } from '../core/reusable.ts';
 import { DocumentError } from '../preview/problem.ts';
 
 export interface OcrEngine<Picture> {
-  recognise(picture: Picture): Promise<string>;
+  recognise(picture: Picture, signal: AbortSignal): Promise<string>;
   end(): void;
 }
 
@@ -24,7 +24,7 @@ export function createOcr<Picture>(start: () => Promise<OcrEngine<Picture>>): Re
   return (picture, signal) =>
     engine.use(async (running) => {
       try {
-        return await untilAborted(running.recognise(picture), signal);
+        return await untilAborted(running.recognise(picture, signal), signal);
       } catch (error) {
         // It cannot be stopped within a page, and after a failure its memory cannot be trusted.
         engine.end();

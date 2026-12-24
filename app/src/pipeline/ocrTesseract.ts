@@ -1,3 +1,4 @@
+import type { ImageLike } from 'tesseract.js';
 import type { OcrEngine } from './ocr.ts';
 
 /** The build copies these files out of the packages. The development server has them in place. */
@@ -14,6 +15,15 @@ const ASSETS = import.meta.env.DEV
     };
 
 const LSTM_ONLY = 1;
+
+async function bytesOf(picture: HTMLCanvasElement): Promise<ImageLike> {
+  const blob = await new Promise<Blob | null>((resolve) => {
+    picture.toBlob(resolve);
+  });
+  if (!blob) throw new Error('The browser cannot encode this picture');
+  // The library takes any bytes, but its types know only those of Node.
+  return new Uint8Array(await blob.arrayBuffer()) as unknown as ImageLike;
+}
 
 export async function startTesseract(): Promise<OcrEngine<HTMLCanvasElement>> {
   const { createWorker } = await import('tesseract.js');
@@ -33,8 +43,11 @@ export async function startTesseract(): Promise<OcrEngine<HTMLCanvasElement>> {
     createWorker('eng', LSTM_ONLY, options, 'debug_file /dev/null').then(resolve, reject);
   });
   return {
-    async recognise(picture) {
-      const { data } = await worker.recognize(picture, { rotateAuto: true });
+    async recognise(picture, signal) {
+      // The library would encode a canvas too, but then post it even if a cancel has ended the worker.
+      const image = await bytesOf(picture);
+      signal.throwIfAborted();
+      const { data } = await worker.recognize(image, { rotateAuto: true });
       return data.text;
     },
     end: () => void worker.terminate(),
