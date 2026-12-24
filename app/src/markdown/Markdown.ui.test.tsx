@@ -50,3 +50,12 @@ it('links only to safe addresses, and loads no picture', async () => {
   expect(root.textContent).toBe('site trap pet');
   expect(root.querySelector('img')).toBeNull();
 });
+
+it('leaves out no level of heading, whichever marks were chosen', () => {
+  const root = show('### A\n\n###### B\n\n#### C\n\n## D\n\n### E');
+  const levels = Array.from(
+    root.querySelectorAll('h1, h2, h3, h4, h5, h6'),
+    (heading) => heading.tagName,
+  );
+  expect(levels).toEqual(['H2', 'H3', 'H3', 'H2', 'H3']);
+});
