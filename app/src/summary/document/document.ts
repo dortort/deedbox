@@ -25,6 +25,8 @@ import type { Contents, Texts } from './texts.ts';
 const newPage: PdfBlock = { kind: 'pageBreak' };
 const heading = (text: string): PdfBlock => ({ kind: 'heading', level: 1, text });
 const paragraph = (text: string): PdfBlock => ({ kind: 'paragraph', runs: run(text) });
+const categoryName = (id: string) => registryLabel(categoryOf(id)?.label ?? '');
+const isUnknown = ({ category }: Page) => categoryOf(category) === undefined;
 
 function filesByPage(v: OpenVault, files: readonly VaultFile[]): Map<string, VaultFile[]> {
   const byId = new Map(files.map((file) => [file.id, file]));
@@ -84,7 +86,6 @@ export function summaryDoc(v: OpenVault, texts: Texts, o: Contents): PdfDoc {
   );
 
   const inCategory = (id: string) => present.filter(({ category }) => category === id);
-  const categoryName = (id: string) => registryLabel(categoryOf(id)?.label ?? '');
   const empty = registry.categories.filter(({ id }) => inCategory(id).length === 0);
   const names = new Intl.ListFormat(locale.value, { type: 'disjunction' }).format(
     empty.map(({ id }) => categoryName(id)),
@@ -92,7 +93,6 @@ export function summaryDoc(v: OpenVault, texts: Texts, o: Contents): PdfDoc {
   const section = (title: string, blocks: PdfBlock[]) =>
     blocks.length > 0 ? [newPage, heading(title), ...blocks] : [];
   const records = (pages: readonly Page[]) => pages.flatMap((page) => recordBlocks(h, page));
-  const isUnknown = ({ category }: Page) => categoryOf(category) === undefined;
 
   const body = [
     newPage,

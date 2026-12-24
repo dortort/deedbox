@@ -15,6 +15,8 @@ import { t } from './strings.ts';
 
 const heading = (text: string): PdfBlock => ({ kind: 'heading', level: 1, text });
 const paragraph = (text: string): PdfBlock => ({ kind: 'paragraph', runs: run(text) });
+const docTypes = (ids: readonly string[]) =>
+  ids.map((id) => registryLabel(docType(id)?.label ?? id)).join('\n');
 
 /** Records with some of their fields, one line each. */
 function directory(h: Household, pages: readonly Page[], keys: readonly string[]): PdfBlock {
@@ -93,14 +95,12 @@ export function checklistBlocks(
   category: Category,
   pages: readonly Page[],
 ): PdfBlock[] {
-  const names = (ids: readonly string[]) =>
-    ids.map((id) => registryLabel(docType(id)?.label ?? id)).join('\n');
   const rows = pages.flatMap((page): PdfRun[][][] => {
     const expected = page.type?.expects ?? [];
     if (expected.length === 0) return [];
     const missing = missingDocuments(h.v, page).map(({ id }) => id);
     const here = expected.filter((id) => !missing.includes(id));
-    return [[linkTo(h, page), run(names(here)), run(names(missing) || t('complete'))]];
+    return [[linkTo(h, page), run(docTypes(here)), run(docTypes(missing) || t('complete'))]];
   });
   if (rows.length === 0) return [];
   const title = t('checklist', { category: registryLabel(category.label) });
