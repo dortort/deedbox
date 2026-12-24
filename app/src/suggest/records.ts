@@ -1,4 +1,4 @@
-import type { DocType, PageType } from '@deedbox/registry';
+import type { PageType } from '@deedbox/registry';
 import { pageType } from '@deedbox/registry';
 import type { Address } from '@deedbox/registry/fields.ts';
 import type { Candidate } from '../pipeline/types.ts';
@@ -141,15 +141,15 @@ function yearOf(page: Page): number | null {
   return read.state === 'value' && typeof read.v === 'number' ? read.v : null;
 }
 
-/** The records that a document of this type can belong to, the best first. */
+/** The records that a document of these types of record can belong to, the best first. */
 export async function rankRecords(
   matches: readonly Match[],
   clues: Clues,
-  type: DocType,
+  types: readonly string[],
   recordType: string | null,
   model: { embed: Embed; vector: Float32Array } | null,
 ): Promise<Candidate<string>[]> {
-  const fitting = matches.filter(({ page }) => type.pageTypes.includes(page.type?.id ?? ''));
+  const fitting = matches.filter(({ page }) => types.includes(page.type?.id ?? ''));
   const texts = fitting.map(({ page }) => {
     const { title, type: label, details } = pageDocument(page);
     return `${title}\n${label}\n${details}`;

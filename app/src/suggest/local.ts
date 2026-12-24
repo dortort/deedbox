@@ -1,13 +1,13 @@
 import { docType, pageType } from '@deedbox/registry';
 import type { PageType } from '@deedbox/registry';
 import { messages, registryLabel } from '../i18n/messages.ts';
-import type { Candidate, SuggestLocal, Suggestion } from '../pipeline/types.ts';
+import type { Candidate, DocText, SuggestLocal, Suggestion } from '../pipeline/types.ts';
 import { autoReminders } from '../reminders/auto.ts';
 import { readField } from '../vault/fieldLock.ts';
 import type { Page } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { connectionsOf } from '../vault/ops/connections.ts';
-import { bestRecordType, choicesOf, rankTypes, typeChoicesOf } from './classify.ts';
+import { bestRecordType, choicesOf, rankTypes, typeChoicesOf, withoutNumbers } from './classify.ts';
 import { isLabelOf } from './dates.ts';
 import { embedder, loadModel } from './embed.ts';
 import { companyField, fieldsIn, readPages } from './fields.ts';
@@ -57,6 +57,23 @@ function findInstitution(pages: readonly ReadPage[]): { mention: Mention; page: 
     if (mention) return { mention, page };
   }
   return null;
+}
+
+/** The company a document is from, under the name that the household uses. */
+function companyOn(v: OpenVault, type: PageType, pages: readonly ReadPage[]) {
+  const found = isAbout(type, COMPANY) ? findInstitution(pages) : null;
+  if (!found) return null;
+  const { institution } = found.mention;
+  const record = companyFor(v.model.pages.peek().values(), institution);
+  return { ...found, name: record?.title ?? institution.name, isNew: record === undefined };
+}
+
+async function recordsFor(
+  ...ranking: Parameters<typeof rankRecords>
+): Promise<Pick<Suggestion, 'pageId' | 'pages'>> {
+  const ranked = await rankRecords(...ranking);
+  const pages = choicesOf(ranked.filter(({ score }) => score >= LEAST));
+  return { pageId: chosen(pages), pages };
 }
 
 /** The year on the document, which is not the year somebody was born. */
@@ -120,19 +137,18 @@ export const suggestLocal: SuggestLocal = async (v, text, fileName) => {
 
   const likely = bestRecordType(ranking, type.id);
   const model = embed && ranking.vector && { embed, vector: ranking.vector };
-  const ranked = await rankRecords(matches, clues, type, likely, model);
-  const records = choicesOf(ranked.filter(({ score }) => score >= LEAST));
-  const pageId = chosen(records);
+  const { pageId, pages: records } = await recordsFor(
+    matches,
+    clues,
+    type.pageTypes,
+    likely,
+    model,
+  );
   const record = pageId === null ? undefined : v.model.pages.peek().get(pageId);
   const recordType = record?.type ?? pageType(likely ?? '');
   if (!recordType) return { ...NOTHING, docType: type.id, types };
 
-  const found = isAbout(recordType, COMPANY) ? findInstitution(telling) : null;
-  const companyPage = found && companyFor(v.model.pages.peek().values(), found.mention.institution);
-  const company = found && {
-    ...found,
-    name: companyPage?.title ?? found.mention.institution.name,
-  };
+  const company = companyOn(v, recordType, telling);
   const fields = fieldsIn(pages, {
     type: recordType,
     documentType: type.id,
@@ -166,6 +182,37 @@ export const suggestLocal: SuggestLocal = async (v, text, fileName) => {
       due,
     })),
     connections: newConnections(v, pageId, related),
-    institution: company && !companyPage ? company.name : null,
+    institution: company?.isNew ? company.name : null,
   };
 };
+
+/** What a value says in words, such as a name or a number. */
+const wordsOf = ({ value }: Suggestion['fields'][number]) =>
+  [value].flat().filter((part) => typeof part === 'string');
+
+/**
+ * Where a document belongs once somebody else has said what it is. It also goes by the names and
+ * numbers in `fields` that stand in the document, which may be on its later pages.
+ */
+export async function findPlace(
+  v: OpenVault,
+  text: DocText,
+  type: PageType,
+  fields: Suggestion['fields'],
+): Promise<Pick<Suggestion, 'pageId' | 'pages' | 'connections' | 'institution'>> {
+  const telling = readPages(text).slice(0, TELLING_PAGES);
+  const found = fields.filter(({ page }) => page !== null).flatMap(wordsOf);
+  const words = telling.map((page) => page.text).join('\n');
+  const clues = cluesIn([words, ...found].join('\n'));
+  const matches = matchRecords(v.model.pages.peek().values(), clues);
+  const embed = embedder.peek();
+  const [vector] = embed ? await embed([withoutNumbers(words)]) : [];
+  const model = embed && vector ? { embed, vector } : null;
+  const place = await recordsFor(matches, clues, [type.id], type.id, model);
+  const company = companyOn(v, type, telling);
+  return {
+    ...place,
+    connections: newConnections(v, place.pageId, relatedRecords(matches, type.id)),
+    institution: company?.isNew ? company.name : null,
+  };
+}

@@ -206,9 +206,11 @@ describe('the type', () => {
     expect(result.pageType).toBe('insurance.pet');
   });
 
-  it('keeps the records that fit it', async () => {
-    const { result } = await suggest([answer({ typeId: 'insurance.home' })]);
-    expect(result).toMatchObject({ pageId: null, pages: [{ id: HOUSE, score: 0.6 }] });
+  it('decides which records fit it', async () => {
+    const guess = local({ pageId: HOUSE });
+    const { result } = await suggest([answer({ typeId: 'insurance.home' })], guess);
+    // Of the right type, but the document says nothing about it.
+    expect(result).toMatchObject({ pageId: null, pages: [] });
     const { result: same } = await suggest([answer()]);
     expect(same).toMatchObject({ pageId: CAR, connections: ['tom'], institution: 'northgate' });
   });
@@ -247,6 +249,75 @@ describe('the type', () => {
     const guess = local({ pageType: null, docType: null, types: [], fields: [], pages: [] });
     const { result } = await suggest([reading({ title: 'A note' })], guess);
     expect(result).toMatchObject({ tier: 'model', pageType: null, title: 'A note', fields: [] });
+  });
+});
+
+describe('the record', () => {
+  const LETTER = doc([
+    [
+      'Harbour Mutual',
+      'Dear Sam Rivers,',
+      'Thank you for staying with us for another year. Reference HM-7731902.',
+      'Nothing changes for you. Your new certificate is on the back.',
+      'Aviva',
+    ].join('\n'),
+  ]);
+  const renewal = answer({
+    documentTypeId: 'insurance.renewal',
+    fields: [
+      { key: 'policyNumber', value: 'HM-7731902', page: 1, quote: 'HM-7731902' },
+      { key: 'insurer', value: 'Aviva', page: 1, quote: 'Aviva' },
+    ],
+  });
+  beforeEach(async () => {
+    const pages = [
+      { type: 'family.person', title: 'Sam Rivers', id: 'sam' },
+      {
+        type: 'insurance.vehicle',
+        title: 'Volvo V60',
+        id: 'volvo',
+        fields: { policyNumber: 'HM-7731902' },
+      },
+      { type: 'insurance.vehicle', title: 'Fiat 500', id: 'fiat' },
+    ];
+    v = await w.open(ann, await seedVault(w.google, ann, { name: 'Rivers', pages }));
+  });
+
+  it.each([
+    ['another type', { docType: 'contacts.correspondence', pageType: 'contacts.company' }],
+    ['no type', { docType: null, pageType: null, types: [] }],
+  ])('is found by its number when the device saw %s', async (_, said) => {
+    const type = said.docType === null ? {} : { types: [{ id: said.docType, score: 0.6 }] };
+    const guess = local({
+      ...said,
+      ...type,
+      pageId: null,
+      pages: [],
+      fields: [],
+      reminders: [],
+      connections: ['volvo', 'sam'],
+      institution: null,
+    });
+    const { result } = await suggest([renewal, renewal], guess, LETTER);
+    expect(result).toMatchObject({
+      docType: 'insurance.renewal',
+      pageType: 'insurance.vehicle',
+      pageId: 'volvo',
+      pages: [{ id: 'volvo' }],
+      connections: ['sam'],
+      institution: 'Aviva',
+    });
+  });
+
+  it('is found by a number that only the model has read, on a later page', async () => {
+    const pages = ['Dear customer', 'Page two', 'Page three', 'Reference HM 77 319 02'];
+    const later = answer({
+      ...renewal,
+      fields: [{ key: 'policyNumber', value: 'HM-7731902', page: 4, quote: 'HM 77 319 02' }],
+    });
+    const guess = local({ docType: null, pageType: null, types: [], pageId: null, pages: [] });
+    const { result } = await suggest([later, later], guess, doc(pages));
+    expect(result.pageId).toBe('volvo');
   });
 });
 

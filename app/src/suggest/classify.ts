@@ -59,7 +59,7 @@ function vectorsOfTypes(embed: Embed): Promise<TypeVectors> {
 }
 
 /** Numbers say nothing about the subject, and scans are full of them. */
-const withoutNumbers = (text: string) => text.replaceAll(/\p{N}+/gu, ' ');
+export const withoutNumbers = (text: string) => text.replaceAll(/\p{N}+/gu, ' ');
 
 const anchors = documentTypes.flatMap(({ id, anchors: patterns = [] }) =>
   patterns.map((pattern) => ({ id, pattern: new RegExp(pattern, 'i') })),
