@@ -27,7 +27,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 - IDs: page, reminder, account, link, chat and event IDs are `crypto.randomUUID()`. Drive items use Drive IDs, pre-generated with `files.generateIds` (not for app-data files, which use `space=appDataFolder` generation).
 - Member ID is the person's Drive `permissionId` (`about.get` gives one's own, `permissions.create` returns the invitee's). `by` is a member ID, or `pipeline` for values the document pipeline proposed.
 - Imports: a feature may import `core`, `google`, `store`, `sync`, `vault`, `ui`, `shell` and other shared directories. A feature must not import another feature. Shared directories must not import features. `scripts/check-imports.ts` enforces this in lint.
-- Banned by lint outside the named helper: `new Worker(`, `innerHTML`, `dangerouslySetInnerHTML`, `fetch(` outside `google/http.ts`, `vault/content.ts`, `ai/`, asset loaders, and string `style` props.
+- Banned by lint outside the named helper: `new Worker(`, `innerHTML`, `dangerouslySetInnerHTML`, `fetch(` outside `google/http.ts`, `vault/content.ts`, `ai/`, asset loaders such as `pdf/fonts.ts`, and string `style` props.
 - Interface words: Deedbox, Filing suggestions, Share links, Family summary, Readiness score, Ask. `scripts/check-names.ts` fails on other products' feature names in `app`, `site`, `registry`, `extension` and `docs`. It compares hashes of one- and two-word sequences, so the names are not in the repository.
 - A write whose result other clients depend on (a new folder ID, a new field key) must be settled before it is acted on: `await docs.settled(fileId)`, then read the winning value.
 
@@ -911,6 +911,10 @@ export function retry(key: number): void;  export function cancel(key: number): 
 // app/src/preview/Preview.tsx (M2; highlight in M3)
 export function Preview(p: { file?: VaultFile; blob?: Blob; page?: number; highlight?: { page: number; quote: string } }): VNode;
 
+// app/src/markdown/ (M3)
+export function Markdown(p: { text: string }): VNode;                 // Markdown.tsx; its first heading is an h2
+export function markdownBlocks(markdown: string): PdfBlock[];         // blocks.ts: the same document for renderPdf
+
 // app/src/pdf/render.ts (M3); nothing else imports pdfmake
 export function renderPdf(doc: PdfDoc, signal?: AbortSignal): Promise<Blob>;
 export interface PdfDoc { title: string; footer?: string; blocks: PdfBlock[] }
@@ -919,16 +923,20 @@ export type PdfBlock =
   | { kind: 'heading'; level: 1 | 2 | 3; text: string }
   | { kind: 'contents' }                                                // lists the headings with page numbers
   | { kind: 'paragraph'; runs: PdfRun[] }
-  | { kind: 'list'; ordered: boolean; items: PdfRun[][] }
+  | { kind: 'list'; ordered: boolean; start?: number; items: PdfRun[][] }
   | { kind: 'table'; header: string[]; rows: PdfRun[][][] }
   | { kind: 'qr'; value: string; caption: string }
-  | { kind: 'image'; jpeg: Blob; width: number; height: number; fullPage: true } // its own page, sized to the image
+  | { kind: 'image'; jpeg: Blob; width: number; height: number; fullPage: true } // its own page, in the proportions of the image and as large as fits on A4
   | { kind: 'pageBreak' };
 ```
 
 The promise of `enqueue` resolves once every file is in Drive or was given up. A file that failed holds it up until somebody retries or cancels it, so a caller can keep its copy until then. While the session has ended, uploads show as `paused` and go on after the next sign-in.
 
 `highlight` opens the PDF at that page, marks the quote in the pdf.js text layer and scrolls to it. Only letters and digits are compared, in the reading order of `readDocument`, so white space, hyphens and capitals do not matter. A page that is only a picture is shown without a mark. The page changes when the page number or the quote does.
+
+A line feed in a `PdfRun` starts a new line. Each line with characters that the font lacks, such as Hebrew, Arabic or an emoji, becomes a picture, so its text cannot be selected. A test in Node has neither the address of the fonts nor a canvas, so it mocks `pdf/fonts.ts` and `pdf/draw.ts` with `app/test/pdf.ts`, whose `readPdf` tells what is on each page.
+
+`markdown/` works on the tokens of `marked` and never makes HTML. Tags show as they were written, links lead only to `http`, `https`, `mailto` and `tel`, and of a picture only its words are shown.
 
 ### AI provider
 
