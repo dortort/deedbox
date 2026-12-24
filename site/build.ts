@@ -1,6 +1,6 @@
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { Marked } from 'marked';
+import { Marked, Renderer } from 'marked';
 import type { Tokens } from 'marked';
 import { build } from 'vite';
 import { sitePolicy } from '../scripts/csp.ts';
@@ -39,6 +39,12 @@ export function render(markdown: string): { html: string; headings: string[]; te
         const count = used.get(base) ?? 0;
         used.set(base, count + 1);
         return `<h${depth} id="${count ? `${base}-${count}` : base}">${html}</h${depth}>\n`;
+      },
+      // A browser that cannot hyphenate, or has a wide font, may not fit a table on a phone.
+      table(token: Tokens.Table): string {
+        const label = escapeHtml(headings.at(-1) ?? 'Table');
+        const table = Renderer.prototype.table.call(this, token);
+        return `<div class="table" role="group" aria-label="${label}" tabindex="0">${table}</div>\n`;
       },
     },
   });
