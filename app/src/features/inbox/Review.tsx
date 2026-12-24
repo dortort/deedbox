@@ -47,11 +47,12 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
   const { file, vault } = p;
   const [quote, setQuote] = useState<Quote | null>(null);
   const [isByHand, setByHand] = useState(false);
+  const [isActing, setActing] = useState(false);
   const extraction = extractionOf(vault, file.id);
   const state = stateOf(vault, extraction);
   const suggestion = extraction?.doc.suggestion?.v ?? undefined;
   // What was read last is another form than what was read before.
-  const version = `${extraction?.id}/${extraction?.doc.suggestion?.t}`;
+  const version = extraction?.doc.suggestion?.t ?? '';
   const fields = useOpened(file.id, version, suggestion);
   const isFiled = file.pageId !== null;
   const isBusy = state === 'waiting' || state === 'reading';
@@ -80,7 +81,7 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
           />
         </section>
         {state === 'filing' || isDone ? (
-          <Filing vault={vault} file={file} isDone={isDone} />
+          <Filing vault={vault} file={file} isDone={isDone} isActing={isActing} />
         ) : isBusy && !isByHand ? (
           <div class={styles.busy}>
             <Spinner label={state === 'waiting' ? t('waiting') : t('reading')} />
@@ -103,6 +104,7 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
               error={extraction?.doc.error?.v ?? null}
               state={state}
               onQuote={setQuote}
+              onAccepting={setActing}
               onKeep={isFiled ? () => void keep() : null}
               onReadAgain={() => setByHand(false)}
             />
@@ -140,8 +142,14 @@ function useOpened(
 }
 
 /** For an item that is accepted, or that was filed while it was open here. */
-function Filing(p: { vault: OpenVault; file: VaultFile; isDone: boolean }): VNode {
-  const { file, isDone, vault } = p;
+function Filing(p: {
+  vault: OpenVault;
+  file: VaultFile;
+  isDone: boolean;
+  /** This tab is at it. */
+  isActing: boolean;
+}): VNode {
+  const { file, isActing, isDone, vault } = p;
   const [isBusy, setBusy] = useState(false);
   const finish = async () => {
     setBusy(true);
@@ -149,6 +157,7 @@ function Filing(p: { vault: OpenVault; file: VaultFile; isDone: boolean }): VNod
     setBusy(false);
   };
   const record = vault.model.pages.value.get(file.pageId ?? '');
+  if (isActing) return <Spinner label={t('filing')} />;
   if (isDone && record) {
     return (
       <div class={styles.busy}>
