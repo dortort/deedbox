@@ -7,7 +7,6 @@ import { registryLabel } from '../../i18n/messages.ts';
 import { Markdown } from '../../markdown/Markdown.tsx';
 import { attempt } from '../../shell/attempt.ts';
 import { Link } from '../../shell/router.ts';
-import { toast } from '../../shell/toasts.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import type { OpenVault } from '../../vault/open.ts';
@@ -50,11 +49,13 @@ function Source(p: { vault: OpenVault; citation: Citation }): VNode {
     const record = pages.value.get(id);
     if (!record) return <span class={styles.muted}>{t('sourceGone')}</span>;
     return (
-      <Link href={`/p/${id}`} class={styles.source}>
-        <Icon name="folder" />
-        <span>{record.title}</span>
+      <span class={styles.source}>
+        <Link href={`/p/${id}`} class={styles.source}>
+          <Icon name="folder" />
+          <span>{record.title}</span>
+        </Link>
         {record.type && <small>{registryLabel(record.type.label)}</small>}
-      </Link>
+      </span>
     );
   }
   const file = files.value.get(id);
@@ -80,7 +81,6 @@ function Proposed(p: { vault: OpenVault; chatId: string; turn: KeptTurn; list: C
       const pageId = await saveChecklist(vault, idRef.current, list);
       const { key, ...rest } = turn;
       await changeTurn(vault.app, chatId, key, { ...rest, checklist: { ...list, pageId } });
-      toast(t('checklistSaved'));
     }, t('saveFailed'));
     setSaving(false);
   };

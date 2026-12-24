@@ -5,7 +5,7 @@ export default {
   questionWords:
     'who whose what when where which why how is are was do does did can could should will would has have list find show tell',
   intro:
-    'Ask about your records and documents in your own words. Every answer names the records and pages it comes from.',
+    'Ask about your records and documents in your own words. An answer names the records and pages it comes from.',
   loading: 'Loading your chats',
   chatsFailed: 'Your earlier chats could not be loaded.',
   earlier: 'Earlier chats',
@@ -15,6 +15,7 @@ export default {
 
   question: 'Your question',
   placeholder: 'When does the passport expire?',
+  followUp: 'Ask another question',
   send: 'Ask',
   stop: 'Stop',
   attach: 'Add a file',

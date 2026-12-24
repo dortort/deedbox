@@ -139,6 +139,7 @@ function Conversation(p: { vault: OpenVault; chat: Chat }): VNode {
             <Composer
               vault={vault}
               ai={ai}
+              isFollowUp
               onAsk={(question) => askIn(vault, chat, question)}
               onStop={run?.status === 'working' ? () => void stop(chat.id) : undefined}
             />
