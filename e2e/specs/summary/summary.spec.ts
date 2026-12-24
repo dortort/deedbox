@@ -34,15 +34,7 @@ const household: VaultSpec = {
   inbox: [{ name: 'Scan 14.pdf' }],
 };
 
-test('Family summary @report @mobile', async ({
-  app,
-  chapter,
-  google,
-  me,
-  page,
-  picture,
-  seed,
-}) => {
+test('Family summary @report @mobile', async ({ app, chapter, google, me, page, seed }) => {
   test.setTimeout(120_000);
   await seed(me, household);
   await app.open('/');
@@ -92,7 +84,6 @@ test('Family summary @report @mobile', async ({
     await notes.blur();
     await app.goto('/summary');
     await expect(saved).toContainText('Out of date');
-    await picture('The summary is out of date');
   });
 
   await chapter('Save it again, this time with everything', async () => {
