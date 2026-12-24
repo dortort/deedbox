@@ -237,6 +237,27 @@ describe('before a household is open', () => {
     await userEvent.click(button('Try again'));
     expect(households.retry).toHaveBeenCalledOnce();
   });
+
+  it('shows the banners of features, but not before the sign-in', async () => {
+    registered.panels = [
+      {
+        slot: 'banner',
+        id: 'test',
+        order: 100,
+        title: () => 'Test',
+        load: async () => ({ default: ({ vault }) => <p>{vault ? 'Open' : 'None open'}</p> }),
+      },
+    ];
+    const { state, show } = setup({
+      auth: { status: 'signed-out' },
+      phase: { kind: 'choose', vaults: [stone] },
+    });
+    show();
+    await expect.element(heading('Your household’s records, in your own Drive')).toBeVisible();
+    await expect.element(page.getByText('None open')).not.toBeInTheDocument();
+    state.value = active();
+    await expect.element(page.getByText('None open')).toBeVisible();
+  });
 });
 
 function register() {

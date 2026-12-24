@@ -124,8 +124,6 @@ function ReloadBanner(p: { text: string; tone: 'accent' | 'warn' }): VNode {
 }
 
 export function Banners(): VNode {
-  const vault = useApp().vault.value;
-  const props = { vault };
   return (
     <div class={styles.banners}>
       <SessionBanner />
@@ -135,9 +133,27 @@ export function Banners(): VNode {
         updateReady.value && <ReloadBanner tone="accent" text={t('updateReady')} />
       )}
       <JobsBanner />
+      <FeatureBanners />
+    </div>
+  );
+}
+
+function FeatureBanners(): VNode {
+  const props = { vault: useApp().vault.value };
+  return (
+    <>
       {panelsFor('banner', props).map((panel) => (
         <Lazy key={panel.id} load={panel.load} props={props} fallback={<></>} />
       ))}
+    </>
+  );
+}
+
+/** For somebody who is signed in but has no household open. */
+export function EntranceBanners(): VNode {
+  return (
+    <div class={styles.banners}>
+      <FeatureBanners />
     </div>
   );
 }
