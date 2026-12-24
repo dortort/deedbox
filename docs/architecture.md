@@ -974,13 +974,14 @@ The two models on the device, `chrome` and `webgpu`, need no key and ignore `mod
 
 ```ts
 export const providers: readonly ProviderDef[];
+export function isOnDevice(p: { id }): boolean;  export function nameOf(p: { id }): string;      // what screens call it
 export function choiceOf(app): { def: ProviderDef; model: string; key: string } | null;   // from ai.json; reads signals
 export async function loadChoice(app): Promise<void>;                                     // call it before choiceOf on a screen
 export const providerHere: ReadonlySignal<string | null>;                                 // on this device, with its hosts open
 export function turnOnHere(id: string): void;                                             // reloads and tries it out in the settings
 ```
 
-`ai/request.ts` has what all cloud adapters share: errors by kind without the words of the service, and one more try when an answer misses the schema. `ai/testing/fakeProvider.ts` answers from a script for tests of every package.
+`ai/request.ts` has what all cloud adapters share: errors by kind without the words of the service, and one more try when an answer misses the schema. `ai/testing/fakeProvider.ts` answers from a script for tests of every package. Whatever a feature sends to a provider is listed in `site/privacy/ai.md` and in `disclosures` of `features/ai-settings/services.ts`; people read both before they turn one on. The word for a provider in the interface is "AI service". In end-to-end tests, `AiSettings` of `e2e/support/aiSettings.ts` turns one on.
 
 Schemas use only `type`, `properties`, `required` (all), `additionalProperties: false`, `items`, `enum`, and `["string","null"]`. `ai/types.ts` is complete in M0, including `checkShape`.
 
