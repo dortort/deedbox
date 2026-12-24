@@ -50,6 +50,10 @@ function myName({ app }: OpenVault): string {
 function coverBlocks(h: Household, o: Contents & { name: string; files: number }): PdfBlock[] {
   const { v, texts } = h;
   const date = formatInstant(new Date(v.app.clock.now()).toISOString());
+  const lost = v.model.unreadable.peek();
+  const names = new Intl.ListFormat(locale.value).format(
+    lost.map(({ name }) => `“${texts.ofPage(undefined).name(name)}”`),
+  );
   const records = t('records', { n: v.model.pages.peek().size });
   return [
     { kind: 'heading', level: 1, text: t('title') },
@@ -64,6 +68,7 @@ function coverBlocks(h: Household, o: Contents & { name: string; files: number }
       kind: 'paragraph',
       runs: [{ text: t(o.sensitive ? 'withSensitive' : 'withoutSensitive'), bold: true }],
     },
+    ...(lost.length > 0 ? [paragraph(t('unreadable', { n: lost.length, names }))] : []),
     ...(texts.hasLocked() ? [paragraph(t('withLocked'))] : []),
     paragraph(t('howTo', { name: o.name })),
     { kind: 'qr', value: appAddress('/'), caption: t('openHousehold') },

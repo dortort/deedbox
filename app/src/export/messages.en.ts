@@ -59,6 +59,8 @@ export default {
   gone: 'You no longer have access to it in Google Drive, or it was deleted.',
   google: 'It is a document of Google Docs, Sheets or Slides. Download it in Google Drive.',
   broken: 'It could not be downloaded.',
-  unmade: 'It could not be made. Try it under Family summary.',
+  unmade: 'It could not be made.',
+  unreadable:
+    'The file with the details of this record is damaged. Its documents are in the ZIP. Look at earlier versions of the file in Google Drive.',
   secret: 'You chose to leave out sensitive details.',
 } as const satisfies Messages;

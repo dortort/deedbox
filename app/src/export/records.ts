@@ -134,6 +134,7 @@ function recordOf(o: Exporting, page: Page, documents: ExportedDocument[]): obje
         {
           title: words.name(reminder.title),
           due: reminder.due,
+          notify: reminder.notify,
           repeat: reminder.repeat,
           notes: words.prose(reminder.notes),
           doneThrough: state?.doneThrough ?? null,

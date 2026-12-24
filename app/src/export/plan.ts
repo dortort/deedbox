@@ -5,7 +5,7 @@ import { isNeverSent } from '../suggest/secrets.ts';
 import type { Texts } from '../summary/document/texts.ts';
 import { isSummary } from '../summary/state.ts';
 import { oldestFirst } from '../vault/model.ts';
-import type { VaultFile } from '../vault/model.ts';
+import type { UnreadableRecord, VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { inOrder } from '../vault/order.ts';
 import { readTags } from '../vault/tags.ts';
@@ -34,6 +34,8 @@ export interface Plan {
   files: PlannedFile[];
   /** Documents about passwords and codes, when sensitive details are not wanted. */
   leftOut: PlannedFile[];
+  /** With the folder of each. */
+  unreadable: { record: UnreadableRecord; path: string }[];
   /** The path of every document that there is, by its ID. */
   pathOf: ReadonlyMap<string, string>;
   summary: string;
@@ -44,7 +46,7 @@ export interface Plan {
 
 /** Where everything goes, decided before the first byte, because the records name the paths. */
 export function planExport(v: OpenVault, texts: Texts, sensitive: boolean): Plan {
-  const { folders, pages, vault } = v.model;
+  const { folders, pages, unreadable, vault } = v.model;
   const paths = createPaths();
   // First, so that nothing of the household can take these names.
   const own = (name: string, ending: string) => paths.file('', `${name}.${ending}`, name);
@@ -69,9 +71,14 @@ export function planExport(v: OpenVault, texts: Texts, sensitive: boolean): Plan
       : folder('other', '', t('otherFolder'));
   };
 
+  const folderOfUnreadable = ({ category: home, id, name }: UnreadableRecord) =>
+    folder(`page ${id}`, category(home), texts.ofPage(undefined).name(name));
+
   function folderOf({ folderId, item, pageId, status }: VaultFile): string {
     if (status === 'inbox') return folder('inbox', '', t('inboxFolder'));
     const page = pages.peek().get(pageId ?? '');
+    const lost = unreadable.peek().find(({ id }) => id === pageId);
+    if (lost) return folderOfUnreadable(lost);
     // Somebody who sees a single document does not see its record.
     if (!page) return category(readTags(item.appProperties)?.cat);
     const words = texts.ofPage(page);
@@ -96,6 +103,7 @@ export function planExport(v: OpenVault, texts: Texts, sensitive: boolean): Plan
     ...fixed,
     files: planned.filter(isWanted),
     leftOut: planned.filter((one) => !isWanted(one)),
+    unreadable: unreadable.peek().map((record) => ({ record, path: folderOfUnreadable(record) })),
     pathOf: new Map(planned.map(({ file, path }) => [file.id, path])),
   };
 }

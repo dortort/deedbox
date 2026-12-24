@@ -9,6 +9,7 @@ import { download } from './download.ts';
 import { planExport } from './plan.ts';
 import type { Plan, PlannedFile } from './plan.ts';
 import { contactsOf, recordsOf } from './records.ts';
+import type { Exporting } from './records.ts';
 import { t } from './strings.ts';
 
 /** So many documents are on their way at once, unless they are large. */
@@ -23,7 +24,7 @@ export interface ExportProgress {
   bytes: number;
 }
 
-export type Reason = 'gone' | 'google' | 'broken' | 'unmade';
+export type Reason = 'gone' | 'google' | 'broken' | 'unmade' | 'unreadable';
 
 /** Something that should be in the ZIP and is not. */
 export interface Missing {
@@ -132,6 +133,33 @@ export function exportHousehold(v: OpenVault, o: ExportOptions, given: AbortSign
     }
   }
 
+  function madeContacts(exporting: Exporting): string | null {
+    try {
+      return contactsOf(exporting);
+    } catch (error) {
+      console.warn(error);
+      missing.push({ path: exporting.plan.contacts, reason: 'unmade' });
+      return null;
+    }
+  }
+
+  /** Whatever is left in its document, for somebody who can repair it. */
+  async function* remains({ unreadable }: Plan) {
+    for (const { path, record } of unreadable) {
+      const { item, link } = record;
+      missing.push({ path, reason: 'unreadable', ...(link !== undefined && { link }) });
+      // Nobody can tell what in it is sensitive.
+      if (!o.sensitive) continue;
+      try {
+        const input = await download(v, item, { signal, onBytes: () => {} });
+        yield { name: `${path}/${item.name}`, input, lastModified: item.modifiedTime };
+      } catch (error) {
+        signal.throwIfAborted();
+        console.warn(error);
+      }
+    }
+  }
+
   async function* entries() {
     try {
       const contents = { sensitive: o.sensitive, keepLocked: false };
@@ -140,7 +168,7 @@ export function exportHousehold(v: OpenVault, o: ExportOptions, given: AbortSign
       const exporting = { v, texts, plan, sensitive: o.sensitive };
       // Now, because others may change the household while the documents are on their way.
       const records = recordsOf(exporting, o.name);
-      const contacts = contactsOf(exporting);
+      const contacts = madeContacts(exporting);
 
       // A person who sees a part of the household has no summary anywhere else either.
       const pdf = v.role === 'partial' ? null : await summary(plan.summary);
@@ -173,6 +201,8 @@ export function exportHousehold(v: OpenVault, o: ExportOptions, given: AbortSign
         if (entry) yield entry;
         tell({ files: progress.files + 1 });
       }
+
+      yield* remains(plan);
 
       tell({ step: 'finishing' });
       const absent = new Set([...missing, ...plan.leftOut].map(({ path }) => path));
