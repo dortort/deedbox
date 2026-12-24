@@ -62,6 +62,8 @@ it('the contents, with the page of each heading', async () => {
   ]);
   expect(pages).toHaveLength(3);
   expect(pages[0]?.text.replaceAll(/\s+/g, ' ')).toContain('People 2 Sam Rivers 2 3');
+  // The title above them is not one of them.
+  expect(pages[0]?.text.match(/Contents page/g)).toHaveLength(1);
   // The heading that has to be drawn stands here and on its own page.
   expect(pages.map(({ images }) => images)).toEqual([1, 0, 1]);
 });

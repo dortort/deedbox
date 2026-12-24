@@ -15,7 +15,7 @@ export interface PdfRun {
 
 export type PdfBlock =
   | { kind: 'heading'; level: 1 | 2 | 3; text: string }
-  /** Lists the headings with their page numbers. */
+  /** Lists the headings below it with their page numbers. */
   | { kind: 'contents' }
   | { kind: 'paragraph'; runs: PdfRun[] }
   | { kind: 'list'; ordered: boolean; start?: number; items: PdfRun[][] }

@@ -147,10 +147,10 @@ async function tableOf({ header, rows }: Table, lines: Lines): Promise<Content> 
 type Heading = Extract<PdfBlock, { kind: 'heading' }>;
 const idOf = (heading: number) => `heading-${heading}`;
 
-async function contentsOf(headings: Heading[], lines: Lines): Promise<Content> {
+async function contentsOf(headings: Heading[], from: number, lines: Lines): Promise<Content> {
   const pageWidth = 40;
   const body: Content[][] = [];
-  for (const [i, { level, text }] of headings.entries()) {
+  for (const [i, { level, text }] of [...headings.entries()].slice(from)) {
     const indent = (level - 1) * 14;
     const o = { size: BODY, width: WIDTH - pageWidth - indent };
     const entry = await lines(asRuns(text), o);
@@ -174,7 +174,7 @@ type Flowing = Exclude<PdfBlock, { kind: 'image' | 'pageBreak' }>;
 
 async function flowingOf(
   block: Flowing,
-  { lines, headings }: { lines: Lines; headings: Heading[] },
+  { lines, headings, passed }: { lines: Lines; headings: Heading[]; passed: number },
 ): Promise<Content> {
   switch (block.kind) {
     case 'heading': {
@@ -184,7 +184,7 @@ async function flowingOf(
       return { stack: content, margin: [0, level === 1 ? 6 : 10, 0, level === 3 ? 4 : 8] };
     }
     case 'contents':
-      return contentsOf(headings, lines);
+      return contentsOf(headings, passed, lines);
     case 'paragraph':
       return {
         stack: await lines(block.runs, { size: BODY, width: WIDTH }),
@@ -242,6 +242,7 @@ async function imagePage({ jpeg, width, height }: ImageBlock): Promise<Content> 
 export async function definePdf(doc: PdfDoc, tools: Tools, signal?: AbortSignal): Promise<Plan> {
   const lines = writer(tools);
   const headings = doc.blocks.filter((block) => block.kind === 'heading');
+  let passed = 0;
   const sections: Content[] = [];
   let page: Content[] = [];
   let startsPage = false;
@@ -279,9 +280,11 @@ export async function definePdf(doc: PdfDoc, tools: Tools, signal?: AbortSignal)
       startsPage = true;
       continue;
     }
-    const content = await flowingOf(block, { lines, headings });
-    if (block.kind === 'heading') kept.push(content);
-    else if (staysWithHeading(block)) {
+    const content = await flowingOf(block, { lines, headings, passed });
+    if (block.kind === 'heading') {
+      passed += 1;
+      kept.push(content);
+    } else if (staysWithHeading(block)) {
       kept.push(content);
       release();
     } else {
