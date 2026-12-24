@@ -80,6 +80,12 @@ describe('merge', () => {
   it.each<[string, Json | undefined, Json | undefined, Json | undefined]>([
     ['the later time wins', reg('b', '1', 'bob'), reg('a', '2', 'ann'), reg('a', '2', 'ann')],
     ['then the greater author', reg('b', '1', 'ann'), reg('a', '1', 'bob'), reg('a', '1', 'bob')],
+    [
+      'the author also counts before an unknown key',
+      reg('b', '1', 'ann', { a: 9 }),
+      reg('a', '1', 'bob', { a: 1 }),
+      reg('a', '1', 'bob', { a: 1 }),
+    ],
     ['then the greater text', reg('a', '1', 'x'), reg('b', '1', 'x'), reg('b', '1', 'x')],
     [
       'src alone decides when all else is equal',
