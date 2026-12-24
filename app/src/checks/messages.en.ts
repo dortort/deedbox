@@ -99,6 +99,12 @@ export default {
     'Deedbox could open {before} of {n} items before and {after} after picking. Folders after picking: {folders}.',
   pickerTitle: 'Picker with 100 items',
   rawAnswer: 'What came back',
+  recurrenceAbout:
+    'Makes a calendar with reminders that repeat on the last days of a month, and compares the dates that Google works out with those in Deedbox. Clean up deletes the calendar.',
+  recurrenceDiffers: 'Google repeats a reminder on other dates than Deedbox shows.',
+  recurrenceEvent: 'Deedbox check: repeats',
+  recurrenceSame: 'Google repeats reminders on the same dates as Deedbox.',
+  recurrenceTitle: 'Repeating reminders at the end of a month',
   refused: 'Does not work',
   renewalAbout: 'Asks Google for a new session and measures how long it takes.',
   renewalBlocked: 'The browser blocked Google’s window.',
