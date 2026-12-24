@@ -39,7 +39,7 @@ const read = createReader<Uint8Array>({
       end: () => void worker.terminate(),
     };
   }),
-  office: ({ file, kind, maxBytes }) => officeText(file, kind, maxBytes),
+  office: ({ file, kind, ...limits }) => officeText(file, kind, limits),
 });
 const { signal } = new AbortController();
 const pdf = (bytes: Uint8Array<ArrayBuffer>) =>

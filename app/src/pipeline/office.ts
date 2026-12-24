@@ -1,7 +1,6 @@
 import { DocumentError } from '../preview/problem.ts';
 import type { DocumentProblem } from '../preview/problem.ts';
 import { openZip } from './officeZip.ts';
-import type { Zip } from './officeZip.ts';
 
 export type OfficeKind = 'document' | 'workbook' | 'slides' | 'openDocument';
 
@@ -21,11 +20,18 @@ export interface OfficeText {
   isCut: boolean;
 }
 
+/** Reading stops at whichever it reaches first. */
+export interface OfficeLimits {
+  /** Of everything that is unpacked. */
+  maxBytes: number;
+  maxPages: number;
+  maxChars: number;
+}
+
 /** What `office.worker.ts` is asked, and what it answers. */
-export interface OfficeRequest {
+export interface OfficeRequest extends OfficeLimits {
   file: Blob;
   kind: OfficeKind;
-  maxBytes: number;
 }
 
 /** A class does not survive the way out of a worker, so an error leaves as its problem. */
@@ -39,7 +45,8 @@ interface Tag {
   kind: 'open' | 'close' | 'empty';
 }
 
-const PIECE = /<[!?][^>]*>|<(\/?)([\w:.-]+)((?:"[^"]*"|'[^']*'|[^>"'])*)>|([^<]+)/g;
+/** No part of a tag may hold a `<`, or each `<` of a damaged file would be read to its end. */
+const PIECE = /<[!?][^<>]*>|<(\/?)([\w:.-]+)((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|([^<]+)/g;
 const NAMED: Record<string, string> = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' };
 
 function decoded(text: string): string {
@@ -101,10 +108,7 @@ const tidy = (text: string) =>
   text
     .split('\n')
     .map((line) =>
-      line
-        .replaceAll(/ *\t[ \t]*/g, '\t')
-        .replaceAll(/ {2,}/g, ' ')
-        .trim(),
+      line.replaceAll(/[ \t]+/g, (space) => (space.includes('\t') ? '\t' : ' ')).trim(),
     )
     .filter((line) => line !== '')
     .join('\n');
@@ -141,6 +145,31 @@ function flowingText(xml: string, marks: Marks): string {
 
 type Read = (name: string) => Promise<string>;
 
+/** Takes pages until there are enough of them, or enough text. */
+interface Pages {
+  readonly texts: string[];
+  /** The characters that still fit. */
+  readonly left: number;
+  isFull(): boolean;
+  add(text: string): void;
+}
+
+function pagesUpTo({ maxChars, maxPages }: OfficeLimits): Pages {
+  const texts: string[] = [];
+  let left = maxChars;
+  return {
+    texts,
+    get left() {
+      return left;
+    },
+    isFull: () => left <= 0 || texts.length >= maxPages,
+    add(text) {
+      texts.push(text);
+      left -= text.length;
+    },
+  };
+}
+
 const numberOf = (name: string) => Number(/(\d*)\.xml$/.exec(name)?.[1] ?? 0);
 
 /** The files `prefix1.xml`, `prefix2.xml` and so on, in the order of their numbers. */
@@ -150,7 +179,7 @@ function numbered(names: readonly string[], prefix: string): string[] {
     .toSorted((a, b) => numberOf(a) - numberOf(b));
 }
 
-async function documentPages(names: readonly string[], read: Read): Promise<string[]> {
+async function documentText(names: readonly string[], read: Read): Promise<string> {
   const parts = [
     ...numbered(names, 'word/header'),
     ...numbered(names, 'word/document'),
@@ -160,15 +189,16 @@ async function documentPages(names: readonly string[], read: Read): Promise<stri
   const texts: string[] = [];
   for (const part of parts) texts.push(flowingText(await read(part), OPEN_XML_MARKS));
   // The first page and the others often have a header each that says the same.
-  return [[...new Set(texts)].filter(Boolean).join('\n')];
+  return [...new Set(texts)].filter(Boolean).join('\n');
 }
 
-async function slidePages(names: readonly string[], read: Read): Promise<string[]> {
-  const pages: string[] = [];
+/** Adds pages, and says whether some are left out. */
+async function slidePages(names: readonly string[], read: Read, pages: Pages): Promise<boolean> {
   for (const name of numbered(names, 'ppt/slides/slide')) {
-    pages.push(flowingText(await read(name), OPEN_XML_MARKS));
+    if (pages.isFull()) return true;
+    pages.add(flowingText(await read(name), OPEN_XML_MARKS));
   }
-  return pages;
+  return false;
 }
 
 const DAY_MS = 86_400_000;
@@ -211,7 +241,7 @@ function dateStyles(xml: string): boolean[] {
       const id = attribute(attributes, 'numFmtId') ?? '';
       if (local === 'numFmt') {
         const code = attribute(attributes, 'formatCode') ?? '';
-        if (/[dy]/i.test(code.replaceAll(/"[^"]*"|\[[^\]]*\]|\\./g, ''))) dates.add(id);
+        if (/[dy]/i.test(code.replaceAll(/"[^"]*"|\[[^[\]]*\]|\\./g, ''))) dates.add(id);
       }
       if (local === 'cellXfs') inCells = kind === 'open';
       if (local === 'xf' && inCells && kind !== 'close') styles.push(dates.has(id));
@@ -231,8 +261,10 @@ function shownValue(raw: string, type: string, style: string, workbook: Workbook
     : raw;
 }
 
-function sheetText(xml: string, workbook: Workbook): string {
+/** Many cells can show one shared text, so a small sheet can be endless. It ends at `maxChars`. */
+function sheetText(xml: string, workbook: Workbook, maxChars: number): string {
   const lines: string[][] = [];
+  let left = maxChars;
   let cell = { type: 'n', style: '0', raw: '' };
   let inValue = false;
   walk(
@@ -244,8 +276,10 @@ function sheetText(xml: string, workbook: Workbook): string {
       if (kind === 'open') {
         const type = attribute(attributes, 't') ?? 'n';
         cell = { type, style: attribute(attributes, 's') ?? '0', raw: '' };
-      } else if (kind === 'close') {
-        lines.at(-1)?.push(shownValue(cell.raw, cell.type, cell.style, workbook));
+      } else if (kind === 'close' && left > 0) {
+        const value = shownValue(cell.raw, cell.type, cell.style, workbook);
+        lines.at(-1)?.push(value);
+        left -= value.length + 1;
       }
     },
     (text) => {
@@ -255,18 +289,18 @@ function sheetText(xml: string, workbook: Workbook): string {
   return tidy(lines.map((line) => line.join('\t')).join('\n'));
 }
 
-async function sheetPages(names: readonly string[], read: Read): Promise<string[]> {
+async function sheetPages(names: readonly string[], read: Read, pages: Pages): Promise<boolean> {
   const usesOldMacDates = /\bdate1904="(1|true)"/.test(await read('xl/workbook.xml'));
   const workbook: Workbook = {
     strings: sharedStrings(await read('xl/sharedStrings.xml')),
     dates: dateStyles(await read('xl/styles.xml')),
     shift: usesOldMacDates ? OLD_MAC_DAYS : 0,
   };
-  const pages: string[] = [];
   for (const name of numbered(names, 'xl/worksheets/sheet')) {
-    pages.push(sheetText(await read(name), workbook));
+    if (pages.isFull()) return true;
+    pages.add(sheetText(await read(name), workbook, pages.left));
   }
-  return pages;
+  return pages.left <= 0;
 }
 
 const MAIN_PART: Record<OfficeKind, RegExp> = {
@@ -284,39 +318,48 @@ async function refuseLocked(file: Blob): Promise<void> {
   throw new DocumentError(names.includes('EncryptedPackage') ? 'password' : 'broken');
 }
 
-async function pagesOf(kind: OfficeKind, zip: Zip, read: Read): Promise<string[]> {
+async function readPages(
+  kind: OfficeKind,
+  names: readonly string[],
+  read: Read,
+  pages: Pages,
+): Promise<boolean> {
   switch (kind) {
     case 'document':
-      return documentPages(zip.names, read);
+      pages.add(await documentText(names, read));
+      return false;
     case 'workbook':
-      return sheetPages(zip.names, read);
+      return sheetPages(names, read, pages);
     case 'slides':
-      return slidePages(zip.names, read);
+      return slidePages(names, read, pages);
     case 'openDocument':
       if ((await read('META-INF/manifest.xml')).includes('encryption-data')) {
         throw new DocumentError('password');
       }
-      return [flowingText(await read('content.xml'), OPEN_DOCUMENT_MARKS)];
+      pages.add(flowingText(await read('content.xml'), OPEN_DOCUMENT_MARKS));
+      return false;
   }
 }
 
-/** The words of an office file. No part of it may unpack to more than `maxBytes`. */
+/** The words of an office file. The last page may be longer than what `maxChars` leaves for it. */
 export async function officeText(
   file: Blob,
   kind: OfficeKind,
-  maxBytes: number,
+  limits: OfficeLimits,
 ): Promise<OfficeText> {
   try {
     await refuseLocked(file);
-    const zip = await openZip(file, maxBytes);
+    const zip = await openZip(file, limits.maxBytes);
     if (!zip.names.some((name) => MAIN_PART[kind].test(name))) throw new DocumentError('broken');
     let isCut = false;
-    const pages = await pagesOf(kind, zip, async (name) => {
+    const read = async (name: string) => {
       const found = await zip.text(name);
       isCut ||= found?.isCut ?? false;
       return found?.text ?? '';
-    });
-    return { pages, isCut };
+    };
+    const pages = pagesUpTo(limits);
+    const isLeftOut = await readPages(kind, zip.names, read, pages);
+    return { pages: pages.texts, isCut: isCut || isLeftOut };
   } catch (error) {
     throw error instanceof DocumentError ? error : new DocumentError('broken');
   }

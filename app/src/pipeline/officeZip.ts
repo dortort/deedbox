@@ -3,7 +3,7 @@ import { DocumentError } from '../preview/problem.ts';
 /** Opens a ZIP and gives the text of one of its files. */
 export interface Zip {
   names: string[];
-  /** Null if there is no such file. `isCut` when it is longer than the limit. */
+  /** Null if there is no such file. `isCut` when it is longer than what is left of the limit. */
   text(name: string): Promise<{ text: string; isCut: boolean } | null>;
 }
 
@@ -17,6 +17,8 @@ const END = 0x06054b50;
 const ENTRY = 0x02014b50;
 const END_BYTES = 22;
 const MAX_COMMENT_BYTES = 0xffff;
+/** Even a long presentation full of pictures has some hundreds. */
+const MAX_ENTRIES = 10_000;
 
 const view = async (blob: Blob) => new DataView(await blob.arrayBuffer());
 
@@ -38,6 +40,7 @@ async function entriesOf(file: Blob): Promise<Map<string, Entry>> {
   while (at + 46 <= list.byteLength && list.getUint32(at, true) === ENTRY) {
     const nameBytes = list.getUint16(at + 28, true);
     const name = new TextDecoder().decode(new Uint8Array(list.buffer, at + 46, nameBytes));
+    if (entries.size === MAX_ENTRIES) throw new DocumentError('broken');
     entries.set(name, {
       method: list.getUint16(at + 10, true),
       packedSize: list.getUint32(at + 20, true),
@@ -53,7 +56,7 @@ async function decode(
   packed: ReadableStream<Uint8Array<ArrayBuffer>>,
   method: number,
   maxBytes: number,
-): Promise<{ text: string; isCut: boolean }> {
+): Promise<{ text: string; size: number; isCut: boolean }> {
   const bytes = method === 8 ? packed.pipeThrough(new DecompressionStream('deflate-raw')) : packed;
   const reader = bytes.getReader();
   const decoder = new TextDecoder();
@@ -61,28 +64,33 @@ async function decode(
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) return { text, isCut: false };
+    if (done) return { text, size, isCut: false };
     text += decoder.decode(value, { stream: true });
     size += value.length;
     if (size >= maxBytes) {
       void reader.cancel();
-      return { text, isCut: true };
+      return { text, size, isCut: true };
     }
   }
 }
 
+/** Many files of a ZIP can share one packed text, so `maxBytes` counts for all of them together. */
 export async function openZip(file: Blob, maxBytes: number): Promise<Zip> {
   const entries = await entriesOf(file);
+  let left = maxBytes;
   return {
     names: [...entries.keys()],
     async text(name) {
       const entry = entries.get(name);
       if (!entry) return null;
+      if (left <= 0) return { text: '', isCut: true };
       const header = await view(file.slice(entry.offset, entry.offset + 30));
       if (header.byteLength < 30) throw new DocumentError('broken');
       const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
       const packed = file.slice(start, start + entry.packedSize).stream();
-      return decode(packed, entry.method, maxBytes);
+      const { size, ...found } = await decode(packed, entry.method, left);
+      left -= size;
+      return found;
     },
   };
 }

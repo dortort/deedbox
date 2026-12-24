@@ -134,7 +134,10 @@ export function createReader<Picture>(tools: ReadTools<Picture>): ReadDocument {
     const kind = isImage ? 'image' : previewKind(type);
     if (!office && !kind) return NOTHING;
     if (file.size > MAX_BYTES) return { pages: [], truncated: true };
-    if (office) return readOffice(tools, { file, kind: office, maxBytes: MAX_BYTES }, o);
+    if (office) {
+      const limits = { maxBytes: MAX_BYTES, maxPages: MAX_PAGES, maxChars: MAX_CHARS };
+      return readOffice(tools, { file, kind: office, ...limits }, o);
+    }
     if (kind === 'pdf') return readPdf(tools, file, o);
     if (kind === 'image') return readImage(tools, file, type, o);
     return readText(file, o);

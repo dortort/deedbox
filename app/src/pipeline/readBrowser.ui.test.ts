@@ -1,5 +1,5 @@
 import { downloadZip } from 'client-zip';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import letterUrl from '../../../e2e/fixtures/scans/letter.jpg?url';
 import lockedUrl from '../../../e2e/fixtures/scans/locked.pdf?url';
 import { samplePdf, scannedPdf } from '../preview/testing.ts';
@@ -58,6 +58,27 @@ it('reads an office file in a worker, and says when it is damaged', async () => 
   ]);
   const problem = await readDocument(new Blob(['x']), DOCX, { signal }).catch(problemOf);
   expect(problem).toBe('broken');
+});
+
+it('gives up on an office file that takes a minute', async () => {
+  let isEnded = false;
+  class Stuck extends EventTarget {
+    postMessage() {}
+    terminate() {
+      isEnded = true;
+    }
+  }
+  vi.stubGlobal('Worker', Stuck);
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const problem = readDocument(new Blob(['x']), DOCX, { signal }).catch(problemOf);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await problem).toBe('broken');
+    expect(isEnded).toBe(true);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('says that a PDF has a password', async () => {
