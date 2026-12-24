@@ -88,7 +88,7 @@ export interface RouteDef {
   load: () => Promise<{ default: ComponentType<{ params: Record<string, string>; query: URLSearchParams }> }>;
   needs?: 'vault' | 'full' | 'none';            // default 'vault'
 }
-export interface NavEntry { id: string; title: () => string; icon: IconName; href: string; order: number; when?: (v: OpenVault) => boolean; badge?: () => number }
+export interface NavEntry { id: string; title: () => string; icon: IconName; href: string; order: number; when?: (v: OpenVault) => boolean; badge?: (v: OpenVault) => number }
 export interface CommandDef { id: string; title: (query: string) => string; keywords?: string; when?: (query: string) => boolean; run: (query: string) => void | Promise<void> }
 export interface JobDef {
   id: string;
@@ -108,6 +108,7 @@ export interface SlotProps {
 export type PanelDef = { [S in keyof SlotProps]: {
   slot: S; id: string; order: number; title: () => string;
   when?: (p: SlotProps[S]) => boolean;
+  badge?: (p: SlotProps[S]) => number;         // shown on a tab, unless it is 0
   load: () => Promise<{ default: ComponentType<SlotProps[S]> }>;
 } }[keyof SlotProps];
 export interface ActionTargets {
@@ -130,7 +131,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, On this device 500, Install 600, Account 700, About 800, Delete household 900; 300 and 400 are for later features. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Appearance 200, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900; 300 is for a later feature. The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Accounts 250. The categories stand in the navigation as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -396,7 +397,7 @@ Canonical JSON is RFC 8785 style: keys sorted by UTF-16 code unit, primitives as
 | `vf.id` | page, record, folder, file, shortcut, linkcopy | page UUID (for a shortcut, the page that holds it); link ID on `linkcopy` |
 | `vf.cat` | category, page, record, folder, file | category ID |
 | `vf.type` | record: page type; file: document type | registry ID |
-| `vf.status` | file | `inbox`, `filed`, or `removed` for an Inbox file that its owner should trash |
+| `vf.status` | file, extraction | `inbox`, `filed`, or `removed` for an Inbox file or an extraction that its owner should trash |
 | `vf.src` | file | `upload` `scan` `share` `drive` `gmail` `extension` `letter` `summary` |
 | `vf.msg` | file from Gmail | `<messageId>:<partId>` |
 | `vf.slot` | folder | slot ID |
@@ -521,9 +522,21 @@ export interface AcceptPlan {
   page: { id: string; create: { type: string; title: string; itemIds: PageItemIds } | null };
   dest: FileDest; name: string; docType: string | null; summary: string | null; keywords: string[];
   fields: Suggestion['fields']; reminders: Suggestion['reminders']; connections: string[];
+  company?: { id: string; name: string; itemIds: PageItemIds };                // a contact to make and connect
+  leave?: string;                                                              // the record that loses what this file had filled in
 }
 export interface PageItemIds { folder: string; record: string }                // pre-generated Drive IDs
 ```
+
+An extraction document waits in `_system/inbox` until its file is filed:
+
+- One without a `status` value is still to be read. That is how a person asks for another reading, also of a filed file, and it works while suggestions are off.
+- A `reading` status holds for ten minutes. After that any device takes over. A device keeps its own claims in the cache partition `reading/<vaultId>`, so it takes them over at once after a restart.
+- `error` is a `DocumentProblem`, or `ai:` and an `AiErrorKind` when only the AI service failed. The local suggestion is then kept.
+- When two devices have each made one for the same file, the oldest counts.
+- A member who cannot trash one marks it with `vf.status` `removed`. `inbox-accept` trashes those on a device that may, and those that nobody has needed for a day.
+
+The ID of a record that an accept makes is derived from the ID of the extraction document, so two people who accept the same item make one record. The first `accepted` stays. A register that somebody has written after it is left alone, also when it is a removal.
 
 A member key is the `permissionId`. A legacy designee without a permission has the key `legacy:<uuid>`. When that person is later invited, the old key gets a tombstone and the same `Member`, with its `legacy` block, is written under the new one.
 
@@ -555,7 +568,7 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 | `chat-<id>.json` | `{ schema, kind:'chat', id, vaultId, title: Register<string>, turns: { [n]: Register<{ role, text, citations }> } }` |
 | `ai.json` | `{ schema, kind:'ai', provider: Register<string>, model: Register<string>, key: Register<string> }` |
 
-`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, and `home.start.` followed by `twoStep`, `install` or `hidden`. The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, and `log(name)`. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
+`ui` keys: `theme`, `locale`, `files.view`, `category.view`, `checks`, `inbox.suggestions` (on unless `false`), and `home.start.` followed by `twoStep`, `install` or `hidden`. The order of `recents` is the time of its registers. `PrivateStore` exposes `doc<T>(name)` with the same API as vault documents, and `log(name)`. The AI key must never be written to IndexedDB, logs or exports, so `ai.json` is read with `{ cache: false }`.
 
 ### Local storage and IndexedDB
 
@@ -802,7 +815,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 | `links-expiry`, `access-expiry` | open | | M5 |
 | `drift` | open | `grants` | M5 |
 | `gmail` | open | | M6 |
-| `inbox-accept` (finish an interrupted accept) | open | | M3 |
+| `inbox-accept` (finish an interrupted accept, trash extractions nobody needs) | open | | M3 |
 | `inbox-read` | open, change | `gmail` | M3 |
 | `auto-reminders` | open, change | | M4 |
 | `calendar` | open, change | `auto-reminders` | M4 |
@@ -878,7 +891,7 @@ export type SuggestLocal = (v: OpenVault, text: DocText, fileName: string) => Pr
 export type SuggestWithModel = (ai: AiProvider, v: OpenVault, text: DocText, local: Suggestion, signal: AbortSignal) => Promise<Suggestion>;
 ```
 
-Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: the two suggest functions flag them, and the Inbox job, which knows the file ID, seals them before it writes, with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR.
+Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`suggestLocal`), `ai/extract.ts` (`suggestWithModel`). Sensitive values and their quotes get the same protection as in `page.json`: the two suggest functions flag them, and the Inbox job, which knows the file ID, seals them before it writes, with `sealValue(scopeId, key, value)` from `vault/fieldLock.ts` when locked fields are on, with the file ID as scope. If locked fields are on and not unlocked, they are left out: the field stays with a null value and the `warning` `locked`, and the item says so. Accepting reseals them under the page ID. The same holds for `AcceptPlan`. The Inbox job composes the three. Reading caps: 50 MB, 200 pages of text, 20 pages of OCR.
 
 `suggestWithModel` takes page type or document type IDs in `types` and answers with the same sort. It returns the reminders of the local suggestion while the type is the same, plus those a model proposed with `ruleId: null`. The Inbox job adds what `autoReminders` finds in the final fields. `warning` is `ambiguous-date` or `check-digit` from the validators, or `unverified` when the quote is on no page; `page` and `quote` are then null.
 
