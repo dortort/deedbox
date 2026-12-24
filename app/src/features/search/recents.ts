@@ -5,11 +5,10 @@ import { route } from '../../shell/router.ts';
 import { live } from '../../sync/registers.ts';
 import type { PrefsDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { prefsOf } from '../../vault/privateStore.ts';
 
 const KEPT = 20;
 const SHOWN = 8;
-
-const prefsOf = (app: App) => app.private.doc<PrefsDoc>('prefs.json');
 
 type Recent = readonly [id: string, kind: SearchResult['kind']];
 

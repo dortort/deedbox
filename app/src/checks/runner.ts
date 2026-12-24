@@ -5,6 +5,7 @@ import type { Json } from '../core/json.ts';
 import { GoogleError } from '../google/http.ts';
 import { isMissing } from '../sync/converge.ts';
 import type { PrefsDoc } from '../vault/formats.ts';
+import { prefsOf } from '../vault/privateStore.ts';
 import type { Probe, ProbeContext, ProbeResult } from './probe.ts';
 import { redact } from './redact.ts';
 import { t } from './strings.ts';
@@ -62,8 +63,6 @@ const EMPTY: Row = {
   answers: {},
   left: false,
 };
-
-export const prefsOf = (app: App) => app.private.doc<PrefsDoc>('prefs.json');
 
 export function readChecks(prefs: PrefsDoc | undefined): ChecksState {
   const kept = prefs?.ui?.['checks']?.v as Partial<ChecksState> | null | undefined;

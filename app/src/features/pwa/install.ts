@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { openDialog } from '../../shell/dialogs.tsx';
-import type { PrefsDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { prefsOf } from '../../vault/privateStore.ts';
 
 interface InstallOffer extends Event {
   prompt(): Promise<unknown>;
@@ -57,12 +57,10 @@ export async function install(): Promise<void> {
 
 const HINT = 'installHintClosed';
 
-const prefsOf = (v: OpenVault) => v.app.private.doc<PrefsDoc>('prefs.json');
-
 export function wantsHint(v: OpenVault): boolean {
-  return needsHelp() && prefsOf(v).value.value?.ui?.[HINT]?.v !== true;
+  return needsHelp() && prefsOf(v.app).value.value?.ui?.[HINT]?.v !== true;
 }
 
 export function closeHint(v: OpenVault): Promise<void> {
-  return prefsOf(v).edit((e) => e.set(['ui', HINT], true));
+  return prefsOf(v.app).edit((e) => e.set(['ui', HINT], true));
 }

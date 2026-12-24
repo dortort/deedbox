@@ -17,9 +17,10 @@ import type { Log } from '../sync/log.ts';
 import { fence } from '../sync/migrate.ts';
 import { activityFile, completeVault, keepMembers } from './bootstrap.ts';
 import { collect } from './find.ts';
-import type { AccessDoc, ActivityEvent, ManifestDoc, Member, PrefsDoc } from './formats.ts';
+import type { AccessDoc, ActivityEvent, ManifestDoc, Member } from './formats.ts';
 import { createModel } from './model.ts';
 import type { Model } from './model.ts';
+import { prefsOf } from './privateStore.ts';
 import { readTags, tagQuery, writeTags } from './tags.ts';
 
 export interface VaultRef {
@@ -47,8 +48,6 @@ export interface OpenVault {
   }): void;
   editable: ReadonlySignal<boolean>;
 }
-
-const prefsOf = (app: App) => app.private.doc<PrefsDoc>('prefs.json');
 
 function memberOf(app: App): string {
   const state = app.auth.state.peek();

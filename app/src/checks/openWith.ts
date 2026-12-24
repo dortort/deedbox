@@ -1,6 +1,7 @@
 import type { App } from '../app.ts';
 import type { Launch } from '../shell/launch.ts';
-import { editChecks, personalWords, prefsOf, readChecks, setRow, settle } from './runner.ts';
+import { editChecks, personalWords, readChecks, setRow, settle } from './runner.ts';
+import { prefsOf } from '../vault/privateStore.ts';
 import { t } from './strings.ts';
 
 export const OPEN_WITH = 'open-with';

@@ -3,7 +3,7 @@ import { useApp } from '../../app.ts';
 import { locale, locales, registryLabel } from '../../i18n/messages.ts';
 import { toast } from '../../shell/toasts.tsx';
 import { Select } from '../../ui/Select.tsx';
-import type { PrefsDoc } from '../../vault/formats.ts';
+import { prefsOf } from '../../vault/privateStore.ts';
 import { t } from './strings.ts';
 import styles from './Settings.module.css';
 
@@ -13,7 +13,7 @@ function nameOf(tag: string): string {
 }
 
 export default function AppearanceSection(): VNode {
-  const prefs = useApp().private.doc<PrefsDoc>('prefs.json');
+  const prefs = prefsOf(useApp());
   const theme = prefs.value.value?.ui?.['theme']?.v;
   // The shell follows the preference, so nothing else has to be told.
   const choose = (key: 'theme' | 'locale', value: string) =>

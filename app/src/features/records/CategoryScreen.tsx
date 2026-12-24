@@ -1,6 +1,6 @@
 import type { Category } from '@deedbox/registry';
 import type { VNode } from 'preact';
-import { useMemo, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { useApp } from '../../app.ts';
 import { registryLabel } from '../../i18n/messages.ts';
 import { attempt } from '../../shell/attempt.ts';
@@ -10,7 +10,6 @@ import { Button } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
 import { Icon, iconName } from '../../ui/Icon.tsx';
 import { SortableList } from '../../ui/SortableList.tsx';
-import type { PrefsDoc } from '../../vault/formats.ts';
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { reorderPages } from '../../vault/ops/pages.ts';
@@ -28,8 +27,7 @@ type View = 'tiles' | 'list';
 
 /** Kept with the person, so it is the same on their other devices. */
 function useView(): [View, (view: View) => void] {
-  const store = useApp().private;
-  const prefs = useMemo(() => store.doc<PrefsDoc>('prefs.json'), [store]);
+  const prefs = prefsOf(useApp());
   const stored = prefs.value.value?.ui?.['category.view']?.v;
   const set = (view: View) =>
     void attempt(() => prefs.edit((e) => e.set(['ui', 'category.view'], view)));

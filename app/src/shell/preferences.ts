@@ -1,7 +1,7 @@
 import { computed, effect, untracked } from '@preact/signals';
 import type { App } from '../app.ts';
 import { setLocale } from '../i18n/messages.ts';
-import type { PrefsDoc } from '../vault/formats.ts';
+import { prefsOf } from '../vault/privateStore.ts';
 import { setTheme } from './theme.ts';
 
 /** Applies the theme and language this person chose, on whichever device they chose them. */
@@ -13,7 +13,7 @@ export function followPreferences(app: App): () => void {
   });
   return effect(() => {
     if (memberId.value === null) return;
-    const prefs = untracked(() => app.private.doc<PrefsDoc>('prefs.json'));
+    const prefs = untracked(() => prefsOf(app));
     const stopLoading = effect(() => {
       // Without preferences the app keeps what this device remembers.
       if (status.value === 'active') untracked(() => void prefs.load().catch(() => {}));

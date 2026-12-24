@@ -9,8 +9,8 @@ import { EmptyState } from '../../ui/EmptyState.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
-import type { PrefsDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { prefsOf } from '../../vault/privateStore.ts';
 import { trashFiles } from './changes.tsx';
 import { FileMenu, FileName } from './FileRow.tsx';
 import { chosenFilters, clearFilters, filters } from './filters.ts';
@@ -30,7 +30,7 @@ export default function FileList(p: { vault: OpenVault }): VNode {
   const { vault } = p;
   const [limit, setLimit] = useState(STEP);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const prefs = vault.app.private.doc<PrefsDoc>('prefs.json');
+  const prefs = prefsOf(vault.app);
   const view: View = prefs.value.value?.ui?.['files.view']?.v === 'cards' ? 'cards' : 'list';
 
   const all = listFiles(vault);
