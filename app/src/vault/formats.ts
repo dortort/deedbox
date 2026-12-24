@@ -187,6 +187,10 @@ export interface AcceptPlan {
   fields: Suggestion['fields'];
   reminders: Suggestion['reminders'];
   connections: string[];
+  /** A contact to make for the company on the document, and to connect. */
+  company?: { id: string; name: string; itemIds: PageItemIds };
+  /** The record the document moves away from, where the details it filled in go. */
+  leave?: string;
 }
 
 export interface PageItemIds {
