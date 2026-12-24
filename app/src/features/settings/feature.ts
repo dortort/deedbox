@@ -17,7 +17,8 @@ export default defineFeature({
       title: () => t('title'),
       icon: 'settings',
       href: '/settings',
-      order: 900,
+      // After the categories, next to the account.
+      order: 9000,
     },
   ],
   panels: [

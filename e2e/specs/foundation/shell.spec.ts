@@ -48,6 +48,7 @@ test('works with the keyboard alone @mobile', async ({ app, page, seed, me, isMo
   await expect(items.first()).toBeFocused();
   await page.keyboard.press('End');
   await expect(items.filter({ hasText: 'Sign out' })).toBeFocused();
+  if (isMobile) await expect(items.nth(-2)).toHaveText('Settings');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 });
