@@ -171,6 +171,14 @@ describe('FieldInput', () => {
     expect(value.value).toBeNull();
   });
 
+  it('takes no words for a web address', async () => {
+    const { value } = show(field('url'));
+    await userEvent.fill(page.getByLabelText('The url'), 'ask the bank');
+    await leave();
+    expect(value.value).toBeNull();
+    await expect.element(page.getByLabelText('The url')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('warns about a number that cannot be right, and still takes it', async () => {
     const { value } = show(field('text', { validator: 'vin' }));
     await userEvent.fill(page.getByLabelText('The text'), 'ABC');
