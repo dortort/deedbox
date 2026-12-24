@@ -98,7 +98,7 @@ describe('documents', () => {
     const next = await open(ann, { name });
     await clock.advance(60 * MINUTE);
     expect(next.auth.state.value.status).toBe('expired');
-    expect((await prefs(next.store).load())?.ui['theme']?.v).toBe('dark');
+    expect((await prefs(next.store).load())?.ui?.['theme']?.v).toBe('dark');
     await setTheme(next.store, 'light');
     expect(theme(next.store)).toBe('light');
     await next.auth.renew();
@@ -114,7 +114,7 @@ describe('documents', () => {
     await clock.advance(0);
     const lost = (r: Request) => r.url.includes('/drive/v3/files');
     google.fail(lost, 'network', 2);
-    expect((await prefs(store).load())?.ui['theme']?.v).toBe('dark');
+    expect((await prefs(store).load())?.ui?.['theme']?.v).toBe('dark');
     await expect((await open(ann)).store.doc('ai.json').load()).rejects.toMatchObject({
       kind: 'offline',
     });

@@ -48,6 +48,9 @@ it('preferences from Drive set theme and language once there is a token', async 
   const doc = vi.fn(() => ({ value, load }));
   const stop = followPreferences({ auth: { state }, private: { doc } } as unknown as App);
   expect(load).not.toHaveBeenCalled();
+  // As the first household leaves it, before anybody has chosen anything.
+  value.value = { schema: 1, kind: 'prefs', vaults: {} };
+  expect(shownTheme()).toBeUndefined();
   state.value = { status: 'active', account, expiresAt: 1 };
   await expect.poll(shownTheme).toBe('dark');
   expect(locale.value).toBe('en');

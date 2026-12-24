@@ -511,7 +511,7 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 
 ### Private store (`appDataFolder`)
 
-`PrefsDoc` in `formats.ts` is the type of `prefs.json`.
+`PrefsDoc` in `formats.ts` is the type of `prefs.json`. Each of its maps is missing until something is written to it.
 
 | File | Shape |
 |---|---|

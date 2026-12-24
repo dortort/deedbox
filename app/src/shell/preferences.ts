@@ -18,8 +18,8 @@ export function followPreferences(app: App): () => void {
       // Without preferences the app keeps what this device remembers.
       if (status.value === 'active') untracked(() => void prefs.load().catch(() => {}));
     });
-    const theme = computed(() => prefs.value.value?.ui.theme?.v);
-    const locale = computed(() => prefs.value.value?.ui.locale?.v);
+    const theme = computed(() => prefs.value.value?.ui?.theme?.v);
+    const locale = computed(() => prefs.value.value?.ui?.locale?.v);
     const stopTheme = effect(() => {
       if (theme.value !== undefined) setTheme(theme.value);
     });

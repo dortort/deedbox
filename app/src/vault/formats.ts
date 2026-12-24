@@ -204,17 +204,18 @@ export interface ActivityEvent {
   data?: Record<string, Json>;
 }
 
+/** A map is missing until something is written to it. */
 export interface PrefsDoc {
   schema: 1;
   kind: 'prefs';
-  vaults: Record<
+  vaults?: Record<
     string,
     Register<{ name: string; role: 'owner' | 'full' | 'partial'; lastOpenedAt: string }>
   >;
-  recents: Record<string, Register<{ vaultId: string; kind: 'page' | 'file' }>>;
-  ui: Record<string, Register>;
-  calendars: Record<string, Register<string>>;
-  gmail: Record<string, Register<GmailSettings>>;
+  recents?: Record<string, Register<{ vaultId: string; kind: 'page' | 'file' }>>;
+  ui?: Record<string, Register>;
+  calendars?: Record<string, Register<string>>;
+  gmail?: Record<string, Register<GmailSettings>>;
 }
 
 export interface GmailSettings {
