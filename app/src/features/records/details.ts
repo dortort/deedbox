@@ -1,8 +1,7 @@
-import type { DocType, FieldDef, PageType } from '@deedbox/registry';
-import { categoryOf, docType } from '@deedbox/registry';
+import type { FieldDef, PageType } from '@deedbox/registry';
+import { categoryOf } from '@deedbox/registry';
 import { normaliseField } from '@deedbox/registry/fields.ts';
 import { covered, fieldsOf, fitted, valueText } from '../../forms/values.ts';
-import { live } from '../../sync/registers.ts';
 import { readField } from '../../vault/fieldLock.ts';
 import type { FieldRead } from '../../vault/fieldLock.ts';
 import type { FieldValue, PageDoc } from '../../vault/formats.ts';
@@ -73,18 +72,6 @@ function inferred(key: string, value: FieldValue): FieldDef {
   const fields = { [key]: { v: value, t: '', by: '' } } as PageDoc['fields'];
   const [def] = fieldsOf(null, { fields }).other;
   return def ?? { key, label: key, kind: 'text' };
-}
-
-/** The documents people usually keep with this type of record, and that it does not have yet. */
-export function missingDocuments(v: OpenVault, page: Page): DocType[] {
-  const entries = Object.values(live(page.doc.files));
-  const present = new Set(entries.map(({ v: entry }) => entry?.docType));
-  const inFolder = [...v.model.files.value.values()].filter(({ pageId }) => pageId === page.id);
-  for (const { entry } of inFolder) present.add(entry?.docType);
-  return (page.type?.expects ?? []).flatMap((id) => {
-    const known = docType(id);
-    return known && !present.has(id) ? [known] : [];
-  });
 }
 
 /** Where the Add screen puts a document of this type. */
