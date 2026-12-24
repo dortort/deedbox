@@ -1,0 +1,134 @@
+name: deploy
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version to put back online, for example v1.2.3
+        required: true
+
+permissions: {}
+
+jobs:
+  # The github-pages environment admits tags only, so a rollback asked for on a branch starts again
+  # on the tag itself.
+  rollback:
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start this workflow on the tag
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::\"$TAG\" is not a version tag such as v1.2.3"
+            exit 1
+          fi
+          gh workflow run deploy.yml --ref "$TAG" --field tag="$TAG"
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  guard:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a tag on main and every setting the live site needs
+        run: |
+          failed=0
+          fail() {
+            echo "::error::$1"
+            failed=1
+          }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "$TAG is not a version tag such as v1.2.3"
+          [ -z "$ASKED" ] || [ "$ASKED" = "$TAG" ] || fail "the run is on $TAG, but $ASKED was asked for"
+          git merge-base --is-ancestor HEAD origin/main || fail "$TAG is not on main"
+          for name in VITE_GOOGLE_CLIENT_ID VITE_GOOGLE_API_KEY VITE_GOOGLE_APP_ID; do
+            [ -n "${!name}" ] || fail "set the repository variable $name (see docs/release.md)"
+          done
+          [[ "$VITE_CALENDAR" =~ ^(on|off)$ ]] || fail "set the repository variable VITE_CALENDAR to on or off"
+          exit "$failed"
+        env:
+          TAG: ${{ github.ref_name }}
+          ASKED: ${{ inputs.tag }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
+          VITE_GOOGLE_APP_ID: ${{ vars.VITE_GOOGLE_APP_ID }}
+          VITE_CALENDAR: ${{ vars.VITE_CALENDAR }}
+
+  ci:
+    needs: guard
+    # GitHub refuses to start the run unless the caller grants what every job in ci.yml asks for,
+    # including the one that is skipped here.
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    uses: ./.github/workflows/ci.yml
+
+  # From here on nothing from the repository runs, only the files that the tests saw are moved.
+  deploy:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+          include-hidden-files: true
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  publish:
+    needs: deploy
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist*
+      - name: Pack the site
+        run: |
+          mkdir release
+          (cd dist && zip -qr "../release/deedbox-site-$TAG.zip" .)
+          find dist-meta -name '*.zip' -exec cp {} release/ \;
+        env:
+          TAG: ${{ github.ref_name }}
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*.zip
+      - name: Create the release
+        run: gh release create "$TAG" release/*.zip --verify-tag --title "$TAG" --notes-file dist-meta/notes.md
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
