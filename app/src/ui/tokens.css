@@ -107,6 +107,11 @@ h1 {
   text-wrap: balance;
 }
 
+p,
+li {
+  text-wrap: pretty;
+}
+
 h2 {
   font-size: var(--text-lg);
   font-weight: 600;
@@ -165,7 +170,8 @@ textarea {
   ::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Any length at all would animate every property, and text would lag behind a change of theme. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
