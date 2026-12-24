@@ -2,7 +2,7 @@ import { docType, pageType } from '@deedbox/registry';
 import { locale, registryLabel } from '../../i18n/messages.ts';
 import type { Extraction } from '../../inbox/extraction.ts';
 import { stateOf } from '../../inbox/extraction.ts';
-import { isNamedAfter, offeredRecords, sameRecord, subjectOf } from '../../inbox/plan.ts';
+import { isNamedAfter, offeredRecords, recordFor, subjectOf } from '../../inbox/plan.ts';
 import type { Suggestion } from '../../pipeline/types.ts';
 import type { VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -65,7 +65,7 @@ export function lineOf(v: OpenVault, file: VaultFile, extraction: Extraction | u
   const offered = offeredRecords(v, s);
   if (offered.length > 1) return { text: t('unsureRecord', { type }), tone: 'neutral' };
   const title = newTitle(s);
-  const page = offered[0] ?? sameRecord(v, s.pageType ?? '', title);
+  const page = offered[0] ?? recordFor(v, s, newTitle);
   const named = title ? t('suggestedNew', { type, title }) : type;
   return { text: page ? t('suggestedPlace', { type, place: page.title }) : named, tone: 'accent' };
 }

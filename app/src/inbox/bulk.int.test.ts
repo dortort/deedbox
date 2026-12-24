@@ -1,9 +1,12 @@
+import { pageType } from '@deedbox/registry';
 import type { FakeUser } from '@deedbox/fake-google';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedVault } from '../../test/seed.ts';
 import type { SeedRole, VaultSpec } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
+import { registryLabel } from '../i18n/messages.ts';
+import type { Suggestion } from '../pipeline/types.ts';
 import { householdFolder } from '../vault/bootstrap.ts';
 import type { VaultFile } from '../vault/model.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
@@ -13,6 +16,8 @@ import { accept } from './accept.ts';
 import { backToInbox, forEach, MOST, restoreFile } from './bulk.ts';
 import { editExtraction, extractionOf } from './extraction.ts';
 import { clearDecision } from './plan.ts';
+import { readInbox } from './read.ts';
+import { NEW, startDraft } from './review.ts';
 import { field, suggestion } from './testing.ts';
 
 const SLOW = 60_000;
@@ -150,6 +155,7 @@ describe('an item that needs no decision', () => {
     pageType: 'insurance.vehicle',
     types: [{ id: 'insurance.policy', score: 1 }],
     fields: [field('renewalDate', '2028-03-11')],
+    institution: 'Aviva',
   };
   const clearFor = async (over: Partial<Parameters<typeof suggestion>[0]>, title = 'Aviva') => {
     const [file] = waiting();
@@ -184,8 +190,49 @@ describe('an item that needs no decision', () => {
     ['two types', { types: [...BASE.types, { id: 'insurance.claim', score: 0.9 }] }],
     ['no type', { docType: null, types: [] }],
     ['a record that is only likely', { pages: [{ id: 'volvo', score: 0.4 }] }],
+    ['no name for the new record', { institution: null }],
     ['a value to check', { fields: [field('renewalDate', '2028-03-11', { warning: 'x' })] }],
   ])('is not one with %s', async (_, over) => {
     expect(await clearFor(over)).toBeNull();
+  });
+});
+
+describe('papers of one kind about different people or things', () => {
+  // As the screens name a record without a subject.
+  const title = (s: Suggestion) => registryLabel(pageType(s.pageType ?? '')?.label ?? '');
+
+  it.each([
+    ['birth certificates', 'BIRTH CERTIFICATE\nAnn Rivers\nborn at', 'St Mary', 'City Hospital'],
+    ['wills', 'Last will and testament\nI,', 'Ann Rivers', 'Carl Rivers'],
+    ['leases', 'Tenancy agreement\nfor the house at', '12 Oak Lane', '7 Harbour Street'],
+  ])('are not filed into one record without a question: %s', async (_, words, one, two) => {
+    const inbox = [one, two].map((who, i) => ({ name: `${i}.txt`, content: `${words} ${who}` }));
+    await start({ inbox });
+    await readInbox(v, new AbortController().signal, {
+      readDocument: async (file) => ({
+        pages: [{ n: 1, text: await file.text(), from: 'text' }],
+        truncated: false,
+      }),
+    });
+    for (const file of waiting()) {
+      const extraction = extractionOf(v, file.id);
+      expect(extraction?.doc.suggestion?.v?.pageType).toBeTruthy();
+      expect(clearDecision(v, file, extraction, title)).toBeNull();
+    }
+  });
+
+  it('are not offered the record that the first of them has made', async () => {
+    await start({
+      pages: [{ type: 'family.person', title: 'Family member', id: 'first' }],
+      inbox: [{ name: 'two.txt' }],
+    });
+    const said = suggestion({
+      docType: 'family.birth-certificate',
+      pageType: 'family.person',
+      types: [{ id: 'family.birth-certificate', score: 1 }],
+    });
+    const [file] = waiting();
+    if (!file) throw new Error('no file');
+    expect(startDraft(v, file, said, title).target).toBe(NEW);
   });
 });
