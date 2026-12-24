@@ -1,6 +1,8 @@
 import type { JSHandle, Page } from '@playwright/test';
 import type { ProviderDef } from '@deedbox/app/src/ai/types.ts';
+import { AiSettings } from '../../support/aiSettings.ts';
 import { expect, test } from '../../support/fixtures.ts';
+import type { Site } from '../../support/site.ts';
 
 /** A script made of a module with nothing but a default export leaves that export itself. */
 type Provider = JSHandle<ProviderDef[]>;
@@ -86,6 +88,7 @@ const stub = (page: Page, availability: string) =>
     let state = initial;
     const answers: Record<string, () => string> = {
       'What is this?': () => '{"title":"Car policy"}',
+      'Answer with ok set to true.': () => '{"ok":true}',
       Prose: () => 'It is a car policy',
       'Other shape': () => '{"name":"Car policy"}',
       'Too long': () => {
@@ -139,6 +142,36 @@ const graphics = (page: Page, o: { gpu: boolean; adapter: boolean; features: str
     const value = gpu ? { requestAdapter: async () => found } : undefined;
     Object.defineProperty(navigator, 'gpu', { value });
   }, o);
+
+/** What the model on WebGPU needs. */
+const capable = { gpu: true, adapter: true, features: ['shader-f16'] };
+
+const withRoom = (page: Page) =>
+  page.addInitScript(() => {
+    navigator.storage.estimate = async () => ({ quota: 1e10, usage: 0 });
+  });
+
+/** Speaks as the engine does, without a model. */
+const fakeEngine = (site: Site) =>
+  site.replace(
+    '/app/vendor/webllm/engine.js',
+    `const answers = {
+       'What is this?': { type: 'done', text: '{"title":"Car policy"}' },
+       'Answer with ok set to true.': { type: 'done', text: '{"ok":true}' },
+       Prose: { type: 'done', text: 'A car pol' },
+       'Too long': { type: 'failed', name: 'ContextWindowSizeExceededError', message: '' },
+     };
+     addEventListener('message', ({ data }) => {
+       if (data.type === 'load') {
+         for (const fraction of [0.4, 1, 0.2]) postMessage({ type: 'progress', fraction });
+         postMessage({ type: 'done', text: '' });
+       } else if (data.type === 'stop') postMessage({ type: 'done', text: '{"tit' });
+       else {
+         const answer = answers[data.request.messages.at(-1).content];
+         if (answer) postMessage(answer);
+       }
+     });`,
+  );
 
 test.describe('the model built into Chrome', () => {
   for (const [availability, state] of [
@@ -203,8 +236,6 @@ test.describe('the model built into Chrome', () => {
 });
 
 test.describe('the model on WebGPU', () => {
-  const capable = { gpu: true, adapter: true, features: ['shader-f16'] };
-
   for (const [what, o, reason] of [
     ['WebGPU', { gpu: false, adapter: false, features: [] }, 'This browser has no WebGPU'],
     ['an adapter', { gpu: true, adapter: false, features: [] }, 'found no graphics processor'],
@@ -239,28 +270,8 @@ test.describe('the model on WebGPU', () => {
     site,
   }) => {
     await graphics(page, capable);
-    await page.addInitScript(() => {
-      navigator.storage.estimate = async () => ({ quota: 1e10, usage: 0 });
-    });
-    // Speaks as the engine does, without a model.
-    site.replace(
-      '/app/vendor/webllm/engine.js',
-      `const answers = {
-         'What is this?': { type: 'done', text: '{"title":"Car policy"}' },
-         Prose: { type: 'done', text: 'A car pol' },
-         'Too long': { type: 'failed', name: 'ContextWindowSizeExceededError', message: '' },
-       };
-       addEventListener('message', ({ data }) => {
-         if (data.type === 'load') {
-           for (const fraction of [0.4, 1, 0.2]) postMessage({ type: 'progress', fraction });
-           postMessage({ type: 'done', text: '' });
-         } else if (data.type === 'stop') postMessage({ type: 'done', text: '{"tit' });
-         else {
-           const answer = answers[data.request.messages.at(-1).content];
-           if (answer) postMessage(answer);
-         }
-       });`,
-    );
+    await withRoom(page);
+    fakeEngine(site);
     await app.open();
     const provider: Provider = await inPage('app/src/ai/providers/webgpu.ts');
     expect(await stateOf(provider)).toBe('downloadable');
@@ -288,13 +299,68 @@ test.describe('the model on WebGPU', () => {
   }) => {
     allowErrors(/huggingface\.co.*Content Security Policy/);
     await graphics(page, capable);
-    await page.addInitScript(() => {
-      navigator.storage.estimate = async () => ({ quota: 1e10, usage: 0 });
-    });
+    await withRoom(page);
     await app.open();
     const provider: Provider = await inPage('app/src/ai/providers/webgpu.ts');
     const made = await turnOn(page, provider);
     expect(made.kind).toBe('offline');
     expect(await stateOf(provider)).toBe('downloadable');
+  });
+});
+
+test.describe('Settings', () => {
+  test('downloads the model of Chrome when it is asked to, and tries it out', async ({
+    app,
+    me,
+    page,
+    seed,
+  }) => {
+    await stub(page, 'downloadable');
+    await seed(me, { name: 'Rivers household' });
+    const settings = new AiSettings(page, app);
+    await app.open('/settings');
+    await app.signIn();
+    await settings.turnOn('Model built into Chrome');
+    await expect(settings.section).toContainText('stays on this device');
+    await settings.button('Download model').click();
+    await expect(settings.section.getByText('Model built into Chrome works.')).toBeVisible();
+    await app.axe();
+  });
+
+  test('downloads the model for WebGPU, tries it out and deletes it @mobile', async ({
+    app,
+    me,
+    page,
+    seed,
+    site,
+  }) => {
+    await graphics(page, capable);
+    await withRoom(page);
+    fakeEngine(site);
+    // It refuses a file that is not the one of the build, as this engine.
+    site.replace('/app/sw.js', '');
+    await seed(me, { name: 'Rivers household' });
+    const settings = new AiSettings(page, app);
+    await app.open('/settings');
+    await app.signIn();
+    await settings.turnOn('Model in this browser');
+    await settings.button('Download model').click();
+    await expect(settings.section.getByText('Model in this browser works.')).toBeVisible();
+    await app.axe();
+
+    await settings.andReload(() => settings.button('Delete the downloaded model').click());
+    await settings.andReload(() => settings.button('Turn on Model in this browser').click());
+    await expect(settings.button('Download model')).toBeVisible();
+  });
+
+  test('says why this device cannot run a model', async ({ app, me, page, seed }) => {
+    await graphics(page, { gpu: true, adapter: false, features: [] });
+    await seed(me, { name: 'Rivers household' });
+    const settings = new AiSettings(page, app);
+    await app.open('/settings');
+    await app.signIn();
+    await expect(settings.section).toContainText('found no graphics processor');
+    await expect(settings.button('Set up OpenAI')).toBeVisible();
+    await expect(settings.button('Set up Model in this browser')).toHaveCount(0);
   });
 });
