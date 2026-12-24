@@ -231,6 +231,17 @@ describe('folders for documents', () => {
     expect(offersFolders(v, pageIn(v, id))).toBe(false);
   });
 
+  it('are offered by every type that suggests some', async () => {
+    const own = ['family.pet', 'business.company', 'property.real-estate', 'taxes.year'];
+    for (const type of [...own, 'employment.employer']) {
+      const id = await createPage(v, { type, title: 'New' });
+      expect(offersFolders(v, pageIn(v, id))).toBe(true);
+      await addFolders(v, id);
+      expect(missingFolders(v, pageIn(v, id))).toEqual([]);
+      expect(offersFolders(v, pageIn(v, id))).toBe(false);
+    }
+  });
+
   it('can be turned down', async () => {
     const id = await createPage(v, { type: 'family.person', title: 'Ann' });
     await declineFolders(v, id);

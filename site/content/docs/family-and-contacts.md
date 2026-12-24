@@ -30,9 +30,9 @@ Open the contact, then choose **Move to Family** from its actions. **Move to Con
 
 Add nicknames, maiden names and short forms under **Also known as**, where the record has it. Deedbox uses them to suggest connections and to find contacts you already have.
 
-## Folders for a new person
+## Folders for a new record
 
-On the record of a new family member, Deedbox offers folders for identity, health, education and life records. Select **Add folders**, or **Not now** if you do not want them.
+On the record of a new family member, Deedbox offers folders for identity, health, education and life records. Pets, homes, employers, companies and tax years get their own set. Select **Add folders**, or **Not now** if you do not want them.
 
 ## Marriage or partnership
 
