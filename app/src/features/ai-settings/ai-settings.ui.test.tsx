@@ -173,6 +173,12 @@ it('says what a model on this device lacks, when it is downloaded and when it is
   await expect.element(page.getByRole('alert')).toMatchTextContent(NO_ROOM);
 });
 
+it('says that what Ask looks up goes to the service too', () => {
+  const none = fakeProvider([]);
+  expect(disclosures(def('anthropic', 'ready', none)).join(' ')).toMatch(/When you use Ask/);
+  expect(disclosures(def('chrome', 'ready', none)).join(' ')).not.toMatch(/When you use Ask/);
+});
+
 it('says that help with a eulogy goes to the service too', () => {
   const none = fakeProvider([]);
   expect(disclosures(def('anthropic', 'ready', none)).join(' ')).toMatch(/draft of a eulogy/);
