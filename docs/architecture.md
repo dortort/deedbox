@@ -39,7 +39,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `boot.ts` | Creates `App`, opens the cache, mounts the shell, starts sync and jobs | M0 |
 | `config.ts` | `config` | M0 |
 | `feature.ts`, `features.ts` | Registration contract; glob loader | M0 |
-| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `spawnWorker.ts`, `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (M6) | M0 |
+| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `online.ts` (what the browser says about its connection), `spawnWorker.ts`, `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (M6) | M0 |
 | `i18n/` | `t`, plural and Intl helpers, pseudo-locale | M0 |
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
@@ -55,7 +55,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `household/` | Delete-household sequence | M2 |
 | `forms/` | Field input and display for every registry field kind | M2 |
 | `search/` | Index and query | M2 |
-| `offline/` | Automatic caching and eviction | M2 |
+| `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
 | `reminders/` | `auto.ts` rules (M3), schedules, Calendar mirror | M3, M4 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
@@ -705,6 +705,8 @@ findDuplicateOf(v, fileId): VaultFile | null;                              // in
 connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  disconnect(v, a, b): Promise<void>;
 // vault/content.ts
 openContent(v, fileId, signal?): Promise<Blob>;                            // cache, then Drive, then cache
+keepContent(v, fileId, signal?): Promise<boolean>;                         // for the offline job; false when there is no room
+isCritical(v, fileId): boolean;                                            // its document type is flagged `offline`
 ```
 
 `createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. A second location is logged as `file.file`, and a renamed or trashed folder as `page.update` with the key `folders`.
@@ -984,8 +986,10 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 - `openDialog(load, props): Promise<Result | null>`, `confirm(options): Promise<boolean>`, `toast(message, { action? })` come from `shell/`: the first two from `dialogs.tsx`, the last from `toasts.tsx`.
 - `useHouseholds()` from `shell/households.ts` lists, opens, creates and leaves households. A feature that switches household uses it.
 - `launch` from `shell/launch.ts` holds what Drive's Open with or New menu asked for. The shell handles `create`; `open` stays in the signal until a feature takes it.
+- `OfflineMark` from `offline/OfflineMark.tsx` takes a `fileId` and stands beside each document that this device can show offline. The signal behind it is `onDevice` in `offline/copies.ts`.
+- `applyUpdate` takes the focus from the active field and waits half a second before it reloads. So a form that saves when a field loses the focus loses nothing.
 - Every screen has one `h1`, a document title and moves focus to the `h1` on navigation.
-- Service worker: `app/src/sw.ts`, built separately, with two injected lists of `[url, integrity]`. The shell (page, entry, `boot.ts`, their static imports, stylesheet, icons, manifest) is cached at install. Assets under `/app/vendor/` and lazy chunks are cached on first use. Both are checked against their hash, and the hash is part of the cache key. Messages: `{ type: 'activate' }`. The share target comes in M6. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
+- Service worker: `app/src/sw.ts`, built separately, with two injected lists of `[url, integrity]`. The shell (page, entry, `boot.ts`, their static imports, stylesheet, icons, manifest) is cached at install. Assets under `/app/vendor/` and lazy chunks are cached on first use, or all at once, apart from text recognition, when the `offline` feature sends `keep` after a household has opened. Both are checked against their hash, and the hash is part of the cache key. Messages: `{ type: 'activate' }` and `{ type: 'keep' }`. The share target comes in M6. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
 
 ## 13. Tests
 

@@ -9,7 +9,8 @@ The spec asks for offline reading of all records and a fixed set of documents.
 ## Decision
 
 - Records and documents live in IndexedDB; only the app shell is in Cache Storage.
-- Document types flagged `offline` in the registry are cached automatically, others when opened. Files over 20 MB are skipped. Above 500 MB, evict least recently used, critical ones last.
+- Document types flagged `offline` in the registry are cached automatically, others when opened. Files over 20 MB are skipped. Above 500 MB, or when the disk is full, evict least recently used, critical ones last. A critical document makes way only for another critical one that somebody has opened, never for one the job keeps by itself: the two would take turns for ever.
+- Once a household is open and online, the service worker caches every screen and the document viewer, because a document is of no use without them. Text recognition is left out for its size.
 - `navigator.storage.persist()` is requested from a click after the first save. Edit controls are disabled offline.
 
 ## Evidence
