@@ -6,6 +6,12 @@
   min-width: 0;
 }
 
+.header {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .screen h1 {
   overflow-wrap: anywhere;
 }

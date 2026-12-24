@@ -212,6 +212,9 @@ describe('the review', () => {
     read('policy', CAR);
     review('policy');
     await expect.element(page.getByRole('heading', { name: 'Policy.pdf' })).toBeVisible();
+    await expect
+      .element(page.getByRole('link', { name: 'Inbox', exact: true }))
+      .toHaveAttribute('href', '#/inbox');
     await expect.element(page.getByText(/^This date can be read in two ways/)).toBeVisible();
     await expect.element(page.getByText('11/03/2028', { exact: false })).toBeVisible();
     await expectAccessible();
