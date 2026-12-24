@@ -1,14 +1,15 @@
 ---
 title: Your records and documents
 order: 150
+changes: [{ "date": "2026-12-24", "text": "The table now also names the list of what you opened last, and the copies of documents that this browser keeps." }]
 ---
 
 | Data | Where it is kept | Seen by the publisher |
 |---|---|---|
 | Your household's records and documents | A folder in your Google Drive | No |
 | Who in the household changed what, and when | The same folder, for its owner and full members | No |
-| Your chosen theme and language, the households you opened, and the results of platform checks | Deedbox's private app data in your Google Drive | No |
-| A copy of your records, for faster loading and for reading offline | This browser, encrypted | No |
+| Your chosen theme and language, the households you opened, the records and files you opened last and when, and the results of platform checks | Deedbox's private app data in your Google Drive | No |
+| A copy of your records, of important documents and of documents you have opened, for faster loading and for reading offline | This browser, encrypted | No |
 | Your name, email address and profile picture, as Google gives them | This browser, until you sign out | No |
 | Your sign-in token | The memory of the open tab, for about an hour | No |
 
