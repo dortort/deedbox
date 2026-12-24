@@ -1,7 +1,6 @@
 import type { Messages } from '../i18n/messages.ts';
 
 export default {
-  afterCleanUp: 'Cleaned up',
   answersKept: 'Answers are kept on your Google account, so you can come back after a reload.',
   calendarAsk:
     'Google will ask you to let Deedbox make its own calendars. It cannot see your other calendars. You can take this back at any time with Disconnect.',
