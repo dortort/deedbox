@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type { FakeGoogle } from '@deedbox/fake-google';
 import { AppPage } from '../../support/app.ts';
 import { expect, test } from '../../support/fixtures.ts';
@@ -12,14 +13,17 @@ test.beforeEach(async ({ app, me, seed }) => {
   await expect(app.heading).toHaveText('Rivers household');
 });
 
+function prefsOn(google: FakeGoogle) {
+  const prefs = [...google.files.values()].find(({ name }) => name === 'prefs.json');
+  return JSON.parse(new TextDecoder().decode(prefs?.content)) as {
+    vaults: Record<string, { v: { lastOpenedAt: string } }>;
+    ui?: object;
+  };
+}
+
 /** When the preferences on Drive say that the household was last opened. */
 function lastOpened(google: FakeGoogle): string {
-  const prefs = [...google.files.values()].find(({ name }) => name === 'prefs.json');
-  const text = new TextDecoder().decode(prefs?.content);
-  const { vaults } = JSON.parse(text) as {
-    vaults: Record<string, { v: { lastOpenedAt: string } }>;
-  };
-  return Object.values(vaults)[0]?.v.lastOpenedAt ?? '';
+  return Object.values(prefsOn(google).vaults)[0]?.v.lastOpenedAt ?? '';
 }
 
 test('Keep working renews the session before it ends', async ({ advance, app, page }) => {
@@ -140,6 +144,30 @@ test('keeps the token out of every storage area, and leaves nothing behind after
   }
   await page.reload();
   await expect(app.heading).toHaveText('Your household’s records, in your own Drive');
+});
+
+test('a save that is under way when the clock jumps still reaches Drive', async ({
+  advance,
+  google,
+  page,
+}) => {
+  // Opening the household is a save too, and this lets it finish.
+  await expect.poll(() => lastOpened(google) > '2027-03-01T09:00:00.000Z').toBe(true);
+  await advance(0);
+  const isHead = (url: URL) =>
+    google.files.get(url.pathname.split('/').at(-1) ?? '')?.name === 'prefs.json' &&
+    url.searchParams.has('fields');
+  await page.route(isHead, async (route) => {
+    // On its way for longer than `advance` waits for Google to be quiet.
+    await setTimeout(1000);
+    await route.continue();
+  });
+  const saving = page.waitForRequest((r) => isHead(new URL(r.url())));
+  await page.getByRole('button', { name: 'Hide this list' }).click();
+  await saving;
+  // Past the time limit of the save, but not as far as the next look at the one before it.
+  await advance(31_000);
+  await expect.poll(() => prefsOn(google).ui).toBeDefined();
 });
 
 test('signing out in one tab signs out the others', async ({ advance, app, context, me, page }) => {
