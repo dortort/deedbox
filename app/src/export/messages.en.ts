@@ -40,6 +40,7 @@ export default {
     other: 'and {n} more, listed in the ZIP',
   },
   toastDone: 'The export is done.',
+  toastSome: 'The export is done, but not complete.',
   show: 'Show',
   failed: 'The export did not work. Nothing was saved. Try again.',
   noRoom: 'There is not enough room for the ZIP on this device. Nothing was saved.',
