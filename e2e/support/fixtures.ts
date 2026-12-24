@@ -1,15 +1,16 @@
-import { test as base } from '@playwright/test';
+import { join } from 'node:path';
+import { expect, test as base } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 import type { SeedRole, VaultSpec } from '@deedbox/app/test/seed.ts';
 import type { VaultRef } from '@deedbox/app/src/vault/open.ts';
-import type { FakeGoogle, FakeUser } from '@deedbox/fake-google';
-
-export interface AppPage {
-  open(): Promise<void>;
-  signIn(): Promise<void>;
-  goto(path: string): Promise<void>;
-  axe(): Promise<void>;
-}
+import { FakeGoogle } from '@deedbox/fake-google';
+import type { FakeUser } from '@deedbox/fake-google';
+import { startFakeServer } from '@deedbox/fake-google/server.ts';
+import { createServer } from 'vite';
+import { AppPage } from './app.ts';
+import { Recorder } from './recorder.ts';
+import { serveSite } from './site.ts';
+import type { Site } from './site.ts';
 
 export interface Person {
   user: FakeUser;
@@ -18,26 +19,198 @@ export interface Person {
   app: AppPage;
 }
 
-export interface Fixtures {
-  google: FakeGoogle;
-  person(email: string): Promise<Person>;
-  seed(person: Person, spec: VaultSpec, o?: { as?: SeedRole }): Promise<VaultRef>;
-  advance(ms: number): Promise<void>;
-  app: AppPage;
-  chapter(title: string, body: () => Promise<void>): Promise<void>;
+export interface Options {
+  /** The build under test, relative to the repository. */
+  dist: 'dist' | 'dist-full';
+  /** Records videos and pictures into report/. */
+  record: boolean;
 }
 
-const notImplemented = () => {
-  throw new Error('not implemented');
-};
+export interface Fixtures {
+  google: FakeGoogle;
+  /** Opens a new browser for this person, not signed in. `page`, `context` and `app` belong to `me`. */
+  person: (email: string) => Promise<Person>;
+  /** Sam Rivers. */
+  me: Person;
+  app: AppPage;
+  seed: (person: Person, spec: VaultSpec, o?: { as?: SeedRole }) => Promise<VaultRef>;
+  /** Moves the clock of Google and of every open browser. */
+  advance: (ms: number) => Promise<void>;
+  /** One step of a flow. A report shows its title and keeps a picture of `me` at its end. */
+  chapter: (title: string, body: () => Promise<void>) => Promise<void>;
+  /** One more picture for the report. */
+  picture: (name: string, page?: Page) => Promise<void>;
+  /** Console errors this test provokes. All others fail it. */
+  allowErrors: (...patterns: RegExp[]) => void;
+}
 
-export const test = base.extend<Fixtures>({
-  google: notImplemented,
-  person: notImplemented,
-  seed: notImplemented,
-  advance: notImplemented,
-  app: notImplemented,
-  chapter: notImplemented,
+interface Internal {
+  time: {
+    now: () => number;
+    skip(ms: number, meanwhile: () => Promise<unknown>): Promise<void>;
+    still(): Promise<void>;
+  };
+  recorder: Recorder | null;
+  errors: { seen: string[]; allowed: RegExp[] };
+}
+
+type Load = <T>(path: string) => Promise<T>;
+
+interface WorkerFixtures {
+  fake: Awaited<ReturnType<typeof startFakeServer>>;
+  served: Site;
+  /** Loads a module of the app in Node, through Vite for its glob imports. */
+  load: Load;
+}
+
+const root = join(import.meta.dirname, '../..');
+const START = Date.parse('2027-03-01T09:00:00Z');
+
+// Both libraries carry on without the style they could not add.
+const GOOGLE_STYLES =
+  /Applying inline style violates .*Content Security Policy.*(accounts\.google\.com\/gsi|apis\.google\.com)/s;
+
+// Chromium prints every failed answer, also those that are how a client learns that its token has
+// ended or that a file does not exist yet.
+const EXPECTED_ANSWERS =
+  /status of (401 .*https:\/\/www\.googleapis\.com\/|404 .*https:\/\/www\.googleapis\.com\/drive\/v3\/files\/)/;
+
+export const test = base.extend<Fixtures & Internal & { site: Site }, Options & WorkerFixtures>({
+  dist: ['dist', { option: true, scope: 'worker' }],
+  record: [false, { option: true, scope: 'worker' }],
+
+  fake: [
+    async ({}, use) => {
+      const fake = await startFakeServer();
+      await use(fake);
+      await fake.close();
+    },
+    { scope: 'worker' },
+  ],
+  served: [
+    async ({ dist }, use) => {
+      const served = await serveSite(join(root, dist));
+      await use(served);
+      await served.close();
+    },
+    { scope: 'worker' },
+  ],
+  load: [
+    async ({}, use) => {
+      const vite = await createServer({
+        root: join(root, 'app'),
+        appType: 'custom',
+        logLevel: 'error',
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, ws: false, watch: null },
+      });
+      await use((path) => vite.ssrLoadModule(path) as Promise<never>);
+      await vite.close();
+    },
+    { scope: 'worker' },
+  ],
+
+  site: async ({ served }, use) => {
+    await use(served);
+    served.restore();
+  },
+
+  time: async ({}, use) => {
+    const startedAt = performance.now();
+    let skipped = 0;
+    let skipping: Promise<unknown> = Promise.resolve();
+    await use({
+      now: () => Math.round(START + skipped + performance.now() - startedAt),
+      async skip(ms, meanwhile) {
+        skipping = meanwhile().finally(() => (skipped += ms));
+        await skipping;
+      },
+      async still() {
+        await skipping;
+      },
+    });
+  },
+
+  google: async ({ fake, time }, use) => {
+    class Google extends FakeGoogle {
+      // An answer from before the jump would tell a browser after it that its own clock is wrong.
+      override async handle(request: Request): Promise<Response> {
+        await time.still();
+        return super.handle(request);
+      }
+    }
+    const google = new Google({ now: time.now });
+    fake.use(google);
+    await use(google);
+    expect(fake.blocked, 'requests to hosts or methods that nobody modelled').toEqual([]);
+  },
+
+  errors: async ({}, use) => {
+    const errors: Internal['errors'] = { seen: [], allowed: [GOOGLE_STYLES, EXPECTED_ANSWERS] };
+    await use(errors);
+    const unexpected = errors.seen.filter((text) => !errors.allowed.some((p) => p.test(text)));
+    expect(unexpected, 'console errors').toEqual([]);
+  },
+  allowErrors: async ({ errors }, use) => {
+    await use((...patterns) => void errors.allowed.push(...patterns));
+  },
+
+  recorder: async ({ record }, use, info) => {
+    await use(record ? new Recorder(info) : null);
+  },
+
+  person: async ({ browser, fake, google, site, time, errors, recorder }, use) => {
+    const contexts: BrowserContext[] = [];
+    await use(async (email) => {
+      const user = google.user(email);
+      const context = await browser.newContext({
+        ignoreHTTPSErrors: true,
+        proxy: { server: fake.proxy, bypass: 'localhost,127.0.0.1' },
+      });
+      contexts.push(context);
+      await context.clock.install({ time: time.now() });
+      context.on('console', (message) => {
+        if (message.type() === 'error') {
+          errors.seen.push(`${message.text()} (${message.location().url})`);
+        }
+      });
+      context.on('weberror', (error) => errors.seen.push(String(error.error().stack)));
+      const page = await context.newPage();
+      await recorder?.film(page, email.slice(0, email.indexOf('@')));
+      return { user, context, page, app: new AppPage(page, user, site.origin) };
+    });
+    await recorder?.finish();
+    await Promise.all(contexts.map((context) => context.close()));
+  },
+
+  me: async ({ google, person }, use) => {
+    google.user('sam@example.com', { name: 'Sam Rivers' });
+    await use(await person('sam@example.com'));
+  },
+  context: async ({ me }, use) => use(me.context),
+  page: async ({ me }, use) => use(me.page),
+  app: async ({ me }, use) => use(me.app),
+
+  seed: async ({ google, load }, use) => {
+    const { seedVault } = await load<typeof import('@deedbox/app/test/seed.ts')>('/test/seed.ts');
+    await use((person, spec, o) => seedVault(google, person.user, spec, o));
+  },
+
+  advance: async ({ browser, time }, use) => {
+    await use(async (ms) => {
+      const contexts = browser.contexts();
+      await time.skip(ms, () => Promise.all(contexts.map((c) => c.clock.fastForward(ms))));
+    });
+  },
+
+  chapter: async ({ me, recorder }, use) => {
+    await use((title, body) =>
+      base.step(title, () => (recorder ? recorder.chapter(title, me.page, body) : body())),
+    );
+  },
+  picture: async ({ me, recorder }, use) => {
+    await use(async (name, page = me.page) => recorder?.picture(name, page));
+  },
 });
 
-export { expect } from '@playwright/test';
+export { expect };
