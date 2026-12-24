@@ -14,7 +14,7 @@ import { exclusively, show } from '../sync/items.ts';
 import { createLog } from '../sync/log.ts';
 import type { Log } from '../sync/log.ts';
 import { fence, upcast } from '../sync/migrate.ts';
-import { activityFile, completeVault } from './bootstrap.ts';
+import { activityFile, completeVault, keepMembers } from './bootstrap.ts';
 import { collect } from './find.ts';
 import type { AccessDoc, ActivityEvent, ManifestDoc, Member, PrefsDoc } from './formats.ts';
 import { createModel } from './model.ts';
@@ -118,19 +118,20 @@ export async function createVault(
   const driveId = parent?.driveId ?? null;
   // Taken first, so that the new household opens from the cache and the first poll finds the rest.
   const cursor = await app.drive.startPageToken(driveId ?? undefined);
-  const [id = ''] = await app.drive.ids(1);
+  const [id = '', doc = ''] = await app.drive.ids(2);
+  if (o.members) await keepMembers(app, id, o.members);
   const root = await app.drive.createFolder({
     id,
     name: o.name,
     parents: [parent?.id ?? 'root'],
-    appProperties: writeTags({ kind: 'vault', vault: id }),
+    appProperties: writeTags({ kind: 'vault', vault: id, doc }),
   });
   const rebuiltAt = new Date(app.clock.now()).toISOString();
   await app.cache.apply(id, { put: [{ item: root }], remove: [], cursor, rebuiltAt });
   const ref: VaultRef = { id, name: o.name, driveId, role: 'owner' };
   const v = await assemble(app, ref);
   try {
-    await completeVault(v, o.members ? { members: o.members } : {});
+    await completeVault(v);
   } finally {
     v.feed.stop();
   }

@@ -149,11 +149,15 @@ describe('createVault', () => {
 });
 
 describe('an interrupted creation', () => {
+  const members = { bob: { email: 'bob@example.com', role: 'full' } as Member };
+  const roster = (at: World) =>
+    Object.keys(at.json<AccessDoc>('Home/_system/access.json').members).toSorted();
+
   async function interrupt(at: World, n: number, answered: boolean) {
     const user = at.person('ann');
     const name = `interrupted-${n}-${answered}-${Math.random()}`;
     const app = await at.app(user, { name, ...at.dying(n, answered) });
-    const created = await createVault(app, { name: 'Home' }).then(
+    const created = await createVault(app, { name: 'Home', members }).then(
       () => true,
       () => false,
     );
@@ -175,6 +179,11 @@ describe('an interrupted creation', () => {
     expectWhole(at);
     await v.feed.rebuild();
     expect(v.model.vault.value?.folders['taxes']?.v).toBe(at.file('Home/Taxes')?.id);
+    // Only the browser that began knows who else belongs to it. It adds them when it is back.
+    const first = await at.app(user, { name });
+    await completeVault(await openVault(first, await onlyVault(first)));
+    expect(roster(at)).toEqual([user.permissionId, 'bob'].toSorted());
+    expectWhole(at);
     return created;
   }
 
@@ -194,6 +203,50 @@ describe('an interrupted creation', () => {
     },
     30_000,
   );
+
+  it('ends with one of everything when two devices finish it at once', async () => {
+    const root = (r: Request) => r.method === 'POST' && r.url.includes('/drive/v3/files?');
+    let isDead = false;
+    const dying = await w.app(ann, {
+      before() {
+        if (isDead) throw new TypeError('fetch failed');
+      },
+      after(r) {
+        isDead ||= root(r);
+      },
+    });
+    await expect(createVault(dying, { name: 'Home' })).rejects.toMatchObject({ kind: 'offline' });
+    expect(w.tree()).toEqual(['Home']);
+    const apps = [await w.app(ann), await w.app(ann)];
+    const refs = await Promise.all(apps.map(onlyVault));
+    const opened = await Promise.all(apps.map((app, i) => openVault(app, refs[i] ?? refs[0]!)));
+    await w.clock.advance(5 * MINUTE);
+    for (const v of opened) {
+      await v.feed.poll();
+      expect(v.model.vault.value?.folders['taxes']?.v).toBe(folderIds()['taxes']);
+    }
+    await w.clock.advance(5 * MINUTE);
+    expectWhole();
+  });
+
+  it('is not made twice by a device that opens it while it is being made', async () => {
+    const second = await w.app(ann);
+    let opening: Promise<OpenVault> | undefined;
+    const first = await w.app(ann, {
+      after() {
+        if (w.tree().length === 0) return;
+        opening ??= onlyVault(second).then((ref) => openVault(second, ref));
+      },
+    });
+    const ref = await createVault(first, { name: 'Home' });
+    const opened = [await openVault(first, ref), await opening];
+    await w.clock.advance(5 * MINUTE);
+    expectWhole();
+    for (const v of opened) {
+      await v?.feed.poll();
+      expect(v?.model.vault.value?.folders['taxes']?.v).toBe(w.file('Home/Taxes')?.id);
+    }
+  });
 
   it('is finished at once when a folder is asked for, not only in the background', async () => {
     const { name } = await interrupt(w, 6, false);
@@ -231,6 +284,17 @@ describe('a household that lost something', () => {
     expectWhole();
     expect(await asked).toBe(folderIds()['taxes']);
     expect(folderIds()).toEqual({ ...before, taxes: w.file('Home/Taxes')?.id });
+  });
+
+  it('gets back a document that was deleted for good or put in the trash', async () => {
+    const { drive } = await w.app(ann);
+    const links = w.file('Home/_system/links.json')?.id ?? '';
+    await drive.update(links, { trashed: true });
+    await drive.delete(w.file('Home/_system/score.json')?.id ?? '');
+    await completeVault(await w.open(ann, ref));
+    expectWhole();
+    expect(w.file('Home/_system/links.json')?.id).toBe(links);
+    expect(w.json('Home/_system/score.json')).toEqual({ schema: 1, kind: 'score' });
   });
 
   it('a member does not replace a folder that is only not granted to them', async () => {

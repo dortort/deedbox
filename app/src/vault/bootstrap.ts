@@ -1,14 +1,17 @@
 import { registry } from '@deedbox/registry';
-import type { DriveItem } from '../google/drive.ts';
+import type { App } from '../app.ts';
+import type { DriveItem, NewItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import { isMissing, RECHECK_MS } from '../sync/converge.ts';
+import type { Json } from '../core/json.ts';
 import type { DocRef, Editor } from '../sync/docs.ts';
+import { CURRENT_SCHEMA } from '../sync/migrate.ts';
 import { live } from '../sync/registers.ts';
 import { findTagged } from './find.ts';
-import type { Member, Register } from './formats.ts';
+import type { AccessDoc, Member, Register, VaultDoc } from './formats.ts';
 import { oldestFirst } from './model.ts';
 import type { OpenVault } from './open.ts';
-import { writeTags } from './tags.ts';
+import { readTags, writeTags } from './tags.ts';
 import type { Tags } from './tags.ts';
 
 /** Keys of `vault.json.folders` that are not category IDs, with the folder each one is in. */
@@ -45,6 +48,7 @@ function folderSpecs(): FolderSpec[] {
 }
 
 const DOCUMENTS = ['access', 'links', 'score'] as const;
+const KINDS = [...DOCUMENTS, 'activity'] as const;
 
 function activityName(memberId: string): string {
   return `${memberId}.jsonl`;
@@ -73,6 +77,26 @@ function isOriginal(v: OpenVault, register: Register<string>): boolean {
   return Date.parse(register.t) - Date.parse(created) < RECHECK_MS;
 }
 
+const partitionOf = (vaultId: string) => `creating/${vaultId}`;
+
+/**
+ * Keeps who else a new household belongs to until its roster is saved. Nothing on Drive could tell
+ * a later run, should this one be interrupted.
+ */
+export function keepMembers(
+  { cache }: App,
+  vaultId: string,
+  members: Record<string, Member>,
+): Promise<void> {
+  const kept = { item: { id: vaultId } as DriveItem, doc: members as unknown as Json };
+  return cache.apply(partitionOf(vaultId), { put: [kept], remove: [] });
+}
+
+async function keptMembers({ app, id }: OpenVault): Promise<Record<string, Member> | null> {
+  const [kept] = await app.cache.loadVault(partitionOf(id));
+  return (kept?.doc ?? null) as Record<string, Member> | null;
+}
+
 const running = new WeakMap<OpenVault, Promise<void>>();
 
 /**
@@ -80,20 +104,19 @@ const running = new WeakMap<OpenVault, Promise<void>>();
  * Safe to repeat: every ID is written down before anything is made with it. A new category takes
  * more than a minute, because its ID has to be settled between all devices first.
  */
-export function completeVault(
-  v: OpenVault,
-  o: { members?: Record<string, Member> } = {},
-): Promise<void> {
+export function completeVault(v: OpenVault): Promise<void> {
   let run = running.get(v);
   if (!run) {
-    run = complete(v, o.members ?? {}).finally(() => running.delete(v));
+    run = complete(v).finally(() => running.delete(v));
     running.set(v, run);
   }
   return run;
 }
 
-async function complete(v: OpenVault, members: Record<string, Member>): Promise<void> {
-  if (v.role === 'partial' || isComplete(v)) return;
+async function complete(v: OpenVault): Promise<void> {
+  if (v.role === 'partial') return;
+  const members = v.role === 'owner' ? await keptMembers(v) : null;
+  if (!members && isComplete(v)) return;
   // Before the lock, so that a tab without a token does not hold up another.
   await v.app.auth.token();
   await v.app.locks.run(`vault:${v.id}`, async () => {
@@ -101,7 +124,8 @@ async function complete(v: OpenVault, members: Record<string, Member>): Promise<
     const open = await ensureFolders(v);
     // Only the owner's app has a grant for everything it made. For anybody else a document that
     // seems to be missing may just not be granted yet.
-    if (v.role === 'owner') await ensureDocuments(v, members);
+    if (v.role === 'owner') await ensureDocuments(v, members ?? {});
+    if (members) await ensureMembers(v, members);
     if (open.length > 0) await settleFolders(v, open);
   });
 }
@@ -128,7 +152,7 @@ async function savedDoc(v: OpenVault, fileId: string): Promise<void> {
 }
 
 async function ensureVaultDoc(v: OpenVault): Promise<void> {
-  const { app, docs, feed, model } = v;
+  const { app, feed, model } = v;
   let [item] = model.items('vaultdoc');
   if (!item) {
     [item] = (await findTagged(v, { kind: 'vaultdoc' })).toSorted(oldestFirst);
@@ -137,22 +161,52 @@ async function ensureVaultDoc(v: OpenVault): Promise<void> {
   if (item) return savedDoc(v, item.id);
 
   const specs = folderSpecs();
-  const [fileId = '', ...ids] = await app.drive.ids(specs.length + 1);
-  const root = model.item(v.id);
+  const known = readTags(model.item(v.id)?.appProperties)?.doc;
+  const ids = await app.drive.ids(specs.length + KINDS.length + 1);
+  const fileId = known ?? ids[specs.length + KINDS.length] ?? '';
+  const t = new Date(now(v)).toISOString();
+  // Not through `docs.edit`: another device may be at the same point, and merging both would mix
+  // their folder IDs. Of two files made under one ID, the first one counts, whole.
+  const register = (value: string) => ({ v: value, t, by: v.me });
+  const doc: Partial<VaultDoc> = {
+    schema: CURRENT_SCHEMA,
+    kind: 'vault',
+    id: v.id,
+    createdAt: t,
+    mode: v.driveId ? 'shared-drive' : 'my-drive',
+    documents: Object.fromEntries(KINDS.map((kind, i) => [kind, ids[specs.length + i]])),
+    name: register(model.item(v.id)?.name ?? ''),
+    folders: Object.fromEntries(specs.map(({ key }, i) => [key, register(ids[i] ?? '')])),
+  };
   const create = {
+    id: fileId,
     name: 'vault.json',
     parents: [v.id],
     mimeType: 'application/json',
     appProperties: writeTags({ kind: 'vaultdoc', vault: v.id }),
   };
-  const mode = v.driveId ? 'shared-drive' : 'my-drive';
-  const createdAt = new Date(now(v)).toISOString();
-  const base = { kind: 'vault', id: v.id, createdAt, mode };
-  await docs.edit({ fileId, create, base }, (e) => {
-    e.set(['name'], root?.name ?? '');
-    specs.forEach(({ key }, i) => e.set(['folders', key], ids[i] ?? ''));
-  });
-  await savedDoc(v, fileId);
+  await makeDocument(v, create, JSON.stringify(doc));
+}
+
+/** Shows what was made, or what was there under its ID, which may be in the trash. */
+async function adopt(v: OpenVault, item: DriveItem): Promise<void> {
+  const restore = item.trashed && item.capabilities.canTrash;
+  await v.feed.ingest([restore ? await v.app.drive.update(item.id, { trashed: false }) : item]);
+}
+
+/** Several devices can do this at once. All of them end up with the file of the first. */
+async function makeDocument(v: OpenVault, create: NewItem, text: string): Promise<void> {
+  const { drive } = v.app;
+  let made: DriveItem;
+  try {
+    made = await drive.createText(create, text);
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+    // The ID of a file that was deleted for good cannot be used again.
+    const [id = ''] = await drive.ids(1);
+    made = await drive.createText({ ...create, id }, text);
+  }
+  await adopt(v, made);
 }
 
 /** False when the folder is not there for this person: not granted, or deleted for good. */
@@ -166,9 +220,7 @@ async function makeFolder(v: OpenVault, spec: FolderSpec, id: string): Promise<b
     appProperties: writeTags({ ...spec.tags, vault: v.id }),
   };
   try {
-    const made = await drive.createFolder(item);
-    const restore = made.trashed && made.capabilities.canTrash;
-    await v.feed.ingest([restore ? await drive.update(id, { trashed: false }) : made]);
+    await adopt(v, await drive.createFolder(item));
   } catch (error) {
     if (!isMissing(error)) throw error;
     return false;
@@ -198,39 +250,51 @@ async function ensureFolders(v: OpenVault): Promise<FolderSpec[]> {
 
 async function ensureDocuments(v: OpenVault, members: Record<string, Member>): Promise<void> {
   const { app, feed, model } = v;
-  const missing = [
-    ...DOCUMENTS.filter((kind) => model.items(kind).length === 0),
-    ...(activityFile(v) ? [] : (['activity'] as const)),
-  ];
+  const isThere = (kind: (typeof KINDS)[number]) =>
+    kind === 'activity' ? activityFile(v) !== undefined : model.items(kind).length > 0;
+  const missing = KINDS.filter((kind) => !isThere(kind));
   if (missing.length === 0) return;
   // An earlier run may have made them without hearing back from Drive.
-  const known = (await Promise.all(missing.map((kind) => findTagged(v, { kind })))).flat();
-  if (known.length > 0) await feed.ingest(known);
+  const found = (await Promise.all(missing.map((kind) => findTagged(v, { kind })))).flat();
+  if (found.length > 0) await feed.ingest(found);
 
-  const ids = await app.drive.ids(missing.length);
-  const make = async (kind: (typeof missing)[number], fileId: string) => {
-    const parent = registerOf(v, kind === 'activity' ? 'system.activity' : 'system')?.v ?? '';
-    const item = (name: string, mimeType: string) => ({
-      name,
-      mimeType,
-      parents: [parent],
+  const vault = model.vault.peek();
+  const fresh = await app.drive.ids(missing.length);
+  const make = async (kind: (typeof KINDS)[number], i: number) => {
+    if (isThere(kind)) return;
+    const isLog = kind === 'activity';
+    const isFounder = registerOf(v, 'inbox')?.by === v.me;
+    const known = isLog && !isFounder ? undefined : vault?.documents?.[kind];
+    const create = {
+      id: known ?? fresh[i] ?? '',
+      name: isLog ? activityName(v.me) : `${kind}.json`,
+      mimeType: isLog ? 'application/x-ndjson' : 'application/json',
+      parents: [registerOf(v, isLog ? 'system.activity' : 'system')?.v ?? ''],
       appProperties: writeTags({ kind, vault: v.id }),
-    });
-    if (kind === 'activity') {
-      if (activityFile(v)) return;
-      const create = item(activityName(v.me), 'application/x-ndjson');
-      await feed.ingest([await app.drive.createText({ ...create, id: fileId }, '')]);
-      return;
-    }
-    if (model.items(kind).length > 0) return;
-    const ref = { fileId, create: item(`${kind}.json`, 'application/json'), base: { kind } };
-    await saveDoc(v, ref, (e) => {
-      if (kind !== 'access') return;
-      const everyone = { ...members, [v.me]: owner(v) };
-      for (const [id, member] of Object.entries(everyone)) e.set(['members', id], { ...member });
-    });
+    };
+    const t = new Date(now(v)).toISOString();
+    const everyone = Object.entries({ ...members, [v.me]: owner(v) });
+    const roster = everyone.map(([id, member]) => [id, { v: member, t, by: v.me }]);
+    const doc = {
+      schema: CURRENT_SCHEMA,
+      kind,
+      ...(kind === 'access' && { members: Object.fromEntries(roster) }),
+    };
+    await makeDocument(v, create, isLog ? '' : JSON.stringify(doc));
   };
-  await Promise.all(missing.map((kind, i) => make(kind, ids[i] ?? '')));
+  await Promise.all(missing.map(make));
+}
+
+/** The roster may have been made by a device that did not know these people. */
+async function ensureMembers(v: OpenVault, members: Record<string, Member>): Promise<void> {
+  const access = v.model.items('access')[0]?.id ?? '';
+  await saveDoc(v, { fileId: access }, (e) => {
+    const known = v.docs.get<AccessDoc>(access)?.members ?? {};
+    for (const [id, member] of Object.entries(members)) {
+      if (!known[id]) e.set(['members', id], { ...member });
+    }
+  });
+  await v.app.cache.wipe(partitionOf(v.id));
 }
 
 function owner(v: OpenVault): Member {

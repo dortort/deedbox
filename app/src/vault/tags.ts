@@ -11,6 +11,7 @@ export const TAG = {
   src: 'vf.src',
   msg: 'vf.msg',
   slot: 'vf.slot',
+  doc: 'vf.doc',
 } as const;
 
 export type TagKind =
@@ -43,6 +44,8 @@ export interface Tags {
   src?: string;
   msg?: string;
   slot?: string;
+  /** On the root: the ID of `vault.json`, known before the file exists. */
+  doc?: string;
 }
 
 const MAX_BYTES = 124;

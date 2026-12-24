@@ -38,6 +38,8 @@ export interface VaultDoc {
   id: string;
   createdAt: string;
   mode: 'my-drive' | 'shared-drive';
+  /** File IDs of the other household documents, `activity` being the one of the founder. */
+  documents?: Partial<Record<'access' | 'links' | 'score' | 'activity', string>>;
   name: Register<string>;
   folders: Record<string, Register<string>>;
   order: Record<string, Register<number>>;
