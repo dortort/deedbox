@@ -16,7 +16,7 @@ import { t } from './strings.ts';
 
 export interface Refused {
   name: string;
-  why: Refusal;
+  why: Refusal | 'unreadable';
 }
 
 export interface Duplicate {
@@ -51,11 +51,11 @@ async function send(
 export async function addFiles(
   v: OpenVault,
   dest: FileDest,
-  given: Picked[] | Promise<Picked[]>,
+  picked: Picked[],
   docType: string | null,
+  unreadable: string[] = [],
 ): Promise<void> {
-  const picked = await given;
-  const refused: Refused[] = [];
+  const refused: Refused[] = unreadable.map((name) => ({ name, why: 'unreadable' }));
   const accepted: Picked[] = [];
   for (const { file, folder } of picked) {
     const why = refusalOf(file);

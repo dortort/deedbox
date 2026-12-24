@@ -233,6 +233,28 @@ describe('dropping', () => {
     await expect.poll(sent).toEqual([[{ to: 'page', pageId: 'home' }, ['a.pdf']]]);
   });
 
+  it('says which files could not be read, and adds the others', async () => {
+    setup();
+    const entry = (name: string) => ({
+      name,
+      isFile: true,
+      file: (resolve: (file: File) => void, reject: (error: Error) => void) =>
+        name === 'gone.pdf' ? reject(new DOMException('', 'NotFoundError')) : resolve(pdf(name)),
+    });
+    vi.spyOn(DataTransferItem.prototype, 'webkitGetAsEntry').mockImplementation(function (
+      this: DataTransferItem,
+    ) {
+      return entry(this.getAsFile()?.name ?? '') as unknown as FileSystemEntry;
+    });
+    drag('drop', [pdf('gone.pdf'), pdf('good.pdf')]);
+    vi.restoreAllMocks();
+    const dialog = page.getByRole('dialog', { name: 'These files were not added' });
+    await expect.element(dialog).toMatchTextContent(/gone\.pdf.*could not be read/);
+    await expectAccessible();
+    await userEvent.click(button('OK'));
+    await expect.poll(sent).toEqual([[{ to: 'inbox' }, ['good.pdf']]]);
+  });
+
   it.each(['/p/car', '/f/old', '/settings'])('does nothing on %s', async (path) => {
     setup();
     navigate(path);

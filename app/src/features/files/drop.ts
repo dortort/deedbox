@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import type { ReadonlySignal } from '@preact/signals';
 import type { App } from '../../app.ts';
+import { attempt } from '../../shell/attempt.ts';
 import { route } from '../../shell/router.ts';
 import { droppedFiles } from '../../uploads/folders.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
@@ -39,10 +40,15 @@ export function watchDrops(app: App): () => void {
     if (event.type === 'drop') {
       clear();
       if (!found) return;
-      const picked = droppedFiles(dataTransfer);
-      void import('./add.ts').then(({ addFiles }) =>
-        addFiles(found.v, found.dest, picked, found.docType),
-      );
+      const { v, dest, docType } = found;
+      const reading = droppedFiles(dataTransfer);
+      void attempt(async () => {
+        const [{ addFiles }, { picked, unreadable }] = await Promise.all([
+          import('./add.ts'),
+          reading,
+        ]);
+        await addFiles(v, dest, picked, docType, unreadable);
+      });
       return;
     }
     dataTransfer.dropEffect = found ? 'copy' : 'none';

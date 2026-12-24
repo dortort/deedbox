@@ -9,41 +9,61 @@ function isLitter(name: string): boolean {
   return /^(\.|~\$)|^(thumbs\.db|desktop\.ini)$/i.test(name);
 }
 
-async function childrenOf(folder: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {
+export interface Dropped {
+  picked: Picked[];
+  /** Names of files and folders that are gone meanwhile, or that the browser may not read. */
+  unreadable: string[];
+}
+
+function joined(parts: Dropped[]): Dropped {
+  return {
+    picked: parts.flatMap(({ picked }) => picked),
+    unreadable: parts.flatMap(({ unreadable }) => unreadable),
+  };
+}
+
+async function childrenOf(
+  folder: FileSystemDirectoryEntry,
+): Promise<{ children: FileSystemEntry[]; isWhole: boolean }> {
   const reader = folder.createReader();
-  const all: FileSystemEntry[] = [];
+  const children: FileSystemEntry[] = [];
   for (;;) {
     // Browsers hand out a folder in parts, 100 entries at a time in Chromium.
-    const part = await new Promise<FileSystemEntry[]>((resolve, reject) =>
-      reader.readEntries(resolve, reject),
+    const part = await new Promise<FileSystemEntry[] | null>((resolve) =>
+      reader.readEntries(resolve, () => resolve(null)),
     );
-    if (part.length === 0) return all;
-    all.push(...part);
+    if (!part?.length) return { children, isWhole: part !== null };
+    children.push(...part);
   }
 }
 
-async function filesIn(entry: FileSystemEntry, folder: string): Promise<Picked[]> {
-  if (folder && isLitter(entry.name)) return [];
+async function filesIn(entry: FileSystemEntry, folder: string): Promise<Dropped> {
+  const { name } = entry;
+  if (folder && isLitter(name)) return joined([]);
   if (entry.isFile) {
-    const file = await new Promise<File>((resolve, reject) =>
-      (entry as FileSystemFileEntry).file(resolve, reject),
+    const file = await new Promise<File | null>((resolve) =>
+      (entry as FileSystemFileEntry).file(resolve, () => resolve(null)),
     );
-    return [{ file, folder }];
+    return file ? { picked: [{ file, folder }], unreadable: [] } : lost(name);
   }
-  const children = await childrenOf(entry as FileSystemDirectoryEntry);
+  const { children, isWhole } = await childrenOf(entry as FileSystemDirectoryEntry);
   children.sort((a, b) => (a.name < b.name ? -1 : 1));
-  const inside = await Promise.all(children.map((child) => filesIn(child, entry.name)));
-  return inside.flat();
+  const inside = await Promise.all(children.map((child) => filesIn(child, name)));
+  return joined(isWhole ? inside : [...inside, lost(name)]);
+}
+
+function lost(name: string): Dropped {
+  return { picked: [], unreadable: [name] };
 }
 
 /**
  * Everything that was dropped, with folders taken apart. Must be called while the event is handled,
  * because its data is gone afterwards.
  */
-export function droppedFiles(data: DataTransfer): Promise<Picked[]> {
+export async function droppedFiles(data: DataTransfer): Promise<Dropped> {
   const entries = [...data.items].flatMap((item) => item.webkitGetAsEntry() ?? []);
-  if (entries.length === 0) return Promise.resolve(chosenFiles(data.files));
-  return Promise.all(entries.map((entry) => filesIn(entry, ''))).then((all) => all.flat());
+  if (entries.length === 0) return { picked: chosenFiles(data.files), unreadable: [] };
+  return joined(await Promise.all(entries.map((entry) => filesIn(entry, ''))));
 }
 
 /** From a file input, which may have been one for folders. */

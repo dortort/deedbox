@@ -129,9 +129,10 @@ export default {
   noFolder: 'No folder',
   noMatch: 'No file matches',
   noMatchHelp: 'Try other words or fewer filters.',
-  notAdded: 'These files cannot be added',
+  notAdded: 'These files were not added',
   notAddedSize: 'Larger than {size}',
   notAddedType: 'This kind of file is not accepted',
+  notAddedUnreadable: 'It could not be read. Check that it is still there.',
   notDone: {
     one: '{n} file could not be changed. Try again.',
     other: '{n} files could not be changed. Try again.',
