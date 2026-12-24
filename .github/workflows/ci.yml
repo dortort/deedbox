@@ -50,10 +50,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm test:coverage
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache/assets
-          key: assets-${{ hashFiles('scripts/assets/**') }}
       - run: pnpm build
       - run: pnpm build:full
       - run: pnpm check:dist
@@ -62,7 +58,7 @@ jobs:
         run: |
           e2e=true
           if [ "$EVENT" = pull_request ] &&
-            ! git diff --name-only "$BASE...$HEAD" | grep -qvE '^([^/]+\.md|LICENSE)$'; then
+            ! git diff --name-only "$BASE...$HEAD" | grep -qvE '^([^/]+\.md|LICENSE|docs/.*)$'; then
             e2e=false
           fi
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
@@ -142,10 +138,6 @@ jobs:
         with:
           cache: true
           require-lockfile: true
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache/assets
-          key: assets-${{ hashFiles('scripts/assets/**') }}
       - name: Look for the pull request that tested this tree
         id: tree
         run: node scripts/tested-tree.ts
