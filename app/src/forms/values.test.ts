@@ -147,7 +147,7 @@ describe('fieldsOf', () => {
 it('names a field by its type first', () => {
   const type = pageType('insurance.renters') ?? null;
   expect(fieldLabel('propertyAddress', type)).toBe('Insured address');
-  expect(fieldLabel('propertyAddress')).toBe('Insured property');
+  expect(fieldLabel('insurer')).toBe('Insurer');
   expect(fieldLabel('someThing_new')).toBe('Some thing new');
 });
 
