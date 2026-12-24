@@ -39,11 +39,11 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `boot.ts` | Creates `App`, opens the cache, mounts the shell, starts sync and jobs | M0 |
 | `config.ts` | `config` | M0 |
 | `feature.ts`, `features.ts` | Registration contract; glob loader | M0 |
-| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `errors.ts`, `spawnWorker.ts`; `dbx.ts` (M5), `idle.ts` (M6) | M0 |
+| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `spawnWorker.ts`, `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (M6) | M0 |
 | `i18n/` | `t`, plural and Intl helpers, pseudo-locale | M0 |
-| `google/` | `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
+| `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
-| `sync/` | `registers.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts` | M0 |
+| `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
 | `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `ops/{pages,files,connections}.ts` | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
@@ -231,7 +231,9 @@ export interface Auth {
 }
 ```
 
-`gis.ts` loads `https://accounts.google.com/gsi/client` once with `loadGis()` and exposes `requestToken({ scope, prompt, hint }): Promise<TokenResult>` and `revokeToken(token)`. `TokenResult` is `{ token, expiresIn, scopes }`. A sign-in that fails rejects with `SignInError`, whose `kind` is `popup-blocked`, `cancelled`, `scope-missing` or `failed`. Gmail accounts use it directly with their own client and `include_granted_scopes: false`. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise the screen says it could not confirm and links to `myaccount.google.com/permissions`.
+`gis.ts` loads `https://accounts.google.com/gsi/client` once with `loadGis()` and exposes `requestToken({ scope, prompt, hint }): Promise<TokenResult>` and `revokeToken(token)`. `TokenResult` is `{ token, expiresIn, scopes }`. A sign-in that fails rejects with `SignInError`, whose `kind` is `popup-blocked`, `cancelled`, `scope-missing` or `failed`. Gmail accounts use it directly with their own client and `include_granted_scopes: false`. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise, or when the app-data files could not be deleted, the screen says it could not confirm and links to `myaccount.google.com/permissions`.
+
+`drive.install` may be refused; the other two scopes may not. Signing out rejects waiting requests. The caller must close the open vault (`feed.stop()`, `app.vault.value = null`) before `signOut` and `disconnect`, and when `signIn` returns another account.
 
 ### HTTP
 
@@ -251,9 +253,10 @@ export class GoogleError extends Error { kind: GoogleErrorKind; status: number; 
 
 - 401: invalidate, wait for a token, replay once. A request that brought its own `token` is not replayed.
 - 429, 5xx, 403 `rateLimitExceeded` or `userRateLimitExceeded`: full jitter, base 1 s, cap 32 s, 6 tries. `sharingRateLimitExceeded` is not retried.
-- 404 and 403 `appNotAuthorizedToFile` both map to `no-access`.
+- 404, 403 `appNotAuthorizedToFile` and 403 `insufficientFilePermissions` map to `no-access`.
+- No answer, or none within `timeoutMs`, is `offline` and is not retried. `timeoutMs` ends when the response starts, except for `json()`, so a large download is not cut off.
 - At most six requests at once; uploads have their own pool of two.
-- `Date` response headers feed `serverOffset()`, used for stamps. It belongs to the client, not the module, so that tests can hold several people with different clocks.
+- `Date` response headers feed `serverOffset()`, used for stamps. They have whole seconds, so they only bound the offset, and it stays 0 while both clocks agree to the second. It belongs to the client, not the module, so that tests can hold several people with different clocks.
 
 ### Drive
 
@@ -282,7 +285,7 @@ export interface Drive {
 }
 ```
 
-Every call sends `supportsAllDrives=true`; lists add `includeItemsFromAllDrives=true`. Permission writes on one item run in sequence. `create*` treats 409 on a pre-generated ID as success after `get`. In `PermissionUpdate`, `expirationTime: null` is sent as the query parameter `removeExpiration=true`. Every list query adds `trashed=false`.
+Every call that knows the parameter sends `supportsAllDrives=true` (`about`, `generateIds` and `revisions.*` do not); lists add `includeItemsFromAllDrives=true`. Permission writes on one item run in sequence. `create*` treats 409 on a pre-generated ID as success after `get`. In `PermissionUpdate`, `expirationTime: null` is sent as the query parameter `removeExpiration=true`. Every list query adds `trashed=false`.
 
 `DriveItem` holds the fields in one constant, `ITEM_FIELDS`: `id name originalFilename mimeType parents appProperties size md5Checksum sha256Checksum headRevisionId createdTime modifiedTime trashed ownedByMe owners lastModifyingUser driveId webViewLink thumbnailLink shortcutDetails capabilities(canEdit,canTrash,canDelete,canShare,canAddChildren) permissionIds hasAugmentedPermissions inheritedPermissionsDisabled`.
 
@@ -531,21 +534,22 @@ IndexedDB `deedbox`, one per origin, is wiped when a different account signs in:
 | `items` | `[vaultId, itemId]` | sealed `{ item: DriveItem, doc?: Json }` |
 | `blobs` | `fileId` | sealed bytes, plus plain `vaultId, md5, size, usedAt, critical` |
 | `drafts` | `id` | sealed scan pages and shared files not yet uploaded; never evicted |
-| `outbox` | auto | sealed `{ fileId, patch, create?, uploadedAt?, head? }` |
-| `events` | auto | sealed activity events not yet flushed |
+| `outbox` | auto | sealed `{ fileId, patch, create?, uploadedAt?, createdAt }`, plus plain `vaultId` |
+| `events` | auto | sealed activity events not yet confirmed, plus plain `vaultId` |
 | `cursors` | `vaultId` | `{ token, rebuiltAt }` |
 
 Sealed means `{ iv, c }`, AES-256-GCM under the cache key.
 
-The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a single store and a fixed version, so an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as the cache key is available. The app-lock screen says how many files are waiting. `wipe()` without a vault clears both databases.
+The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a fixed version, 1, and a single store, `files`, with key path `id` and a `Draft` of kind `shared` as its value (`openIncoming` in `store/db.ts`). So an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as the cache key is available. The app-lock screen says how many files are waiting. `wipe()` without a vault clears both databases.
 
 ```ts
 // store/cache.ts
 export interface Cache {
+  name: string;                                                       // of the database, and of the BroadcastChannel between its tabs
   session: { get(): Promise<Session | null>; set(s: Session): Promise<void> };
   loadVault(vaultId: string): Promise<CachedItem[]>;                  // decrypted
   cursor(vaultId: string): Promise<{ token: string; rebuiltAt: string } | null>;
-  apply(vaultId: string, c: { put: CachedItem[]; remove: string[]; cursor?: string; outbox?: OutboxEntry; events?: ActivityEvent[] }): Promise<void>; // one transaction
+  apply(vaultId: string, c: { put: CachedItem[]; remove: string[]; cursor?: string; rebuiltAt?: string; outbox?: OutboxEntry & { key?: number }; events?: ActivityEvent[] }): Promise<void>; // one transaction; a cursor without rebuiltAt keeps the old time; an outbox key replaces that entry
   outbox(vaultId: string): Promise<(OutboxEntry & { key: number })[]>; dropOutbox(key: number): Promise<void>;
   events(vaultId: string): Promise<(ActivityEvent & { key: number })[]>; dropEvents(keys: number[]): Promise<void>;
   blob(fileId: string): Promise<Blob | null>; sealBlob(fileId: string, b: Blob, m: BlobMeta): Promise<void>;
@@ -570,7 +574,11 @@ export interface PrivateStore {
 
 ```ts
 // sync/docs.ts
-export interface DocRef { fileId: string; create?: NewItem }  // create: made on first flush if absent
+export interface DocRef {
+  fileId: string;
+  create?: NewItem;                                           // made on first flush if absent
+  base?: { [key: string]: Json };                             // members of a new document that are not registers: kind, id, createdAt
+}
 export interface Docs {
   get<T>(fileId: string): T | undefined;                      // cached, upcast
   edit<T>(ref: DocRef, change: (e: Editor, current: T | undefined) => void): Promise<void>;
@@ -580,7 +588,7 @@ export interface Docs {
   overruled: ReadonlySignal<Overruled[]>;                     // local values that lost a merge
 }
 export interface Editor {
-  set(path: string[], v: Json, extra?: { src?: string; by?: string; sensitive?: true }): void;
+  set(path: string[], v: Json, extra?: { src?: string; by?: string; sensitive?: true; e?: Sealed }): void; // with e, v is not stored
   del(path: string[]): void;
 }
 export type Items = Signal<ReadonlyMap<string, CachedItem>>;  // by Drive ID
@@ -590,7 +598,7 @@ export function createDocs(d: SyncDeps, vaultId: string, items: Items): Docs;
 
 `openVault` makes one `Items` signal per vault and gives it to the documents, the feed and the model. The feed and the documents write it, and the model is computed from it. `vaultId` is the cache partition; the private store uses `private`.
 
-`edit` stamps registers (`t = max(now + serverOffset, replaced.t + 1 ms)`), updates the cache and the outbox in one transaction, and resolves then. `Editor` must be used for every change; nothing writes a register by hand.
+`edit` stamps registers (`t = max(now + serverOffset, replaced.t + 1 ms)`), updates the cache and the outbox in one transaction, and resolves then. The save starts by itself, and so do the later check and every retry, so nobody has to call `flush` after an edit; `openVault` calls it once for what an earlier tab left. An edit that sets a register to the value it has writes nothing, whoever wrote that value. `Editor` must be used for every change; nothing writes a register by hand.
 
 Flush, per file, under Web Lock `doc:<fileId>`:
 
@@ -598,13 +606,17 @@ Flush, per file, under Web Lock `doc:<fileId>`:
 2. `next = merge(upcast(remote), patch)`. If nothing changes, go to 5.
 3. Upload, abort at 30 s, keep the returned head.
 4. Read the head. If it moved and the patch is not covered, repeat from 1, at most 5 times, then report `waiting`.
-5. At least 60 s later, or at the next open, read the head again. Drop the outbox entry only if the patch is covered. Entries expire after 30 days.
+5. At least 60 s later, in this tab or the next one, read the content again. Drop the outbox entry only if the patch is covered; otherwise go to 2. Entries expire after 30 days.
+
+`state` is `saved` from step 4 on, `waiting` while the network, the sign-in or a newer schema holds up a save. A tab waits for its token before it takes a lock, so that it never holds up a tab that can save. A passing error is retried after 30 s. `flush` does not wait for a sign-in.
 
 Autosave: text inputs call `edit` after 2 s idle and on blur.
 
-`sync/feed.ts`: `createFeed(deps, vaultRef, items)` with `rebuild()`, `poll()`, `ingest(ids: string[])`, `status`. Order of a rebuild: start token, tag listing, replay. The leader tab holds Web Lock `feed:<vaultId>`; others receive changes through `BroadcastChannel('deedbox')`.
+`sync/feed.ts`: `createFeed(deps, vaultRef, items)` with `rebuild()`, `poll()`, `ingest(ids: string[])`, `status`. Order of a rebuild: start token, tag listing, replay. The tab that rebuilds or polls holds Web Lock `feed:<vaultId>` for that run, a second poll meanwhile does nothing, and the other tabs receive the result through `BroadcastChannel(cache.name)`, which is `deedbox` in the app. Every module that talks between tabs must use `cache.name`, so that tests can hold several browsers in one process.
 
-`sync/log.ts`: `createLog(deps, { fileId, create?, vaultId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`.
+The feed has no timer and no DOM access: `boot.ts` polls on open, on focus and every 30 s while visible. `poll` rebuilds when there is no cursor, when Drive refuses it and after 7 days. It resolves when the network or the sign-in is missing, and `status` says so; after a new sign-in it catches up by itself. `rebuild` rejects. Create the feed before reading `cache.loadVault`, and keep what it has put into `items` meanwhile. `items` holds upcast documents, so whoever fills it from the cache calls `upcast`.
+
+`sync/log.ts`: `createLog(deps, { fileId, create?, vaultId, space })` with `append(event)`, `read(): Promise<ActivityEvent[]>`, `flush()`. It flushes after 10 idle seconds and at 20 events; the caller flushes when the tab hides. `read` gives the live file and what is unsent. Archives lie beside the live file with its tags, named `<yyyy-mm>.` and its name, and can repeat events, so readers join by ID.
 
 `sync/migrate.ts`: `CURRENT_SCHEMA`, `migrations`, `upcast(doc)`, `fence: ReadonlySignal<boolean>`. When a document's schema is higher than `CURRENT_SCHEMA`, `edit` rejects with `NewerSchema` and the shell shows "Reload to update".
 
@@ -963,6 +975,8 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 | End to end | Playwright, built `dist/` | Whole flows, CSP, service worker, accessibility |
 | Contract | Vitest, opt-in | The fake's contract suite against a real account |
 
+`openDevice(google, user, { clock })` in `app/test/device.ts` gives an integration test the real clients and cache of one signed-in person. `testClock().advance(ms)` runs what is due.
+
 Gate: 90% lines and 85% branches over `app/src/**/*.ts`, `registry/**/*.ts`, `scripts/csp.ts`, excluding `*.tsx` and the browser-only files below, which are listed one by one in the Vitest configuration. The report prints coverage per directory. A file that still contains a `not implemented` body is left out, so the gate starts for each file when it is written.
 
 | Excluded | Covered by |
@@ -1121,7 +1135,7 @@ export interface PermissionUpdate { role?: string; expirationTime?: string | nul
 export interface Feed { status: ReadonlySignal<'idle' | 'syncing' | 'waiting' | 'offline'>; rebuild(): Promise<void>; poll(): Promise<void>; ingest(ids: string[]): Promise<{ found: string[]; missing: string[] }>; stop(): void }
 export interface Log { append(e: ActivityEvent): Promise<void>; read(): Promise<ActivityEvent[]>; flush(): Promise<void> }
 export interface Overruled { fileId: string; path: string[]; mine: Register; theirs: Register }
-export interface OutboxEntry { fileId: string; patch: Json; create?: NewItem; uploadedAt?: string; head?: string; createdAt: string }
+export interface OutboxEntry { fileId: string; patch: Json; create?: NewItem; uploadedAt?: string; createdAt: string }
 export interface BlobMeta { vaultId: string; md5: string; size: number; usedAt: string; critical: boolean }
 export interface Locks { run<T>(name: string, fn: () => Promise<T>, o?: { ifAvailable?: boolean }): Promise<T | undefined> }
 export interface Found { kind: 'date' | 'iban' | 'vin' | 'mrz' | 'swift' | 'sortcode'; value: string; start: number; end: number; warning?: string }
