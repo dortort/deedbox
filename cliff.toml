@@ -22,6 +22,8 @@ filter_commits = true
 tag_pattern = "v[0-9].*"
 sort_commits = "oldest"
 commit_parsers = [
+  # Tooling is of no interest to the people who use Deedbox.
+  { message = '^\w+\((fake-google|scripts|e2e|ci|foundation)\)', skip = true },
   { message = "^feat", group = "<!-- 0 -->Added" },
   { message = "^fix", group = "<!-- 1 -->Fixed" },
   { message = "^perf", group = "<!-- 2 -->Faster" },

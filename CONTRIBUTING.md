@@ -18,7 +18,7 @@ Read [the architecture](docs/architecture.md). It is the contract between the pa
 
 ## Commits
 
-Write [Conventional Commits](https://www.conventionalcommits.org): `type(scope): subject`, in the imperative, in lower case, without a full stop. Types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`. Add a body only when the reason is not obvious. The changelog is made from `feat`, `fix` and `perf` commits, so write those subjects for the people who use Deedbox.
+Write [Conventional Commits](https://www.conventionalcommits.org): `type(scope): subject`, in the imperative, in lower case, without a full stop. Types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`. Add a body only when the reason is not obvious. The changelog is made from `feat`, `fix` and `perf` commits, so write those subjects for the people who use Deedbox. Use `build`, `test` or `chore` for tooling. Commits with the scope `fake-google`, `scripts`, `e2e`, `ci` or `foundation` never appear there.
 
 Keep each commit small, with its tests passing. Pull requests are merged by rebase, so your commits land as you wrote them.
 
