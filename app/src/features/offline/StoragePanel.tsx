@@ -5,7 +5,6 @@ import { formatBytes } from '../../i18n/format.ts';
 import { onDevice, readCopies } from '../../offline/copies.ts';
 import { t } from '../../offline/strings.ts';
 import { Button } from '../../ui/Button.tsx';
-import { Card } from '../../ui/Card.tsx';
 import styles from './StoragePanel.module.css';
 
 interface Use {
@@ -47,7 +46,7 @@ export default function StoragePanel(): VNode {
   };
 
   return (
-    <Card title={t('onThisDevice')}>
+    <div class={styles.panel}>
       {use && (
         <p>
           {use.count > 0
@@ -63,6 +62,6 @@ export default function StoragePanel(): VNode {
         )}
         {use && !use.persisted && <Button onClick={() => void ask()}>{t('askToKeep')}</Button>}
       </div>
-    </Card>
+    </div>
   );
 }

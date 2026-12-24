@@ -10,7 +10,7 @@ export default defineFeature({
     {
       slot: 'settings.section',
       id: 'storage',
-      order: 60,
+      order: 500,
       title: () => t('onThisDevice'),
       load: () => import('./StoragePanel.tsx'),
     },

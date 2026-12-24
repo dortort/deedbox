@@ -8,6 +8,7 @@ import { readCopies } from '../../offline/copies.ts';
 import type { Copy } from '../../offline/copies.ts';
 import { OfflineMark } from '../../offline/OfflineMark.tsx';
 import type { Cache } from '../../store/cache.ts';
+import { Card } from '../../ui/Card.tsx';
 import StoragePanel from './StoragePanel.tsx';
 
 const copy = (fileId: string): Copy => ({
@@ -28,7 +29,9 @@ function show(persisted: boolean, agrees = true) {
   const persist = vi.spyOn(navigator.storage, 'persist').mockResolvedValue(agrees);
   mount(
     <AppContext.Provider value={{ cache } as App}>
-      <StoragePanel />
+      <Card title="On this device">
+        <StoragePanel />
+      </Card>
       <OfflineMark fileId="passport" />
     </AppContext.Provider>,
   );

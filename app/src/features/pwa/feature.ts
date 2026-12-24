@@ -11,7 +11,7 @@ export default defineFeature({
     {
       target: 'account',
       id: 'install',
-      order: 80,
+      order: 800,
       title: () => t('install'),
       icon: 'download',
       when: canInstall,
@@ -22,7 +22,7 @@ export default defineFeature({
     {
       slot: 'banner',
       id: 'offline',
-      order: 10,
+      order: 100,
       title: () => t('offline'),
       when: ({ vault }) => vault !== null && !vault.editable.value && !fence.value,
       load: loadOffline,
@@ -30,7 +30,7 @@ export default defineFeature({
     {
       slot: 'home.card',
       id: 'install',
-      order: 90,
+      order: 900,
       title: () => t('hintTitle'),
       when: ({ vault }) => wantsHint(vault),
       load: () => import('./InstallHint.tsx'),
@@ -38,7 +38,7 @@ export default defineFeature({
     {
       slot: 'settings.section',
       id: 'install',
-      order: 50,
+      order: 600,
       title: () => t('install'),
       when: canInstall,
       load: () => import('./InstallPanel.tsx'),

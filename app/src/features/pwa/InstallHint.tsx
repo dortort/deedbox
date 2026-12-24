@@ -1,14 +1,13 @@
 import type { VNode } from 'preact';
 import type { SlotProps } from '../../feature.ts';
 import { Button } from '../../ui/Button.tsx';
-import { Card } from '../../ui/Card.tsx';
 import { closeHint, install } from './install.ts';
 import { t } from './strings.ts';
-import styles from './InstallHint.module.css';
+import styles from './panels.module.css';
 
 export default function InstallHint(p: SlotProps['home.card']): VNode {
   return (
-    <Card title={t('hintTitle')}>
+    <div class={styles.panel}>
       <p>{t('hintWhy')}</p>
       <div class={styles.buttons}>
         <Button variant="primary" onClick={() => void install()}>
@@ -18,6 +17,6 @@ export default function InstallHint(p: SlotProps['home.card']): VNode {
           {t('notNow')}
         </Button>
       </div>
-    </Card>
+    </div>
   );
 }
