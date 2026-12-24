@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { App } from '../app.ts';
+import { settle } from '../core/testing.ts';
 import { fence, upcast } from '../sync/migrate.ts';
 import { completeVault, householdFolder } from './bootstrap.ts';
 import type { AccessDoc, ActivityEvent, Member, VaultDoc } from './formats.ts';
@@ -654,6 +655,28 @@ describe('an open household', () => {
     await openVault(next, { ...v, name: 'Home' });
     await w.clock.advance(0);
     expect(events().map(({ type }) => type)).toEqual(['vault.settings', 'vault.export']);
+  });
+
+  it('keeps events of one instant in the order they happened', async () => {
+    const types = Array.from({ length: 8 }, (_, i) => `test.${i}`);
+    for (const type of types) v.log({ type });
+    await w.clock.advance(11 * SECOND);
+    expect(events().map(({ type }) => type)).toEqual(types);
+  });
+
+  it('stores an event only after the one before it, also when that one is slow or fails', async () => {
+    const { cache } = v.app;
+    const apply = cache.apply.bind(cache);
+    vi.spyOn(cache, 'apply').mockImplementation(async (id, change) => {
+      const type = change.events?.[0]?.type;
+      if (type === 'test.slow') await settle(5);
+      if (type === 'test.failing') throw new Error('disk full');
+      await apply(id, change);
+    });
+    for (const type of ['test.slow', 'test.failing', 'test.last']) v.log({ type });
+    await w.clock.advance(0);
+    const stored = await cache.events(v.id);
+    expect(stored.map(({ type }) => type)).toEqual(['test.slow', 'test.last']);
   });
 
   it('completing it again asks Drive nothing', async () => {

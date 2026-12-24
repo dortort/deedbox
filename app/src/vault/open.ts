@@ -218,6 +218,8 @@ function editableWhile(feed: Feed): ReadonlySignal<boolean> {
 function createActivity(v: OpenVault): OpenVault['log'] {
   const { app, model } = v;
   let log: Promise<Log | null> | null = null;
+  let written = Promise.resolve();
+  let last = 0;
 
   const openLog = async (): Promise<Log | null> => {
     let file = activityFile(v);
@@ -254,10 +256,13 @@ function createActivity(v: OpenVault): OpenVault['log'] {
     void log.then((opened) => opened?.flush()).catch(() => {});
   }
   return (e) => {
-    const t = new Date(app.clock.now() + app.http.serverOffset()).toISOString();
+    // Events are sorted by time and then by a random ID, so no two may share a time.
+    last = Math.max(app.clock.now() + app.http.serverOffset(), last + 1);
+    const t = new Date(last).toISOString();
     const title = titleOf(e);
     const event = { id: uuid(), t, by: v.me, ...e, ...(title !== undefined && { title }) };
-    void write(event).catch(() => {});
+    // Sealing takes a varying time, so writes that overlap could be stored in another order.
+    written = written.then(() => write(event)).catch(() => {});
   };
 }
 
