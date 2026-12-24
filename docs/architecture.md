@@ -134,6 +134,8 @@ The record screen puts each `page.section` panel into a card with its `title()`,
 
 An `activity` describer says what was done without naming who did it, for example `connected “House policy” to “Sam”`, because the screen that lists events adds the person and the time.
 
+A `banner` panel whose elements float over the screen marks each of them with `data-floating`, so that the banners leave no gap for it.
+
 ### Routes
 
 | Path | Feature | Path | Feature |
@@ -696,9 +698,10 @@ trashPage(v, pageId): Promise<void>;  restorePage(v, pageId): Promise<void>;
 reorderPages(v, category, pageIds: string[]): Promise<void>;
 // vault/ops/files.ts
 export type FileDest = { to: 'inbox' } | { to: 'page'; pageId: string; folderId?: string; slot?: string };
-uploadTo(v, dest: FileDest, file: File, o: { source: string; docType?: string; msg?: string; onProgress?; signal? }): Promise<string>;
+uploadTo(v, dest: FileDest, file: File, o: { source: string; docType?: string; msg?: string; id?: string; name?: string; onProgress?; signal? }): Promise<string>;
 moveFile(v, fileId, dest: FileDest): Promise<void>;                        // the entry moves with it
 linkFile(v, fileId, pageId): Promise<void>;                                // second location, with a Drive shortcut
+unlinkFile(v, fileId, pageId): Promise<void>;                              // takes it off that page again
 renameFile(v, fileId, name): Promise<void>;
 trashFile(v, fileId): Promise<void>;                                       // or marks it removed
 createFolder(v, pageId, name, o?: { slot?: string; accountId?: string; id?: string }): Promise<string>;
@@ -719,7 +722,7 @@ keepContent(v, fileId, signal?): Promise<boolean>;                         // fo
 isCritical(v, fileId): boolean;                                            // its document type is flagged `offline`
 ```
 
-`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. A second location is logged as `file.file`, and a renamed or trashed folder as `page.update` with the key `folders`.
+`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. `uploadTo` with an `id` from `drive.ids` can be repeated without leaving a second file, and `name` is shown instead of the file's own, which stays its original name. A second location is logged as `file.file`, one that is taken away as `page.update` with the key `files`, and a renamed or trashed folder as `page.update` with the key `folders`.
 
 ```ts
 // vault/ops/pages.ts; null deletes
@@ -847,8 +850,9 @@ Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`sugge
 
 ```ts
 // app/src/uploads/queue.ts (M2)
-export function enqueue(v: OpenVault, dest: FileDest, files: File[], o: { source: string; docType?: string }): Promise<string[]>; // file IDs
+export function enqueue(v: OpenVault, dest: FileDest, files: File[], o: { source: string; docType?: string; names?: ReadonlyMap<File, string> }): Promise<string[]>; // file IDs
 export const queue: ReadonlySignal<UploadItem[]>;
+export function retry(key: number): void;  export function cancel(key: number): void;
 
 // app/src/preview/Preview.tsx (M2; highlight in M3)
 export function Preview(p: { file?: VaultFile; blob?: Blob; page?: number; highlight?: { page: number; quote: string } }): VNode;
@@ -867,6 +871,8 @@ export type PdfBlock =
   | { kind: 'image'; jpeg: Blob; width: number; height: number; fullPage: true } // its own page, sized to the image
   | { kind: 'pageBreak' };
 ```
+
+The promise of `enqueue` resolves once every file is in Drive or was given up. A file that failed holds it up until somebody retries or cancels it, so a caller can keep its copy until then. While the session has ended, uploads show as `paused` and go on after the next sign-in.
 
 `highlight` marks the quote in the pdf.js text layer, ignoring differences in white space.
 
