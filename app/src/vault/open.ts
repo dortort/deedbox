@@ -175,7 +175,11 @@ async function assemble(app: App, ref: VaultRef): Promise<OpenVault> {
       me,
       role,
       model,
-      docs: createDocs(app, ref.id, items),
+      docs: createDocs(app, ref.id, items, (fileId) => {
+        const page = [...model.pages.peek().values()].find(({ recordId }) => recordId === fileId);
+        // Or the history would take it for a change that was made in Google Drive itself.
+        if (page) v.log({ type: 'record.save', page: page.id });
+      }),
       feed,
       log: () => {},
       editable: editableWhile(feed),

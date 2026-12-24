@@ -79,6 +79,41 @@ it('joins the logs of two members and an edit made in Drive', async () => {
   expect(await told(hers)).toEqual(events);
 });
 
+it('knows an edit again that reached Drive long after it was made', async () => {
+  const ref = await seedVault(w.google, sam, HOUSE);
+  await w.clock.advance(10 * MINUTE);
+  const phone = await w.open(sam, ref);
+  // As when the session has ended while somebody was writing.
+  let isDown = false;
+  const laptop = await w.open(sam, ref, {
+    before(r) {
+      if (isDown && r.url.includes('/upload/')) throw new TypeError('fetch failed');
+    },
+  });
+  isDown = true;
+  await editPage(laptop, 'sam', (e) => e.notes('Hello'));
+  await w.clock.advance(15 * MINUTE);
+  isDown = false;
+  await laptop.docs.flush();
+  await w.clock.advance(6 * MINUTE);
+  for (const v of [laptop, phone]) {
+    await v.feed.poll();
+    const events = await told(v);
+    expect(events[0]).toMatchObject({
+      type: 'page.update',
+      page: 'sam',
+      data: { keys: ['notes'] },
+    });
+    expect(events.map(({ type }) => type)).not.toContain('outside.change');
+  }
+
+  // What is changed in Drive afterwards still shows.
+  await editInDrive(sam, laptop, 'Northwind');
+  await w.clock.advance(6 * MINUTE);
+  await phone.feed.poll();
+  expect((await told(phone))[0]).toMatchObject({ type: 'outside.change', page: 'car' });
+});
+
 it('takes nothing that the app itself does for an edit in Drive', async () => {
   const v = await w.open(
     sam,
