@@ -817,11 +817,12 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 // search/index.ts
 export type SearchResult = { kind: 'page'; page: Page } | { kind: 'file'; file: VaultFile };
 export function searchIndex(v: Pick<OpenVault, 'model'>): { search(query: string): SearchResult[]; toJSON(): unknown }; // one per household
+export const findRelated: Signal<((query: string, documents: Iterable<SearchDocument>) => string[]) | null>;            // set by suggest/semantic.ts
 // search/inside.ts
 export function searchInside(v: OpenVault, query: string, signal: AbortSignal): Promise<VaultFile[]>;                    // Drive's fullText
 ```
 
-`search` returns the best first and archived records last. It brings the index up to date before it answers and reads the model as signals, so a component that calls it while rendering follows every change. `search/documents.ts` decides what is indexed, and nothing sensitive, sealed or undeclared may get in there.
+`search` returns the best first and archived records last. It brings the index up to date before it answers and reads the model as signals, so a component that calls it while rendering follows every change. `search/documents.ts` decides what is indexed, and nothing sensitive, sealed or undeclared may get in there. Records that are about the same as the query in other words come below those that have its words. `suggest/semantic.ts` finds them once the model for filing suggestions is loaded. Searching loads it from this device and never downloads it.
 
 ## 9. Registry, reading and suggestions
 
@@ -887,6 +888,13 @@ Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`sugge
 - Lines come in the order a person reads them, separated by `\n`: across a row that holds a label and its value, down a column of running text. A word cut by a hyphen at the end of a line is whole. Cells of a table in an office file are separated by a tab, and dates in a workbook read `YYYY-MM-DD`.
 - `from` is `ocr` when the page had fewer than 32 characters of its own and its picture gave more.
 - It may be called several times at once. Text recognition takes one page at a time. Cancelling stops it within the page.
+
+`suggestLocal` works in this order: phrases that settle a type and numbers that identify a record, then names and addresses, then similarity plus 0.1 x normalised BM25. It answers without the model until that has loaded and starts loading it. `suggest/embed.ts` has `loadModel(): Promise<void>`, which a job awaits before its first suggestion when it wants the better answer, and `modelState` with the progress. The promise also resolves after a failure, and the next call tries again. `scripts/assets/potion.ts` writes the model in eight parts to `/app/vendor/potion/<hash>/`, with its licence beside it. A development server has no such files, so it compares words.
+
+- `pageId` is set only when one record is clearly ahead. `types` and `pages` have one entry when the best is at least 0.10 ahead and up to three otherwise.
+- Sensitive values are only marked. `suggestLocal` does not know the file ID, so the Inbox job seals them.
+- `slotFor(pageType, docType)` in `suggest/records.ts` says which slot of the record a document goes to.
+- `institution` is a name from `registry/institutions.json`, and only while no company record has it. `newCompany(name)` in `suggest/institutions.ts` gives the record to propose.
 
 `reminders/auto.ts` holds the one rule function, `autoReminders(type: PageType, fields): { ruleId; title; due; notify; repeat }[]`, built in M3 for suggestions and used by the `auto-reminders` job in M4. Accepting writes a reminder with a `ruleId` under `auto:<ruleId>` with `auto` set, so the job finds it and adds no second one. Only a reminder a model proposed gets a UUID.
 
