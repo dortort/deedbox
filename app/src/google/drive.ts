@@ -1,4 +1,5 @@
-import type { Http } from './http.ts';
+import { GoogleError } from './http.ts';
+import type { GoogleRequest, Http } from './http.ts';
 
 export interface DriveUser {
   displayName: string;
@@ -148,6 +149,328 @@ export interface Drive {
   };
 }
 
+const API = 'https://www.googleapis.com/drive/v3';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+const FOLDER = 'application/vnd.google-apps.folder';
+const SHORTCUT = 'application/vnd.google-apps.shortcut';
+const PERMISSION_FIELDS =
+  'id,type,role,emailAddress,displayName,expirationTime,permissionDetails(inherited)';
+const REVISION_FIELDS = 'id,modifiedTime,keepForever,lastModifyingUser(displayName,permissionId)';
+
+export function filesUrl(id?: string): string {
+  return id === undefined ? UPLOAD : `${UPLOAD}/${encodeURIComponent(id)}`;
+}
+
+interface RawPermission extends Omit<Permission, 'inherited'> {
+  permissionDetails?: { inherited: boolean }[];
+}
+
+function toPermission({ permissionDetails: details = [], ...rest }: RawPermission): Permission {
+  // One entry can combine an inherited role with a direct one, and the direct one can be removed.
+  return { ...rest, inherited: details.length > 0 && details.every((entry) => entry.inherited) };
+}
+
+async function collect<T>(items: AsyncIterable<T>): Promise<T[]> {
+  const all: T[] = [];
+  for await (const item of items) all.push(item);
+  return all;
+}
+
+/** Metadata and content in one request, for the small documents the app writes itself. */
+function multipart(metadata: object, text: string, mimeType: string) {
+  const boundary = `deedbox-${crypto.randomUUID()}`;
+  const part = (type: string, body: string) =>
+    `--${boundary}\r\nContent-Type: ${type}\r\n\r\n${body}\r\n`;
+  return {
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body:
+      part('application/json; charset=UTF-8', JSON.stringify(metadata)) +
+      part(`${mimeType}; charset=UTF-8`, text) +
+      `--${boundary}--`,
+  };
+}
+
+/** A retry of a create that had already worked answers 409. */
+export async function createdBefore<T>(
+  id: string | undefined,
+  create: () => Promise<T>,
+  get: (id: string) => Promise<T>,
+): Promise<T> {
+  try {
+    return await create();
+  } catch (error) {
+    if (id !== undefined && error instanceof GoogleError && error.kind === 'conflict') {
+      return get(id);
+    }
+    throw error;
+  }
+}
+
 export function createDrive(http: Http): Drive {
-  throw new Error('not implemented');
+  let resourceKeys: ReadonlyMap<string, string> = new Map();
+  const permissionWrites = new Map<string, Promise<unknown>>();
+
+  const all = { supportsAllDrives: true };
+  const item = { ...all, fields: ITEM_FIELDS };
+
+  function file(id: string, rest = ''): { url: string; headers?: Record<string, string> } {
+    const url = `${API}/files/${encodeURIComponent(id)}${rest}`;
+    const key = resourceKeys.get(id);
+    return key ? { url, headers: { 'X-Goog-Drive-Resource-Keys': `${id}/${key}` } } : { url };
+  }
+
+  const get = (id: string) => http.json<DriveItem>({ ...file(id), query: item });
+
+  function create(m: NewItem, extra?: object): Promise<DriveItem> {
+    const send = () =>
+      http.json<DriveItem>({
+        method: 'POST',
+        url: `${API}/files`,
+        query: item,
+        json: { ...m, ...extra },
+      });
+    return createdBefore(m.id, send, get);
+  }
+
+  async function* pages<T>(r: GoogleRequest, key: string): AsyncIterable<T> {
+    let pageToken: string | undefined;
+    do {
+      const page: Record<string, unknown> = await http.json({
+        ...r,
+        query: { ...r.query, pageToken },
+      });
+      yield* (page[key] ?? []) as T[];
+      pageToken = page['nextPageToken'] as string | undefined;
+    } while (pageToken);
+  }
+
+  /** Google asks for one permission change at a time on an item, or some of them are lost. */
+  function inSequence<T>(id: string, write: () => Promise<T>): Promise<T> {
+    const before = permissionWrites.get(id) ?? Promise.resolve();
+    const now = (async () => {
+      await before.catch(() => {});
+      return write();
+    })();
+    permissionWrites.set(id, now);
+    return now;
+  }
+
+  return {
+    about: () =>
+      http.json({
+        url: `${API}/about`,
+        query: {
+          fields:
+            'user(displayName,permissionId,emailAddress,photoLink),storageQuota,canCreateDrives',
+        },
+      }),
+
+    setResourceKeys(keys) {
+      resourceKeys = keys;
+    },
+
+    get,
+
+    list: (q, { driveId, space = 'drive', orderBy } = {}) =>
+      pages<DriveItem>(
+        {
+          url: `${API}/files`,
+          query: {
+            ...all,
+            includeItemsFromAllDrives: true,
+            q: q ? `(${q}) and trashed=false` : 'trashed=false',
+            corpora: driveId ? 'drive' : 'user',
+            driveId,
+            spaces: space,
+            orderBy,
+            pageSize: 1000,
+            fields: `nextPageToken,files(${ITEM_FIELDS})`,
+          },
+        },
+        'files',
+      ),
+
+    async ids(count, space = 'drive') {
+      const { ids } = await http.json<{ ids: string[] }>({
+        url: `${API}/files/generateIds`,
+        query: { count, space },
+      });
+      return ids;
+    },
+
+    createFolder: (m) => create(m, { mimeType: FOLDER }),
+
+    createText(m, text) {
+      const send = () =>
+        http.json<DriveItem>({
+          method: 'POST',
+          url: filesUrl(),
+          query: { ...item, uploadType: 'multipart' },
+          ...multipart(m, text, m.mimeType ?? 'text/plain'),
+        });
+      return createdBefore(m.id, send, get);
+    },
+
+    replaceText(id, text, mimeType) {
+      const { body, headers } = multipart({ mimeType }, text, mimeType);
+      return http.json({
+        method: 'PATCH',
+        url: filesUrl(id),
+        query: { ...item, uploadType: 'multipart' },
+        body,
+        headers: { ...file(id).headers, ...headers },
+      });
+    },
+
+    update: (id, { addParents, removeParents, ...json }) =>
+      http.json({
+        method: 'PATCH',
+        ...file(id),
+        query: {
+          ...item,
+          addParents: addParents?.join(','),
+          removeParents: removeParents?.join(','),
+        },
+        json,
+      }),
+
+    copy(id, m) {
+      const send = () =>
+        http.json<DriveItem>({ method: 'POST', ...file(id, '/copy'), query: item, json: m });
+      return createdBefore(m.id, send, get);
+    },
+
+    createShortcut: (m, targetId) =>
+      create(m, { mimeType: SHORTCUT, shortcutDetails: { targetId } }),
+
+    delete: (id) => http.json({ method: 'DELETE', ...file(id), query: all }),
+
+    content: (id, { revisionId, signal } = {}) =>
+      http.blob({
+        ...(revisionId === undefined
+          ? { ...file(id), query: { ...all, alt: 'media' } }
+          : {
+              ...file(id, `/revisions/${encodeURIComponent(revisionId)}`),
+              query: { alt: 'media' },
+            }),
+        ...(signal && { signal }),
+      }),
+
+    async startPageToken(driveId) {
+      const { startPageToken } = await http.json<{ startPageToken: string }>({
+        url: `${API}/changes/startPageToken`,
+        query: { ...all, driveId },
+      });
+      return startPageToken;
+    },
+
+    async changes(pageToken, driveId) {
+      const page = await http.json<{
+        changes?: (Change & { changeType?: string })[];
+        nextPageToken?: string;
+        newStartPageToken?: string;
+      }>({
+        url: `${API}/changes`,
+        query: {
+          ...all,
+          includeItemsFromAllDrives: true,
+          pageToken,
+          driveId,
+          pageSize: 1000,
+          fields: `nextPageToken,newStartPageToken,changes(changeType,fileId,removed,file(${ITEM_FIELDS}))`,
+        },
+      });
+      return {
+        changes: (page.changes ?? [])
+          .filter(({ changeType }) => changeType !== 'drive')
+          .map(({ changeType: _, ...change }) => change),
+        ...(page.nextPageToken && { next: page.nextPageToken }),
+        ...(page.newStartPageToken && { newStart: page.newStartPageToken }),
+      };
+    },
+
+    revisions: (id) =>
+      collect(
+        pages<Revision>(
+          {
+            ...file(id, '/revisions'),
+            query: { pageSize: 1000, fields: `nextPageToken,revisions(${REVISION_FIELDS})` },
+          },
+          'revisions',
+        ),
+      ),
+
+    async keepRevision(id, revisionId, keepForever) {
+      await http.json({
+        method: 'PATCH',
+        ...file(id, `/revisions/${encodeURIComponent(revisionId)}`),
+        json: { keepForever },
+      });
+    },
+
+    deleteRevision: (id, revisionId) =>
+      http.json({ method: 'DELETE', ...file(id, `/revisions/${encodeURIComponent(revisionId)}`) }),
+
+    permissions: {
+      async list(id) {
+        const found = pages<RawPermission>(
+          {
+            ...file(id, '/permissions'),
+            query: {
+              ...all,
+              pageSize: 100,
+              fields: `nextPageToken,permissions(${PERMISSION_FIELDS})`,
+            },
+          },
+          'permissions',
+        );
+        return (await collect(found)).map(toPermission);
+      },
+
+      create: (id, { notify = true, emailMessage, ...json }) =>
+        inSequence(id, async () =>
+          toPermission(
+            await http.json({
+              method: 'POST',
+              ...file(id, '/permissions'),
+              query: {
+                ...all,
+                fields: PERMISSION_FIELDS,
+                // Drive refuses both parameters for a link that anyone can open.
+                ...(json.type === 'user' && {
+                  sendNotificationEmail: notify,
+                  emailMessage: notify ? emailMessage : undefined,
+                }),
+              },
+              json,
+            }),
+          ),
+        ),
+
+      update: (id, permissionId, { role, expirationTime }) =>
+        inSequence(id, async () =>
+          toPermission(
+            await http.json({
+              method: 'PATCH',
+              ...file(id, `/permissions/${encodeURIComponent(permissionId)}`),
+              query: {
+                ...all,
+                fields: PERMISSION_FIELDS,
+                removeExpiration: expirationTime === null ? true : undefined,
+              },
+              json: { role, expirationTime: expirationTime ?? undefined },
+            }),
+          ),
+        ),
+
+      delete: (id, permissionId) =>
+        inSequence(id, () =>
+          http.json({
+            method: 'DELETE',
+            ...file(id, `/permissions/${encodeURIComponent(permissionId)}`),
+            query: all,
+          }),
+        ),
+    },
+  };
 }
