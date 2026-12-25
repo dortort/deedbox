@@ -349,6 +349,17 @@ describe('ending a link', () => {
     expect(await visit(w, link.url)).toBe(403);
   });
 
+  it('works for somebody who was given the copy without the folder it is in', async () => {
+    const { w, ref, v } = await setup({ as: 'full' });
+    const olive = w.google.user('owner@example.com');
+    const before = filesOf(w);
+    const { id, link } = await make(v);
+    w.google.grant(olive, [...before, link.copyFileId]);
+    const owner = await w.open(olive, { ...ref, role: 'owner' });
+    await endLink(owner, id);
+    expect(await visit(w, link.url)).toBe(403);
+  });
+
   it('is refused while the copy is out of reach, because the link would go on working', async () => {
     const { w, ref, v } = await setup({ as: 'full' });
     const olive = w.google.user('owner@example.com');
