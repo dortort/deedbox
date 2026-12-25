@@ -39,10 +39,19 @@ it('offers every accepted ending to a file input', () => {
   expect(ACCEPT.split(',')).toEqual(expect.arrayContaining(['.pdf', '.jpeg', '.heic', '.docx']));
 });
 
-it('withType fills in a type that the browser does not know, and nothing else', async () => {
-  const unknown = withType(new File(['x'], 'photo.heic', { lastModified: 5 }));
-  expect(unknown).toMatchObject({ name: 'photo.heic', type: 'image/heic', lastModified: 5 });
-  expect(await unknown.text()).toBe('x');
-  const known = new File(['x'], 'list.csv', { type: 'application/vnd.ms-excel' });
-  expect(withType(known)).toBe(known);
+it.each([
+  ['photo.heic', '', 'image/heic'],
+  ['list.csv', 'application/vnd.ms-excel', 'text/csv'],
+  ['Statement.pdf', 'text/html', 'application/pdf'],
+])('withType goes by the name: %s of type "%s" is %s', async (name, type, mime) => {
+  const typed = withType(new File(['x'], name, { type, lastModified: 5 }));
+  expect(typed).toMatchObject({ name, type: mime, lastModified: 5 });
+  expect(await typed.text()).toBe('x');
+});
+
+it('withType leaves a file alone whose type is right, or that says nothing by its name', () => {
+  for (const name of ['Policy.pdf', 'Policy']) {
+    const known = new File(['x'], name, { type: 'application/pdf' });
+    expect(withType(known)).toBe(known);
+  }
 });

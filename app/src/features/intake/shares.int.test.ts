@@ -69,15 +69,18 @@ it('says of each file whether it can be added', async () => {
     photo(''),
     photo('image.jpg'),
     new File(['other'], 'image.jpg', { type: 'image/jpeg' }),
+    new File(['<script>'], 'Statement.pdf', { type: 'text/html' }),
     new File(['MZ'], 'setup.exe', { type: 'application/x-msdownload' }),
   ]);
   await takeIn(v.app);
   const found = await look(v, only());
+  expect(found.find(({ name }) => name === 'Statement.pdf')?.file.type).toBe(PDF);
   expect(found.map(({ name, refusal, existing }) => [name, refusal, existing?.item.name])).toEqual([
     ['Copy.pdf', null, 'Known.pdf'],
     ['Shared file.jpg', null, undefined],
     ['image.jpg', null, undefined],
     ['image (2).jpg', null, undefined],
+    ['Statement.pdf', null, undefined],
     ['setup.exe', 'type', undefined],
   ]);
 });

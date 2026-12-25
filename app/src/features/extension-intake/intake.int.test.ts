@@ -81,6 +81,13 @@ describe('what waits in the extension', () => {
     });
   });
 
+  it('is stored with the type that its name stands for', async () => {
+    await bring(scripted(new File(['<script>'], 'Statement.pdf', { type: 'text/html' })));
+    expect(inbox().map(({ name, mimeType }) => [name, mimeType])).toEqual([
+      ['Statement.pdf', 'application/pdf'],
+    ]);
+  });
+
   it('is asked for again after a tab was closed halfway', async () => {
     const from = scripted(file('a.pdf'), file('b.pdf'));
     const cut = deferred();
