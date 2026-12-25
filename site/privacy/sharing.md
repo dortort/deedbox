@@ -1,0 +1,14 @@
+---
+title: People you share with
+order: 160
+changes: [{ "date": "2026-12-25", "text": "New: what Deedbox keeps about the people who share your household, and what an invitation contains." }]
+---
+
+| Data | Where it is kept | Seen by the publisher |
+|---|---|---|
+| The name, email address and access of everyone in the household, and until when it lasts | The household's folder in Google Drive, for its owner and full members | No |
+| For each member, a list of the items they may open: their Google Drive IDs and kinds, without names or contents | The same folder. A member with access to a part of the household can see their own list only | No |
+
+An invitation is a link to the member's own list. The address you invited is in the part of the link that browsers do not send to any website. The link alone opens nothing: Google Drive decides who may read a document.
+
+Members can open what was shared with them in Google Drive as well as in Deedbox. The same goes for hidden fields: whoever may open a record can also see its sensitive values.
