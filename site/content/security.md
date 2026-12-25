@@ -16,7 +16,7 @@ Deedbox has no server that could be broken into. Your records are as safe as you
 | A changed app is published | Only tagged versions go live, after every test has passed on the same files | Whoever controls the publisher's GitHub account or address could still publish a changed app. |
 | A script tries to send your data away | The browser refuses every address that the [privacy page](/privacy/#addresses-the-app-contacts) does not list | Google is on that list, because your records are there. |
 | Your sign-in token is stolen | Keeps it only in the memory of the tab, for about an hour | Until then it opens the files that Deedbox can open, not the rest of your Drive. |
-| A folder is shared with the wrong person | Makes the folder visible to you alone | Sharing that you change in Google Drive counts too. Check it there now and then. |
+| Somebody gets access who should not have it | Shares a household only with the people you [invite](/docs/sharing-with-family/), as far as you choose. When you open the household, it compares its list of people with Google Drive and shows [what was shared outside Deedbox](/docs/sharing-with-family/#shared-outside-deedbox) | The owner and full members see this only once they open the household. What somebody has downloaded by then stays with them. |
 
 ## Integrity checks and their limits
 
