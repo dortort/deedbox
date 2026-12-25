@@ -43,6 +43,10 @@ The folder goes to the trash of Google Drive. Google deletes it for good after 3
 
 Google only lets the owner of a file delete it. Documents that other people added stay in their Google Drive.
 
+## Leave a household
+
+If a household belongs to somebody else, **Settings** has **Leave household** instead. See [Households and shared drives](/docs/households-and-shared-drives/).
+
 ## Platform checks
 
 **Settings** > **About** > **Platform checks** tries out how Google and your browser behave, with small test files. You do not need it for daily use. If you report a problem, the result can help: **Copy report** leaves out names, addresses and file IDs.
