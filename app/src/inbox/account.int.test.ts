@@ -239,6 +239,21 @@ describe('a bill', () => {
     ]);
   });
 
+  it.each([
+    ['clears its number', BILL.replace(NUMBER, '55 0101'), { accountNumber: null }],
+    ['corrects its service', BILL.replace('Electricity', 'Water'), { serviceType: 'Electricity' }],
+  ])('makes the new account that was named when the person %s', async (_, words, values) => {
+    await accepted('may.pdf');
+    // Read as it was, it fits no account that is there.
+    const said = words.includes('Water') ? words.replace(/Account.*\n/, '') : words;
+    expect((await review('june.pdf', said)).shown.account?.isApart).toBe(false);
+    await accepted('june.pdf', said, (d) => ({ ...d, accountName: 'The cabin', values }));
+    expect(shownOn().map(({ name, bills }) => [name, bills])).toEqual([
+      ['Electricity', ['may.pdf']],
+      ['The cabin', ['june.pdf']],
+    ]);
+  });
+
   it('leaves another number of the account alone', async () => {
     await known('mill', { name: 'Mill Lane', serviceType: 'Power', notes: '', number: '1' });
     const choose = (draft: Draft) => ({ ...draft, account: 'mill' });
@@ -346,6 +361,19 @@ describe('a bill that is read again', () => {
       state: 'empty',
     });
     expect(shownOn('other')).toMatchObject([{ number: NUMBER, bills: ['may.pdf'] }]);
+  });
+
+  it('stays on the record itself where a person has put it, until they choose', async () => {
+    await accepted('may.pdf', BILL, (draft) => ({ ...draft, account: NONE }));
+    const { decision: said, shown } = await again();
+    expect(shown.account?.choice).toBe(NONE);
+    if (said) await file('may.pdf', said);
+    expect(shownOn()).toEqual([]);
+    expect(fileNamed('may.pdf')).toMatchObject({ pageId: 'kent', folderId: null });
+    // On another record nobody has put it anywhere yet.
+    await editExtraction(v, fileNamed('may.pdf').id, () => {});
+    const other = await review('may.pdf', BILL, (draft) => ({ ...draft, target: 'other' }));
+    expect(other.shown.account?.choice).toBe(NEW);
   });
 
   it('takes along also an account that somebody wanted beside another', async () => {

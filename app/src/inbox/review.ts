@@ -7,6 +7,7 @@ import type { FieldRead } from '../vault/fieldLock.ts';
 import type { FieldValue } from '../vault/formats.ts';
 import type { Page, VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { billsFolderOf } from '../vault/ops/accounts.ts';
 import { matchAccount, NUMBER, SERVICE } from '../suggest/accounts.ts';
 import type { KnownAccount } from '../suggest/accounts.ts';
 import {
@@ -40,6 +41,8 @@ export interface Draft {
   target: string | null;
   /** Null until somebody types one. */
   newTitle: string | null;
+  /** Where the document is now. */
+  at: Pick<VaultFile, 'pageId' | 'folderId'>;
   /** Null for the usual place of such a document. */
   inside: Pick<Place, 'folderId' | 'slot'> | null;
   /** The ID of a service account, `NEW`, `NONE`, or null for the one that fits the document. */
@@ -80,6 +83,7 @@ export function startDraft(
     type: s?.pageType ?? null,
     target: file.pageId ?? sure ?? (offered.length > 0 ? null : makes),
     newTitle: null,
+    at: { pageId: file.pageId, folderId: file.folderId },
     inside: file.pageId !== null && file.folderId !== null ? { folderId: file.folderId } : null,
     account: null,
     accountName: null,
@@ -243,11 +247,11 @@ function accountShown(
   const { accounts, match, number, service } = proposal;
   const fitting = typeof match === 'object' ? match.id : match === 'new' ? NEW : null;
   // Where somebody has put it says more than what is printed on it.
-  const at = draft.inside && v.model.folders.value.get(draft.inside.folderId ?? '');
+  const { folderId, pageId } = draft.at;
   const present = accounts.find(
-    ({ id, folderId }) => at && (id === at.accountId || folderId === at.id),
+    (account) => folderId !== null && page && billsFolderOf(v, page.id, account)?.id === folderId,
   );
-  const choice = draft.account ?? (draft.inside ? (present?.id ?? NONE) : fitting);
+  const choice = draft.account ?? present?.id ?? (pageId === page?.id ? NONE : fitting);
   const chosen = accounts.find(({ id }) => id === choice);
   const isOpen = choice === NEW || chosen !== undefined;
 
@@ -272,8 +276,13 @@ function accountShown(
     } else if (chosen && isNumberOf(chosen, source)) same.push(def);
     else keeps = comparison.state === 'locked' ? 'locked' : 'differs';
   }
-  const said = rows.find(({ def }) => def.key === SERVICE)?.value;
-  const wanted = typeof said === 'string' && said.trim() ? said : title;
+  const saidOf = (key: string) => {
+    const said = rows.find(({ def }) => def.key === key)?.value;
+    return typeof said === 'string' && said.trim() ? said : null;
+  };
+  const wanted = saidOf(SERVICE) ?? title;
+  // Corrected, it may fit an account that it did not fit as it was read.
+  const now = matchAccount(accounts, { number: saidOf(NUMBER), service: saidOf(SERVICE) });
   return {
     choice,
     accounts,
@@ -281,7 +290,7 @@ function accountShown(
     rows,
     same,
     keeps,
-    isApart: choice === NEW && match !== 'new',
+    isApart: choice === NEW && (match !== 'new' || now !== 'new'),
   };
 }
 
