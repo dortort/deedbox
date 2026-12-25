@@ -38,8 +38,8 @@ A name in `code` is a probe. The probes marked "later" arrive with the feature t
 | [0007](decisions/0007-opt-in-ai-providers.md) | How good and how fast is reading on the device? | Manual: turn on each on-device tier, run the probe of decision 0008 and note the seconds | | | |
 | [0008](decisions/0008-extraction-and-ask-protocol.md) | How many fields does each tier get right in the bundled samples? | `extraction`, once per tier | | | |
 | [0009](decisions/0009-shared-drive-mode.md) | What is `canCreateDrives` for this edition? | `drives`. Note the Workspace edition | | | |
-| [0009](decisions/0009-shared-drive-mode.md) | Does `changes.list` with `driveId` report the changes of a shared drive? | `shared-drive-changes` (later) | | | |
-| [0010](decisions/0010-shared-drive-roles.md) | Can a Gmail account be a Content manager, and do `permissions.*` accept the ID of a drive? | `shared-drive-members` (later) as W with the address of B | | | |
+| [0009](decisions/0009-shared-drive-mode.md) | Does `changes.list` with `driveId` report the changes of a shared drive? | `shared-drive-changes` | | | |
+| [0010](decisions/0010-shared-drive-roles.md) | Can a Gmail account be a Content manager, and do `permissions.*` accept the ID of a drive? | `shared-drive-members` as W with the address of B | | | |
 | [0011](decisions/0011-drive-open-with.md) | Does Open with pass every selected file? | `open-with` | | | |
 | [0011](decisions/0011-drive-open-with.md) | Can the app write into the folder where New was used? | Manual: in Drive, New, More, Deedbox, then create a household there | | | |
 | [0012](decisions/0012-register-merge-and-outbox.md) | Can the page read Google's clock? | `date` | | | |
