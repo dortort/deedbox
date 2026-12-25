@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **confirmed by documentation**.
 
 ## Context
 
-The spec has household deletion revoke the app. Revoking drops every scope and breaks the person's other households. In My Drive only a file's owner can trash it.
+Deleting a household could also revoke the app's access, so that nothing is left. But revoking drops every scope and breaks the person's other households. In My Drive only a file's owner can trash it.
 
 ## Decision
 

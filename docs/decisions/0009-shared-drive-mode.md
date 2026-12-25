@@ -24,7 +24,7 @@ Status: accepted, 2026-12-24. Verification: **needs live-account check**. Covers
 ## Rejected
 
 - Picking the drive root: undocumented
-- Converting a My Drive vault: outside the build plan
+- Converting a My Drive vault: not part of the first version
 - Limiting access to the vault folder: access in a shared drive only widens further down the tree
 
 ## Consequences

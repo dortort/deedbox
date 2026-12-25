@@ -11,7 +11,7 @@ Several implementers work in parallel, and the build must be reproducible.
 - pnpm 12.30.1 workspaces: `app`, `site`, `registry`, `extension`, `fake-google`, `e2e`. `scripts/` holds build and repository scripts. Packages export TypeScript source; there is no package build step.
 - TypeScript 7.1.2 strict, Vite 8.4.5, Vitest 5.1.2, Playwright 1.66.1, oxlint 1.99.0 with `oxlint-tsgolint`, Prettier 3.10.3. Node 24 in CI, 22.18 or later locally. Scripts run on Node's type stripping.
 - Exact versions, frozen lockfile, one-day release-age gate, no build scripts unless allowed.
-- Two extra top-level packages: `fake-google` is shared by two test runners; `e2e` tests the built site as a whole.
+- `fake-google` is a package of its own because two test runners share it, and `e2e` because it tests the built site as a whole.
 
 ## Evidence
 

@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **confirmed by local experiment**.
 
 ## Context
 
-Drive v3 has no conditional write. The spec's read, merge, upload, check loop still loses an edit when another client's slow upload lands after the check.
+Drive v3 has no conditional write. A loop that reads, merges, uploads and checks still loses an edit when another client's slow upload lands after the check.
 
 ## Decision
 
@@ -32,4 +32,4 @@ Drive v3 has no conditional write. The spec's read, merge, upload, check loop st
 ## Consequences
 
 - Simulation, 5,000 hostile runs: lost edits in 4,999 with no check, 4,839 with an immediate check, 0 with the delayed check.
-- The record shape changes from the spec: `connections`, `reminders`, `files` and `accounts` are maps, and `doneAt` becomes `doneThrough`, the last occurrence done, so a repeating reminder keeps its original date.
+- In a record, `connections`, `reminders`, `files` and `accounts` are maps, not lists. A reminder stores `doneThrough`, the last occurrence done, and not when it was done, so a repeating one keeps its original date.

@@ -26,7 +26,7 @@ A browser-only app gets one-hour tokens and no refresh token.
 - Authorization-code flow: needs a client secret and a server
 - `prompt: 'none'`: still opens a popup
 - Undocumented silent refresh in the library
-- sessionStorage: contradicts the spec
+- sessionStorage: a token must never be written to storage
 
 ## Consequences
 

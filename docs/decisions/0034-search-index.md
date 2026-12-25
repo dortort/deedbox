@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **confirmed by local experiment**.
 
 ## Context
 
-The spec stores the search index in IndexedDB.
+Search runs on the device, over every record. Its index can be stored in IndexedDB or built anew each time.
 
 ## Decision
 

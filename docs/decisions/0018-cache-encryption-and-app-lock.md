@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **needs live-account check**.
 
 ## Context
 
-A shared or lost device must not expose the vault. The spec asks for a key released by WebAuthn where supported.
+A shared or lost device must not expose the vault. Where the browser supports it, WebAuthn should release the key.
 
 ## Decision
 

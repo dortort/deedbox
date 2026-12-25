@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **needs live-account check**.
 
 ## Context
 
-The spec asks for edge detection and perspective correction in WASM.
+A photo of a page has to become a straight scan, which takes edge detection and perspective correction. Libraries do this in WASM.
 
 ## Decision
 
@@ -25,5 +25,5 @@ The spec asks for edge detection and perspective correction in WASM.
 
 ## Consequences
 
-- Departure from the spec: no WASM. Correcting 12 megapixels took 90 to 145 ms here.
+- No WASM is needed: correcting 12 megapixels took 90 to 145 ms here.
 - Device check: detection on real photos. Corner dragging is the guarantee.

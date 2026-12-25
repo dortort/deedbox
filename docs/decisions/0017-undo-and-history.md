@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **needs live-account check**.
 
 ## Context
 
-The spec makes Drive's revision history the undo.
+A wrong edit must be reversible, also days later. Drive keeps earlier versions of a file, but only for a while, and not each of them can be downloaded.
 
 ## Decision
 

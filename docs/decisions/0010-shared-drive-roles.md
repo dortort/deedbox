@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **needs live-account check**. Covers
 
 ## Context
 
-The spec leaves open what role a relative on a personal Gmail account can hold.
+A family often has relatives with personal Gmail accounts. Which role such an account can hold in a shared drive was an open question.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **confirmed by documentation**.
 
 ## Context
 
-The spec fixes AGPL-3.0-only, CC BY 4.0 for text, and DCO sign-off for contributions.
+The code is to be AGPL-3.0-only and the text CC BY 4.0. Contributions need a DCO sign-off.
 
 ## Decision
 

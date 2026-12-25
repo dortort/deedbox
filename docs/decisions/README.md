@@ -46,7 +46,9 @@ Each record holds the context, the choice, its evidence and what was rejected. "
 
 ## The eight spikes
 
-| Spike in the spec | Record | Outcome without a live account |
+Eight questions about Google and browsers had to be answered before the first code was written. The records call them spikes.
+
+| Question | Record | Outcome without a live account |
 |---|---|---|
 | 1. Second user's Picker grant on a shared folder | 0002 | A folder pick does not cover its contents. Join manifest and exact-file Picker. |
 | 2. `expirationTime` on a user permission | 0003 | Probably unavailable to personal accounts. App-enforced, Drive-reinforced. |

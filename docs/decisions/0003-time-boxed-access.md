@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **needs live-account check**. Covers
 
 ## Context
 
-The spec relies on `expirationTime` for named recipients. Google announces the feature for work and school accounts, not free personal ones.
+Access for a named person must be able to end on a date. Drive offers `expirationTime` for that, but Google announces the feature for work and school accounts, not free personal ones.
 
 ## Decision
 

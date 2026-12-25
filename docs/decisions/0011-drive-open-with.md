@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **confirmed by documentation**. Cove
 
 ## Context
 
-The spec lists this as unconfirmed because the integration guide is silent.
+Under `drive.file` a person has to give Deedbox access to each shared file. Google's integration guide does not say whether opening a file with an app does that.
 
 ## Decision
 

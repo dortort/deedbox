@@ -31,5 +31,5 @@ Everyone gets type and page suggestions with no setup, on one thread, from files
 ## Consequences
 
 - Benchmark on 34 hand-written snippets over 30 types: BM25 18 right, this model 29. Indicative only; suggestions are English-centred.
-- Departure from the spec's wording: the small model is JavaScript, not WASM. OCR is WASM.
+- The small model runs in JavaScript. Only OCR needs WASM.
 - Models load lazily on first Inbox use.
