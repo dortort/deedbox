@@ -68,6 +68,7 @@ export function ReviewForm(p: {
   onAccepting: (isAccepting: boolean) => void;
   /** Leaves everything as it is, for a document that is filed already. */
   onKeep: (() => void) | null;
+  onEdit: () => void;
   onReadAgain: () => void;
 }): VNode {
   const { error, fields, file, onKeep, onQuote, suggestion, vault } = p;
@@ -76,7 +77,11 @@ export function ReviewForm(p: {
   const [isChecked, setChecked] = useState(false);
   const [work, setWork] = useState<'accept' | 'delete' | 'read' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const change = (part: Partial<Draft>) => setDraft((before) => ({ ...before, ...part }));
+  const edit = (by: (before: Draft) => Draft) => {
+    p.onEdit();
+    setDraft(by);
+  };
+  const change = (part: Partial<Draft>) => edit((before) => ({ ...before, ...part }));
 
   const shown = shownFor(vault, draft, suggestion, fields, newTitle);
   const decision = decisionOf(file, draft, shown, suggestion);
@@ -147,7 +152,7 @@ export function ReviewForm(p: {
         draft={draft}
         suggestion={suggestion}
         change={change}
-        setDraft={setDraft}
+        setDraft={edit}
         actions={
           <Button
             variant="quiet"
