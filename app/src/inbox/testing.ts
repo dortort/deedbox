@@ -27,6 +27,7 @@ export const decision = (said: Partial<Decision> & Pick<Decision, 'place'>): Dec
   fields: [],
   reminders: [],
   connections: [],
+  account: null,
   company: null,
   leave: null,
   ...said,

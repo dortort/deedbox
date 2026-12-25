@@ -4,17 +4,20 @@ import { GoogleError } from '../google/http.ts';
 import type { Suggestion } from '../pipeline/types.ts';
 import { isPassing } from '../sync/converge.ts';
 import { live } from '../sync/registers.ts';
+import { NUMBER } from '../suggest/accounts.ts';
 import { newCompany } from '../suggest/institutions.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
 import type { AcceptPlan, FieldValue, Register, Reminder } from '../vault/formats.ts';
 import type { Page } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { accountsOf, billsFolderOf, filesIn, removeAccount } from '../vault/ops/accounts.ts';
 import { connect } from '../vault/ops/connections.ts';
 import { likelyLabel } from '../vault/ops/connectionsMatch.ts';
 import type { FileDest } from '../vault/ops/files.ts';
 import { moveFile, renameFile, setFileType } from '../vault/ops/files.ts';
 import { createPage, editPage } from '../vault/ops/pages.ts';
 import { noAccess } from '../vault/ops/record.ts';
+import { billsFolderFor } from './account.ts';
 import {
   cleanUp,
   dropExtractions,
@@ -24,7 +27,7 @@ import {
   refreshExtractions,
 } from './extraction.ts';
 import { buildPlan, derivedId, openField, replacedBy, sameRecord } from './plan.ts';
-import type { Decision } from './plan.ts';
+import type { Decision, Field } from './plan.ts';
 
 /**
  * Files a document as somebody decided. The decision is stored before anything else happens, so
@@ -89,7 +92,12 @@ async function file(v: OpenVault, fileId: string, accepted: Accepted): Promise<v
   const { plan, t } = accepted;
   const { model } = v;
   const pageId = plan.page.id;
-  const fields = await openAll(fileId, plan.fields);
+  const opened = await openAll(fileId, plan.fields);
+  // That of a service account is no field of the record.
+  const isNumber = ({ key }: Field) => plan.account !== undefined && key === NUMBER;
+  const fields = opened.filter((field) => !isNumber(field));
+  const said = opened.find(isNumber)?.value;
+  const number = typeof said === 'string' ? said : null;
   if (plan.page.create) await createPage(v, { ...plan.page.create, id: pageId });
   if (!model.pages.peek().get(pageId)?.can.canEdit) {
     // The record went away in between. The item waits for another decision.
@@ -100,11 +108,22 @@ async function file(v: OpenVault, fileId: string, accepted: Accepted): Promise<v
   // Before the move, which gives a file without a type the usual one of the folder.
   await setFileType(v, fileId, plan.docType);
   if (plan.name !== model.item(fileId)?.name) await renameFile(v, fileId, plan.name);
-  const dest = destOf(v, plan);
+  const { account } = plan;
+  const findBills = async () =>
+    account ? billsFolderFor(v, { account, fileId, number, pageId, t }) : null;
+  const bills = await findBills();
+  const dest =
+    bills === null ? destOf(v, plan) : ({ to: 'page', pageId, folderId: bills } as const);
   for (const old of replacedBy(v, dest, fileId, plan.docType)) {
     if (old.item.createdTime < t) await moveFile(v, old.id, { to: 'page', pageId });
   }
   await moveFile(v, fileId, dest);
+  if (bills !== null) {
+    // Another device may have made the same account since, and taken this one away.
+    const now = await findBills();
+    if (now !== null && now !== bills)
+      await moveFile(v, fileId, { to: 'page', pageId, folderId: now });
+  }
   if (plan.leave !== undefined && plan.leave !== pageId) await forgetFrom(v, plan.leave, fileId);
   const reminders = await fillIn(v, fileId, { ...accepted, plan: { ...plan, fields } });
   const connections = await connectAll(v, plan);
@@ -210,6 +229,7 @@ async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): 
 async function forgetFrom(v: OpenVault, pageId: string, fileId: string): Promise<void> {
   const page = v.model.pages.peek().get(pageId);
   if (!page?.can.canEdit) return;
+  for (const { id } of accountsFrom(v, page, fileId)) await removeAccount(v, pageId, id);
   const keys = filledBy(page, fileId);
   if (keys.length === 0) return;
   const rules = (page.type?.reminders ?? []).filter(({ field }) => keys.includes(field));
@@ -225,6 +245,14 @@ export function filledBy({ doc }: Page, fileId: string): string[] {
     src === fileId ? [key] : [],
   );
 }
+
+/** The service accounts of a record that were made from this file and have no other bill. */
+export const accountsFrom = (v: OpenVault, page: Page, fileId: string) =>
+  accountsOf(page).filter((account) => {
+    const folder = billsFolderOf(v, page.id, account);
+    const bills = folder ? filesIn(v, folder.id) : [];
+    return account.from === fileId && bills.every(({ id }) => id === fileId);
+  });
 
 /** Resolves with the IDs of the records it is connected to. */
 async function connectAll(v: OpenVault, plan: AcceptPlan): Promise<string[]> {

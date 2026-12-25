@@ -47,6 +47,12 @@ export default defineFeature({
       run: async (v, signal) => (await import('../../inbox/accept.ts')).finishAccepts(v, signal),
     },
     {
+      id: 'inbox-accounts',
+      on: ['open', 'change'],
+      after: ['inbox-accept'],
+      run: async (v, signal) => (await import('../../inbox/account.ts')).joinAccounts(v, signal),
+    },
+    {
       id: 'inbox-read',
       on: ['open', 'change'],
       after: ['gmail'],
