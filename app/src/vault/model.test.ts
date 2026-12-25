@@ -254,6 +254,7 @@ describe('household documents', () => {
     expect(model(root, vault()).locked.value).toBe(false);
     expect(model(root, vault({ locks: reg({ v: 1 }) })).locked.value).toBe(true);
     expect(model(root, vault({ locks: reg(null, { del: true }) })).locked.value).toBe(false);
+    expect(model(root, vault({ locks: reg({ v: 1, off: true }) })).locked.value).toBe(false);
     expect(model(manifest('ann', true)).locked.value).toBe(true);
   });
 });

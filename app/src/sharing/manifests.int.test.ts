@@ -388,6 +388,10 @@ describe('reconcileManifests', () => {
     expect(manifestOf(bob).locked.v).toBe(true);
     await joined.feed.poll();
     expect(joined.model.locked.value).toBe(true);
+    await setLocks({ v: 1, kid: 'k1', off: true });
+    expect(manifestOf(bob).locked.v).toBe(false);
+    await setLocks({ v: 1, kid: 'k1' });
+    expect(manifestOf(bob).locked.v).toBe(true);
     await setLocks(null);
     expect(manifestOf(bob).locked.v).toBe(false);
     expect(w.google.files.has(ref.id)).toBe(true);

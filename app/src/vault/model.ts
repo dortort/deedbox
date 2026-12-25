@@ -6,6 +6,7 @@ import type { Json } from '../core/json.ts';
 import type { Capabilities, DriveItem } from '../google/drive.ts';
 import type { Items } from '../sync/docs.ts';
 import { live } from '../sync/registers.ts';
+import { isLocking } from './fieldLock.ts';
 import type { FileEntry, ManifestDoc, PageDoc, Register, VaultDoc } from './formats.ts';
 import { readTags } from './tags.ts';
 import type { TagKind, Tags } from './tags.ts';
@@ -389,8 +390,7 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
     items: (kind) => all(kind).map(({ item }) => item),
     system: systemDoc,
     locked: computed(() => {
-      const { locks } = vault.value ?? {};
-      if (locks && !locks.del && locks.v) return true;
+      if (isLocking(vault.value)) return true;
       const manifest = systemDoc<ManifestDoc>('manifest').value;
       if (vault.value) return manifest?.locked?.v === true;
       // Without a document that says they are off, a value could be written in plain text.
