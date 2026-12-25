@@ -1,9 +1,11 @@
 import type { ComponentChildren, VNode } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { isSetAside } from '../core/unsaved.ts';
 import { Banner } from './Banner.tsx';
 import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 import { t } from './strings.ts';
+import { useUnsaved } from './useUnsaved.ts';
 import styles from './FormDialog.module.css';
 
 /** A form that saves something. It stays open when that fails, so that nothing has to be retyped. */
@@ -19,10 +21,21 @@ export function FormDialog(p: {
   onClose: () => void;
   /** In place of Cancel, in a dialog of more than one step. */
   back?: { label: string; run: () => void };
+  /** For a passphrase or a key, which App lock does not keep. It closes the dialog. */
+  secret?: true;
   children: ComponentChildren;
 }): VNode {
   const formId = useId();
   const [state, setState] = useState<'editing' | 'saving' | 'failed'>('editing');
+
+  const [isDirty, setDirty] = useState(false);
+  useUnsaved(isDirty && !p.secret);
+  const isAside = isSetAside.value;
+  const { onClose, secret } = p;
+  useEffect(() => {
+    if (secret && isAside) onClose();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once each time
+  }, [secret, isAside]);
 
   const formRef = useRef<HTMLFormElement>(null);
   const [refusals, setRefusals] = useState(0);
@@ -43,6 +56,7 @@ export function FormDialog(p: {
     setState('saving');
     try {
       await p.onSubmit();
+      setDirty(false);
       setState('editing');
     } catch (error) {
       console.warn(error);
@@ -69,6 +83,8 @@ export function FormDialog(p: {
         id={formId}
         class={styles.form}
         noValidate
+        onInput={() => setDirty(true)}
+        onChange={() => setDirty(true)}
         onSubmit={(event) => void submit(event)}
       >
         {p.children}

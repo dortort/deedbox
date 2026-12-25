@@ -28,6 +28,7 @@ export default function SetupDialog(p: {
 
   return (
     <FormDialog
+      secret
       title={now ? t('changeTitle', { service }) : t('turnOnTitle', { service })}
       submit={now ? t('save') : t('turnOn')}
       failed={t('failed')}

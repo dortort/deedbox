@@ -1,6 +1,7 @@
 import { ACCEPTED_TYPES } from '@deedbox/registry/validators.ts';
 import { signal } from '@preact/signals';
 import type { ReadonlySignal } from '@preact/signals';
+import { whileWorking } from '../../core/unsaved.ts';
 import type { DriveItem } from '../../google/drive.ts';
 import { GoogleError } from '../../google/http.ts';
 import type { GoogleErrorKind } from '../../google/http.ts';
@@ -94,9 +95,11 @@ export async function pickFromDrive(v: OpenVault, dest: FileDest): Promise<boole
   }));
   const isAdded = (one: Import) => added.some((other) => keyOf(other) === keyOf(one));
   rows.value = [...rows.peek().filter((one) => !isAdded(one)), ...added];
-  // Another device may have copied some of them just now.
-  await feed.poll();
-  for (const row of added) await take(v, row);
+  await whileWorking(async () => {
+    // Another device may have copied some of them just now.
+    await feed.poll();
+    for (const row of added) await take(v, row);
+  });
   return true;
 }
 
@@ -104,7 +107,7 @@ export async function pickFromDrive(v: OpenVault, dest: FileDest): Promise<boole
 export async function copyAgain(v: OpenVault, row: Import): Promise<void> {
   const isKnown = row.status === 'known';
   update(row, { status: 'copying', fileId: null, problem: null });
-  await take(v, row, isKnown ? { again: true } : {});
+  await whileWorking(() => take(v, row, isKnown ? { again: true } : {}));
 }
 
 /** What is finished was on show before, on another visit. */

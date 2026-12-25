@@ -149,6 +149,7 @@ export default function SetupDialog(p: {
 
   return (
     <FormDialog
+      secret
       title={t(isNewKey ? 'keyTitle' : 'setUpTitle')}
       submit={t(step !== 'check' ? 'continue' : isNewKey ? 'keyTitle' : 'turnOn')}
       failed={problem}

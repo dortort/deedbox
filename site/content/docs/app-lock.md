@@ -35,7 +35,9 @@ Files that you share to Deedbox while it is locked are not encrypted until you u
 - **When you say so.** Select **Lock** in the account menu, on a phone under **More**.
 - **Whenever the page is loaded**, also in a new tab.
 
-All tabs lock together, and you unlock each one that you want to use. What you have typed is saved first. If an upload or an export is still running, Deedbox hides everything at once and finishes that work before it closes the rest.
+All tabs lock together, and you unlock each one that you want to use. If an upload, an export or another piece of work is still running, Deedbox hides everything at once and finishes that work before it closes the rest.
+
+Most of what you type is saved at once. A form with a button such as **Save** or **File** is not, so Deedbox hides it, keeps it open and shows it again when you unlock. Until then the tab still has your records in its memory, although nobody can see them. To close them for good on a device that you hand on, save or cancel the form before you lock, or close the tab.
 
 After unlocking you can read everything that is kept on the device. To save changes, select **Reconnect** and sign in with Google again, because locking also ends the Google session of the tab.
 

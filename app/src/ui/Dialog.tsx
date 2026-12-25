@@ -1,5 +1,6 @@
 import type { ComponentChildren, VNode } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
+import { isSetAside } from '../core/unsaved.ts';
 import { IconButton } from './IconButton.tsx';
 import { t } from './strings.ts';
 import styles from './Dialog.module.css';
@@ -16,12 +17,19 @@ export function Dialog(p: {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
+  const openerRef = useRef<Element | null>(null);
+  const isAside = isSetAside.value;
+
   useLayoutEffect(() => {
+    // An open dialog would keep people from using the lock screen.
+    if (isAside) return;
     const element = dialogRef.current;
+    openerRef.current ??= document.activeElement;
+    (openerRef.current as HTMLElement | null)?.focus();
     element?.showModal();
     // Removing an open dialog would leave the focus on the body instead of giving it back.
     return () => element?.close();
-  }, []);
+  }, [isAside]);
 
   return (
     <dialog

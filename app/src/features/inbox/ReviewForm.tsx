@@ -36,6 +36,7 @@ import { Select } from '../../ui/Select.tsx';
 import { StickyFooter } from '../../ui/StickyFooter.tsx';
 import { TextArea } from '../../ui/TextArea.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
+import { useUnsaved } from '../../ui/useUnsaved.ts';
 import { fieldLock, requestUnlock } from '../../vault/fieldLock.ts';
 import type { VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -79,8 +80,11 @@ export function ReviewForm(p: {
   const [isChecked, setChecked] = useState(false);
   const [work, setWork] = useState<'accept' | 'delete' | 'read' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const [isDirty, setDirty] = useState(false);
+  useUnsaved(isDirty);
   const edit = (by: (before: Draft) => Draft) => {
     p.onEdit();
+    setDirty(true);
     setDraft(by);
   };
   const change = (part: Partial<Draft>) => edit((before) => ({ ...before, ...part }));

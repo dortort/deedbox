@@ -39,6 +39,7 @@ export default function PassphraseDialog(p: {
 
   return (
     <FormDialog
+      secret
       title={t(recovered ? 'recoveredTitle' : 'changePassphrase')}
       submit={t('save')}
       failed={problem}
