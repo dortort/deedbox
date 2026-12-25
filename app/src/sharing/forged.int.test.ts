@@ -1,15 +1,16 @@
 import type { FakeUser } from '@deedbox/fake-google';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedVault } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import { trashRemoved } from '../vault/cleanup.ts';
-import type { LinksDoc, ScopeItem, ShareLink, VaultDoc } from '../vault/formats.ts';
+import type { LinksDoc, ManifestDoc, ScopeItem, ShareLink, VaultDoc } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { createPage } from '../vault/ops/pages.ts';
 import { TAG } from '../vault/tags.ts';
 import { expireLinks } from './links.ts';
-import { invite } from './members.ts';
+import { listed, reconcileManifests } from './manifests.ts';
+import { invite, removeMember } from './members.ts';
 import { rosterOf } from './roster.ts';
 
 /**
@@ -173,3 +174,37 @@ it.each(['beside the record', 'without the record'])(
     expect(w.google.files.get(folder)?.trashed).toBe(false);
   },
 );
+
+describe('the list of a member, in which they have written that it is of somebody else', () => {
+  /** What Bob's list says after the app of the owner has brought all of them up to date. */
+  async function listAfter(claimed: string): Promise<string[]> {
+    const cleo = w.person('cleo');
+    await inviteBob('partial', HOUSE);
+    const { email } = cleo;
+    await invite(v, { email, role: 'full', scope: [], expiresAt: null, pageId: null });
+    const { drive } = await asBob();
+    const path = `Home/_system/access/${bob.permissionId}.json`;
+    const id = w.file(path)?.id ?? '';
+    const memberId = claimed === 'cleo' ? cleo.permissionId : claimed;
+    const doc = { ...w.json<ManifestDoc>(path), memberId };
+    await drive.replaceText(id, JSON.stringify(doc), 'application/json');
+    const later = await w.open(ann, ref);
+    await reconcileManifests(later);
+    await later.docs.flush();
+    const listedNow = listed(w.json<ManifestDoc>(path)).map(([item]) => item);
+    await removeMember(later, bob.permissionId);
+    expect(w.google.files.get(id)?.trashed).toBe(true);
+    expect(w.file(`Home/_system/access/${cleo.permissionId}.json`)).toBeDefined();
+    return listedNow;
+  }
+
+  it.each(['cleo', 'constructor'])(
+    'gets nothing more and ends with their access: %s',
+    async (as) => {
+      const ids = await listAfter(as);
+      expect(ids).toContain(idOf('Insurance/House/policy.pdf'));
+      expect(ids).not.toContain(idOf('Passwords/Safe'));
+      expect(ids).not.toContain(ref.id);
+    },
+  );
+});

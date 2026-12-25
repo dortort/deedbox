@@ -53,6 +53,22 @@ const manifests = (v: OpenVault): { item: DriveItem; doc: ManifestDoc }[] =>
     return doc ? [{ item, doc }] : [];
   });
 
+/**
+ * The lists made for one person, or with null those whose access has ended. The roster tells whose
+ * each one is, because a member can write anything into their own.
+ */
+function listsOf(v: OpenVault, memberId: string | null): { item: DriveItem; doc: ManifestDoc }[] {
+  const holders = new Map(
+    Object.entries(rosterOf(v)).map(([id, { manifestId }]) => [manifestId, id]),
+  );
+  return manifests(v).filter(({ item, doc }) =>
+    memberId === null ? !doc.role.v : (holders.get(item.id) ?? doc.memberId) === memberId,
+  );
+}
+
+export const manifestsOf = (v: OpenVault, memberId: string | null): DriveItem[] =>
+  listsOf(v, memberId).map(({ item }) => item);
+
 /** What is on any list that this person can see. */
 export function listedIn(v: OpenVault): [string, Entry][] {
   return manifests(v).flatMap(({ doc }) => listed(doc));
@@ -204,8 +220,7 @@ export async function createManifest(
 ): Promise<string> {
   const { app } = v;
   // One without a role belongs to an access that has ended, and an earlier invitation leads to it.
-  const isTheirs = ({ doc }: { doc: ManifestDoc }) => doc.memberId === memberId && !!doc.role.v;
-  const before = manifests(v).find(isTheirs)?.item.id;
+  const before = listsOf(v, memberId).find(({ doc }) => !!doc.role.v)?.item.id;
   const fileId = before ?? member.manifestId ?? (await app.drive.ids(1))[0] ?? '';
   const ref: DocRef = {
     fileId,
@@ -253,13 +268,6 @@ export async function endManifest(v: OpenVault, manifestId: string): Promise<voi
   }
 }
 
-/** The lists made for one person, or with null those that have been ended but are still there. */
-export function manifestsOf(v: OpenVault, memberId: string | null): DriveItem[] {
-  return manifests(v)
-    .filter(({ doc }) => (memberId === null ? !doc.role.v : doc.memberId === memberId))
-    .map(({ item }) => item);
-}
-
 /** Adds what this person has made to their own list, which whoever manages the household watches. */
 async function listOwn(v: OpenVault): Promise<void> {
   const [own] = manifests(v).filter(({ doc }) => doc.memberId === v.me);
@@ -282,13 +290,11 @@ async function listOwn(v: OpenVault): Promise<void> {
 export async function reconcileManifests(v: OpenVault): Promise<void> {
   if (v.role === 'partial') return listOwn(v);
   const contents = contentsOf(v);
-  const members = rosterOf(v);
-  for (const { item, doc } of manifests(v)) {
-    const member = members[doc.memberId];
-    if (!member || !item.capabilities.canEdit) continue;
-    await v.docs.edit<ManifestDoc>(
-      { fileId: item.id },
-      bringUpToDate(v, contents, member, item.id),
-    );
+  for (const [memberId, member] of Object.entries(rosterOf(v))) {
+    for (const { item, doc } of listsOf(v, memberId)) {
+      if (!doc.role.v || !item.capabilities.canEdit) continue;
+      const change = bringUpToDate(v, contents, member, item.id);
+      await v.docs.edit<ManifestDoc>({ fileId: item.id }, change);
+    }
   }
 }
