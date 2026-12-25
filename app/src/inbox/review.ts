@@ -299,7 +299,8 @@ function accountShown(
 }
 
 const isNumberOf = (account: KnownAccount, { value }: Field) =>
-  typeof value === 'string' && matchAccount([account], { number: value, service: null }) !== 'new';
+  typeof value === 'string' &&
+  typeof matchAccount([account], { number: value, service: null }) === 'object';
 
 /** What becomes of the choice. Undefined while something is missing. */
 function accountOf({ account }: Shown): AccountDecision | null | undefined {
