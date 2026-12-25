@@ -534,6 +534,21 @@ describe('a bill', () => {
     },
   );
 
+  it('gives away no number in another detail, nor in the quote for one', async () => {
+    const said = {
+      typeId: 'business.company',
+      documentTypeId: null,
+      fields: [
+        { key: 'accountNumber', value: NUMBER, page: 1, quote: NUMBER },
+        { key: 'registrationNumber', value: '991234 5678', page: 1, quote: 'Kent Energy' },
+        { key: 'legalName', value: 'Kent Energy', page: 1, quote: `Your reference is ${NUMBER}` },
+      ],
+    };
+    const reading = billed('', said);
+    const { result } = await suggest([reading, reading], guess(), bill);
+    expect(result.fields).toMatchObject([{ key: 'legalName', value: 'Kent Energy', quote: null }]);
+  });
+
   it('gives away no number in the service, which names a folder', async () => {
     const { result } = await suggest([billed(`Electricity ${NUMBER}`)], guess(), bill);
     expect(result.fields.map(({ key }) => key)).toEqual(['accountNumber']);

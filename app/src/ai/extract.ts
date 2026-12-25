@@ -6,7 +6,7 @@ import { findAll, validate } from '@deedbox/registry/validators.ts';
 import { isDate, today } from '../core/dates.ts';
 import { messages } from '../i18n/messages.ts';
 import type { DocText, Suggestion, SuggestWithModel } from '../pipeline/types.ts';
-import { accountFields, readableFields, SERVICE } from '../suggest/accounts.ts';
+import { accountFields, NUMBER, readableFields, SERVICE } from '../suggest/accounts.ts';
 import { findPlace } from '../suggest/local.ts';
 import { holdsSecret, secretsIn } from '../suggest/secrets.ts';
 import en from './messages.en.ts';
@@ -88,6 +88,9 @@ function secretsOf(reading: Reading, type: PageType | undefined, fields: Field[]
     ...reading.fields.filter(({ key }) => isSensitive(key)).map(({ value }) => value),
   ]);
 }
+
+const accountNumbersOf = (fields: readonly { key: string; value: unknown }[]) =>
+  secretsIn(fields.filter(({ key }) => key === NUMBER).map(({ value }) => value));
 
 /** Null when nothing is left to show. */
 function clean(text: string | null, longest: number, secrets: readonly string[]): string | null {
@@ -177,11 +180,15 @@ export const suggestWithModel: SuggestWithModel = async (ai, v, text, local, sig
   const all = type ? keepLocal(local, type, readFields(reading, type, text.pages)) : local.fields;
   // What was found stays secret, also where the type that the model chose has no field for it.
   const secrets = secretsOf(reading, type, [...local.fields, ...all]);
-  // It becomes the name of an account and of its folder, which nothing covers.
-  const fields = all.filter(
-    ({ key, value }) =>
-      key !== SERVICE || typeof value !== 'string' || !holdsSecret(value, secrets),
-  );
+  const numbers = accountNumbersOf([...local.fields, ...reading.fields]);
+  const fields = all.flatMap((field): Field[] => {
+    const { key, quote, sensitive, value } = field;
+    if (sensitive) return [field];
+    // The service becomes the name of an account and of its folder, which nothing covers.
+    const hidden = key === SERVICE ? secrets : numbers;
+    if (typeof value === 'string' && holdsSecret(value, hidden)) return [];
+    return [quote !== null && holdsSecret(quote, numbers) ? { ...field, quote: null } : field];
+  });
   const words = reading.keywords.flatMap((word) => clean(word, 40, secrets) ?? []);
   const reminders = isSameType ? local.reminders : [];
   // The local ones are for the type that this device took it for.
