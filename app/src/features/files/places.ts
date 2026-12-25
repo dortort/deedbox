@@ -1,25 +1,14 @@
 import { registryLabel } from '../../i18n/messages.ts';
 import { householdName } from '../../shell/households.ts';
+import { destOf, queryOf } from '../../uploads/dest.ts';
 import type { Page, VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
 import { t } from './strings.ts';
 
-/** From the query of `/add`, which other features link to. Without a page it means the Inbox. */
-export function destOf(query: URLSearchParams): FileDest {
-  const pageId = query.get('page');
-  if (!pageId) return { to: 'inbox' };
-  const folderId = query.get('folder');
-  const slot = query.get('slot');
-  return { to: 'page', pageId, ...(folderId ? { folderId } : slot ? { slot } : {}) };
-}
-
 export function addHref(dest: FileDest): string {
-  if (dest.to === 'inbox') return '/add';
-  const query = new URLSearchParams({ page: dest.pageId });
-  if (dest.folderId !== undefined) query.set('folder', dest.folderId);
-  else if (dest.slot !== undefined) query.set('slot', dest.slot);
-  return `/add?${query}`;
+  const query = queryOf(dest).toString();
+  return query ? `/add?${query}` : '/add';
 }
 
 /** What a file dropped on this screen is meant for. Null where dropping makes no sense. */
@@ -35,15 +24,6 @@ export function openPages(v: OpenVault) {
   return [...v.model.pages.value.values()]
     .filter((page) => page.can.canEdit && page.folderId !== null && !page.doc.archived.v)
     .toSorted((a, b) => a.title.localeCompare(b.title));
-}
-
-export function mayAdd(v: OpenVault, dest: FileDest): boolean {
-  if (dest.to === 'inbox') return v.role !== 'partial';
-  const page = v.model.pages.value.get(dest.pageId);
-  if (!page?.can.canEdit || page.folderId === null) return false;
-  return (
-    dest.folderId === undefined || v.model.folders.value.get(dest.folderId)?.pageId === page.id
-  );
 }
 
 /** Reads well in a sentence and by itself. */

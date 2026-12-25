@@ -1,11 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { filesVault } from '../../vault/ops/files.testing.ts';
 import {
   addHref,
-  destOf,
   dropDestOf,
   linkedPages,
-  mayAdd,
   mayTrash,
   openPages,
   placeOf,
@@ -41,18 +39,11 @@ const fileIn = (v: ReturnType<typeof household>, id: string) => {
   return file;
 };
 
-describe('the address of the screen for adding files', () => {
-  it.each([
-    ['', { to: 'inbox' }],
-    ['page=home', { to: 'page', pageId: 'home' }],
-    ['page=home&folder=claims', { to: 'page', pageId: 'home', folderId: 'claims' }],
-    ['page=home&slot=policy', { to: 'page', pageId: 'home', slot: 'policy' }],
-    ['folder=claims', { to: 'inbox' }],
-  ] as const)('%s', (query, dest) => {
-    expect(destOf(new URLSearchParams(query))).toEqual(dest);
-    const href = addHref(dest);
-    expect(destOf(new URLSearchParams(href.split('?')[1]))).toEqual(dest);
-  });
+it.each([
+  [{ to: 'inbox' }, '/add'],
+  [{ to: 'page', pageId: 'home', slot: 'policy' }, '/add?page=home&slot=policy'],
+] as const)('files are added to %o at %s', (dest, href) => {
+  expect(addHref(dest)).toBe(href);
 });
 
 it.each([
@@ -67,16 +58,8 @@ it.each([
   expect(dropDestOf(path, new URLSearchParams('page=home'))).toEqual(dest);
 });
 
-it('files can be added where the person may edit', () => {
-  const v = household();
-  expect(openPages(v).map(({ id }) => id)).toEqual(['home']);
-  expect(mayAdd(v, { to: 'inbox' })).toBe(true);
-  expect(mayAdd(household('partial'), { to: 'inbox' })).toBe(false);
-  expect(mayAdd(v, { to: 'page', pageId: 'home' })).toBe(true);
-  expect(mayAdd(v, { to: 'page', pageId: 'home', folderId: 'claims' })).toBe(true);
-  expect(mayAdd(v, { to: 'page', pageId: 'home', folderId: 'elsewhere' })).toBe(false);
-  expect(mayAdd(v, { to: 'page', pageId: 'car' })).toBe(false);
-  expect(mayAdd(v, { to: 'page', pageId: 'unknown' })).toBe(false);
+it('offers the records that the person may edit', () => {
+  expect(openPages(household()).map(({ id }) => id)).toEqual(['home']);
 });
 
 it('says where files are', () => {
