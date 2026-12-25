@@ -88,6 +88,7 @@ export default {
   passphraseOnce:
     'Deedbox shows this only now and keeps it nowhere. Give it to them in another way than the link, such as by phone.',
   readyAnyone: 'Anyone who has this link can open the document until {date}.',
+  readyLocked: 'Anyone who has this link and the passphrase can open the document until {date}.',
   readyPerson: '{email} can open the document until {date}.',
   readyTitle: 'Your link is ready',
   refusedPublic:
