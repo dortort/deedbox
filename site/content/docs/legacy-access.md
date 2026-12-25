@@ -51,7 +51,7 @@ They get a copy to download, not access to your household. Google keeps the down
 
 - It has all documents that you own, also those in **Passwords**. The folders have the names of your categories and records.
 - Documents that other people have added belong to their Google accounts. They are probably not in the download.
-- If you use locked fields, these stay encrypted. Put the recovery sheet with the kit. Without the sheet or your passphrase, nobody can read them.
+- If you use [locked fields](/docs/locked-fields/), these stay encrypted. Put the recovery sheet with the kit. Without the sheet or your passphrase, nobody can read them.
 
 If somebody should be able to act at once, for example your partner, [give them full access](/docs/sharing-with-family/) to the household now instead.
 

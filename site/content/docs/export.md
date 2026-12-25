@@ -46,7 +46,7 @@ The rest of the ZIP is complete.
 
 If you clear **Include sensitive details**, account numbers, passport numbers, codes and passwords are left out of the summary, the records and the contacts. Deedbox also removes copies of them from notes and names where it recognises them. The documents and notes of **Passwords** stay out too, and so do copies of the Family summary that are in a record. All other documents are in the ZIP as they are. A scan of a passport still shows its number.
 
-If sensitive details are locked in your household, unlock them first. Otherwise the ZIP says that they are locked.
+If your household uses [locked fields](/docs/locked-fields/), unlock them first. Otherwise the ZIP says that they are locked.
 
 ## Large households
 

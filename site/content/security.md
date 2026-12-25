@@ -11,7 +11,7 @@ Deedbox has no server that could be broken into. Your records are as safe as you
 
 | Risk | What Deedbox does | What remains |
 |---|---|---|
-| Somebody gets into your Google account | Nothing: Google guards it | They can read everything. Turn on [two-step verification](https://myaccount.google.com/security). |
+| Somebody gets into your Google account | Encrypts sensitive details, if you turn on [locked fields](/docs/locked-fields/). Google guards the rest | They can read everything that is not locked. Turn on [two-step verification](https://myaccount.google.com/security). |
 | Somebody uses or steals your device | Encrypts its copy, and deletes it when you sign out. With [App lock](/docs/app-lock/), only your passkey opens the copy, if your browser can encrypt with a passkey | Without App lock, a person who can use your unlocked browser can open Deedbox in it. Lock your devices. |
 | A changed app is published | Only tagged versions go live, after every test has passed on the same files | Whoever controls the publisher's GitHub account or address could still publish a changed app. |
 | A script tries to send your data away | The browser refuses every address that the [privacy page](/privacy/#addresses-the-app-contacts) does not list | Google is on that list, because your records are there. |
@@ -33,6 +33,8 @@ If you want to be sure which version you run, [host your own copy](/docs/self-ho
 ## Your documents in Google Drive
 
 Deedbox does not encrypt documents a second time. Google encrypts them in storage but can read them, as it can with everything in Drive. In return, your family can open them without Deedbox.
+
+You can encrypt passwords, account numbers and other sensitive details in your records with a passphrase of your household. Google cannot read them then. See [Locked fields](/docs/locked-fields/).
 
 ## Check a release
 
