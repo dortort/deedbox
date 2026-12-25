@@ -3,9 +3,10 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { App } from '../../app.ts';
 import { attempt } from '../../shell/attempt.ts';
 import { route } from '../../shell/router.ts';
+import { mayAdd } from '../../uploads/dest.ts';
 import { droppedFiles } from '../../uploads/folders.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
-import { dropDestOf, mayAdd } from './places.ts';
+import { dropDestOf } from './places.ts';
 
 /** While files are dragged, `dragover` comes several times a second. It just stops when they leave. */
 const GONE_MS = 500;
