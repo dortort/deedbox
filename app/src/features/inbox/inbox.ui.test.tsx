@@ -90,6 +90,7 @@ function household() {
         title: 'Volvo V60',
         folders: [{ id: 'claims', name: 'Claims' }],
       },
+      { id: 'fiat', type: 'insurance.vehicle', title: 'Fiat Panda' },
     ],
     files: [
       { id: 'policy', name: 'Policy.pdf' },
@@ -491,6 +492,36 @@ describe('the review', () => {
     await userEvent.click(button('Change nothing'));
     await expect.poll(() => vi.mocked(dropExtractions).mock.calls.length).toBe(1);
     expect(route.value.path).toBe('/f/filed');
+  });
+
+  it('gives a filed document to another record, with or without what it had filled in', async () => {
+    read('filed', { ...CAR, connections: [] });
+    const at = household();
+    const volvo = at.v.model.pages.value.get('volvo');
+    if (!volvo) throw new Error('no page');
+    volvo.doc.fields = { renewalDate: { ...register('2028-03-11'), src: 'filed' } };
+    show(at, <Review params={{ fileId: 'filed' }} />);
+    const forget = page.getByRole('checkbox', {
+      name: 'Take the details that came from this document out of Volvo V60',
+    });
+    const places = () =>
+      vi.mocked(accept).mock.calls.map(([, , { leave, place }]) => ({ leave, place }));
+    await expect.element(page.getByRole('combobox', { name: 'Record' })).toHaveValue('Volvo V60');
+    await expect.element(forget).not.toBeInTheDocument();
+    await pick('Record', 'Fiat Panda');
+    await expect.element(forget).toBeChecked();
+    await expectAccessible();
+    await userEvent.click(button('Save'));
+    await expect.poll(places).toMatchObject([{ leave: 'volvo', place: { pageId: 'fiat' } }]);
+
+    await userEvent.click(forget);
+    await expect.element(forget).not.toBeChecked();
+    await userEvent.click(button('Save'));
+    await expect.poll(places).toHaveLength(2);
+    expect(places()[1]).toMatchObject({ leave: null, place: { pageId: 'fiat' } });
+
+    await pick('Record', 'Volvo V60');
+    await expect.element(forget).not.toBeInTheDocument();
   });
 
   it('does not offer to finish what this tab is filing', async () => {
