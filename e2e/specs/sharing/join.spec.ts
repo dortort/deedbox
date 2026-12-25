@@ -220,3 +220,63 @@ test('with access to the whole Drive the link opens the household at once @selfh
   await expect(bo.app.heading).toHaveText('Deedbox cannot open this invitation');
   await bo.app.axe();
 });
+
+test('somebody with a household of their own joins another, leaves it and comes back @mobile', async ({
+  google,
+  load,
+  me,
+  page,
+  person,
+  seed,
+}) => {
+  const ref = await seed(me, HOUSEHOLD);
+  const ann = await person('ann@example.com');
+  await seed(ann, { name: 'Moss household' });
+  const now = await page.evaluate(() => Date.now());
+  const path = await invite({ google, load, now }, ref, me.user, ann.user, {
+    role: 'full',
+    scope: [],
+  });
+  await ann.app.open();
+  await ann.app.signIn();
+  await expect(ann.app.heading).toHaveText('Moss household');
+
+  await ann.app.goto(path);
+  await pick(ann.page, ann.page.getByRole('button', { name: 'Choose the invitation' }));
+  await pick(ann.page, ann.page.getByRole('button', { name: 'Choose the documents' }));
+  await expect(ann.app.heading).toHaveText('Rivers household');
+
+  const dialog = ann.page.getByRole('dialog', { name: 'Switch household' });
+  const households = async () => {
+    const menu = await ann.app.openMenu();
+    await menu.getByRole('menuitem', { name: 'Switch household' }).click();
+    await expect(dialog.getByRole('listitem').first()).toBeVisible();
+    await expect(dialog.getByText('Looking for your households')).toHaveCount(0);
+    const names = await dialog.getByRole('listitem').allInnerTexts();
+    await ann.page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    return names.map((text) => text.replaceAll(/\s+/g, ' ').trim());
+  };
+  expect(await households()).toEqual([
+    'Rivers household Full access Open now',
+    expect.stringMatching(/^Moss household Owner, last opened/),
+  ]);
+
+  await ann.app.goto('/settings');
+  await ann.page.getByRole('button', { name: 'Leave household' }).click();
+  await ann.page
+    .getByRole('dialog', { name: 'Leave “Rivers household”?' })
+    .getByRole('button', { name: 'Leave household' })
+    .click();
+  await ann.page.getByRole('main').getByRole('button', { name: 'Moss household' }).click();
+  await expect(ann.app.heading).toHaveText('Moss household');
+  expect(await households()).toEqual(['Moss household Owner Open now']);
+
+  // Google remembers what was picked, so the link leads straight in.
+  await ann.app.goto(path);
+  await expect(ann.app.heading).toHaveText('Rivers household');
+  expect(await households()).toEqual([
+    'Rivers household Full access Open now',
+    expect.stringMatching(/^Moss household Owner, last opened/),
+  ]);
+});
