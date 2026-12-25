@@ -11,7 +11,7 @@ import { findTagged } from './find.ts';
 import type { AccessDoc, Member, Register, VaultDoc } from './formats.ts';
 import { oldestFirst } from './model.ts';
 import type { OpenVault } from './open.ts';
-import { readTags, writeTags } from './tags.ts';
+import { readTags, TAG, writeTags } from './tags.ts';
 import type { Tags } from './tags.ts';
 
 /** Keys of `vault.json.folders` that are not category IDs, with the folder each one is in. */
@@ -163,8 +163,8 @@ async function ensureVaultDoc(v: OpenVault): Promise<void> {
   const { app, feed, model } = v;
   let [item] = model.items('vaultdoc');
   if (!item) {
-    [item] = (await findTagged(v, { kind: 'vaultdoc' })).toSorted(oldestFirst);
-    if (item) await feed.ingest([item]);
+    await feed.ingest(await findTagged(v, { kind: 'vaultdoc' }));
+    [item] = model.items('vaultdoc');
   }
   if (item) return savedDoc(v, item.id);
 
@@ -193,7 +193,24 @@ async function ensureVaultDoc(v: OpenVault): Promise<void> {
     mimeType: 'application/json',
     appProperties: writeTags({ kind: 'vaultdoc', vault: v.id }),
   };
-  await makeDocument(v, create, JSON.stringify(doc));
+  const madeId = await makeDocument(v, create, JSON.stringify(doc));
+  if (known === undefined || madeId === known) return;
+  // Only the one that the root names counts, and what is in the household belongs to it again.
+  await feed.ingest([await app.drive.update(v.id, { appProperties: { [TAG.doc]: madeId } })]);
+  const found = await foldersByKey(v);
+  const system = await findTagged(v, { kind: 'system' });
+  await saveDoc(v, { fileId: madeId }, (e) => {
+    const folderIds = new Map([...found].map(([key, [id = '']]) => [key, id]));
+    for (const { key, name, tags, parent } of specs) {
+      if (tags.kind === 'system') {
+        const around = parent === undefined ? v.id : folderIds.get(parent);
+        const one = system.find((it) => it.name === name && it.parents?.[0] === around);
+        if (one) folderIds.set(key, one.id);
+      }
+      const id = folderIds.get(key);
+      if (id !== undefined) e.set(['folders', key], id);
+    }
+  });
 }
 
 /** Shows what was made, or what was there under its ID, which may be in the trash. */
@@ -203,7 +220,7 @@ async function adopt(v: OpenVault, item: DriveItem): Promise<void> {
 }
 
 /** Several devices can do this at once. All of them end up with the file of the first. */
-async function makeDocument(v: OpenVault, create: NewItem, text: string): Promise<void> {
+async function makeDocument(v: OpenVault, create: NewItem, text: string): Promise<string> {
   const { drive } = v.app;
   let made: DriveItem;
   try {
@@ -215,6 +232,7 @@ async function makeDocument(v: OpenVault, create: NewItem, text: string): Promis
     made = await drive.createText({ ...create, id }, text);
   }
   await adopt(v, made);
+  return made.id;
 }
 
 /** False when the folder is not there for this person: not granted, or deleted for good. */
@@ -274,7 +292,10 @@ async function ensureDocuments(v: OpenVault, members: Record<string, Member>): P
     const isFounder = registerOf(v, 'inbox')?.by === v.me;
     const known = isLog && !isFounder ? undefined : vault?.documents?.[kind];
     const id = known ?? fresh[i] ?? '';
-    if (isLog) return makeDocument(v, activityItem(v, activityName(v.me), id), '');
+    if (isLog) {
+      await makeDocument(v, activityItem(v, activityName(v.me), id), '');
+      return;
+    }
     const create = {
       id,
       name: `${kind}.json`,
@@ -340,7 +361,10 @@ function owner(v: OpenVault): Member {
 /** The folders on Drive that could be the one of a key, the oldest first. */
 async function foldersByKey(v: OpenVault): Promise<Map<string, string[]>> {
   const byKey = new Map<string, string[]>();
-  const add = (key: string, { id }: DriveItem) => byKey.set(key, [...(byKey.get(key) ?? []), id]);
+  const add = (key: string, { id, parents }: DriveItem) => {
+    // Whoever can edit some folder could tag it as one of these.
+    if (parents?.[0] === v.id) byKey.set(key, [...(byKey.get(key) ?? []), id]);
+  };
   const [categories, inboxes] = await Promise.all([
     findTagged(v, { kind: 'category' }),
     findTagged(v, { kind: 'inbox' }),

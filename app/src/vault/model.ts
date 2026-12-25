@@ -18,7 +18,11 @@ export interface Model {
   /** Records that are there, but whose document nobody can make sense of. */
   unreadable: ReadonlySignal<readonly UnreadableRecord[]>;
   item(id: string): DriveItem | undefined;
-  /** Everything of one kind, the oldest first. For documents that exist once, the first one counts. */
+  /**
+   * Everything of one kind that is where it belongs, the oldest first. For documents that exist
+   * once, the first one counts. Of folders and documents of records, and of manifests, those that
+   * the fewest people can open come first.
+   */
   items(kind: TagKind): readonly DriveItem[];
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>;
   /** Also true when neither `vault.json` nor the own manifest can tell. */
@@ -107,41 +111,153 @@ export function oldestFirst(a: DriveItem, b: DriveItem): number {
   return a.createdTime < b.createdTime || (a.createdTime === b.createdTime && a.id < b.id) ? -1 : 1;
 }
 
+/** Google does not tell this about everything. */
+const audienceOf = ({ permissionIds }: DriveItem) => permissionIds?.length ?? Infinity;
+
+const isListOf = (doc: unknown, memberId: string) =>
+  (doc as ManifestDoc | undefined)?.memberId === memberId;
+
 /** `me` is the member whose own manifest counts. */
 export function createModel(items: Items, vaultId: string, me: string): Model {
-  const byKind = computed(() => {
-    const kinds = new Map<TagKind, Tagged[]>();
+  const tagged = computed(() => {
+    const found = new Map<string, Tagged>();
     for (const { item, doc } of items.value.values()) {
       const tags = readTags(item.appProperties);
-      if (tags?.vault !== vaultId || item.trashed) continue;
-      const same = kinds.get(tags.kind);
-      if (same) same.push({ item, tags, doc });
-      else kinds.set(tags.kind, [{ item, tags, doc }]);
+      if (tags?.vault === vaultId && !item.trashed) found.set(item.id, { item, tags, doc });
     }
-    for (const found of kinds.values()) found.sort((a, b) => oldestFirst(a.item, b.item));
+    return found;
+  });
+  /** What an item is in, as far as this person can see it. */
+  const around = ({ item }: Tagged) => tagged.value.get(item.parents?.[0] ?? '');
+
+  /** The tag of the root names it. Without the tag it is the one directly in the root. */
+  const vaultFile = computed((): Tagged | undefined => {
+    const root = tagged.value.get(vaultId);
+    if (!root) return undefined;
+    const isIt = ({ tags }: Tagged) => tags.kind === 'vaultdoc';
+    const known = tagged.value.get(root.tags.doc ?? '');
+    if (root.tags.doc !== undefined) return known && isIt(known) ? known : undefined;
+    return [...tagged.value.values()]
+      .filter((one) => isIt(one) && around(one) === root)
+      .toSorted((a, b) => oldestFirst(a.item, b.item))[0];
+  });
+  const vault = computed(() => {
+    const doc = vaultFile.value?.doc;
+    return doc === undefined ? null : { ...BLANK_VAULT, ...(doc as unknown as VaultDoc) };
+  });
+
+  const householdFolders = computed(() => live(vault.value?.folders ?? {}));
+
+  /** What whoever manages the household has listed for this person. */
+  const ownList = computed(() => {
+    const [own] = [...tagged.value.values()]
+      .filter((one) => one.tags.kind === 'manifest' && isListOf(one.doc, me))
+      .toSorted(mostPrivateFirst);
+    return own?.doc as unknown as ManifestDoc | undefined;
+  });
+
+  /**
+   * Whoever can edit one shared item can also change its tags, its content and its age. So the tags
+   * count only for an item that is where the household puts its kind, and where nobody else can
+   * put one. A partial member sees none of these places, only what was shared with them.
+   */
+  function isInPlace(one: Tagged): boolean {
+    const { item, tags } = one;
+    const parent = around(one);
+    const isInRoot = item.parents?.[0] === vaultId;
+    const hasRoot = tagged.value.has(vaultId);
+    const isIn = (key: string, { item: { parents = [] } }: Tagged) =>
+      parents[0] !== undefined && parents[0] === householdFolders.value[key]?.v;
+    switch (tags.kind) {
+      case 'vault':
+        return item.id === vaultId;
+      case 'vaultdoc':
+        return one === vaultFile.value;
+      case 'inbox':
+        return hasRoot && isInRoot;
+      case 'category':
+        return hasRoot ? isInRoot : ownList.value?.items?.[item.id]?.v?.kind === 'category';
+      case 'system':
+        return hasRoot && (isInRoot || isIn('system', one));
+      case 'manifest':
+        return !vault.value || isIn('system.access', one);
+      case 'linkcopy': {
+        if (!parent) return true;
+        const folder = parent.tags.kind === 'linkcopy' && parent.tags.id === tags.id ? parent : one;
+        return isIn('system.links', folder);
+      }
+      case 'file':
+        return parent?.tags.kind !== 'system' && parent?.tags.kind !== 'linkcopy';
+      case 'access':
+      case 'links':
+      case 'score':
+        return isIn('system', one);
+      case 'activity':
+        return isIn('system.activity', one);
+      case 'extraction':
+        return isIn('system.inbox', one);
+      case 'page':
+      case 'record':
+      case 'folder':
+      case 'shortcut':
+        return true;
+    }
+  }
+
+  /** What is in its category or its record, before what only says that it is. */
+  function isAtHome(one: Tagged): boolean {
+    const parent = around(one)?.tags;
+    if (one.tags.kind === 'page') return parent?.kind === 'category';
+    return one.tags.kind !== 'record' || (parent?.kind === 'page' && parent.id === one.tags.id);
+  }
+
+  /**
+   * For what only one of can count. Somebody could pass off an item that is shared with them as
+   * another one and would then get what is written to it. More people can open that one, also when
+   * it claims to be older.
+   */
+  function mostPrivateFirst(a: Tagged, b: Tagged): number {
+    if (isAtHome(a) !== isAtHome(b)) return isAtHome(a) ? -1 : 1;
+    const [ofA, ofB] = [audienceOf(a.item), audienceOf(b.item)];
+    if (ofA !== ofB) return ofA < ofB ? -1 : 1;
+    return oldestFirst(a.item, b.item);
+  }
+
+  const byKind = computed(() => {
+    const kinds = new Map<TagKind, Tagged[]>();
+    for (const one of tagged.value.values()) {
+      if (!isInPlace(one)) continue;
+      const same = kinds.get(one.tags.kind);
+      if (same) same.push(one);
+      else kinds.set(one.tags.kind, [one]);
+    }
+    for (const [kind, found] of kinds) {
+      const isClaim = kind === 'page' || kind === 'record' || kind === 'manifest';
+      found.sort(isClaim ? mostPrivateFirst : (a, b) => oldestFirst(a.item, b.item));
+    }
     return kinds;
   });
   const all = (kind: TagKind) => byKind.value.get(kind) ?? [];
-  const tagsOf = (id: string | undefined) =>
-    id === undefined ? null : readTags(items.value.get(id)?.item.appProperties);
 
-  const vault = computed(() => {
-    const doc = all('vaultdoc').find((found) => found.doc !== undefined)?.doc;
-    return doc === undefined ? null : { ...BLANK_VAULT, ...(doc as unknown as VaultDoc) };
+  /** The folder of each record. */
+  const pageFolders = computed(() => {
+    const found = new Map<string | undefined, string>();
+    for (const { item, tags } of all('page')) {
+      if (!found.has(tags.id)) found.set(tags.id, item.id);
+    }
+    return found;
   });
 
   /** With the pages that wait in the trash of their owner. */
   const everyPage = computed(() => {
-    const folders = new Map<string | undefined, string>();
-    for (const { item, tags } of all('page')) {
-      if (!folders.has(tags.id)) folders.set(tags.id, item.id);
-    }
     const pages = new Map<string, Page>();
     for (const { item, tags, doc: stored } of all('record')) {
       if (stored === undefined) continue;
       const doc = { ...BLANK_PAGE, ...(stored as unknown as PageDoc) };
       const id = doc.id ?? tags.id;
       if (id === undefined || pages.has(id)) continue;
+      const folderId = pageFolders.value.get(id) ?? null;
+      if (folderId !== null && item.parents?.[0] !== folderId) continue;
       const type = doc.type.v ?? tags.type ?? '';
       pages.set(id, {
         id,
@@ -150,7 +266,7 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
         category: categoryOf(type)?.id ?? tags.cat ?? '',
         title: doc.title.v ?? '',
         recordId: item.id,
-        folderId: folders.get(id) ?? null,
+        folderId,
         can: item.capabilities,
         modifiedAt: item.modifiedTime,
       });
@@ -191,11 +307,20 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
   const isHidden = (pageId: string | null) =>
     pageId !== null && everyPage.value.has(pageId) && !pages.value.has(pageId);
 
+  /** The record that a folder is in. Its tags only count while no folder can tell. */
+  function pageAround(one: Tagged): string | null {
+    const parent = around(one);
+    const id = (parent ?? one).tags.id ?? null;
+    if (parent?.tags.kind === 'folder') return pageAround(parent);
+    if (!parent) return id !== null && pageFolders.value.has(id) ? null : id;
+    return id !== null && pageFolders.value.get(id) === parent.item.id ? id : null;
+  }
+
   const folders = computed(() => {
     const found = new Map<string, VaultFolder>();
-    for (const { item, tags } of all('folder')) {
-      const parent = tagsOf(item.parents?.[0]);
-      const pageId = (parent?.kind === 'page' ? parent.id : tags.id) ?? null;
+    for (const one of all('folder')) {
+      const { item, tags } = one;
+      const pageId = pageAround(one);
       if (pageId === null || isHidden(pageId) || isRemoved(item.id)) continue;
       const doc = pages.value.get(pageId)?.doc;
       const entry = doc?.folders[item.id]?.v;
@@ -213,23 +338,24 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
   });
 
   /** The folder a file is in decides. Its tags do when this person cannot see that folder. */
-  function place({ item, tags }: Tagged): Pick<VaultFile, 'pageId' | 'folderId' | 'status'> {
-    const parentId = item.parents?.[0];
-    const parent = tagsOf(parentId);
-    if (parent?.kind === 'inbox') return { pageId: null, folderId: null, status: 'inbox' };
-    if (parent?.kind === 'page' || parent?.kind === 'folder') {
-      const folderId = (parent.kind === 'folder' && parentId) || null;
-      return { pageId: parent.id ?? null, folderId, status: 'filed' };
+  function place(one: Tagged): Pick<VaultFile, 'pageId' | 'folderId' | 'status'> {
+    const { tags } = one;
+    const parent = around(one);
+    if (parent?.tags.kind === 'inbox') return { pageId: null, folderId: null, status: 'inbox' };
+    if (parent?.tags.kind === 'page') {
+      return { pageId: parent.tags.id ?? null, folderId: null, status: 'filed' };
     }
+    const pageId = parent?.tags.kind === 'folder' ? pageAround(parent) : null;
+    if (parent && pageId !== null) return { pageId, folderId: parent.item.id, status: 'filed' };
     const status = tags.status === 'filed' ? 'filed' : 'inbox';
     return { pageId: tags.id ?? null, folderId: null, status };
   }
 
   const files = computed(() => {
     const found = new Map<string, VaultFile>();
-    for (const tagged of all('file')) {
-      const { item, tags } = tagged;
-      const at = place(tagged);
+    for (const one of all('file')) {
+      const { item, tags } = one;
+      const at = place(one);
       if (tags.status === 'removed' || isRemoved(item.id)) continue;
       if (isHidden(at.pageId) || isRemoved(at.folderId)) continue;
       const register = at.pageId && pages.value.get(at.pageId)?.doc.files[item.id];
@@ -243,8 +369,7 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
   const readSystem = (kind: SystemKind) =>
     computed(() => {
       const mine = ({ doc }: Tagged) =>
-        doc !== undefined &&
-        (kind !== 'manifest' || (doc as unknown as ManifestDoc).memberId === me);
+        doc !== undefined && (kind !== 'manifest' || isListOf(doc, me));
       const doc = all(kind).find(mine)?.doc;
       return doc === undefined ? null : { ...BLANK_SYSTEM[kind], ...(doc as object) };
     });

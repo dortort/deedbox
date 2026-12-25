@@ -32,6 +32,7 @@ const page = (id: string, cat: string) => {
   ] as const;
 };
 const items = new Map<string, { item: DriveItem }>([
+  [VAULT, { item: item(VAULT, { kind: 'vault' }, 'my-drive') }],
   ['taxes-folder', { item: item('taxes-folder', { kind: 'category', cat: 'taxes' }) }],
   ['list', { item: item('list', { kind: 'manifest' }) }],
   ...page('2025', 'taxes'),

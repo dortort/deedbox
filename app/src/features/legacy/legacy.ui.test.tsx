@@ -29,7 +29,7 @@ beforeEach(async () => {
   v = await memoryVault();
   const appProperties = writeTags({ kind: 'access', vault: v.id });
   const doc = { schema: 1, kind: 'access', members: {} };
-  const m = { name: 'access.json', parents: [v.id], appProperties };
+  const m = { name: 'access.json', parents: ['folder-system'], appProperties };
   await v.feed.ingest([await v.app.drive.createText(m, JSON.stringify(doc))]);
   await putMember(v, v.me, { name: 'Ann', email: 'ann@example.com', role: 'owner' });
 });

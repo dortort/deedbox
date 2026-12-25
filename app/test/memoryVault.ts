@@ -62,6 +62,13 @@ export async function memoryVault(): Promise<OpenVault & { makeReadOnly(): void 
     const entry = { item: put({ id, ...item }, text), ...(doc && { doc: doc as never }) };
     items.value = new Map([...items.value, [id, entry]]);
   };
+  add(ID, { name: 'Home', parents: [], appProperties: writeTags({ kind: 'vault', vault: ID }) });
+  add('folder-system', {
+    name: '_system',
+    parents: [ID],
+    appProperties: writeTags({ kind: 'system', vault: ID }),
+  });
+  folders['system'] = { v: 'folder-system', t: '2027', by: 'ann' };
   for (const { id: cat, folder } of registry.categories) {
     const appProperties = writeTags({ kind: 'category', vault: ID, cat });
     add(`folder-${cat}`, { name: folder, parents: [ID], appProperties });

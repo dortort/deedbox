@@ -67,7 +67,11 @@ async function member(
       vaultId: ref.id,
       memberId: bob.permissionId,
       locked: { v: locked, t: '2027', by: ann.permissionId },
-      items: {},
+      items: Object.fromEntries(
+        [...w.google.files.values()]
+          .filter(({ appProperties }) => appProperties['vf.kind'] === 'category')
+          .map(({ id }) => [id, { v: { kind: 'category', pageId: null }, t: '2027', by: 'ann' }]),
+      ),
     };
     const { id } = await app.drive.createText(
       {
