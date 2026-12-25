@@ -1,7 +1,7 @@
 ---
 title: Browser extension
 section: guides
-order: 320
+order: 340
 summary: Save a screenshot of a web page or the attachments of an email in Gmail to your household, without downloading them first.
 ---
 

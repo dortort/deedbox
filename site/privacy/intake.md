@@ -1,6 +1,6 @@
 ---
 title: Files from other apps and from your Google Drive
-order: 155
+order: 152
 changes: [{ "date": "2026-12-25", "text": "You can share files from other apps on Android with Deedbox. They wait on your device, for at most a day, until you add them. You can also copy files from your Google Drive into your household." }]
 ---
 

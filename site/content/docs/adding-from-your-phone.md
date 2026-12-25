@@ -40,4 +40,4 @@ For a file on the iPhone itself, there is a shorter way: open **Add**, select **
 
 ## Paper
 
-Open **Add**, select **Choose files** and take a photo when your phone offers the camera. For several pages, the scanner in the Google Drive app makes one PDF out of them. [Add documents from a scanner](/docs/scanners/) says how to bring it into Deedbox.
+Open **Add** and select **Start a scan**. Deedbox straightens the pages you photograph and makes one PDF of them. [Scan with the camera](/docs/scanning/) explains how. If you prefer the scanner of the Google Drive app, [copy its scans into Deedbox](/docs/scanners/).

@@ -1,7 +1,7 @@
 ---
 title: Add documents from a scanner
 section: guides
-order: 320
+order: 330
 summary: Let your scanner or scanning app save to Google Drive, and copy the scans into your household.
 ---
 
@@ -16,7 +16,7 @@ Many scanners and scanning apps can save to Google Drive. Deedbox copies the sca
 
 If your scanner cannot do this, save the scans on your computer and drag them onto Deedbox.
 
-On a phone, the Google Drive app has a scanner of its own.
+Without a scanner, use your phone: Deedbox [scans with the camera](/docs/scanning/), and so does the Google Drive app.
 
 ## Bring the scans into Deedbox
 
