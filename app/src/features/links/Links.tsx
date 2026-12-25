@@ -2,9 +2,9 @@ import type { VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../../app.ts';
 import { formatInstant, formatRelative } from '../../i18n/format.ts';
-import { endLink, linkClock, linksOf, linkState } from '../../sharing/links.ts';
+import { endLink, linksOf, linkState } from '../../sharing/links.ts';
 import type { LinkState } from '../../sharing/links.ts';
-import { rosterOf } from '../../sharing/roster.ts';
+import { nowOf, rosterOf } from '../../sharing/roster.ts';
 import { explain } from '../../shell/attempt.ts';
 import { confirm } from '../../shell/dialogs.tsx';
 import { Link } from '../../shell/router.ts';
@@ -38,9 +38,9 @@ const HALF_MINUTE = 30_000;
 
 /** Goes on, so that a link turns red while somebody looks at it. */
 function useNow(v: OpenVault): number {
-  const [now, setNow] = useState(() => linkClock(v));
+  const [now, setNow] = useState(() => nowOf(v));
   useEffect(() => {
-    const update = () => setNow(linkClock(v));
+    const update = () => setNow(nowOf(v));
     const timer = setInterval(update, HALF_MINUTE);
     document.addEventListener('visibilitychange', update);
     return () => {

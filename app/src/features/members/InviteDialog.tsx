@@ -1,8 +1,8 @@
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
-import { invite, isPending, sameEmail } from '../../sharing/members.ts';
+import { invite, isPending } from '../../sharing/members.ts';
 import type { Invited } from '../../sharing/members.ts';
-import { rosterOf } from '../../sharing/roster.ts';
+import { rosterOf, sameEmail } from '../../sharing/roster.ts';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';

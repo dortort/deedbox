@@ -8,11 +8,10 @@ import { missingGrants } from '../manifests.ts';
 import { canExpire } from '../permissions.ts';
 import type { Grant } from './plan.ts';
 
+import { nowOf } from '../roster.ts';
 const FOLDER = 'application/vnd.google-apps.folder';
 
 export type Enforcer = Member['enforcedBy'];
-
-export const nowOf = ({ app }: OpenVault): number => app.clock.now() + app.http.serverOffset();
 
 /** An item and the folders it is in, as far as this person can see them. */
 export function chainOf(

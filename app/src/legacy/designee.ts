@@ -1,10 +1,11 @@
 import { addMonths, today } from '../core/dates.ts';
 import { uuid } from '../core/ids.ts';
 import type { Json } from '../core/json.ts';
-import { editRoster, rosterOf } from '../sharing/roster.ts';
+import { editRoster, rosterOf, sameEmail } from '../sharing/roster.ts';
 import type { Editor } from '../sync/docs.ts';
 import type { Member } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { timestamp } from '../vault/ops/record.ts';
 
 export type Agreement = NonNullable<Member['legacy']>;
 
@@ -17,9 +18,6 @@ export interface Designee {
 }
 
 const NOTHING_YET: Agreement = { waitMonths: null, confirmedAt: null, kitPrintedAt: null };
-
-export const isSameAddress = (a: string, b: string): boolean =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** The longest known first: two devices can each have named somebody. */
 function designeesIn(members: Record<string, Member>): Designee[] {
@@ -44,9 +42,6 @@ export function reviewIsDue(v: OpenVault): boolean {
   const confirmedAt = designeeOf(v)?.agreement.confirmedAt;
   return Boolean(confirmedAt) && reviewDay(confirmedAt ?? '') <= today(v.app.clock.now());
 }
-
-export const nowOf = ({ app }: OpenVault): string =>
-  new Date(app.clock.now() + app.http.serverOffset()).toISOString();
 
 const put = (e: Editor, id: string, member: Member) =>
   e.set(['members', id], member as unknown as Json);
@@ -75,12 +70,12 @@ export interface Named {
 export async function nameDesignee(v: OpenVault, named: Named): Promise<void> {
   const { email, name, pageId } = named;
   const freshId = `legacy:${uuid()}`;
-  const invitedAt = nowOf(v);
+  const invitedAt = timestamp(v);
   await editRoster(v, (e, members) => {
     const all = designeesIn(members);
-    const before = all.find(({ member }) => isSameAddress(member.email, email));
+    const before = all.find(({ member }) => sameEmail(member.email, email));
     const known = Object.entries(members).find(
-      ([, member]) => member.role !== 'legacy' && isSameAddress(member.email, email),
+      ([, member]) => member.role !== 'legacy' && sameEmail(member.email, email),
     );
     const id = known?.[0] ?? before?.id ?? freshId;
     for (const other of all) if (other.id !== id) release(e, other);

@@ -2,7 +2,8 @@ import { renderPdf } from '../pdf/render.ts';
 import { appAddress } from '../summary/document/address.ts';
 import { saveSummary } from '../summary/save.ts';
 import type { OpenVault } from '../vault/open.ts';
-import { agree, designeeOf, hasAccess, nowOf } from './designee.ts';
+import { timestamp } from '../vault/ops/record.ts';
+import { agree, designeeOf, hasAccess } from './designee.ts';
 import { kitDoc } from './kit/document.ts';
 
 export interface KitOptions {
@@ -31,7 +32,7 @@ export async function makeKit(
   const designee = designeeOf(v);
   if (!designee) throw new Error('nobody is named any more');
   const { agreement, member } = designee;
-  const madeAt = nowOf(v);
+  const madeAt = timestamp(v);
   const kit = await renderPdf(
     kitDoc({
       owner: ownerName(v),

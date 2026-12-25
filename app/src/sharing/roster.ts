@@ -15,6 +15,13 @@ function membersOf(doc: AccessDoc | null | undefined): Members {
   );
 }
 
+export const sameEmail = (a: string, b: string): boolean =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** By Google's clock, which decides when access ends. */
+export const nowOf = ({ app }: Pick<OpenVault, 'app'>): number =>
+  app.clock.now() + app.http.serverOffset();
+
 /** Who has access, by their `permissionId`. Empty for a partial member, who may not know. */
 export function rosterOf(v: OpenVault): Members {
   return membersOf(v.model.system<AccessDoc>('access').value);
@@ -49,7 +56,7 @@ const put = (e: Editor, memberId: string, member: Member) =>
 
 /** Changes what the roster says about somebody, or adds them. */
 export function putMember(v: OpenVault, memberId: string, patch: Partial<Member>): Promise<void> {
-  const invitedAt = new Date(v.app.clock.now() + v.app.http.serverOffset()).toISOString();
+  const invitedAt = new Date(nowOf(v)).toISOString();
   return editRoster(v, (e, members) =>
     put(e, memberId, { ...NOBODY, invitedAt, ...members[memberId], ...patch }),
   );
