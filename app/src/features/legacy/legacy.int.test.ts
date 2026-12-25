@@ -119,46 +119,41 @@ it('forgets the kit when Google waits for another time than it says', async () =
   expect(designeeOf(v)?.agreement.kitPrintedAt).toBeNull();
 });
 
-// Each kit comes with a whole summary, which takes long on a busy machine.
-it(
-  'works while the sensitive details are locked, and the kit is the same once they are open',
-  { timeout: 60_000 },
-  async () => {
-    vi.stubGlobal('document', { baseURI: 'https://deedbox.test/app/' });
-    const fields = { email: cleo.email, passportNumber: '533380006' };
-    const person = { id: 'cleo', type: 'family.person', title: 'Cleo Rivers', fields };
-    const spec = { name: 'Home', pages: [person] };
-    const v = await w.open(ann, await seedVault(w.google, ann, spec));
-    await lockFields(w, v, PASSPHRASE);
-    const asked = vi.fn(async () => false);
-    requestUnlock.value = asked;
-    const passport = () => readField(pageOf(v, 'cleo'), 'passportNumber').state;
-    const make = async () => {
-      const { pages: kit } = await readPdf(await makeKit(v, { sensitive: true }));
-      const saved = w.file('Home/Family summary.pdf')?.content ?? new Uint8Array();
-      const { pages: summary } = await readPdf(new Blob([saved] as BlobPart[]));
-      return [kit, summary].map((all) =>
-        all
-          .map(({ text }) => text)
-          .join(' ')
-          .replaceAll(/\s+/g, ' '),
-      );
-    };
+it('works while the sensitive details are locked, and the kit is the same once they are open', async () => {
+  vi.stubGlobal('document', { baseURI: 'https://deedbox.test/app/' });
+  const fields = { email: cleo.email, passportNumber: '533380006' };
+  const person = { id: 'cleo', type: 'family.person', title: 'Cleo Rivers', fields };
+  const spec = { name: 'Home', pages: [person] };
+  const v = await w.open(ann, await seedVault(w.google, ann, spec));
+  await lockFields(w, v, PASSPHRASE);
+  const asked = vi.fn(async () => false);
+  requestUnlock.value = asked;
+  const passport = () => readField(pageOf(v, 'cleo'), 'passportNumber').state;
+  const make = async () => {
+    const { pages: kit } = await readPdf(await makeKit(v, { sensitive: true }));
+    const saved = w.file('Home/Family summary.pdf')?.content ?? new Uint8Array();
+    const { pages: summary } = await readPdf(new Blob([saved] as BlobPart[]));
+    return [kit, summary].map((all) =>
+      all
+        .map(({ text }) => text)
+        .join(' ')
+        .replaceAll(/\s+/g, ' '),
+    );
+  };
 
-    expect(passport()).toBe('locked');
-    await name(v, cleo);
-    await confirmSetup(v, 6);
-    expect(remindersOn(v, 'cleo')).toEqual([['2028-01-01', 'YEARLY']]);
-    const locked = await make();
-    expect(locked[0]).toContain('recovery sheet');
-    expect(locked[1]).toMatch(/Passport number Locked/);
+  expect(passport()).toBe('locked');
+  await name(v, cleo);
+  await confirmSetup(v, 6);
+  expect(remindersOn(v, 'cleo')).toEqual([['2028-01-01', 'YEARLY']]);
+  const locked = await make();
+  expect(locked[0]).toContain('recovery sheet');
+  expect(locked[1]).toMatch(/Passport number Locked/);
 
-    await unlock(v, { passphrase: PASSPHRASE }, new AbortController().signal);
-    await expect.poll(passport).toBe('value');
-    expect(await make()).toEqual(locked);
-    expect(asked).not.toHaveBeenCalled();
-  },
-);
+  await unlock(v, { passphrase: PASSPHRASE }, new AbortController().signal);
+  await expect.poll(passport).toBe('value');
+  expect(await make()).toEqual(locked);
+  expect(asked).not.toHaveBeenCalled();
+});
 
 it('tells the history what was done, without a name', async () => {
   const v = await open();
