@@ -323,6 +323,19 @@ describe('a household that lost something', () => {
     expect(folderIds()).toEqual(before);
   });
 
+  it('gets a new vault.json for one that was deleted for good, and names that one', async () => {
+    const { drive } = await w.app(ann);
+    const before = w.file('Home/vault.json')?.id;
+    await drive.delete(before ?? '');
+    const v = await w.open(ann, ref);
+    await w.clock.advance(2 * MINUTE);
+    const { id } = w.file('Home/vault.json') ?? {};
+    expect(id).not.toBe(before);
+    expect(w.file('Home')?.appProperties['vf.doc']).toBe(id);
+    expect(v.model.vault.value?.name.v).toBe('Home');
+    expectWhole();
+  });
+
   it('gets back a document that was deleted for good or put in the trash', async () => {
     const { drive } = await w.app(ann);
     const links = w.file('Home/_system/links.json')?.id ?? '';

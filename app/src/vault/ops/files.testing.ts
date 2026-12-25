@@ -83,11 +83,16 @@ export function filesVault(o: {
   };
 
   if (role !== 'partial') {
-    put('inbox', { kind: 'inbox' }, { name: 'Inbox' });
-    const folders = { inbox: register('inbox') };
-    put('vault.json', { kind: 'vaultdoc' }, {}, { name: register('Stone household'), folders });
+    const inRoot = { parents: [VAULT] };
+    put(VAULT, { kind: 'vault' }, {});
+    put('inbox', { kind: 'inbox' }, { name: 'Inbox', ...inRoot });
+    put('system', { kind: 'system' }, inRoot);
+    const folders = { inbox: register('inbox'), system: register('system') };
+    const name = register('Stone household');
+    put('vault.json', { kind: 'vaultdoc' }, inRoot, { name, folders });
     const member = { name: 'Bob Reed', email: 'bob@example.com', role: 'full' };
-    put('access.json', { kind: 'access' }, {}, { members: { bob: register(member) } });
+    const members = { bob: register(member) };
+    put('access.json', { kind: 'access' }, { parents: ['system'] }, { members });
   }
   for (const page of pages) {
     const [cat = ''] = page.type.split('.');

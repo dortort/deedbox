@@ -59,7 +59,15 @@ const record = (doc: ReturnType<typeof pageDoc>, o = {}) =>
     { doc, parent: `page-${doc.id}`, ...o },
   );
 const pageFolder = (id: string, o = {}) => entry(`page-${id}`, { kind: 'page', id }, o);
-const inbox = entry('inbox', { kind: 'inbox' });
+const inbox = entry('inbox', { kind: 'inbox' }, { parent: 'v' });
+const root = entry('v', { kind: 'vault' });
+/** What a member who sees the whole household also has. */
+const vault = (o = {}) => {
+  const places = { system: 'system', 'system.access': 'lists', 'system.inbox': 'reads' };
+  const folders = Object.fromEntries(Object.entries(places).map(([key, id]) => [key, reg(id)]));
+  const doc = { name: reg('Home'), folders, ...o };
+  return entry('vault.json', { kind: 'vaultdoc' }, { doc, parent: 'v' });
+};
 const model = (...entries: CachedItem[]) => createModel(itemsSignal(entries), 'v', 'ann');
 
 describe('pages', () => {
@@ -133,6 +141,7 @@ describe('files', () => {
       record(pageDoc('p1', { files: { b: reg(details), c: reg(null, { del: true }) } })),
       pageFolder('p1'),
       entry('bills', { kind: 'folder', id: 'p1' }, { parent: 'page-p1' }),
+      root,
       inbox,
       entry('a', { kind: 'file', id: 'p1', status: 'filed' }, { parent: 'inbox' }),
       entry('b', { kind: 'file', status: 'inbox' }, { parent: 'page-p1' }),
@@ -164,7 +173,7 @@ describe('folders', () => {
       record(doc),
       pageFolder('p1'),
       entry('a', { kind: 'folder', id: 'p1', slot: 'policy' }, { parent: 'page-p1' }),
-      entry('b', { kind: 'folder', id: 'p1' }, { name: 'Bills' }),
+      entry('b', { kind: 'folder', id: 'p1' }, { name: 'Bills', parent: 'page-p1' }),
       entry('stray', { kind: 'folder' }),
     );
     expect([...folders.value.values()]).toMatchObject([
@@ -188,6 +197,7 @@ describe('what waits for its owner to trash it', () => {
       file('b', 'page-p1'),
       file('c', 'bills'),
       entry('d', { kind: 'file', status: 'removed' }, { parent: 'inbox' }),
+      root,
       inbox,
     );
     expect([...m.files.value.keys()]).toEqual(['b']);
@@ -206,19 +216,24 @@ describe('what waits for its owner to trash it', () => {
 });
 
 describe('household documents', () => {
-  const vault = (o = {}) =>
-    entry('vault.json', { kind: 'vaultdoc' }, { doc: { name: reg('Home'), ...o } });
   const manifest = (id: string, locked: boolean) =>
     entry(id, { kind: 'manifest' }, { doc: { memberId: id, locked: reg(locked) } });
 
   it('are read by kind, the oldest first', () => {
+    const parent = 'system';
+    const members = { ann: reg({ role: 'owner' }) };
     const m = model(
+      root,
       vault(),
-      entry('new', { kind: 'access' }, { doc: {}, createdTime: '2027-02-01T00:00:00.000Z' }),
-      entry('old', { kind: 'access' }, { doc: { members: { ann: reg({ role: 'owner' }) } } }),
-      entry('links', { kind: 'links' }, { doc: { schema: 1 } }),
+      entry(
+        'new',
+        { kind: 'access' },
+        { doc: {}, createdTime: '2027-02-01T00:00:00.000Z', parent },
+      ),
+      entry('old', { kind: 'access' }, { doc: { members }, parent }),
+      entry('links', { kind: 'links' }, { doc: { schema: 1 }, parent }),
     );
-    expect(m.vault.value).toMatchObject({ name: { v: 'Home' }, folders: {} });
+    expect(m.vault.value).toMatchObject({ name: { v: 'Home' }, order: {} });
     expect(m.items('access').map(({ id }) => id)).toEqual(['old', 'new']);
     expect(m.item('old')?.id).toBe('old');
     const access = m.system<AccessDoc>('access');
@@ -236,10 +251,103 @@ describe('household documents', () => {
   });
 
   it('locked fields are on when vault.json or the own manifest says so', () => {
-    expect(model(vault()).locked.value).toBe(false);
-    expect(model(vault({ locks: reg({ v: 1 }) })).locked.value).toBe(true);
-    expect(model(vault({ locks: reg(null, { del: true }) })).locked.value).toBe(false);
+    expect(model(root, vault()).locked.value).toBe(false);
+    expect(model(root, vault({ locks: reg({ v: 1 }) })).locked.value).toBe(true);
+    expect(model(root, vault({ locks: reg(null, { del: true }) })).locked.value).toBe(false);
     expect(model(manifest('ann', true)).locked.value).toBe(true);
+  });
+});
+
+describe('what somebody has tagged as something else', () => {
+  const old = '2001-01-01T00:00:00.000Z';
+  const few = { permissionIds: ['ann'] };
+  const some = { permissionIds: ['ann', 'bob'], createdTime: old };
+  const house = pageFolder('house', { parent: 'cat', ...some });
+  const all = (...more: CachedItem[]) =>
+    model(
+      root,
+      vault(),
+      entry('cat', { kind: 'category', cat: 'insurance' }, { parent: 'v' }),
+      house,
+      record(pageDoc('house'), some),
+      ...more,
+    );
+  const forged = (tags: Omit<Tags, 'vault'>, o: Parameters<typeof entry>[2] = {}) =>
+    entry('forged', tags, { parent: 'page-house', ...some, ...o });
+
+  it.each(['vaultdoc', 'access', 'links', 'score', 'extraction', 'activity', 'inbox', 'system'])(
+    'does not count as %s in a record',
+    (kind) => {
+      const m = all(
+        forged({ kind: kind as 'access' }, { doc: { name: reg('Forged'), members: {} } }),
+      );
+      expect(m.vault.value?.name.v).toBe('Home');
+      expect(m.items(kind as 'access').map(({ id }) => id)).not.toContain('forged');
+    },
+  );
+
+  it('does not count as vault.json beside it either, once the household names its own', () => {
+    const named = entry('v', { kind: 'vault', doc: 'vault.json' });
+    const summary = entry('forged', { kind: 'vaultdoc' }, { doc: {}, parent: 'v', ...some });
+    expect(model(named, summary, vault()).vault.value?.name.v).toBe('Home');
+    expect(model(named, summary).vault.value).toBeNull();
+  });
+
+  it('takes the place of no category', () => {
+    const tags = { kind: 'category', cat: 'legal' } as const;
+    expect(all(forged(tags)).items('category')).toHaveLength(1);
+    // Somebody who sees a part of the household has only their list to go by.
+    const doc = { memberId: 'ann', items: { cat: reg({ kind: 'category', pageId: null }) } };
+    const own = model(
+      entry('list', { kind: 'manifest' }, { doc }),
+      entry('cat', { kind: 'category', cat: 'insurance' }),
+      forged(tags),
+    );
+    expect(own.items('category').map(({ id }) => id)).toEqual(['cat']);
+  });
+
+  it('takes the place of no record', () => {
+    const safe = [
+      pageFolder('safe', { parent: 'other', ...few }),
+      entry('other', { kind: 'category', cat: 'passwords' }, { parent: 'v' }),
+      record(pageDoc('safe', { title: reg('Safe') }), few),
+    ];
+    const folder = { ...house, item: { ...house.item, id: 'forged' } };
+    folder.item.appProperties = writeTags({ kind: 'page', vault: 'v', id: 'safe' });
+    const doc = pageDoc('safe', { title: reg('Forged') });
+    for (const parent of ['page-house', 'page-safe', 'forged']) {
+      const m = all(
+        ...safe,
+        folder,
+        entry('doc', { kind: 'record', id: 'safe' }, { doc, parent, ...some }),
+      );
+      const real = { title: 'Safe', folderId: 'page-safe', recordId: 'record-safe' };
+      expect(m.pages.value.get('safe')).toMatchObject(real);
+    }
+  });
+
+  it('is no folder of a record that it is not in', () => {
+    const safe = [pageFolder('safe', few), record(pageDoc('safe'), few)];
+    const tags = { kind: 'folder', id: 'safe', slot: 'statements' } as const;
+    const pageOf = (...more: CachedItem[]) =>
+      all(...safe, ...more).folders.value.get('forged')?.pageId;
+    expect(pageOf(forged(tags))).toBe('house');
+    expect(pageOf(forged(tags, { parent: 'unseen' }))).toBeUndefined();
+    const between = entry('between', { kind: 'folder', id: 'safe' }, { parent: 'page-house' });
+    expect(pageOf(between, forged(tags, { parent: 'between' }))).toBe('house');
+  });
+
+  it('is not the list of somebody, nor a file when it is one of the household', () => {
+    const list = (id: string, locked: boolean, o: object) =>
+      entry(id, { kind: 'manifest' }, { doc: { memberId: 'ann', locked: reg(locked) }, ...o });
+    const mine = list('mine', true, { permissionIds: ['ann', 'olive'] });
+    const other = list('forged', false, {
+      permissionIds: ['ann', 'olive', 'bob'],
+      createdTime: old,
+    });
+    expect(model(other, mine).locked.value).toBe(true);
+    const lists = entry('lists', { kind: 'system' }, { parent: 'system' });
+    expect(all(lists, forged({ kind: 'file' }, { parent: 'lists' })).files.value.size).toBe(0);
   });
 });
 

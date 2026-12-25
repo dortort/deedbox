@@ -99,7 +99,7 @@ function setup(o: { members?: Record<string, Member>; driveId?: string; canShare
   put(
     'w-doc',
     { kind: 'record', id: 'w', cat: 'family', type: 'family.person' },
-    {},
+    { parents: ['w-folder'] },
     {
       id: 'w',
       type: reg('family.person'),
@@ -118,7 +118,8 @@ function setup(o: { members?: Record<string, Member>; driveId?: string; canShare
   const members = Object.fromEntries(
     Object.entries(o.members ?? PEOPLE).map(([id, one]) => [id, reg(one)]),
   );
-  put('access.json', { kind: 'access' }, {}, { members });
+  put('vault.json', { kind: 'vaultdoc' }, {}, { folders: { system: reg('system') } });
+  put('access.json', { kind: 'access' }, { parents: ['system'] }, { members });
 
   const app = {
     clock: { now: () => NOW },
