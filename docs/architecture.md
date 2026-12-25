@@ -133,7 +133,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, Share links 920. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -1122,7 +1122,11 @@ provide(v, memberId): Promise<void>;                       // makes the manifest
 checkDrift(v): Promise<void>;  endExpired(v): Promise<void>;  driftOf(v): ReadonlySignal<Finding[]>;
 accept(v, finding): Promise<void>;  endOutside(v, finding): Promise<void>;
 // app/src/sharing/links.ts
-endLink(v, linkId): Promise<void>;
+createLink(v, { fileId, recipient: string | null, lasts, locked, message }, onStep?): Promise<{ id; link: ShareLink; passphrase: string | null; emailFailed: boolean }>;
+endLink(v, linkId): Promise<void>;                         // safe to repeat
+linksOf(v): [string, ShareLink][];                         // the newest first, ended ones included
+linkState(link, now): 'making' | 'unfinished' | 'active' | 'overdue' | 'leftover' | 'ended';
+expireLinks(v, signal): Promise<void>;                     // the job `links-expiry`
 // app/src/reminders/calendar.ts (M4)
 householdsWithCalendar(app): Promise<string[]>;           // vault IDs; Disconnect removes each before the preferences go
 removeCalendar(app, vaultId): Promise<boolean>;            // asks for no permission: false without it, or when the delete failed; drops the prefs entry only after 2xx, 404 or 410
@@ -1135,6 +1139,8 @@ renameHousehold(v, name): Promise<void>;
 ```
 
 `reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`. A device removes an entry only when it has seen the item itself and it is gone or no longer covered, because an item that a person has not picked looks the same to them as one that is gone. A partial member adds what they create to their own manifest, from which the owner's device learns of it.
+
+`createLink` lists a link as `pendingDelete` without a `permissionId`, waits until that is saved, and only then shares the copy. So a copy that somebody outside can open is always on the list. An entry that is still like this after ten minutes was interrupted, and the job ends it. A copy that was never listed is not shared, and its creator's device deletes it after a day. `endLink` deletes the permission first. A copy that a member can neither delete nor put into the trash stays `pendingDelete` for the job of its owner. Only its creator may take a copy that is not found for one that is gone; for others it can just be out of reach, and `endLink` rejects. `name` is empty for a file that `isNeverSent` names, and such a file needs a passphrase.
 
 The address in `?for=` follows `#`, so no server receives it. It is the hint for the sign-in and lets `/join` notice another account before it asks for anything. All progress of a join is read from Drive: the listed items minus those that can be opened. `SwitchAccount.tsx` and `GrantHelp.tsx` in `sharing/` are used by both `join` and `grants`.
 
