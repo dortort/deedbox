@@ -2,10 +2,9 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { readPdf } from '@deedbox/app/test/pdf.ts';
 import type { VaultSpec } from '@deedbox/app/test/seed.ts';
-import type { FakeGoogle, FakeUser } from '@deedbox/fake-google';
-import type { TestClock } from '@deedbox/app/src/core/testing.ts';
-import type { VaultRef } from '@deedbox/app/src/vault/open.ts';
+import type { FakeGoogle } from '@deedbox/fake-google';
 import { expect, test } from '../../support/fixtures.ts';
+import { lockAll } from '../../support/lockedFields.ts';
 
 const MINUTE = 60_000;
 const FIRST = 'heron under the harbour roof';
@@ -32,59 +31,6 @@ const readable = (google: FakeGoogle): string[] => {
     .map(({ content }) => new TextDecoder().decode(content));
   return [...SECRETS, ACCOUNT].filter((secret) => texts.some((text) => text.includes(secret)));
 };
-
-/** Turned on by a full member on another device, with everything locked already. */
-async function lockAll(
-  {
-    google,
-    load,
-    page,
-  }: {
-    google: FakeGoogle;
-    load: <T>(path: string) => Promise<T>;
-    page: Page;
-  },
-  user: FakeUser,
-  ref: VaultRef,
-): Promise<void> {
-  const { openApp } = await load<typeof import('@deedbox/app/test/device.ts')>('/test/device.ts');
-  const { testClock } =
-    await load<typeof import('@deedbox/app/src/core/testing.ts')>('/src/core/testing.ts');
-  const { openVault } =
-    await load<typeof import('@deedbox/app/src/vault/open.ts')>('/src/vault/open.ts');
-  const { newCode } = await load<typeof import('@deedbox/app/src/vault/fieldLockCode.ts')>(
-    '/src/vault/fieldLockCode.ts',
-  );
-  const { turnOn } = await load<typeof import('@deedbox/app/src/vault/fieldLockSetup.ts')>(
-    '/src/vault/fieldLockSetup.ts',
-  );
-  const { sealVault } =
-    await load<typeof import('@deedbox/app/src/vault/seal.ts')>('/src/vault/seal.ts');
-  const { saveAccount } = await load<
-    typeof import('@deedbox/app/src/features/accounts/accounts.ts')
-  >('/src/features/accounts/accounts.ts');
-  const { reconcileManifests } = await load<typeof import('@deedbox/app/src/sharing/manifests.ts')>(
-    '/src/sharing/manifests.ts',
-  );
-  const clock: TestClock = testClock(await page.evaluate(() => Date.now()));
-  const { signal } = new AbortController();
-  const v = await openVault(await openApp(google, user, { clock }), ref);
-  if (v.model.pages.peek().has('water')) {
-    const input = { name: 'Water', serviceType: '', notes: '', number: ACCOUNT };
-    await saveAccount(v, 'water', crypto.randomUUID(), input);
-  }
-  const state = { isDone: false };
-  const work = async () => {
-    await turnOn(v, { passphrase: FIRST, code: await newCode() }, signal);
-    await sealVault(v, signal);
-    await reconcileManifests(v);
-  };
-  const working = work().finally(() => (state.isDone = true));
-  while (!state.isDone) await clock.advance(20_000);
-  await working;
-  await v.docs.flush();
-  v.feed.stop();
-}
 
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 
@@ -230,7 +176,7 @@ test('the passphrase opens account numbers, the Family summary and an export', a
   const sam = household.pages?.[0] ?? { type: 'family.person', title: '' };
   const water = { id: 'water', type: 'contacts.company', title: 'Clearwater' };
   const ref = await seed(me, { ...household, pages: [sam, water] });
-  await lockAll({ google, load, page }, me.user, ref);
+  await lockAll({ google, load, page }, me.user, ref, FIRST, ACCOUNT);
   expect(readable(google)).toEqual([]);
 
   await app.open('/p/water');
@@ -293,7 +239,7 @@ test('somebody who sees some of the records cannot read or change what is locked
   test.setTimeout(120_000);
   const ref = await seed(me, household, { as: 'partial-edit' });
   const owner = google.user('owner@example.com');
-  await lockAll({ google, load, page }, owner, { ...ref, role: 'owner' });
+  await lockAll({ google, load, page }, owner, { ...ref, role: 'owner' }, FIRST);
   await app.open('/p/sam');
   await app.signIn();
   const details = page.getByRole('region', { name: 'Details', exact: true });
