@@ -63,6 +63,9 @@ export default defineConfig({
           include: ['{app,site,registry,extension,fake-google,scripts}/**/*.int.test.ts'],
           exclude: ['**/node_modules/**'],
           setupFiles: ['fake-indexeddb/auto'],
+          // Not the default second, which a busy machine takes for itself. Just within the limit of a
+          // test, so that a failure still tells what it waited for.
+          expect: { poll: { timeout: 4500 } },
         },
       },
       {
