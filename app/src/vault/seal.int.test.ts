@@ -757,12 +757,13 @@ it('two people who change the passphrase at once hear whose counts', async () =>
   await v.feed.poll();
   await unlocked(v, { passphrase: ends[0]?.status === 'fulfilled' ? mine : other });
   // Two changes of one person are no conflict.
-  const written = Promise.withResolvers<void>();
   const change = (next: string, onWritten?: () => void) =>
     changePassphrase(v, { code }, next, stopping.signal, onWritten);
-  const first = change('first of two new passphrases', written.resolve);
-  await written.promise;
-  await inTime(Promise.all([first, change(mine)]));
+  const all: Promise<void>[] = [];
+  await new Promise<void>((resolve) => {
+    all.push(change('first of two new passphrases', resolve));
+  });
+  await inTime(Promise.all([...all, change(mine)]));
   await unlocked(v, { passphrase: mine });
 });
 
