@@ -11,7 +11,7 @@ export function place(
   o: { matchWidth?: boolean } = {},
 ): void {
   const a = anchor.getBoundingClientRect();
-  const { style } = popover;
+  const { scrollTop, style } = popover;
   style.minWidth = o.matchWidth ? `${a.width}px` : '';
   style.maxHeight = '';
   const { width, height } = popover.getBoundingClientRect();
@@ -22,6 +22,8 @@ export function place(
   style.maxHeight = `${room}px`;
   style.top = `${goesUp ? a.top - GAP - Math.min(height, room) : a.bottom + GAP}px`;
   style.left = `${Math.max(MARGIN, Math.min(a.left, innerWidth - width - MARGIN))}px`;
+  // Without its limit for a moment, it had nothing to scroll and went back to the top.
+  popover.scrollTop = scrollTop;
 }
 
 /** Keeps an open popover at its anchor while the page scrolls or its own content changes size. */
@@ -40,11 +42,14 @@ export function usePlacement(
     update();
     const resized = new ResizeObserver(update);
     if (popover.current) resized.observe(popover.current);
-    addEventListener('scroll', update, { capture: true, passive: true });
+    const onScroll = (event: Event) => {
+      if (event.target !== popover.current) update();
+    };
+    addEventListener('scroll', onScroll, { capture: true, passive: true });
     addEventListener('resize', update);
     return () => {
       resized.disconnect();
-      removeEventListener('scroll', update, { capture: true });
+      removeEventListener('scroll', onScroll, { capture: true });
       removeEventListener('resize', update);
     };
   }, [open, anchor, popover, matchWidth]);
