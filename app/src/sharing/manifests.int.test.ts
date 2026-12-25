@@ -19,7 +19,7 @@ import {
   reconcileManifests,
   requestGrants,
 } from './manifests.ts';
-import { putMember } from './roster.ts';
+import { putMember, rosterOf } from './roster.ts';
 
 const ACCESS = 'Moss household/_system/access';
 const SPEC: VaultSpec = {
@@ -127,6 +127,15 @@ describe('createManifest', () => {
     // They get at it through the folder of the household.
     const shared = await owner.app.drive.permissions.list(id);
     expect(shared.filter(({ inherited }) => !inherited).map(({ role }) => role)).toEqual(['owner']);
+  });
+
+  it('gets the ID that the invitation already leads to', async () => {
+    const { bob, owner } = await setup();
+    const [manifestId = ''] = await owner.app.drive.ids(1);
+    await putMember(owner, bob.permissionId, { email: bob.email, role: 'full', manifestId });
+    const member = rosterOf(owner)[bob.permissionId] as Member;
+    expect(await createManifest(owner, bob.permissionId, member)).toBe(manifestId);
+    expect((await owner.app.drive.get(manifestId)).name).toBe(`${bob.permissionId}.json`);
   });
 
   it('uses the manifest again when an invitation is repeated', async () => {
