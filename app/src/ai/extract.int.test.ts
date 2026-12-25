@@ -445,3 +445,60 @@ it('stops when it is cancelled', async () => {
   await expect(suggestWithModel(ai, v, policy, local(), cancelled)).rejects.toBe(cancelled.reason);
   expect(ai.requests).toHaveLength(0);
 });
+
+describe('a bill', () => {
+  const NUMBER = '99 1234 5678';
+  const bill = doc([`Kent Energy\nElectricity, gas\nYour reference is ${NUMBER}`]);
+  const guess = (said: Partial<Suggestion> = {}) =>
+    local({
+      docType: 'contacts.bill',
+      pageType: 'contacts.company',
+      types: [{ id: 'contacts.bill', score: 1 }],
+      pageId: null,
+      pages: [],
+      title: 'Bill or statement',
+      fields: [],
+      reminders: [],
+      connections: [],
+      institution: null,
+      ...said,
+    });
+  const billed = (service: string, said: Partial<Reading> = {}) =>
+    answer({
+      typeId: 'contacts.company',
+      documentTypeId: 'contacts.bill',
+      title: 'Kent Energy, May',
+      summary: null,
+      keywords: [],
+      fields: [
+        { key: 'accountNumber', value: NUMBER, page: 1, quote: `reference is ${NUMBER}` },
+        { key: 'serviceType', value: service, page: 1, quote: 'Electricity' },
+      ],
+      ...said,
+    });
+
+  it('says which service account it belongs to, with the number covered', async () => {
+    const said = { title: `Kent Energy ${NUMBER}`, keywords: ['991234 5678', 'power'] };
+    const { ai, result } = await suggest([billed('Electricity', said)], guess(), bill);
+    expect(ai.requests[0]?.system).toContain('- accountNumber: Account number (text)');
+    expect(field(result, 'accountNumber')).toMatchObject({ value: NUMBER, sensitive: true });
+    expect(field(result, 'serviceType')).toMatchObject({ value: 'Electricity', from: 'model' });
+    expect(result).toMatchObject({ title: 'Bill or statement', keywords: ['power'] });
+  });
+
+  it('has its service from the model, and its number from the rules', async () => {
+    const found = { from: 'validator', page: 1, quote: 'Gas' } as const;
+    const fields: Suggestion['fields'] = [
+      { key: 'serviceType', value: 'Gas', ...found },
+      { key: 'accountNumber', value: '99 1234', sensitive: true, ...found },
+    ];
+    const { result } = await suggest([billed('Electricity')], guess({ fields }), bill);
+    expect(field(result, 'serviceType')?.value).toBe('Electricity');
+    expect(field(result, 'accountNumber')?.value).toBe('99 1234');
+  });
+
+  it('gives away no number in the service, which names a folder', async () => {
+    const { result } = await suggest([billed(`Electricity ${NUMBER}`)], guess(), bill);
+    expect(result.fields.map(({ key }) => key)).toEqual(['accountNumber']);
+  });
+});

@@ -58,8 +58,8 @@ describe('registry', () => {
 
   it('treats a field the same in every type, so a change of type uncovers nothing', () => {
     const isSensitive = new Map<string, boolean>();
-    const mixed = types.flatMap(({ id, fields }) =>
-      fields.flatMap(({ key, sensitive = false }) => {
+    const mixed = types.flatMap(({ id, fields, account = [] }) =>
+      [...fields, ...account].flatMap(({ key, sensitive = false }) => {
         const known = isSensitive.get(key) ?? sensitive;
         isSensitive.set(key, known);
         return known === sensitive ? [] : [`${id}.${key}`];
@@ -134,6 +134,19 @@ describe('what a household can record', () => {
   it('offers folders for the life records of people and pets', () => {
     expect(pageType('family.person')?.folders).toContain('Life records');
     expect(pageType('family.pet')?.folders).toContain('Health');
+  });
+
+  it('reads service accounts only for companies, with the number covered', () => {
+    const holders = types.filter(({ account }) => account);
+    expect(holders.map(({ id }) => id)).toEqual(['contacts.company']);
+    expect(holders[0]?.account).toEqual([
+      expect.objectContaining({ key: 'serviceType' }),
+      expect.objectContaining({ key: 'accountNumber', sensitive: true }),
+    ]);
+    // Or the same value would mean two things on one record.
+    const own = holders[0]?.fields.map(({ key }) => key);
+    expect(own).not.toEqual(expect.arrayContaining(['serviceType']));
+    expect(own).not.toEqual(expect.arrayContaining(['accountNumber']));
   });
 
   it('masks what opens an account or a door, and what identifies a person', () => {

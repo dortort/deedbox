@@ -6,6 +6,7 @@ import { findAll, validate } from '@deedbox/registry/validators.ts';
 import { isDate, today } from '../core/dates.ts';
 import { messages } from '../i18n/messages.ts';
 import type { DocText, Suggestion, SuggestWithModel } from '../pipeline/types.ts';
+import { readableFields, SERVICE } from '../suggest/accounts.ts';
 import { findPlace } from '../suggest/local.ts';
 import { holdsSecret, secretsIn } from '../suggest/secrets.ts';
 import en from './messages.en.ts';
@@ -42,8 +43,9 @@ function warningFor(def: FieldDef, value: FieldValue, quote: string): string | u
 
 function readFields(reading: Reading, type: PageType, pages: DocText['pages']): Field[] {
   const fields = new Map<string, Field>();
+  const defs = readableFields(type);
   for (const { key, value: text, page: cited, quote } of reading.fields) {
-    const def = type.fields.find((field) => field.key === key);
+    const def = defs.find((field) => field.key === key);
     const value = def && text !== null ? readValue(def, text) : null;
     if (!def || value === null || fields.has(key)) continue;
     const page = findQuote(pages, quote, cited);
@@ -64,8 +66,10 @@ function readFields(reading: Reading, type: PageType, pages: DocText['pages']): 
 /** What a rule found on this device is surer than what a model says. */
 function keepLocal(local: Suggestion, type: PageType, read: Field[]): Field[] {
   const kept = local.fields.filter(({ key, value, e }) => {
-    const def = type.fields.find((field) => field.key === key);
+    const def = readableFields(type).find((field) => field.key === key);
     if (!def) return false;
+    // The rules only count words for it.
+    if (key === SERVICE && read.some((one) => one.key === SERVICE)) return false;
     return e ? type.id === local.pageType : normaliseField(def, value) !== null;
   });
   const keys = new Set(kept.map(({ key }) => key));
@@ -77,8 +81,8 @@ function keepLocal(local: Suggestion, type: PageType, read: Field[]): Field[] {
  * them.
  */
 function secretsOf(reading: Reading, type: PageType | undefined, fields: Field[]): string[] {
-  const isSensitive = (key: string) =>
-    type?.fields.some((def) => def.key === key && def.sensitive) ?? false;
+  const defs = type ? readableFields(type) : [];
+  const isSensitive = (key: string) => defs.some((def) => def.key === key && def.sensitive);
   return secretsIn([
     ...fields.filter(({ sensitive }) => sensitive).map(({ value }) => value),
     ...reading.fields.filter(({ key }) => isSensitive(key)).map(({ value }) => value),
@@ -170,10 +174,13 @@ export const suggestWithModel: SuggestWithModel = async (ai, v, text, local, sig
   }
   const type = pageType(typeId ?? local.pageType ?? '');
   const isSameType = type === undefined || type.id === local.pageType;
-  const fields = type
-    ? keepLocal(local, type, readFields(reading, type, text.pages))
-    : local.fields;
-  const secrets = secretsOf(reading, type, fields);
+  const all = type ? keepLocal(local, type, readFields(reading, type, text.pages)) : local.fields;
+  const secrets = secretsOf(reading, type, all);
+  // It becomes the name of an account and of its folder, which nothing covers.
+  const fields = all.filter(
+    ({ key, value }) =>
+      key !== SERVICE || typeof value !== 'string' || !holdsSecret(value, secrets),
+  );
   const words = reading.keywords.flatMap((word) => clean(word, 40, secrets) ?? []);
   const reminders = isSameType ? local.reminders : [];
   // The local ones are for the type that this device took it for.

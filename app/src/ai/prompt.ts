@@ -1,6 +1,7 @@
 import { docType, pageType, registry } from '@deedbox/registry';
 import type { PageType } from '@deedbox/registry';
 import type { DocText } from '../pipeline/types.ts';
+import { readableFields } from '../suggest/accounts.ts';
 import { formOf } from './promptValues.ts';
 import type { AiProvider, JsonSchema } from './types.ts';
 
@@ -61,7 +62,7 @@ const RULES = `You read one document of a household and say what it is, so that 
 const line = ({ id, label }: { id: string; label: string }) => `${id}: ${label}`;
 
 function details(type: PageType): string {
-  const fields = type.fields.map((def) => `- ${def.key}: ${def.label} (${formOf(def)})`);
+  const fields = readableFields(type).map((def) => `- ${def.key}: ${def.label} (${formOf(def)})`);
   return `Fields of ${type.id}:\n${fields.join('\n')}`;
 }
 

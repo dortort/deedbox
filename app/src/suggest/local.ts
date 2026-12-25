@@ -7,6 +7,7 @@ import { readField } from '../vault/fieldLock.ts';
 import type { Page } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { connectionsOf } from '../vault/ops/connections.ts';
+import { isBill } from './accounts.ts';
 import { bestRecordType, choicesOf, rankTypes, typeChoicesOf, withoutNumbers } from './classify.ts';
 import { isLabelOf } from './dates.ts';
 import { embedder, loadModel } from './embed.ts';
@@ -145,7 +146,9 @@ export const suggestLocal: SuggestLocal = async (v, text, fileName) => {
     model,
   );
   const record = pageId === null ? undefined : v.model.pages.peek().get(pageId);
-  const recordType = record?.type ?? pageType(likely ?? '');
+  // A company that has a name is a better start than a home that has none.
+  const isFromCompany = isBill(type.id) && records.length === 0 && findInstitution(telling);
+  const recordType = record?.type ?? pageType((isFromCompany ? COMPANY : likely) ?? '');
   if (!recordType) return { ...NOTHING, docType: type.id, types };
 
   const company = companyOn(v, recordType, telling);

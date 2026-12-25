@@ -3,6 +3,7 @@ import { normaliseField } from '@deedbox/registry/fields.ts';
 import { findAll } from '@deedbox/registry/validators.ts';
 import type { Found } from '@deedbox/registry/validators.ts';
 import type { DocText, Suggestion } from '../pipeline/types.ts';
+import { accountFields, accountNumberOn, isBill, NUMBER, serviceOn } from './accounts.ts';
 import { isLabelOf, isNameOf, labelledDates } from './dates.ts';
 import type { LabelledDate } from './dates.ts';
 import type { Mention } from './institutions.ts';
@@ -102,5 +103,14 @@ export function fieldsIn(
   }
   const def = o.company && companyField(o.type);
   if (def && o.company) add(def, o.company.name, o.company.page, o.company.mention);
+  if (isBill(o.documentType)) {
+    for (const page of pages) {
+      const dates = page.found.filter(({ kind }) => kind === 'date').map(({ start }) => start);
+      for (const one of accountFields) {
+        const place = one.key === NUMBER ? accountNumberOn(page.text, dates) : serviceOn(page.text);
+        if (place) add(one, place.value, page, place);
+      }
+    }
+  }
   return [...fields.values()];
 }

@@ -41,6 +41,7 @@
         "group": { "$ref": "#/$defs/text" },
         "hints": { "$ref": "#/$defs/texts", "minItems": 1 },
         "fields": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/field" } },
+        "account": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/field" } },
         "expects": { "$ref": "#/$defs/typeIds" },
         "folders": { "$ref": "#/$defs/texts" },
         "slots": {

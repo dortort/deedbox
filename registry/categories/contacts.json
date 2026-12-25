@@ -155,6 +155,19 @@
           "kind": "text"
         }
       ],
+      "account": [
+        {
+          "key": "serviceType",
+          "label": "Service",
+          "kind": "text"
+        },
+        {
+          "key": "accountNumber",
+          "label": "Account number",
+          "kind": "text",
+          "sensitive": true
+        }
+      ],
       "expects": [],
       "reminders": [],
       "connects": [
