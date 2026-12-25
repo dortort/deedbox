@@ -94,6 +94,50 @@ describe('changes that no log tells about', () => {
   });
 });
 
+describe('the feed of a partial member, who can read no log', () => {
+  const trace = (id: string, by: string, minutes: number, o: Partial<Trace> = {}): Trace => ({
+    id,
+    kind: 'record',
+    page: 'car',
+    createdAt: at(-9999),
+    modifiedAt: at(minutes),
+    by,
+    ...o,
+  });
+  const shown = (traces: Trace[], now: number) => {
+    const events = driveEdits([], traces, { now: START + now * MINUTE, logged: new Set() });
+    const sorted = events.toSorted((a, b) => (a.t < b.t ? -1 : 1));
+    return groupEvents(sorted).map(({ event: { by, file, page, type } }) => [
+      by,
+      type,
+      file ?? page,
+    ]);
+  };
+
+  it('has one entry for each item they see, by whoever changed it last', () => {
+    const traces = [
+      trace('r1', 'ann', 1),
+      trace('f1', 'bob', 3, { kind: 'file', createdAt: at(3) }),
+      trace('r2', 'carol', 2, { page: 'boat' }),
+      trace('f2', 'ann', 4, { kind: 'file', page: null }),
+    ];
+    expect(shown(traces, 60)).toEqual([
+      ['ann', 'outside.change', 'f2'],
+      ['bob', 'outside.add', 'f1'],
+      ['carol', 'outside.change', 'boat'],
+      ['ann', 'outside.change', 'car'],
+    ]);
+  });
+
+  it('shows a change at once, because no log will ever tell about it', () => {
+    expect(shown([trace('r1', 'ann', 5)], 5)).toEqual([['ann', 'outside.change', 'car']]);
+  });
+
+  it('is empty when nothing is shared', () => {
+    expect(shown([], 60)).toEqual([]);
+  });
+});
+
 describe('grouping', () => {
   const types = (events: ActivityEvent[]) => groupEvents(events).map((e) => e.event.type);
 

@@ -85,7 +85,13 @@ it('partial-view: reads a letter, once there is one', async () => {
   await v.feed.ingest([item?.id ?? '']);
   expect(panels(v, 'lola')).toEqual(['letters']);
   expect(actions(v)).toEqual([[]]);
-  expect((await letterFor(v, 'lola', null)).text.value).toBe('Dear Lola');
+  const letter = await letterFor(v, 'lola', null);
+  expect(letter.text.value).toBe('Dear Lola');
+
+  letter.put('Dear Max');
+  await letter.flush();
+  expect(letter.error.value).toMatchObject({ kind: 'no-access' });
+  expect(new TextDecoder().decode(w.google.files.get(item?.id ?? '')?.content)).toBe('Dear Lola');
 });
 
 it('describes what was done, and forgets the letters of a household that is closed', async () => {
