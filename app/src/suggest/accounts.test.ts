@@ -38,10 +38,23 @@ describe('the number of an account', () => {
     expect(numberOn(text, [text.indexOf('12 May')])).toBe('99 1234');
     expect(numberOn('Account 12 May 2027', [8])).toBeNull();
   });
-});
 
-it('is looked for in a long run of digits without delay', () => {
-  expect(numberOn(`Account 1 ${'1'.repeat(100_000)}é`)).toBeNull();
+  it.each([
+    ['Account number 99 1234 5678 48.20', '99 1234 5678'],
+    ['Account number 99 1234 5678 51.10 due 1 June', '99 1234 5678'],
+    ['Account 99 1234 5678 1,048.20', '99 1234 5678'],
+    ['Account 99 1234 5678 1.048,20 EUR', '99 1234 5678'],
+    ['Account 99 1234 5678 GBP48.20', '99 1234 5678'],
+    ['Customer number 1048.20', null],
+    ['Account number 850.012.34.56', '850.012.34.56'],
+    ['Account number 99 12.34-56', '99 12.34-56'],
+  ])('ends where an amount begins: %j', (text, expected) => {
+    expect(numberOn(text)).toBe(expected);
+  });
+
+  it('is looked for in a long run of digits without delay', () => {
+    expect(numberOn(`Account 1 ${'1'.repeat(100_000)}é`)).toBeNull();
+  });
 });
 
 it.each([
