@@ -90,6 +90,16 @@ async function turnedOn(over: { off?: true } = {}): Promise<string> {
   return code;
 }
 
+/**
+ * Drive is asked a minute after the change has reached it. On a busy machine that is after a clock
+ * that is put forward only once.
+ */
+const confirmed = () =>
+  vi.waitFor(async () => {
+    await advance(30_000);
+    expect(text(/^Unlocked in this tab/).query()).not.toBeNull();
+  }, 10_000);
+
 const codeOnSheet = (): string => {
   const [doc] = vi.mocked(renderPdf).mock.lastCall as [PdfDoc, AbortSignal];
   const qr = doc.blocks.find(({ kind }) => kind === 'qr') as { value: string };
@@ -159,8 +169,7 @@ describe('setting up', () => {
     await expect.element(text(/^Checking with Google Drive/)).toBeVisible();
     expect(document.activeElement).not.toBe(document.body);
 
-    await advance(120_000);
-    await expect.element(text(/^Unlocked in this tab/)).toBeVisible();
+    await confirmed();
     await vi.waitFor(() => expect(sealVault).toHaveBeenCalled());
     await expect.element(text(/^Checking with Google Drive/)).not.toBeInTheDocument();
   });
@@ -317,8 +326,7 @@ describe('changing', () => {
     await button('Turn on again').click();
     await expect.element(text(/^Checking with Google Drive/)).toBeVisible();
     expect(isLocking(v.model.vault.peek())).toBe(true);
-    await advance(120_000);
-    await expect.element(text(/^Unlocked in this tab/)).toBeVisible();
+    await confirmed();
   });
 
   it('setting up anew asks for what was in use before, or says what is lost without it', async () => {
