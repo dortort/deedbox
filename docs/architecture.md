@@ -800,7 +800,7 @@ reorderFiles(v, pageId, ids: string[]): Promise<void>;                     // fi
 findDuplicate(v, file: File): Promise<VaultFile | null>;                   // before upload, SHA-256, up to 50 MB
 findDuplicateOf(v, fileId): VaultFile | null;                              // in Drive: cached sha256Checksum, then md5Checksum
 // vault/ops/accounts.ts
-accountsOf(page): Account[];  billsFolderOf(v, pageId, account): VaultFolder | undefined;
+accountsOf(page): Account[];  billsFolderOf(v, pageId, account): VaultFolder | null;
 saveAccount(v, pageId, accountId, { name, serviceType, notes, number? }): Promise<void>;  removeAccount(v, pageId, accountId): Promise<void>;
 ensureBillsFolder(v, pageId, accountId): Promise<string>;                  // made again when it is gone
 moveBills(v, pageId, accountId, fileIds: string[]): Promise<void>;
