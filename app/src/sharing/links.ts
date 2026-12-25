@@ -14,7 +14,7 @@ import type { LinksDoc, ShareLink } from '../vault/formats.ts';
 import type { VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { noAccess } from '../vault/ops/record.ts';
-import { readTags, TAG, writeTags } from '../vault/tags.ts';
+import { NO_TAGS, readTags, writeTags } from '../vault/tags.ts';
 import { sameEmail } from './address.ts';
 import { grantWithExpiry } from './permissions.ts';
 import { nowOf, rosterOf } from './roster.ts';
@@ -235,9 +235,6 @@ async function canOpen(v: OpenVault, fileId: string, email: string): Promise<boo
   return all.some(({ emailAddress }) => sameEmail(emailAddress ?? '', email));
 }
 
-/** Drive hands the tags of a file on to its copies. They are about the original. */
-const NO_TAGS = Object.fromEntries(Object.values(TAG).map((key) => [key, null]));
-
 type Into = Pick<NewItem, 'parents' | 'appProperties'> & { id: string };
 
 function copyInto(v: OpenVault, { item }: VaultFile, { id, ...into }: Into): Promise<DriveItem> {
@@ -247,7 +244,7 @@ function copyInto(v: OpenVault, { item }: VaultFile, { id, ...into }: Into): Pro
     // Google takes no ID for a new document of Google Docs.
     ...(item.size !== undefined && { id, originalFilename: name }),
     name,
-    appProperties: { ...NO_TAGS, ...into.appProperties } as unknown as Record<string, string>,
+    appProperties: { ...NO_TAGS, ...into.appProperties },
   });
 }
 
