@@ -97,7 +97,10 @@ test('legacy access: name somebody, set it up, print the kit @mobile', async ({
   expect(shared).toEqual([]);
   await expect.poll(() => designee(google)?.legacy?.kitPrintedAt).toBeTruthy();
   await app.goto('/p/cleo');
-  await expect(page.getByText('Check that legacy access is still right')).toBeVisible();
+  // The history of the record names it as well.
+  await expect(
+    page.getByText('Check that legacy access is still right', { exact: true }),
+  ).toBeVisible();
 
   await advance(YEAR);
   await app.open('/');
