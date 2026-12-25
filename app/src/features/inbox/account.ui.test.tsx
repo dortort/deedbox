@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { memoryVault } from '../../../test/memoryVault.ts';
+import { testFieldLock } from '../../../test/fieldLock.ts';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
 import { AppContext } from '../../app.ts';
 import { accept } from '../../inbox/accept.ts';
@@ -8,8 +9,10 @@ import type { Decision } from '../../inbox/plan.ts';
 import { field, suggestion } from '../../inbox/testing.ts';
 import type { Suggestion } from '../../pipeline/types.ts';
 import { closeDialogs } from '../../shell/dialogs.tsx';
+import { fieldLock, requestUnlock } from '../../vault/fieldLock.ts';
 import { saveAccount } from '../../vault/ops/accounts.ts';
-import { createPage } from '../../vault/ops/pages.ts';
+import { moveFile } from '../../vault/ops/files.ts';
+import { createPage, editPage } from '../../vault/ops/pages.ts';
 import { writeTags } from '../../vault/tags.ts';
 import { ReviewForm } from './ReviewForm.tsx';
 
@@ -38,9 +41,15 @@ beforeEach(async () => {
   v = await memoryVault();
   await createPage(v, { id: 'kent', type: 'contacts.company', title: 'Kent Energy' });
 });
-afterEach(closeDialogs);
+afterEach(async () => {
+  closeDialogs();
+  fieldLock.value = null;
+  requestUnlock.value = null;
+  await page.viewport(1024, 768);
+});
 
-async function show(said: Partial<Suggestion> = {}): Promise<void> {
+/** The document that is reviewed, in the Inbox. */
+async function waiting(): Promise<string> {
   const appProperties = writeTags({ kind: 'file', vault: v.id, status: 'inbox' });
   const inbox = await v.app.drive.createFolder({
     name: 'Inbox',
@@ -50,7 +59,12 @@ async function show(said: Partial<Suggestion> = {}): Promise<void> {
   const parents = [inbox.id];
   const item = await v.app.drive.createText({ name: 'scan.pdf', parents, appProperties }, '');
   await v.feed.ingest([inbox, item]);
-  const file = v.model.files.value.get(item.id);
+  return item.id;
+}
+
+async function show(said: Partial<Suggestion> = {}, given?: string): Promise<void> {
+  const id = given ?? (await waiting());
+  const file = v.model.files.value.get(id);
   if (!file) throw new Error('no file');
   const s = suggestion({ ...BILL, ...said });
   const nothing = () => {};
@@ -78,6 +92,11 @@ const known = (id: string, serviceType: string, number = '') =>
 const choice = page.getByRole('combobox', { name: /^Bill or statement for/ });
 const textbox = (name: string | RegExp) => page.getByRole('textbox', { name });
 const button = (name: string) => page.getByRole('button', { name, exact: true });
+/** The keyboard way through a list of choices. */
+const pick = async (label: string | RegExp, option: string) => {
+  await userEvent.fill(page.getByRole('combobox', { name: label }), option);
+  await userEvent.keyboard('{Enter}');
+};
 const filed = async (): Promise<Decision> => {
   await userEvent.click(button('File'));
   await expect.poll(() => vi.mocked(accept).mock.calls.length).toBe(1);
@@ -178,4 +197,86 @@ it('proposes nothing when the bill says nothing of an account', async () => {
   await expect.element(button('File')).toBeVisible();
   expect(page.getByRole('heading', { name: 'Service account' }).query()).toBeNull();
   expect((await filed()).account).toBeNull();
+});
+
+it('proposes what fits the other record or the other kind of document', async () => {
+  await createPage(v, { id: 'other', type: 'contacts.company', title: 'Other Energy' });
+  await known('Mill Lane', 'Gas');
+  await show();
+  await userEvent.selectOptions(choice, 'Mill Lane');
+  await pick('Record', 'Other Energy');
+  await expect.element(choice).toHaveDisplayValue('New account');
+  await userEvent.selectOptions(choice, 'No account');
+  await pick('Document type', 'Business card');
+  await pick('Document type', 'Bill or statement');
+  await expect.element(choice).toHaveDisplayValue('New account');
+  expect(await filed()).toMatchObject({
+    place: { pageId: 'other' },
+    account: { id: null, name: 'Electricity' },
+  });
+});
+
+it('goes into a folder of the record without an account', async () => {
+  await known('Mill Lane', 'Gas', '55 0000');
+  await show();
+  await userEvent.selectOptions(choice, 'No account');
+  await userEvent.selectOptions(page.getByRole('combobox', { name: /^Folder/ }), 'Mill Lane');
+  const [folder] = v.model.folders.value.values();
+  expect(await filed()).toMatchObject({
+    account: null,
+    place: { to: 'page', pageId: 'kent', folderId: folder?.id },
+  });
+});
+
+it('takes the account it has made along to another company, unless somebody unticks that', async () => {
+  await createPage(v, { id: 'other', type: 'contacts.company', title: 'Other Energy' });
+  const id = await waiting();
+  await moveFile(v, id, { to: 'page', pageId: 'kent' });
+  await editPage(v, 'kent', (e) =>
+    e.account('made', { name: 'Power', serviceType: '', folderId: null, notes: '', from: id }),
+  );
+  await show({}, id);
+  const forget = page.getByLabelText(
+    'Take the details that came from this document out of Kent Energy',
+  );
+  expect(forget.query()).toBeNull();
+  await pick('Record', 'Other Energy');
+  await expect.element(forget).toBeChecked();
+  expect((await filed()).leave).toBe('kent');
+  await userEvent.click(forget);
+  await userEvent.click(button('File'));
+  await expect.poll(() => vi.mocked(accept).mock.calls[1]?.[2].leave).toBeNull();
+});
+
+describe('in a household that locks its sensitive details', () => {
+  const lock = () =>
+    v.docs.edit({ fileId: 'vault-doc' }, (e) => e.set(['locks'], { v: 1, kid: 'k1' }));
+
+  it('asks to unlock before it files a number', async () => {
+    await lock();
+    const unlock = vi.fn(async () => false);
+    requestUnlock.value = unlock;
+    await show();
+    await userEvent.click(button('File'));
+    await expect.poll(() => unlock.mock.calls.length).toBe(1);
+    // The button works again as soon as everything is over.
+    await expect.element(button('File')).toBeEnabled();
+    expect(accept).not.toHaveBeenCalled();
+    unlock.mockResolvedValue(true);
+    expect((await filed()).account?.number?.value).toBe(NUMBER);
+    expect(unlock).toHaveBeenCalledTimes(2);
+  });
+
+  it('says that a locked number of the account stays', async () => {
+    await lock();
+    fieldLock.value = testFieldLock();
+    await known('Mill Lane', 'Electricity', '55 0000');
+    fieldLock.value = null;
+    await show();
+    await userEvent.selectOptions(choice, 'Mill Lane');
+    await expect.element(page.getByText(/^The number of this account is locked/)).toBeVisible();
+    await expectAccessible();
+    // Nothing secret is written, so nobody is asked for anything.
+    expect((await filed()).account).toMatchObject({ id: 'Mill Lane', number: null });
+  });
 });
