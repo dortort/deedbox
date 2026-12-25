@@ -48,7 +48,7 @@ function appDirectives(o: PolicyOptions, importMapHash: string): Directives {
     'font-src': ["'self'", 'blob:'],
     'manifest-src': ["'self'"],
     'worker-src': ["'self'", 'blob:'],
-    'img-src': ["'self'", 'blob:', 'data:', 'https://lh3.googleusercontent.com'],
+    'img-src': ["'self'", 'blob:', 'data:'],
     'connect-src': ["'self'", ...new Set([...googleHosts(o), ...ai, ...customHosts(o)])],
     'frame-src': ['https://accounts.google.com/gsi/', 'https://docs.google.com'],
   };

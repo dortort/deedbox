@@ -27,7 +27,7 @@ it('writes the public app policy', () => {
       "font-src 'self' blob:",
       "manifest-src 'self'",
       "worker-src 'self' blob:",
-      "img-src 'self' blob: data: https://lh3.googleusercontent.com",
+      "img-src 'self' blob: data:",
       "connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com/revoke https://accounts.google.com/gsi/ https://api.openai.com https://huggingface.co https://*.hf.co",
       'frame-src https://accounts.google.com/gsi/ https://docs.google.com',
     ].join('; '),
@@ -81,7 +81,6 @@ it('lists the hosts of every directive once', () => {
     'apis.google.com',
     'docs.google.com',
     'huggingface.co',
-    'lh3.googleusercontent.com',
     'oauth2.googleapis.com',
     'www.googleapis.com',
   ]);
