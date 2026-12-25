@@ -13,3 +13,10 @@ export function canAddTo(v: OpenVault, category: string): boolean {
       )
   );
 }
+
+/** A partial member sees only the categories that hold something for them. */
+export function seesCategory(v: OpenVault, category: string): boolean {
+  if (v.role !== 'partial') return true;
+  if ([...v.model.pages.value.values()].some((page) => page.category === category)) return true;
+  return v.model.items('category').some((item) => readTags(item.appProperties)?.cat === category);
+}

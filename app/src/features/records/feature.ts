@@ -5,10 +5,11 @@ import type { NavEntry } from '../../feature.ts';
 import { route } from '../../shell/router.ts';
 import { iconName } from '../../ui/Icon.tsx';
 import { missingDocuments } from '../../vault/missing.ts';
-import { actions, newRecord } from './actions.ts';
+import { seesCategory } from '../../vault/rights.ts';
+import { actions, creatableIn, newRecord } from './actions.ts';
 import { activity } from './activity.ts';
 import { categoryById, categoryName, titleOf } from './names.ts';
-import { canEdit, seesCategory } from './rights.ts';
+import { canEdit } from './rights.ts';
 import { t } from './strings.ts';
 
 /** For what the shell asks without saying of which household. */
@@ -52,6 +53,10 @@ export default defineFeature({
     {
       id: 'new-record',
       title: () => t('newRecord'),
+      when: () => {
+        const vault = app?.vault.value;
+        return vault ? creatableIn(vault).length > 0 : false;
+      },
       async run() {
         const vault = app?.vault.value;
         if (vault) await newRecord(vault);

@@ -28,13 +28,18 @@ function toastWithUndo(message: string, undo: () => Promise<void>): void {
 }
 
 /** Without a category, the person chooses among all that are open to them. */
+/** Those of all categories, or of one, in which this person can make a record now. */
+export function creatableIn(vault: OpenVault, category?: string): string[] {
+  const among = category === undefined ? registry.categories.map(({ id }) => id) : [category];
+  return openCategories(vault, among);
+}
+
 export async function newRecord(
   vault: OpenVault,
   category?: string,
   type: string | null = null,
 ): Promise<void> {
-  const among = category === undefined ? registry.categories.map(({ id }) => id) : [category];
-  const categories = openCategories(vault, among);
+  const categories = creatableIn(vault, category);
   if (categories.length === 0) return;
   const made = await openDialog(() => import('./NewRecordDialog.tsx'), {
     vault,
