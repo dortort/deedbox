@@ -50,7 +50,8 @@ function setup(
     createVault: vi.fn(async (_app: App, c: { name: string }) => ref('new', c.name)),
     openVault: vi.fn(async (_app: App, r: VaultRef) => {
       const feed = { stop: () => void (stops.push(r.id), log.push(`stop ${r.id}`)) };
-      return { id: r.id, feed } as unknown as OpenVault;
+      const model = { vault: signal({ name: { v: r.name } }) };
+      return { id: r.id, role: r.role, model, feed } as unknown as OpenVault;
     }),
   };
   const households = createHouseholds(app, vaults);
