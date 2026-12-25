@@ -5,6 +5,7 @@ import type { OpenVault } from '../../vault/open.ts';
 import { Combobox } from '../../ui/Combobox.tsx';
 import { DateInput } from '../../ui/DateInput.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
+import { RadioCards } from '../../ui/RadioCards.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { endOfDay, partKey, partName, partOf, personOptions, shareableParts } from './parts.ts';
 import { t } from './strings.ts';
@@ -42,26 +43,22 @@ export function AccessForm(p: {
 }): VNode {
   const { vault: v, value, problems } = p;
   const put = (change: Partial<AccessValue>) => p.onChange({ ...value, ...change });
-  const option = (role: AccessValue['role'], label: string, help: string) => (
-    <label class={styles.option}>
-      <input
-        type="radio"
-        name="role"
-        checked={value.role === role}
-        onChange={() => put({ role })}
-      />
-      <strong>{label}</strong>
-      <span class={styles.muted}>{help}</span>
-    </label>
-  );
   const people = personOptions(v);
   return (
     <>
-      <fieldset class={styles.options}>
-        <legend>{t('access')}</legend>
-        {option('full', t('full'), v.driveId === null ? t('fullHelp') : t('fullDriveHelp'))}
-        {option('partial', t('partial'), t('partialHelp'))}
-      </fieldset>
+      <RadioCards
+        legend={t('access')}
+        value={value.role}
+        options={[
+          {
+            value: 'full',
+            label: t('full'),
+            help: t(v.driveId === null ? 'fullHelp' : 'fullDriveHelp'),
+          },
+          { value: 'partial', label: t('partial'), help: t('partialHelp') },
+        ]}
+        onChange={(role) => put({ role })}
+      />
       {value.role === 'partial' && (
         <ScopeChooser
           vault={v}

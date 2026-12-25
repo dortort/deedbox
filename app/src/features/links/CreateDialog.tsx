@@ -18,6 +18,7 @@ import { Banner } from '../../ui/Banner.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import { Progress } from '../../ui/Progress.tsx';
+import { RadioCards } from '../../ui/RadioCards.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
 import type { VaultFile } from '../../vault/model.ts';
@@ -102,19 +103,6 @@ export default function CreateDialog(p: {
     }
   }
 
-  const who = (toAnyone: boolean, label: string, help: string) => (
-    <label class={styles.option}>
-      <input
-        type="radio"
-        name="who"
-        checked={isPublic === toAnyone}
-        onChange={() => setPublic(toAnyone)}
-      />
-      <strong>{label}</strong>
-      <span class={styles.muted}>{help}</span>
-    </label>
-  );
-
   return (
     <FormDialog
       title={t('action')}
@@ -135,11 +123,15 @@ export default function CreateDialog(p: {
         />
       ) : (
         <>
-          <fieldset class={styles.options}>
-            <legend>{t('who')}</legend>
-            {who(false, t('onePerson'), t('onePersonHelp'))}
-            {who(true, t('anyone'), t('anyoneHelp'))}
-          </fieldset>
+          <RadioCards
+            legend={t('who')}
+            value={isPublic ? 'anyone' : 'person'}
+            options={[
+              { value: 'person', label: t('onePerson'), help: t('onePersonHelp') },
+              { value: 'anyone', label: t('anyone'), help: t('anyoneHelp') },
+            ]}
+            onChange={(who) => setPublic(who === 'anyone')}
+          />
           {!isPublic && (
             <TextInput
               type="email"

@@ -1248,7 +1248,7 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 
 ## 12. Interface foundation
 
-`ui/` components, all with labels, focus states and keyboard support: `Button`, `IconButton`, `Icon` (inline SVG set), `Field` (label, help, error wiring), `TextInput`, `TextArea`, `Select`, `Checkbox`, `DateInput`, `Combobox`, `Dialog`, `ConfirmDialog`, `Menu` (popover), `Tabs`, `Toast`, `Banner`, `Card`, `EmptyState`, `Spinner`, `Progress`, `SortableList` (drag and move buttons), `FormDialog` (stays open when saving fails; `back` replaces Cancel in a later step), `StickyFooter` (buttons at the end of a long screen; toasts stay above it), `Dropzone`, `Avatar` (monogram), `Badge`, `Masked`.
+`ui/` components, all with labels, focus states and keyboard support: `Button`, `IconButton`, `Icon` (inline SVG set), `Field` (label, help, error wiring), `TextInput`, `TextArea`, `Select`, `Checkbox`, `RadioCards` (one choice of a few, each with an explanation), `DateInput`, `Combobox`, `Dialog`, `ConfirmDialog`, `Menu` (popover), `Tabs`, `Toast`, `Banner`, `Card`, `EmptyState`, `Spinner`, `Progress`, `SortableList` (drag and move buttons), `FormDialog` (stays open when saving fails; `back` replaces Cancel in a later step), `StickyFooter` (buttons at the end of a long screen; toasts stay above it), `Dropzone`, `Avatar` (monogram), `Badge`, `Masked`.
 
 - Tokens: colour roles (`--bg`, `--surface`, `--text`, `--muted`, `--line`, `--accent`, `--danger`, `--warn`, `--ok`), spacing 4 to 48 px, type scale, radius, shadow. Contrast at least 4.5:1 in both themes.
 - Layout: left rail from 900 px; below that, a bottom bar with Home, Search, Add, Ask, More.
