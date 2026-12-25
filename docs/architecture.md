@@ -1533,7 +1533,7 @@ export interface BlobMeta { vaultId: string; md5: string; size: number; usedAt: 
 export interface Locks { run<T>(name: string, fn: () => Promise<T>, o?: { ifAvailable?: boolean }): Promise<T | undefined> }
 export interface Found { kind: 'date' | 'iban' | 'vin' | 'mrz' | 'swift' | 'sortcode'; value: string; start: number; end: number; warning?: string }
 export interface GmailSettings { lookBack: { mode: 'years'; years: 1 | 2 } | { mode: 'range'; from: string; to: string } | { mode: 'new' }; list: { mode: 'allow' | 'block'; senders: string[] }; suffix: string; since: string; version: string }
-export interface GmailRun { version: string; seenTo: { id: string; at: number } | null; at: string; left: number; stopped: 'expired' | 'refused' | 'offline' | 'busy' | 'full' | 'failed' | null; mails: GmailMail[] }
+export interface GmailRun { version: string; seenTo: number | null; seen: string[]; at: string; left: number; stopped: 'expired' | 'refused' | 'offline' | 'busy' | 'full' | 'failed' | null; mails: GmailMail[] }
 export interface GmailMail { id: string; from: string; subject: string; at: string; files: { name: string; outcome: 'added' | 'known' | 'not-pdf' | 'unreadable'; fileId?: string }[] }
 ```
 
