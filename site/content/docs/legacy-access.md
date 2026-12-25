@@ -43,7 +43,7 @@ The kit itself has no sensitive details. Keep it with your will, or give it to t
 
 ## Once a year
 
-After 12 months a card on **Home** asks you to check three things: the person, their address and number at Google, and the time. Choose **Everything is still right** to confirm them for another year. If the person has a record, there is also a yearly reminder on it. It is an ordinary one, like all your [reminders](/docs/reminders/).
+After 12 months a card on **Home** asks you to check three things: the person, their address and number at Google, and the time. Choose **Everything is still right** to confirm them for another year. If the person has a record, there is also a yearly reminder on it. It is an ordinary one, like all your [reminders](/docs/reminders/). Everybody who can see the record sees it too, so it does not say what it is about.
 
 ## What the person gets
 

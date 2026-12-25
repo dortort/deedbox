@@ -37,9 +37,11 @@ Open the menu beside a name:
 - **Change access** switches between full and partial, adds or takes away parts, and moves the end date.
 - **Remove** ends their access in Google Drive at once.
 
-A [share link](/docs/share-links/) that was made for this person ends with their access. Somebody you named in [Legacy access](/docs/legacy-access/) stays named there.
+A [share link](/docs/share-links/) that was made for this person ends with their access, and so do the links that they have made. Somebody you named in [Legacy access](/docs/legacy-access/) stays named there.
 
 What they have added to the household stays. In My Drive, documents that they added still belong to their Google account, so they keep access to those, and so do you. The dialog lists them. If a folder belongs to them, they also see what is added to it later.
+
+If the dialog says that items **need access**, Deedbox cannot open yet what this person has added or shared by link. Select **Give access** and pick them in Google's window, then remove the person. A link that you leave out goes on working. You can also do it later with the notice at the top.
 
 Deedbox cannot take back what somebody has downloaded or printed.
 
@@ -72,4 +74,6 @@ Deedbox finishes the invitation when it finds them in the drive. To end such an 
 - **Google could not send the email.** The person has access. Send them the link yourself.
 - **Google did not allow it.** The address may not belong to a Google Account, or an organization forbids sharing with it.
 - **Google allows only so much sharing in a day.** Try again tomorrow.
-- **You cannot invite anybody.** The owner has not allowed others to share, or you are not a manager of the shared drive.
+- **You cannot invite anybody.** The owner has not allowed others to share. In a shared drive, a manager can switch on **Allow Content managers to share folders** in the settings of the drive.
+- **Google does not allow the address in the shared drive.** Its rules may keep out people from outside the organization. Give partial access, or keep the household in My Drive.
+- **Their access comes from a folder around the household.** Deedbox cannot end it. Select **Open that folder** and take their access away there, or move the household out of it. Then try again.
