@@ -222,6 +222,15 @@ it('has other advice for a shared drive', async () => {
   for (const box of setup.getByRole('checkbox').all()) await box.click();
   await button('I have set this up').click();
   await expect.element(setup.getByText(/that this is set up\.$/)).toBeVisible();
+  // Ticking a step gives nobody access.
+  const warning = setup.getByText(/^Cleo Rivers does not have Full access/);
+  await expect.element(warning).toBeVisible();
+  await expectAccessible(root);
+  const { id = '' } = designeeOf(v) ?? {};
+  await putMember(v, id, { role: 'full', expiresAt: '2030-01-01T00:00:00Z' });
+  await expect.element(warning).toBeVisible();
+  await putMember(v, id, { expiresAt: null });
+  await expect.element(warning).not.toBeInTheDocument();
 });
 
 it('only tells a full member who was named', async () => {
