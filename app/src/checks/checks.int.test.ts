@@ -8,7 +8,7 @@ import { addDays, today } from '../core/dates.ts';
 import { openCache } from '../store/cache.ts';
 import calendarProbes from '../google/calendarMail.probe.ts';
 import driveProbes from './files.probe.ts';
-import { noteLaunch } from './openWith.ts';
+import { isForCheck, noteLaunch } from './openWith.ts';
 import openWithProbes from './openWith.probe.ts';
 import type { Probe } from './probe.ts';
 import { report } from './report.ts';
@@ -381,6 +381,10 @@ describe('open with', () => {
     const { fileIds } = kept<{ fileIds: string[] }>(checks, 'open-with');
     const open = (ids: string[]) =>
       noteLaunch(app, { action: 'open', ids, resourceKeys: {}, userId: 'u' });
+    const isExpected = (ids: string[]) =>
+      isForCheck(app, { action: 'open', ids, resourceKeys: {}, userId: 'u' });
+    expect(await isExpected(['another'])).toBe(false);
+    expect(await isExpected(fileIds)).toBe(true);
     expect(await open(['another'])).toBe(false);
     expect(await noteLaunch(app, { action: 'create', folderId: 'f', userId: 'u' })).toBe(false);
     expect(row(checks, 'open-with')?.outcome).toBe('waiting');
@@ -391,6 +395,7 @@ describe('open with', () => {
       left: true,
     });
     expect(await open(fileIds)).toBe(false);
+    expect(await isExpected(fileIds)).toBe(false);
   });
 
   it('is refused when only one file arrives', async () => {
