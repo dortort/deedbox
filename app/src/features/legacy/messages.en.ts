@@ -79,6 +79,8 @@ export default {
   isSetUp: 'Set up',
   setUpOn: 'You confirmed on {date} that this is set up. Google waits {wait}.',
   setUpShared: 'You confirmed on {date} that this is set up.',
+  cannotGoOn:
+    '{name} does not have Full access without an end date now, so they could not go on for you. Change that under People.',
   didSetUp: 'Saved. Deedbox asks you again in a year.',
   again: 'Go through the steps again',
   stepMember: 'I gave {name} Full access',

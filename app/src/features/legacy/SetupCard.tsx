@@ -7,6 +7,7 @@ import { attempt } from '../../shell/attempt.ts';
 import { Link } from '../../shell/router.ts';
 import { toast } from '../../shell/toasts.tsx';
 import { Badge } from '../../ui/Badge.tsx';
+import { Banner } from '../../ui/Banner.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Card } from '../../ui/Card.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -66,7 +67,11 @@ export function SetupCard(p: { vault: OpenVault; designee: Designee | null }): V
 }
 
 function Done(p: { vault: OpenVault; designee: Designee; onAgain: () => void }): VNode {
-  const { confirmedAt, waitMonths } = p.designee.agreement;
+  const { agreement, member } = p.designee;
+  const { confirmedAt, waitMonths } = agreement;
+  const { email, expiresAt, name, role } = member;
+  const isShared = p.vault.driveId !== null;
+  const staysIn = role === 'full' && expiresAt === null;
   const date = formatInstant(confirmedAt ?? '');
   return (
     <>
@@ -78,6 +83,18 @@ function Done(p: { vault: OpenVault; designee: Designee; onAgain: () => void }):
           ? t('setUpShared', { date })
           : t('setUpOn', { date, wait: monthsText(waitMonths) })}
       </p>
+      {isShared && !staysIn && (
+        <Banner
+          tone="warn"
+          action={
+            <Link href="/people" class={buttonClass()}>
+              {t('openPeople')}
+            </Link>
+          }
+        >
+          {t('cannotGoOn', { name: name || email })}
+        </Banner>
+      )}
       <div class={styles.buttons}>
         <Button disabled={!p.vault.editable.value} onClick={p.onAgain}>
           {t('again')}
