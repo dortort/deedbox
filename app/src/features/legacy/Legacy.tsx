@@ -97,7 +97,11 @@ function Person({ designee, vault }: { vault: OpenVault; designee: Designee }): 
 function Who({ designee, vault }: { vault: OpenVault; designee: Designee | null }): VNode {
   const ref = useRef<HTMLDivElement>(null);
   const isReadOnly = !vault.editable.value;
-  const edit = () => openDialog(() => import('./DesigneeDialog.tsx'), { vault, designee });
+  const edit = async () => {
+    const isSaved = await openDialog(() => import('./DesigneeDialog.tsx'), { vault, designee });
+    // The button to name somebody is another one from then on.
+    if (isSaved && !designee) ref.current?.focus();
+  };
   const takeAway = async (gone: Designee) => {
     const name = nameOf(gone);
     const isSure = await confirm({
