@@ -202,6 +202,7 @@ export async function createLink(
       enforcedBy: enforcedBy ?? 'app',
       status: 'active',
     };
+    await v.feed.ingest([await documentId(v)]);
     let isStanding = false;
     await editLink(v, id, (current) => {
       // Another device may have taken it for an interrupted one.
@@ -214,7 +215,7 @@ export async function createLink(
     return { id, link, passphrase, emailFailed };
   } catch (error) {
     // What this cannot reach now, a later `expireLinks` does.
-    const undo = isListed ? close(v, id) : removeItems(v, [copyId, folderId]);
+    const undo = isListed && !hasEnded(v, id) ? close(v, id) : removeItems(v, [copyId, folderId]);
     await undo.catch((failure: unknown) => console.warn(failure));
     throw error;
   }
@@ -265,6 +266,9 @@ const subjectOf = (v: OpenVault, fileId: string) => {
   const pageId = v.model.files.peek().get(fileId)?.pageId ?? null;
   return { file: fileId, ...(pageId !== null && { page: pageId }) };
 };
+
+const hasEnded = (v: OpenVault, linkId: string) =>
+  linksOf(v).some(([id, { status }]) => id === linkId && status === 'ended');
 
 /** Ends the access at once, then deletes the copy or leaves that to its owner. Safe to repeat. */
 export const endLink = (v: OpenVault, linkId: string): Promise<void> => close(v, linkId);
