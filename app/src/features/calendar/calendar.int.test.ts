@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { lockFields } from '../../../test/lockedFields.ts';
 import { seedVault } from '../../../test/seed.ts';
 import type { SeedRole } from '../../../test/seed.ts';
 import { world } from '../../../test/world.ts';
 import { settle } from '../../core/testing.ts';
 import { createJobs } from '../../jobs/runner.ts';
 import { turnOnCalendar } from '../../reminders/calendar.ts';
+import { fieldLock, readField, requestUnlock } from '../../vault/fieldLock.ts';
+import { unlock } from '../../vault/fieldLockSetup.ts';
 import { editPage } from '../../vault/ops/pages.ts';
 import { prefsOf } from '../../vault/privateStore.ts';
 import feature from './feature.ts';
@@ -23,7 +26,11 @@ const REMINDER = {
   auto: null,
 };
 
+const PASSPHRASE = 'heron under the harbour roof';
+
 afterEach(() => {
+  fieldLock.value = null;
+  requestUnlock.value = null;
   vi.unstubAllGlobals();
 });
 
@@ -75,6 +82,44 @@ describe('for each role', () => {
     const shown = feature.panels?.filter((p) => p.when?.({ vault: off } as never));
     expect(shown).toEqual([]);
   });
+});
+
+it('writes the same while the sensitive details are locked and once they are open', async () => {
+  vi.stubGlobal('location', new URL('https://app.example/'));
+  const w = world();
+  const ann = w.person('ann');
+  const fields = { passportNumber: '533380006' };
+  const sam = { id: 'sam', type: 'family.person', title: 'Sam Rivers', fields };
+  const v = await w.open(ann, await seedVault(w.google, ann, { name: 'Rivers', pages: [sam] }));
+  await v.app.auth.requestScope('calendar');
+  await lockFields(w, v, PASSPHRASE);
+  await turnOnCalendar(v);
+  await editPage(v, 'sam', (e) =>
+    e.reminder('r1', { ...REMINDER, title: 'Renew 533380006', notes: 'It is 533380006' }),
+  );
+  // A job that runs by itself must not open a dialog.
+  const asked = vi.fn(async () => false);
+  requestUnlock.value = asked;
+  const run = async () => {
+    const jobs = createJobs(v, feature.jobs ?? []);
+    await jobs.request('calendar');
+    jobs.stop();
+    return structuredClone(w.google.calendars(ann)[0]?.events ?? []);
+  };
+  const passport = () => {
+    const page = v.model.pages.value.get('sam');
+    return page && readField(page, 'passportNumber').state;
+  };
+
+  const locked = await run();
+  expect(passport()).toBe('locked');
+  expect(locked.map(({ body }) => body['summary'])).toEqual(['Reminder: Family member']);
+  expect(JSON.stringify(locked)).not.toContain('533380006');
+
+  await unlock(v, { passphrase: PASSPHRASE }, new AbortController().signal);
+  await expect.poll(passport).toBe('value');
+  expect(await run()).toEqual(locked);
+  expect(asked).not.toHaveBeenCalled();
 });
 
 describe('the calendars of lost households', () => {
