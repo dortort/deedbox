@@ -1,14 +1,23 @@
 import type { VNode } from 'preact';
 import type { SlotProps } from '../../feature.ts';
 import { attempt } from '../../shell/attempt.ts';
+import { focusHeading } from '../../shell/Screen.tsx';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
+import type { OpenVault } from '../../vault/open.ts';
 import { noticeOf, turnDownKey } from './notices.ts';
 import { makeNewKey } from './setup.ts';
 import { t } from './strings.ts';
 import { overtaken } from './work.ts';
 import { WorkProgress } from './WorkProgress.tsx';
 import styles from './locked-fields.module.css';
+
+/** The button that was pressed goes with the banner. */
+const leave = () => focusHeading(document.querySelector('main h1'));
+
+async function turnDown(vault: OpenVault): Promise<void> {
+  if (await attempt(() => turnDownKey(vault))) leave();
+}
 
 export default function NoticeBanner({ vault }: SlotProps['banner']): VNode | null {
   if (!vault) return null;
@@ -17,7 +26,13 @@ export default function NoticeBanner({ vault }: SlotProps['banner']): VNode | nu
     case 'overtaken':
     case 'overtakenPassphrase':
       return (
-        <Banner tone="warn" onDismiss={() => (overtaken.value = null)}>
+        <Banner
+          tone="warn"
+          onDismiss={() => {
+            overtaken.value = null;
+            leave();
+          }}
+        >
           {t(notice)}
         </Banner>
       );
@@ -35,7 +50,7 @@ export default function NoticeBanner({ vault }: SlotProps['banner']): VNode | nu
         <Banner
           tone="warn"
           action={<Button onClick={() => makeNewKey(vault)}>{t('keyTitle')}</Button>}
-          onDismiss={() => void attempt(() => turnDownKey(vault))}
+          onDismiss={() => void turnDown(vault)}
         >
           {t('outside')}
         </Banner>
