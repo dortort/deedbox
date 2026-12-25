@@ -279,7 +279,8 @@ describe('a file that Drive does not hand out', () => {
   };
 
   it('says so once, and does not hold up the others', async () => {
-    await start([{ name: 'a.pdf' }, { name: 'b.pdf' }, { name: 'c.pdf' }]);
+    const names = ['a.pdf', 'b.pdf', 'c.pdf'];
+    await start(names.map((name) => ({ name })));
     const content = refuse(['a.pdf', 'b.pdf']);
     await read();
     for (const name of ['a.pdf', 'b.pdf']) {
@@ -289,7 +290,9 @@ describe('a file that Drive does not hand out', () => {
     content.mockClear();
     const edit = vi.spyOn(v.docs, 'edit');
     await read();
-    expect(content).not.toHaveBeenCalled();
+    // The suggestions themselves may still be on their way to Drive, which reads them first.
+    const fetched = new Set(content.mock.calls.map(([id]) => id));
+    expect(names.filter((name) => fetched.has(idOf(name)))).toEqual([]);
     expect(edit).not.toHaveBeenCalled();
   });
 });
