@@ -2,13 +2,19 @@ import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
 import { LockedFields } from '../core/errors.ts';
 import type { Json } from '../core/json.ts';
-import type { FieldValue, Register, Sealed } from './formats.ts';
+import type { FieldValue, Register, Sealed, VaultDoc } from './formats.ts';
 import type { Page } from './model.ts';
 
 export interface FieldLock {
   kid: string;
   seal(scopeId: string, key: string, value: Json): Promise<Sealed>;
   open(scopeId: string, key: string, sealed: Sealed): Promise<Json>;
+}
+
+/** Whether what is written now has to be sealed. */
+export function isLocking(vault: Pick<VaultDoc, 'locks'> | null): boolean {
+  const locks = vault?.locks;
+  return !!locks?.v && !locks.del && locks.v.off !== true;
 }
 
 export type FieldRead<T> = { state: 'value'; v: T } | { state: 'locked' } | { state: 'empty' };

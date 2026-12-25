@@ -5,6 +5,7 @@ import { GoogleError } from '../google/http.ts';
 import type { DocRef, Editor } from '../sync/docs.ts';
 import { live } from '../sync/registers.ts';
 import { householdFolder } from '../vault/bootstrap.ts';
+import { isLocking } from '../vault/fieldLock.ts';
 import type { ManifestDoc, Member, PageDoc, ShareLink } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { readTags, writeTags } from '../vault/tags.ts';
@@ -211,9 +212,8 @@ function bringUpToDate(
     e.set(['role'], member.role);
     const vault = v.model.vault.peek();
     if (vault) {
-      const { locks, name } = vault;
-      e.set(['vaultName'], name.v ?? '');
-      e.set(['locked'], !!locks && !locks.del && locks.v !== null);
+      e.set(['vaultName'], vault.name.v ?? '');
+      e.set(['locked'], isLocking(vault));
     }
     for (const [id, item] of contents) {
       const { kind, pageId } = item;

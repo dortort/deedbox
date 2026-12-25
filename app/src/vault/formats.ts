@@ -30,6 +30,8 @@ export interface LocksConfig {
   pass: { iter: number; salt: string; iv: string; wrapped: string };
   recovery: { salt: string; iv: string; wrapped: string };
   previous?: Record<string, { iv: string; wrapped: string; retiredAt: string }>;
+  /** Turned off. The keys stay for values that a device without a connection sends later. */
+  off?: true;
 }
 
 export interface VaultDoc {
@@ -46,6 +48,10 @@ export interface VaultDoc {
   onboarding: Record<string, Register<string>>;
   dismissed: Record<string, Register<true>>;
   locks?: Register<LocksConfig>;
+  /** Files whose older versions must go, by file ID, with the time from which that counts. */
+  sealing?: Record<string, Register<string>>;
+  /** The key that each member has unlocked last, by member ID. */
+  unlocked?: Record<string, Register<string>>;
 }
 
 export interface PageDoc {

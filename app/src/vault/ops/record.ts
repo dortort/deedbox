@@ -67,7 +67,7 @@ function normal(type: string, key: string, value: FieldValue): FieldValue | null
 }
 
 /** A field its type does not declare counts as sensitive if it is in any other type. */
-function isSensitive(type: string, key: string, before: Register | undefined): boolean {
+export function isSensitive(type: string, key: string, before: Register | undefined): boolean {
   if (before && !before.del && (before.sensitive || before.e)) return true;
   const def = pageType(type)?.fields.find((field) => field.key === key);
   return def ? def.sensitive === true : sensitiveKeys.has(key);
