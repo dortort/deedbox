@@ -60,7 +60,7 @@ Tick documents, up to 100 at a time:
 You can edit the details of a record at any time. For a document that is filed, open its menu:
 
 - **Read again** reads it once more and shows the result for review. You can also choose another record there, for example when a passport was filed with the wrong person. The details it had filled in are then taken out of the old record, unless you untick that.
-- **Replace scan…** puts a better scan in the place of the old one and reads it. What you have entered stays, and you choose what to change. Google Drive keeps the old scan for 30 days under **Manage versions**.
+- **Replace scan…** puts a better scan in the place of the old one and reads it. You can choose a file or [scan the paper with the camera](/docs/scanning/). What you have entered stays, and you choose what to change. Google Drive keeps the old scan for 30 days under **Manage versions**.
 
 If you do not want to change anything, select **Change nothing**.
 
