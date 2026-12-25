@@ -157,6 +157,7 @@ A `banner` panel whose elements float over the screen marks each of them with `d
 | `/settings` | `settings` | `/inbox/shared/:shareId` | `intake` |
 | `/checks` | `checks` | `/extension` | `extension-intake` |
 | `/search` | `search` | `/contacts/import` | `people` |
+| `/open` | `grants` | | |
 
 `/inbox`, `/readiness`, `/summary`, `/people` and `/links` use `needs: 'full'`, and their nav entries, cards and commands are absent for a partial member. Ask and Search work on what the model holds. A `needs: 'full'` route opened by a partial member shows "Not shared with you".
 
@@ -1090,14 +1091,20 @@ A result takes at most half of the room that is left in `maxInputChars`, and the
 
 ```ts
 // app/src/sharing/scope.ts
-covers(m: Pick<Member, 'role' | 'scope'>, item: { kind: string; category?: string; pageId?: string; fileId?: string }): boolean;
+covers(m: Pick<Member, 'role' | 'scope'> & { manifestId?: string | null }, item: { kind: string; category?: string; pageId?: string; fileId?: string }): boolean;
 // app/src/sharing/manifests.ts
 createManifest(v, memberId, member): Promise<string>;      reconcileManifests(v): Promise<void>;
 missingGrants(v): ReadonlySignal<string[]>;                requestGrants(v, ids): Promise<{ granted: string[]; missing: string[] }>;
+invitationPath(manifestId, email): string;                 // '/join/<id>?for=<email>', for appAddress
+listed(doc): [string, Entry][];                            // the most needed items first
+listedIn(v): [string, Entry][];                            // over every manifest this person can read
+// app/src/sharing/places.ts
+placesOf(entries, ids): Place[];                           // links to the items in Google Drive; also for GrantHelp.tsx
 // app/src/sharing/permissions.ts
-grantWithExpiry(drive, itemId, p: NewPermission, expiresAt: string | null): Promise<{ permission: Permission; enforcedBy: 'drive' | 'app' | null; emailFailed: boolean }>;
+canExpire(p, o: { isFolder: boolean; expiresAt: string; now: number }): boolean;    explainRefusal(error): string | null;
+grantWithExpiry(drive, itemId, p: NewPermission, expiresAt: string | null, now?: number): Promise<{ permission: Permission; enforcedBy: 'drive' | 'app' | null; emailFailed: boolean }>;
 // app/src/sharing/roster.ts
-putMember(v, memberId, patch: Partial<Member>): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;
+putMember(v, memberId, patch: Partial<Member>): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;  rosterOf(v): Record<string, Member>;
 // app/src/sharing/members.ts
 invite(v, i: { email: string; role: 'full' | 'partial'; scope: ScopeItem[]; expiresAt: string | null; pageId: string | null }): Promise<{ joinUrl: string; emailFailed: boolean }>;
 changeMember(v, memberId, to: Pick<Member, 'role' | 'scope' | 'expiresAt'>): Promise<void>;  removeMember(v, memberId): Promise<{ stillOwns: string[] }>;
@@ -1114,7 +1121,11 @@ finishDeletions(app): Promise<void>;                       // forgets trashed ho
 renameHousehold(v, name): Promise<void>;
 ```
 
-`reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`.
+`reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`. A device removes an entry only when it has seen the item itself and it is gone or no longer covered, because an item that a person has not picked looks the same to them as one that is gone. A partial member adds what they create to their own manifest, from which the owner's device learns of it.
+
+The address in `?for=` follows `#`, so no server receives it. It is the hint for the sign-in and lets `/join` notice another account before it asks for anything. All progress of a join is read from Drive: the listed items minus those that can be opened. `SwitchAccount.tsx` and `GrantHelp.tsx` in `sharing/` are used by both `join` and `grants`.
+
+`/open` takes the files of Drive's Open with. The `userId` in `?state=` is not a `permissionId` and cannot be compared with the member ID. So the wrong account shows in files that cannot be opened, and `userId` is the hint for signing in with another.
 
 | Grant | My Drive | Shared drive |
 |---|---|---|
@@ -1122,6 +1133,7 @@ renameHousehold(v, name): Promise<void>;
 | Partial, category or page | `reader` or `writer` on the folder | same, to a non-member |
 | Partial, file | on the file only; its page record is not shared, so the file appears without page details | same |
 | Every partial member | `writer` on their own manifest | same |
+| Full member's manifest | no grant of its own: reached through the root | reached through the drive |
 | Share link | on the copied file | same |
 
 `covers` never matches `_system` items for partial members, except their manifest. Removing a member deletes the root or drive permission and every direct grant found by scanning `permissionIds`.
@@ -1205,7 +1217,7 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 - `useHouseholds()` from `shell/households.ts` lists, opens, creates and leaves households. A feature that switches household uses it.
 - `<SignedIn>` from `shell/SignedIn.tsx` asks for a sign-in only. A screen with `needs: 'none'` that is about the person, such as Settings, wraps itself in it.
 - `locales()` from `i18n/messages.ts` lists the languages of the build. Settings offers a choice when there is more than one.
-- `launch` from `shell/launch.ts` holds what Drive's Open with or New menu asked for. The shell handles `create`; `open` stays in the signal until a feature takes it.
+- `launch` from `shell/launch.ts` holds what Drive's Open with or New menu asked for. The shell handles `create`; `open` stays in the signal until a feature takes it: `checks` for its own files, `grants` for all others.
 - `OfflineMark` from `offline/OfflineMark.tsx` takes a `fileId` and stands beside each document that this device can show offline. The signal behind it is `onDevice` in `offline/copies.ts`.
 - `applyUpdate` takes the focus from the active field and waits half a second before it reloads. So a form that saves when a field loses the focus loses nothing.
 - Every screen has one `h1`, a document title and moves focus to the `h1` on navigation.
