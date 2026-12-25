@@ -129,11 +129,14 @@ export function ReviewForm(p: {
     if (!decision || isWrong) {
       setChecked(true);
       // After the marks are there.
-      requestAnimationFrame(() =>
-        formRef.current
-          ?.querySelector<HTMLElement>('[aria-invalid=true], [data-missing] input')
-          ?.focus(),
-      );
+      requestAnimationFrame(() => {
+        const field = formRef.current?.querySelector<HTMLElement>(
+          '[aria-invalid=true], [data-missing] input',
+        );
+        field?.focus();
+        // What is missing is said below it, where the buttons would cover it.
+        field?.scrollIntoView({ block: 'center' });
+      });
       return;
     }
     void during('accept', async () => {
@@ -390,9 +393,7 @@ function Where(p: {
             required
             options={folders}
             value={optionFor(vault, page, inside)}
-            onChange={(option) =>
-              change({ inside: insideOf(option), ...(account && { account: NONE }) })
-            }
+            onChange={(option) => change({ inside: insideOf(option) })}
           />
         )}
         {replaced.map(({ id, item }) => (
