@@ -4,8 +4,10 @@ import { dirname, join } from 'node:path';
 import MiniSearch from 'minisearch';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sitePolicy } from '../scripts/csp.ts';
-import { buildSite, render } from './build.ts';
+import { assetLinks, buildSite, render } from './build.ts';
 import { SEARCH_OPTIONS } from './searchIndex.ts';
+
+const FINGERPRINT = Array.from({ length: 32 }, () => 'AB').join(':');
 
 let root: string;
 let out: string;
@@ -97,11 +99,28 @@ it('leaves out the pages of a switch that is off', async () => {
 it('publishes the Android link file only with a fingerprint', async () => {
   await buildSite(out, root);
   expect(existsSync(join(out, '.well-known'))).toBe(false);
-  vi.stubEnv('VITE_PLAY_FINGERPRINT', 'AA:BB');
+  vi.stubEnv('VITE_PLAY_FINGERPRINT', FINGERPRINT);
   await buildSite(out, root);
   expect(JSON.parse(read('.well-known/assetlinks.json'))).toMatchObject([
-    { target: { sha256_cert_fingerprints: ['AA:BB'] } },
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'dev.dortort.deedbox',
+        sha256_cert_fingerprints: [FINGERPRINT],
+      },
+    },
   ]);
+});
+
+it('takes the fingerprints of several keys, and nothing that is none', () => {
+  const other = FINGERPRINT.replace('AB', 'CD');
+  expect(JSON.parse(assetLinks(`${FINGERPRINT}, ${other.toLowerCase()}`))).toMatchObject([
+    { target: { sha256_cert_fingerprints: [FINGERPRINT, other] } },
+  ]);
+  for (const wrong of ['AB:CD', `${FINGERPRINT},`, `${FINGERPRINT}:AB`, 'G'.repeat(95)]) {
+    expect(() => assetLinks(wrong)).toThrow('VITE_PLAY_FINGERPRINT');
+  }
 });
 
 it('refuses two pages at one place of the navigation', async () => {

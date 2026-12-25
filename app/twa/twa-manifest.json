@@ -1,0 +1,77 @@
+{
+  "packageId": "dev.dortort.deedbox",
+  "host": "deedbox.dortort.dev",
+  "name": "Deedbox",
+  "launcherName": "Deedbox",
+  "display": "standalone",
+  "themeColor": "#1f4d3f",
+  "themeColorDark": "#1f4d3f",
+  "navigationColor": "#1f4d3f",
+  "navigationColorDark": "#1f4d3f",
+  "navigationDividerColor": "#1f4d3f",
+  "navigationDividerColorDark": "#1f4d3f",
+  "backgroundColor": "#1f4d3f",
+  "enableNotifications": false,
+  "startUrl": "/app/",
+  "iconUrl": "https://deedbox.dortort.dev/app/icon-512.png",
+  "maskableIconUrl": "https://deedbox.dortort.dev/app/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "deedbox"
+  },
+  "appVersion": "1",
+  "appVersionCode": 1,
+  "webManifestUrl": "https://deedbox.dortort.dev/app/manifest.webmanifest",
+  "fullScopeUrl": "https://deedbox.dortort.dev/app/",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "orientation": "default",
+  "minSdkVersion": 24,
+  "shareTarget": {
+    "action": "https://deedbox.dortort.dev/app/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif",
+            "image/heic",
+            "image/heif",
+            "image/avif",
+            "image/bmp",
+            "image/tiff",
+            "text/plain",
+            "text/markdown",
+            "text/csv",
+            "text/tab-separated-values",
+            "application/json",
+            "text/calendar",
+            "text/vcard",
+            "message/rfc822",
+            "application/vnd.ms-outlook",
+            "application/rtf",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.ms-powerpoint",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "application/vnd.oasis.opendocument.text",
+            "application/vnd.oasis.opendocument.spreadsheet",
+            "application/vnd.oasis.opendocument.presentation",
+            "application/vnd.apple.pages",
+            "application/vnd.apple.numbers",
+            "application/vnd.apple.keynote"
+          ]
+        }
+      ]
+    }
+  }
+}
