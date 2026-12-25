@@ -1,0 +1,40 @@
+import type { Messages } from '../../i18n/messages.ts';
+
+export default {
+  arrived: '{n} of {total} added',
+  cannotAdd:
+    'The household has not shared a record with you that you can add files to. What you captured stays in the extension.',
+  check: 'Look again',
+  chooseRecord: 'Choose a record',
+  chooseRecordWhy: 'Choose the record that your captures belong to. They are added at once.',
+  done: 'Added',
+  elsewhere: 'Another tab of Deedbox is adding this',
+  failed: 'The extension did not hand this over. Select Look again.',
+  fetching: 'Getting it from the extension',
+  goInbox: 'Go to the Inbox',
+  goRecord: 'Go to the record',
+  goWaiting: { one: 'Add the waiting item', other: 'Add {n} waiting items' },
+  install: 'Get the extension',
+  installed: 'The extension is installed in this browser, and nothing waits in it.',
+  installedWaiting: 'The extension is installed in this browser.',
+  known: 'Already in your household',
+  looking: 'Asking the extension',
+  missing: 'The extension did not answer',
+  missingWhy:
+    'It works in Chrome on a computer. If you have it already, open this page in the browser profile where it is installed, and check that it is turned on.',
+  nothing: 'Nothing is waiting',
+  nothingWhy:
+    'Select the Deedbox icon beside the address of a page or an email to capture something, then send it here.',
+  offline: 'You need a connection to Google. Until then everything stays in the extension.',
+  refused: 'Deedbox does not take files of this kind. Remove it in the extension.',
+  signIn: 'Select Reconnect to go on. Until then everything stays in the extension.',
+  stopped: 'Stopped. It is still in the extension.',
+  title: 'Browser extension',
+  toInbox: 'What you capture in the browser goes to the Inbox of {name}.',
+  toRecord: 'What you capture in the browser goes to {name}.',
+  unnamed: 'Unnamed file',
+  uploadFailed: 'Not uploaded yet. The message on this screen says why.',
+  uploading: 'Uploading to Google Drive',
+  waiting: 'Waiting',
+  why: 'Save a screenshot of any page, or the attachments of an email in Gmail, to your Inbox with a click. The extension has no access to your Google account.',
+} as const satisfies Messages;
