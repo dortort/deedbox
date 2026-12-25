@@ -199,6 +199,25 @@ it('proposes nothing when the bill says nothing of an account', async () => {
   expect((await filed()).account).toBeNull();
 });
 
+it('shows which account is missing above the buttons, on a screen that ends there', async () => {
+  await known('Mill Lane', 'Electricity');
+  await known('The cabin', 'Electricity');
+  await show();
+  await expect.element(choice).toBeVisible();
+  // The buttons at the bottom now stand where the choice is.
+  await page.viewport(1024, Math.round(choice.element().getBoundingClientRect().bottom + 8));
+  await userEvent.click(button('File'));
+  const error = page.getByText('Choose the account that this bill belongs to.');
+  await expect.element(choice).toHaveFocus();
+  for (const wanted of [choice, error]) {
+    const covering = () => {
+      const { x, y, width, height } = wanted.element().getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2);
+    };
+    await expect.poll(covering).toBe(wanted.element());
+  }
+});
+
 it('proposes what fits the other record or the other kind of document', async () => {
   await createPage(v, { id: 'other', type: 'contacts.company', title: 'Other Energy' });
   await known('Mill Lane', 'Gas');
