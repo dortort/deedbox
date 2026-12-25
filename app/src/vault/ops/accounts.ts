@@ -11,6 +11,8 @@ export interface Account extends ServiceAccount {
   id: string;
 }
 
+const entryOf = ({ id: _, ...entry }: Account): ServiceAccount => entry;
+
 export function accountsOf(page: Page): Account[] {
   return Object.entries(live(page.doc.accounts))
     .flatMap(([id, { v }]) => (v ? [{ id, ...v }] : []))
@@ -24,6 +26,23 @@ export function billsFolderOf(v: OpenVault, pageId: string, account: Account): V
     folders.find(({ id }) => id === account.folderId) ??
     folders.find(({ accountId }) => accountId === account.id) ??
     null
+  );
+}
+
+/**
+ * Whether this device sees every bill of an account. What somebody else has added and this person
+ * has not picked is in the record all the same.
+ */
+export function seesBillsOf(v: OpenVault, { doc }: Page, { folderId, id }: Account): boolean {
+  const { files, folders } = v.model;
+  const made = Object.entries(live(doc.folders)).filter(
+    ([key, { v: entry }]) => key === folderId || entry?.accountId === id,
+  );
+  const own = Object.entries(live(doc.files)).filter(
+    ([, { v: entry }]) => entry?.linkedFrom === undefined,
+  );
+  return (
+    made.every(([key]) => folders.value.has(key)) && own.every(([key]) => files.value.has(key))
   );
 }
 
@@ -69,8 +88,28 @@ export async function ensureBillsFolder(
   pageId: string,
   accountId: string,
 ): Promise<string> {
-  const made = await v.app.locks.run(`account:${accountId}`, async () => {
-    const account = accountsOf(pageOf(v, pageId)).find(({ id }) => id === accountId);
+  return (await billsFolder(v, pageId, accountId, true)) ?? '';
+}
+
+/**
+ * The same for when nobody has asked for a folder. Null when there may be one that this person has
+ * not picked: another one in its place would take the account away from its bills.
+ */
+export const reachBillsFolder = (
+  v: OpenVault,
+  pageId: string,
+  accountId: string,
+): Promise<string | null> => billsFolder(v, pageId, accountId, false);
+
+async function billsFolder(
+  v: OpenVault,
+  pageId: string,
+  accountId: string,
+  isAsked: boolean,
+): Promise<string | null> {
+  const found = await v.app.locks.run(`account:${accountId}`, async () => {
+    const page = pageOf(v, pageId);
+    const account = accountsOf(page).find(({ id }) => id === accountId);
     if (!account) throw noAccess('account not found');
     const known = billsFolderOf(v, pageId, account);
     if (known) return known.id;
@@ -82,15 +121,14 @@ export async function ensureBillsFolder(
       } catch (error) {
         // Drive never takes the ID of a folder again that was deleted for good.
         if (!isMissing(error)) throw error;
+        if (!isAsked && !page.doc.folders[account.folderId]?.del) return null;
       }
     }
     const [folderId = ''] = await v.app.drive.ids(1);
-    const { from, name, notes, serviceType } = account;
-    const entry = { name, notes, serviceType, folderId, ...(from && { from }) };
-    await editPage(v, pageId, (e) => e.account(accountId, entry));
+    await editPage(v, pageId, (e) => e.account(accountId, { ...entryOf(account), folderId }));
     return make(folderId);
   });
-  return made ?? '';
+  return found ?? null;
 }
 
 export interface AccountInput {
@@ -123,7 +161,7 @@ export async function saveAccount(
     if (folder.name === before.name && folder.can.canEdit) {
       await renameFolder(v, folder.id, input.name);
     }
-  } else if (canMake) await ensureBillsFolder(v, pageId, accountId);
+  } else if (canMake) await reachBillsFolder(v, pageId, accountId);
 }
 
 /** The bills stay where they are, in what is then an ordinary folder. */

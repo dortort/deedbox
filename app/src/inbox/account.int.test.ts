@@ -17,10 +17,14 @@ import type { OpenVault, VaultRef } from '../vault/open.ts';
 import {
   accountsOf,
   billsFolderOf,
+  ensureBillsFolder,
   filesIn,
+  moveBills,
   removeAccount,
   saveAccount,
 } from '../vault/ops/accounts.ts';
+import { trashFolder, uploadTo } from '../vault/ops/files.ts';
+import { editPage } from '../vault/ops/pages.ts';
 import { accept, finishAccepts } from './accept.ts';
 import { joinAccounts } from './account.ts';
 import { editExtraction, extractionOf } from './extraction.ts';
@@ -76,6 +80,18 @@ async function known(id: string, input: Partial<Input> = {}, at = v): Promise<vo
   await saveAccount(at, 'kent', id, { name: 'Mill Lane', serviceType: '', notes: '', ...input });
   await at.docs.flush();
   await w.clock.advance(1000);
+}
+/** One that a bill has made, with the bill in its folder. */
+async function madeFrom(name: string, id: string, input: Partial<Input> = {}, at = v) {
+  const fileId = fileNamed(name, at).id;
+  const { number = NUMBER, ...entry } = { name: id, serviceType: 'Electricity', ...input };
+  await editPage(at, 'kent', (e) => {
+    e.account(id, { notes: '', folderId: null, ...entry, from: fileId });
+    e.accountNumber(id, number || null);
+  });
+  await ensureBillsFolder(at, 'kent', id);
+  await moveBills(at, 'kent', id, [fileId]);
+  await w.clock.advance(120_000);
 }
 /** What the record of a company shows: each account with its number and its bills. */
 const shownOn = (id = 'kent', at = v) =>
@@ -332,6 +348,15 @@ describe('a bill that is read again', () => {
     expect(shownOn('other')).toMatchObject([{ number: NUMBER, bills: ['may.pdf'] }]);
   });
 
+  it('takes along also an account that somebody wanted beside another', async () => {
+    await accepted('may.pdf');
+    await accepted('june.pdf', BILL, (draft) => ({ ...draft, account: NEW }));
+    await editExtraction(v, fileNamed('june.pdf').id, () => {});
+    await accepted('june.pdf', BILL, (draft) => ({ ...draft, target: 'other', inside: null }));
+    expect(shownOn()).toMatchObject([{ name: 'Electricity', bills: ['may.pdf'] }]);
+    expect(shownOn('other')).toMatchObject([{ number: NUMBER, bills: ['june.pdf'] }]);
+  });
+
   it('leaves an account behind that has other bills', async () => {
     await accepted('may.pdf');
     await accepted('june.pdf');
@@ -487,12 +512,33 @@ describe('two devices', () => {
     ]);
   });
 
-  it('do not join what somebody wants apart or has edited', async () => {
+  it('do not join what somebody wants apart', async () => {
     await file('may.pdf', bill());
-    await file('june.pdf', ofBill({ isApart: true, name: 'Gas', serviceType: 'Gas' }));
-    expect(shownOn().map(({ name, number }) => [name, number])).toEqual([
-      ['Electricity', NUMBER],
-      ['Gas', NUMBER],
+    await file('june.pdf', ofBill({ isApart: true, name: 'The cabin' }));
+    await joinAccounts(v, never);
+    expect(shownOn()).toMatchObject([
+      { name: 'Electricity', number: NUMBER, bills: ['may.pdf'] },
+      { name: 'The cabin', number: NUMBER, bills: ['june.pdf'] },
+    ]);
+  });
+
+  it('do not join what somebody has edited', async () => {
+    await madeFrom('may.pdf', 'a');
+    await madeFrom('june.pdf', 'b');
+    await saveAccount(v, 'kent', 'b', { name: 'b', serviceType: 'Electricity', notes: 'Mine' });
+    await joinAccounts(v, never);
+    expect(shownOn()).toMatchObject([
+      { name: 'a', bills: ['may.pdf'] },
+      { name: 'b', bills: ['june.pdf'] },
+    ]);
+  });
+
+  it('keep the service that only one of the accounts had', async () => {
+    await madeFrom('may.pdf', 'a', { serviceType: '' });
+    await madeFrom('june.pdf', 'b');
+    await joinAccounts(v, never);
+    expect(shownOn()).toEqual([
+      { name: 'a', service: 'Electricity', number: NUMBER, bills: ['june.pdf', 'may.pdf'] },
     ]);
   });
 });
@@ -530,7 +576,7 @@ it('is finished once, wherever filing stopped', { timeout: SLOW }, async () => {
   expect(run.n).toBeGreaterThan(15);
 });
 
-describe('an account that somebody removed since it was decided', () => {
+describe('an account that somebody removed or changed since it was decided', () => {
   const decide = async (said: Decision) => {
     const fileId = fileNamed('may.pdf').id;
     const extractionId = await editExtraction(v, fileId, () => {});
@@ -556,6 +602,23 @@ describe('an account that somebody removed since it was decided', () => {
     await known('new', { name: 'New', serviceType: '', notes: '', number: NUMBER });
     await finishAccepts(v, never);
     expect(shownOn()).toMatchObject([{ name: 'New', bills: ['may.pdf'] }]);
+  });
+
+  it('stays away also when the bill had made it before filing stopped', async () => {
+    const { account } = await decide(bill());
+    await known(account?.id ?? '');
+    await removeAccount(v, 'kent', account?.id ?? '');
+    await finishAccepts(v, never);
+    expect(shownOn()).toEqual([]);
+    expect(fileNamed('may.pdf')).toMatchObject({ pageId: 'kent', folderId: null });
+  });
+
+  it('gets no number back that somebody has cleared since', async () => {
+    await known('mill', { serviceType: 'Electricity', number: '1' });
+    await decide(ofBill({ id: 'mill' }));
+    await saveAccount(v, 'kent', 'mill', { name: 'Mill', serviceType: '', notes: '', number: '' });
+    await finishAccepts(v, never);
+    expect(shownOn()).toMatchObject([{ service: '', number: 'empty', bills: ['may.pdf'] }]);
   });
 });
 
@@ -598,6 +661,19 @@ describe('with locked fields', () => {
     await openSealed(pageOf());
     expect(shownOn()).toMatchObject([{ number: NUMBER, bills: ['may.pdf'] }]);
     await accepted('june.pdf');
+    expect(shownOn()).toMatchObject([{ number: NUMBER, bills: ['june.pdf', 'may.pdf'] }]);
+  });
+
+  it('accounts are not joined by a device that cannot compare their numbers', async () => {
+    await lock();
+    fieldLock.value = testFieldLock();
+    await madeFrom('may.pdf', 'a', { number: '' });
+    await madeFrom('june.pdf', 'b');
+    fieldLock.value = null;
+    await joinAccounts(v, never);
+    expect(shownOn().map(({ name }) => name)).toEqual(['a', 'b']);
+    fieldLock.value = testFieldLock();
+    await joinAccounts(v, never);
     expect(shownOn()).toMatchObject([{ number: NUMBER, bills: ['june.pdf', 'may.pdf'] }]);
   });
 
@@ -668,4 +744,92 @@ describe('as a member', () => {
       expect(pageOf('kent', at).can.canEdit).toBe(as === 'partial-edit');
     },
   );
+
+  const withOwner = async (as: SeedRole) => {
+    const { shared, ...member } = await openAs(as);
+    const owner = await w.open(w.google.user('owner@example.com'), { ...shared, role: 'owner' });
+    const pick = async () => {
+      await w.pickAll(member.bob);
+      await member.at.feed.rebuild();
+    };
+    /** Everything is on Drive, and every device has seen what it can. */
+    const sync = async () => {
+      await w.clock.advance(120_000);
+      for (const one of [owner, member.at]) await one.feed.rebuild();
+    };
+    return { ...member, owner, pick, sync };
+  };
+
+  it.each(['full', 'partial-edit', 'partial-view'] as const)(
+    '%s joins accounts only with all of their bills in view, and with the right to',
+    async (as) => {
+      const { at, owner, pick, sync } = await withOwner(as);
+      await madeFrom('may.pdf', 'a', {}, owner);
+      await madeFrom('june.pdf', 'b', {}, owner);
+      await sync();
+      const two = shownOn('kent', owner);
+      expect(two).toHaveLength(2);
+      expect(shownOn('kent', at)).toMatchObject([{ bills: [] }, { bills: [] }]);
+      await joinAccounts(at, never);
+      await sync();
+      expect(shownOn('kent', owner)).toEqual(two);
+
+      await pick();
+      await joinAccounts(at, never);
+      await sync();
+      const one = [{ name: 'a', bills: ['june.pdf', 'may.pdf'] }];
+      expect(shownOn('kent', owner)).toMatchObject(as === 'partial-view' ? two : one);
+    },
+  );
+
+  it('puts a bill on the record when the folder of its account is out of reach', async () => {
+    const { at, owner, pick, sync } = await withOwner('full');
+    await file('may.pdf', bill(), owner);
+    await sync();
+    const [account] = accountsOf(pageOf('kent', at));
+    await file('june.pdf', bill(), at);
+    // Nor does an edit take the account away from its bills.
+    if (!account) throw new Error('no account');
+    const { id, name, serviceType } = account;
+    await saveAccount(at, 'kent', id, { name, serviceType, notes: 'Paperless' });
+    await sync();
+    await pick();
+    expect(accountsOf(pageOf('kent', at))).toMatchObject([
+      { folderId: account.folderId, notes: 'Paperless' },
+    ]);
+    for (const one of [owner, at]) {
+      expect(shownOn('kent', one)).toMatchObject([{ number: NUMBER, bills: ['may.pdf'] }]);
+    }
+    expect(fileNamed('june.pdf', at)).toMatchObject({ pageId: 'kent', folderId: null });
+    expect(w.tree('Rivers/Contacts/Kent Energy')).toHaveLength(5);
+  });
+
+  it('makes a new folder for an account whose folder somebody has deleted for good', async () => {
+    const { at, sync } = await withOwner('full');
+    await file('may.pdf', bill(), at);
+    const [account] = accountsOf(pageOf('kent', at));
+    await trashFolder(at, account?.folderId ?? '');
+    await at.app.drive.delete(account?.folderId ?? '');
+    await sync();
+    await file('june.pdf', bill(), at);
+    expect(shownOn('kent', at)).toMatchObject([{ bills: ['june.pdf'] }]);
+  });
+
+  it('leaves an account behind that has a bill of somebody else', async () => {
+    const { at, owner, sync } = await withOwner('full');
+    await file('may.pdf', bill(), at);
+    await w.clock.advance(120_000);
+    await w.pickAll(w.google.user('owner@example.com'));
+    await owner.feed.rebuild();
+    const folderId = accountsOf(pageOf('kent', owner))[0]?.folderId ?? '';
+    const july = new File(['july'], 'july.pdf');
+    await uploadTo(owner, { to: 'page', pageId: 'kent', folderId }, july, { source: 'upload' });
+    await sync();
+    expect(shownOn('kent', at)).toMatchObject([{ bills: ['may.pdf'] }]);
+    await editExtraction(at, fileNamed('may.pdf', at).id, () => {});
+    const place = { to: 'page', pageId: 'other' } as const;
+    await file('may.pdf', { ...bill(), place, leave: 'kent' }, at);
+    await sync();
+    expect(shownOn('kent', owner)).toMatchObject([{ number: NUMBER, bills: ['july.pdf'] }]);
+  });
 });
