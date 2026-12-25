@@ -58,6 +58,19 @@ test('Import from Gmail, with a rule and the email-in address @selfhosted', asyn
   await app.google(connect, { as: MAILBOX });
   const dialog = page.getByRole('dialog', { name: `Import from ${MAILBOX}` });
   await dialog.getByRole('textbox', { name: 'Senders' }).fill('*.water.example');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await dialog.getByRole('radio', { name: /^Between two dates/ }).check();
+  const fields = await Promise.all(
+    ['From', 'To'].map((name) => dialog.getByLabel(name, { exact: true }).boundingBox()),
+  );
+  const [from, to] = fields;
+  const senders = await dialog.getByRole('textbox', { name: 'Senders' }).boundingBox();
+  expect(to?.y).toBeGreaterThan((from?.y ?? 0) + (from?.height ?? 0));
+  expect((to?.x ?? 0) + (to?.width ?? 0)).toBeLessThanOrEqual(
+    (senders?.x ?? 0) + (senders?.width ?? 0),
+  );
+  await dialog.getByRole('radio', { name: /^One year/ }).check();
+  await page.setViewportSize({ width: 1280, height: 720 });
   await app.axe();
   await dialog.getByRole('button', { name: 'Save and import' }).click();
 
