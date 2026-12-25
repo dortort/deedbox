@@ -363,6 +363,26 @@ describe('the frame', () => {
     await expect.element(heading('Settings')).toHaveFocus();
   });
 
+  it('a screen that began with a sign-in takes the focus when the household opens', async () => {
+    register();
+    const load = async () => ({
+      default: () => (
+        <SignedIn>
+          <h1>Settings</h1>
+        </SignedIn>
+      ),
+    });
+    registered.routes.push({ path: '/settings', title: () => 'Settings', needs: 'none', load });
+    navigate('/settings');
+    const { app, phase, show } = setup({ auth: expired, phase: { kind: 'looking' } });
+    show('locked');
+    await expect.element(heading('Welcome back, Ann Stone')).toHaveFocus();
+    phase.value = { kind: 'opening' };
+    await expect.element(page.getByText('Opening your household')).toBeVisible();
+    app.vault.value = fakeVault();
+    await expect.element(heading('Settings')).toHaveFocus();
+  });
+
   it('the first stop of the keyboard jumps to the content', async () => {
     register();
     setup({ vault: fakeVault() }).show();

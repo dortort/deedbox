@@ -23,7 +23,8 @@ export function ScreenMark(p: { id: string; title: string }): VNode {
     document.title = t('documentTitle', { title });
   }, [title]);
   useLayoutEffect(() => {
-    if (lastRef.current !== null && lastRef.current !== id) {
+    const moves = lastRef.current !== null && lastRef.current !== id;
+    if (moves) {
       focusHeading(
         document.querySelector<HTMLElement>('main h1') ?? document.querySelector('main'),
       );
@@ -31,8 +32,11 @@ export function ScreenMark(p: { id: string; title: string }): VNode {
     }
     lastRef.current = id;
     return () => {
-      // The same screen can come back in another frame, once a household has opened.
-      if (document.activeElement?.closest('main')) lastRef.current = '';
+      // The same screen can come back in another frame, once a household has opened. The heading
+      // that had the focus may have been that of a sign-in, which is gone by then.
+      const focused = document.activeElement;
+      const isLost = moves && focused === document.body;
+      if (isLost || focused?.closest('main')) lastRef.current = '';
     };
   }, [id, lastRef]);
   return <></>;
