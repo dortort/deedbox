@@ -45,7 +45,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
 | `lock/` | `appLock.ts`, `passkeys.ts`, `LockScreen.tsx` | M6 |
-| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (the types of documents that a record has, and the expected ones it lacks), `rights.ts` (`canAddTo(v, category)`; `openPages(v)`, the records a person can add files to), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
+| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (the types of documents that a record has, and the expected ones it lacks), `rights.ts` (`canAddTo(v, category)`; `openPages(v)`, the records a person can add files to), `ops/{pages,files,accounts,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
 | `shell/` | Frame, router, `Crumb.tsx` (the link above a heading), dialogs, toasts, sign-in, create household | M0 |
@@ -61,7 +61,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
 | `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `cover.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
 | `activity/` | `merge.ts` (derived entries, grouping), `reader.ts` (logs and their archives), `household.ts`, `views.ts` (private view history), `visits.ts` (follows what is opened), `names.ts` (the names an entry may show, none from Passwords) | M4 |
-| `inbox/` | `read.ts` (reads what waits), `extraction.ts` (what was read, shared by the household), `review.ts` and `plan.ts` (from a suggestion to what will be saved), `accept.ts` (saves it, also after an interruption), `bulk.ts` (many at once), `replace.ts` (a new scan of a filed document), `rights.ts`; the screens are `features/inbox/` | M3 |
+| `inbox/` | `read.ts` (reads what waits), `extraction.ts` (what was read, shared by the household), `review.ts` and `plan.ts` (from a suggestion to what will be saved), `accept.ts` (saves it, also after an interruption), `account.ts` (the service account of a bill), `bulk.ts` (many at once), `replace.ts` (a new scan of a filed document), `rights.ts`; the screens are `features/inbox/` | M3 |
 | `reminders/` | `auto.ts` rules (M3), `schedule.ts` due dates, `open.ts` what a record still reminds of, `autoJob.ts` automatic reminders, Calendar mirror | M3, M4 |
 | `gmail/` | `match.ts` whose mail is wanted, `query.ts`, `parts.ts` PDFs of a mail, `rules.ts` accounts and email-in addresses, `import.ts`; the screens are `features/gmail/` | M6 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
@@ -1117,7 +1117,7 @@ export const providerHere: ReadonlySignal<string | null>;                       
 export function turnOnHere(id: string): void;                                             // reloads and tries it out in the settings
 ```
 
-`ai/request.ts` has what all cloud adapters share: errors by kind without the words of the service, and one more try when an answer misses the schema. `ai/testing/fakeProvider.ts` answers from a script for tests of every package. Whatever a feature sends to a provider is listed in `site/privacy/ai.md` and in `disclosures` of `features/ai-settings/services.ts`; people read both before they turn one on. The word for a provider in the interface is "AI service". In end-to-end tests, `AiSettings` of `e2e/support/aiSettings.ts` turns one on.
+`ai/request.ts` has what all cloud adapters share: errors by kind without the words of the service, and one more try when an answer misses the schema. `ai/testing/fakeProvider.ts` answers from a script for the tests of every feature. Whatever a feature sends to a provider is listed in `site/privacy/ai.md` and in `disclosures` of `features/ai-settings/services.ts`; people read both before they turn one on. The word for a provider in the interface is "AI service". In end-to-end tests, `AiSettings` of `e2e/support/aiSettings.ts` turns one on.
 
 Schemas use only `type`, `properties`, `required` (all), `additionalProperties: false`, `items`, `enum`, and `["string","null"]`. `ai/types.ts` is complete in M0, including `checkShape`.
 
@@ -1456,13 +1456,13 @@ export interface ProbeContext {
 }
 ```
 
-- `checks/all.ts` collects every `*.probe.ts`, so a later package adds a probe beside its code. Its texts go into `checks/messages.en.ts`.
+- `checks/all.ts` collects every `*.probe.ts`, so a feature adds a probe beside its code. Its texts go into `checks/messages.en.ts`.
 - `checks/runner.ts` keeps `{ folderId, rows }` in `prefs.json` under `ui['checks']`: the outcome, the redacted answer, the person's answers and `state` of each probe, so a waiting row survives a reload. A probe calls `keep` as soon as it has made something that nobody could find again, such as a calendar.
 - With questions, a probe returns `waiting`. All yes confirms, a single no refuses, and the last answer starts the clean-up. `hour` asks for an hour with the yes.
 - `folder()` makes "Deedbox checks" at the first call. It is deleted for good, without the trash, when the last row with something in it is cleaned up.
 - `needs.person` marks a probe that opens a window or waits for a step elsewhere, `needs.shared` one that runs where another person's link opened `/checks?shared=<file ID>`.
 - `redact.ts` removes addresses, links, IDs, names and what was typed before anything is stored, and again from the copied report.
-- The owning package tests its probe against the fake in the confirmed and the refused form. `docs/platform-checks.md` has a row for every "Live check" and "Device check" line in the decisions, naming the probe or the manual step, and a unit test compares it with the decisions and the probes.
+- Each probe is tested beside it, against the fake in the confirmed and the refused form. `docs/platform-checks.md` has a row for every "Live check" and "Device check" line in the decisions, naming the probe or the manual step, and a unit test compares it with the decisions and the probes.
 
 ## 14. Build, CI and release
 
