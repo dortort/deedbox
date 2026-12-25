@@ -22,6 +22,7 @@ import {
   removeAccount,
 } from '../../vault/ops/accounts.ts';
 import type { Account } from '../../vault/ops/accounts.ts';
+import { nameKey } from '../../vault/ops/connectionsMatch.ts';
 import { t } from './strings.ts';
 import styles from './AccountsPanel.module.css';
 
@@ -80,6 +81,7 @@ function Bills(p: { bills: readonly VaultFile[] }): VNode {
 function Entry(p: { vault: OpenVault; page: Page; account: Account; canEdit: boolean }): VNode {
   const { vault: v, page, account, canEdit } = p;
   const { id, name, serviceType, notes } = account;
+  const saysMore = serviceType !== '' && nameKey(serviceType) !== nameKey(name);
   const folder = billsFolderOf(v, page.id, account);
   const bills = folder ? filesIn(v, folder.id) : [];
 
@@ -108,7 +110,7 @@ function Entry(p: { vault: OpenVault; page: Page; account: Account; canEdit: boo
       <div class={styles.head}>
         <div>
           <h3>{name}</h3>
-          {serviceType && <p class={styles.muted}>{serviceType}</p>}
+          {saysMore && <p class={styles.muted}>{serviceType}</p>}
         </div>
         {canEdit && <Menu icon="more" iconOnly label={t('actions', { name })} items={items} />}
       </div>
