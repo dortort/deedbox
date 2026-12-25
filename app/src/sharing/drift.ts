@@ -11,9 +11,9 @@ import { stateOf } from './drift/state.ts';
 import type { Finding } from './drift/state.ts';
 import { endManifest, manifestsOf, reconcileManifests } from './manifests.ts';
 import { homeOf } from './members/plan.ts';
-import { isDenied, nowOf, refreshAccess, revoke } from './members/access.ts';
-import { isPending, isRefused, provide, removeMember, sameEmail } from './members.ts';
-import { putMember, rekeyMember, rosterOf } from './roster.ts';
+import { isDenied, refreshAccess, revoke } from './members/access.ts';
+import { isPending, isRefused, provide, removeMember } from './members.ts';
+import { nowOf, putMember, rekeyMember, rosterOf, sameEmail } from './roster.ts';
 
 const allItems = ({ model }: OpenVault) => KINDS.flatMap((kind) => model.items(kind));
 

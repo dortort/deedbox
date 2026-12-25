@@ -2,7 +2,6 @@ import {
   agree,
   designeeOf,
   nameDesignee,
-  nowOf,
   removeDesignee,
   reviewDay,
 } from '../../legacy/designee.ts';
@@ -10,6 +9,7 @@ import type { Named } from '../../legacy/designee.ts';
 import { derivedId } from '../../inbox/plan.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { editPage } from '../../vault/ops/pages.ts';
+import { timestamp } from '../../vault/ops/record.ts';
 import { t } from './strings.ts';
 
 /** Always the same one, so that two devices do not make two. */
@@ -57,7 +57,7 @@ export async function remove(v: OpenVault): Promise<void> {
 
 /** What the person says they have set up, now or once more. Starts the next year. */
 export async function confirmSetup(v: OpenVault, waitMonths: number | null): Promise<void> {
-  const confirmedAt = nowOf(v);
+  const confirmedAt = timestamp(v);
   await remind(v, designeeOf(v)?.member.pageId ?? null, confirmedAt);
   await agree(v, (now) => {
     // The kit that was printed names the old wait.

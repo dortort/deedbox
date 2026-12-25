@@ -12,7 +12,6 @@ import {
 } from './manifests.ts';
 import {
   isDenied,
-  nowOf,
   ownerOf,
   refreshAccess,
   revoke,
@@ -25,7 +24,7 @@ import { diffGrants, homeOf, planGrants } from './members/plan.ts';
 import type { Grant, Known } from './members/plan.ts';
 import { t } from './members/invitation/strings.ts';
 import { grantWithExpiry } from './permissions.ts';
-import { dropMember, putMember, rekeyMember, rosterOf } from './roster.ts';
+import { dropMember, nowOf, putMember, rekeyMember, rosterOf, sameEmail } from './roster.ts';
 
 export type Access = Pick<Member, 'role' | 'scope' | 'expiresAt'>;
 
@@ -50,9 +49,6 @@ const PENDING = 'pending:';
 const LEGACY = 'legacy:';
 
 export const isPending = (memberId: string): boolean => memberId.startsWith(PENDING);
-
-export const sameEmail = (a: string, b: string): boolean =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Google Drive's own window for the folder or the shared drive, from which its members open. */
 export const manageUrl = (v: Pick<OpenVault, 'id' | 'driveId'>): string =>

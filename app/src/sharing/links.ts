@@ -16,6 +16,7 @@ import type { OpenVault } from '../vault/open.ts';
 import { noAccess } from '../vault/ops/record.ts';
 import { readTags, TAG, writeTags } from '../vault/tags.ts';
 import { grantWithExpiry } from './permissions.ts';
+import { nowOf } from './roster.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -56,9 +57,6 @@ export function linkState(link: ShareLink, now: number): LinkState {
       return now - Date.parse(link.createdAt) < MAKING_MS ? 'making' : 'unfinished';
   }
 }
-
-/** By Google's clock, which decides when access ends. */
-export const linkClock = ({ app }: OpenVault): number => app.clock.now() + app.http.serverOffset();
 
 const linksIn = (doc: LinksDoc | null | undefined): [string, ShareLink][] =>
   Object.entries(live(doc?.links ?? {})).flatMap(([id, { v }]) => (v ? [[id, v]] : []));
@@ -164,7 +162,7 @@ export async function createLink(
     await v.feed.ingest([folder, copy]);
 
     onStep('share');
-    const madeAt = linkClock(v);
+    const madeAt = nowOf(v);
     const expiresAt = new Date(madeAt + DURATIONS[lasts]).toISOString();
     const entry: ShareLink = {
       sourceFileId: fileId,
@@ -196,7 +194,7 @@ export async function createLink(
             emailMessage: message(expiresAt),
           },
       expiresAt,
-      linkClock(v),
+      nowOf(v),
     );
     const link: ShareLink = {
       ...entry,
@@ -207,7 +205,7 @@ export async function createLink(
     let isStanding = false;
     await editLink(v, id, (current) => {
       // Another device may have taken it for an interrupted one.
-      isStanding = !!current && linkState(current, linkClock(v)) === 'making';
+      isStanding = !!current && linkState(current, nowOf(v)) === 'making';
       return isStanding ? link : null;
     });
     if (!isStanding) throw new GoogleError('offline', 0, 'making the link took too long');
@@ -374,7 +372,7 @@ export async function expireLinks(v: OpenVault, signal: AbortSignal): Promise<vo
     const states = linksOf(v).map(([id, link]) => ({
       id,
       link,
-      is: linkState(link, linkClock(v)),
+      is: linkState(link, nowOf(v)),
     }));
     for (const { id, link, is } of states) {
       if (is === 'overdue') await attempt(() => close(v, id, { expired: true }));
@@ -386,7 +384,7 @@ export async function expireLinks(v: OpenVault, signal: AbortSignal): Promise<vo
     const begun = states.filter(({ is }) => is === 'making').map(({ link }) => link.createdAt);
     const [first] = begun.toSorted();
     if (first === undefined) return;
-    await v.app.clock.sleep(Date.parse(first) + MAKING_MS - linkClock(v), signal);
+    await v.app.clock.sleep(Date.parse(first) + MAKING_MS - nowOf(v), signal);
   }
 }
 
@@ -402,7 +400,7 @@ async function sweep(v: OpenVault): Promise<void> {
     .items('linkcopy')
     .filter(({ appProperties, capabilities, createdTime }) => {
       const link = links.get(readTags(appProperties)?.id ?? '');
-      const isOld = linkClock(v) - Date.parse(createdTime) > DAY;
+      const isOld = nowOf(v) - Date.parse(createdTime) > DAY;
       return capabilities.canDelete && isOld && (!link || link.status === 'ended');
     });
   if (strays.length > 0) {

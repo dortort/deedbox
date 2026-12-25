@@ -2,9 +2,8 @@ import { normaliseField } from '@deedbox/registry/fields.ts';
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
 import { registryLabel } from '../../i18n/messages.ts';
-import { isSameAddress } from '../../legacy/designee.ts';
 import type { Designee } from '../../legacy/designee.ts';
-import { rosterOf } from '../../sharing/roster.ts';
+import { rosterOf, sameEmail } from '../../sharing/roster.ts';
 import { Combobox } from '../../ui/Combobox.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
@@ -43,7 +42,7 @@ export default function DesigneeDialog(p: {
     .filter(({ doc, type }) => PEOPLE.includes(type?.id ?? '') && !doc.archived.v)
     .toSorted((a, b) => a.title.localeCompare(b.title));
   const email = emailOf(typed);
-  const isOwn = email !== null && isSameAddress(rosterOf(v)[v.me]?.email ?? '', email);
+  const isOwn = email !== null && sameEmail(rosterOf(v)[v.me]?.email ?? '', email);
 
   const choose = (id: string | null) => {
     setPageId(id);

@@ -10,7 +10,7 @@ import type { OpenVault } from '../vault/open.ts';
 import { readTags, writeTags } from '../vault/tags.ts';
 import type { TagKind } from '../vault/tags.ts';
 import { grantWithExpiry } from './permissions.ts';
-import { rosterOf } from './roster.ts';
+import { nowOf, rosterOf } from './roster.ts';
 import { covers } from './scope.ts';
 
 /** The order in which a person should get access: without the first ones nothing else opens. */
@@ -232,8 +232,7 @@ export async function createManifest(
     emailAddress: member.email,
     notify: false,
   } as const;
-  const now = app.clock.now() + app.http.serverOffset();
-  await grantWithExpiry(app.drive, fileId, permission, member.expiresAt, now);
+  await grantWithExpiry(app.drive, fileId, permission, member.expiresAt, nowOf(v));
   return fileId;
 }
 
