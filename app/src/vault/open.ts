@@ -6,7 +6,6 @@ import type { Json } from '../core/json.ts';
 import { online } from '../core/online.ts';
 import type { DriveItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
-import { isMissing } from '../sync/converge.ts';
 import { createDocs } from '../sync/docs.ts';
 import type { Docs, Items } from '../sync/docs.ts';
 import { createFeed, unlessRefused } from '../sync/feed.ts';
@@ -16,7 +15,7 @@ import { createLog } from '../sync/log.ts';
 import type { Log } from '../sync/log.ts';
 import { fence } from '../sync/migrate.ts';
 import { activityFile, completeVault, keepMembers } from './bootstrap.ts';
-import { collect } from './find.ts';
+import { collect, getReachable } from './find.ts';
 import type { AccessDoc, ActivityEvent, ManifestDoc, Member, PrefsDoc } from './formats.ts';
 import { createModel } from './model.ts';
 import type { Model } from './model.ts';
@@ -121,16 +120,9 @@ export async function findVaults(app: App): Promise<VaultRef[]> {
   await Promise.all(manifests.map(addManifest));
 
   // A list of one's own files leaves out a shared drive that was not opened on this account yet.
-  const addKnown = async (id: string) => {
-    try {
-      const root = await app.drive.get(id);
-      if (!root.trashed) addRoot(root);
-    } catch (error) {
-      if (!isMissing(error)) throw error;
-    }
-  };
   const others = Object.entries(known).filter(([id, entry]) => !entry.del && !refs.has(id));
-  await Promise.all(others.map(([id]) => addKnown(id)));
+  const elsewhere = others.map(([id]) => id);
+  for (const root of await getReachable(app.drive, elsewhere)) addRoot(root);
 
   const opened = ({ id }: VaultRef) => known[id]?.v?.lastOpenedAt ?? '';
   return [...refs.values()].toSorted((a, b) =>

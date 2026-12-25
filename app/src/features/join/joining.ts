@@ -5,10 +5,9 @@ import { listed } from '../../sharing/manifests.ts';
 import type { Entry } from '../../sharing/manifests.ts';
 import { isMissing } from '../../sync/converge.ts';
 import { createFeed } from '../../sync/feed.ts';
-import { collect } from '../../vault/find.ts';
+import { findTagged, getReachable } from '../../vault/find.ts';
 import type { ManifestDoc } from '../../vault/formats.ts';
 import type { VaultRef } from '../../vault/open.ts';
-import { tagQuery } from '../../vault/tags.ts';
 
 export interface Invitation {
   ref: VaultRef;
@@ -67,9 +66,7 @@ export async function lookAt(app: App, manifestId: string): Promise<Look> {
   const role = doc.role.v === 'full' ? 'full' : 'partial';
   const driveId = item.driveId ?? null;
   const ref: VaultRef = { id: doc.vaultId, name: doc.vaultName.v ?? '', driveId, role };
-  // Someone who was given a folder in a shared drive is no member of it and may not search it.
-  const within = role === 'full' && driveId !== null ? { driveId } : {};
-  const found = await collect(app.drive.list(tagQuery({ vault: ref.id }), within));
+  const found = await findTagged({ ...ref, app }, {});
   const reachable = new Map([item, ...found].map((one) => [one.id, one]));
   return { kind: 'invited', invitation: invitationOf(ref, listed(doc), reachable) };
 }
@@ -80,17 +77,9 @@ export async function addPicked(
   { ref, entries, reachable }: Invitation,
   picked: string[],
 ): Promise<Invitation> {
-  const all = new Map(reachable);
-  const fetch = async (id: string) => {
-    try {
-      const item = await app.drive.get(id);
-      if (!item.trashed) all.set(id, item);
-    } catch (error) {
-      if (!isMissing(error)) throw error;
-    }
-  };
-  await Promise.all(picked.map(fetch));
-  return invitationOf(ref, entries, all);
+  const added = await getReachable(app.drive, picked);
+  const all = [...reachable.values(), ...added].map((item) => [item.id, item] as const);
+  return invitationOf(ref, entries, new Map(all));
 }
 
 /** Puts what is reachable on this device, so that the household opens with it. */
