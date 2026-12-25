@@ -53,7 +53,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `uploads/` | Upload queue | M2 |
 | `preview/` | `<Preview>` and `loadPdf()` | M2 |
 | `vcard/` | Reads vCard 2.1, 3.0 and 4.0, writes 3.0 | M2 |
-| `household/` | `delete.ts`, `rename.ts` | M2 |
+| `household/` | `access.ts` (M5), `delete.ts`, `rename.ts` | M2 |
 | `forms/` | Field input and display for every registry field kind | M2 |
 | `search/` | Index and query | M2 |
 | `offline/` | Automatic caching, eviction, `OfflineMark` | M2 |
@@ -131,7 +131,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 `features/search` owns the whole command palette: its `start` binds Cmd/Ctrl+K, and the palette and `/search` are one component that lists recents, live results and `commands` from every feature. The shell has no palette code. A command shows while `when` allows it and every word typed begins a word of its title or keywords, so a title that repeats the query always shows. It runs after the palette has closed.
 
-Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
+Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`. A partial member has no tabs; Home lists the files that were shared without their record instead.
 
 Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
 
@@ -838,7 +838,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 
 | Job | On | After | Milestone |
 |---|---|---|---|
-| `owner-cleanup` (trash files marked removed) | open | | M5 |
+| `owner-cleanup` (`needs: 'any'`; trash own items that others marked removed) | open | | M5 |
 | `grants` (manifests) | open, change | | M5 |
 | `links-expiry` | open | | M5 |
 | `access-expiry` | open, change | | M5 |
@@ -1132,9 +1132,14 @@ expireLinks(v, signal): Promise<void>;                     // the job `links-exp
 // app/src/reminders/calendar.ts (M4)
 householdsWithCalendar(app): Promise<string[]>;           // vault IDs; Disconnect removes each before the preferences go
 removeCalendar(app, vaultId): Promise<boolean>;            // asks for no permission: false without it, or when the delete failed; drops the prefs entry only after 2xx, 404 or 410
-// app/src/household/delete.ts (M2: trash root, then forget; M5 puts endLink, removeMember and removeCalendar before the trash)
-deleteHousehold(v, onStep): Promise<void>;
-forgetHousehold(app, id): Promise<void>;                   // closes it, wipes its cache, drops the prefs entry last
+// app/src/household/delete.ts
+deleteHousehold(v, onStep): Promise<void>;                 // links, people, calendar, trash, forget; safe to repeat; rejects with CalendarStays before the trash
+linksOutOfReach(v): ShareLink[];                           // links of others that it cannot end
+ownedByOthers(v): { id, name, owner }[];
+forgetHousehold(app, id, { keepUnsent }?): Promise<void>;  // closes it, wipes its cache, drops the prefs entry last
+// app/src/household/access.ts
+seemsLost(v): boolean;                                     // the cache no longer has what the role of this person shows them
+accessNow(v): Promise<VaultRef | null>;                    // what Drive says
 finishDeletions(app): Promise<void>;                       // forgets trashed households, except the one that is open
 // app/src/household/rename.ts
 renameHousehold(v, name): Promise<void>;
@@ -1172,6 +1177,10 @@ With the `drive` scope, `missingGrants` is always empty and `/join` opens the ho
 **What an event says.** The title and notes of the reminder and the name of its record, covered like the texts for an AI service: no sensitive value, account number or coded line. A record with sealed values counts as locked on every device, or an unlocked and a locked one would overwrite each other. Its events say only the type of the record, and the title when it is one of the registry. While any record has sealed values, `hideLong` covers the texts of all others. A reminder in Passwords only says that there is one.
 
 **Calendars of people who lost access.** Reminders live in each person's own calendar, so nobody else can remove them. At start, before any vault opens, the `calendar` feature checks each `prefs.calendars` entry. It does so again whenever a vault opens or closes. If the vault root is gone or this person's role is no longer full, a banner offers to delete that calendar. The dialogs for deleting a household and for removing or narrowing a member say that the other person's calendar mail stops when they next open Deedbox. Leave household calls `removeCalendar` before it drops the household from `prefs.json`, and stops when that fails.
+
+**Losing access.** `shell/households.ts` watches `seemsLost` of the open household and asks Drive before it does anything. If nothing is left, it shows "Household not found" with the name and calls `forgetHousehold`. A full member who was narrowed goes on as a partial one, from an empty cache. The cache stays only when it holds changes that never reached Drive. The owner cannot lose access; when their folder is gone, a banner lets them close the household.
+
+**Marks of removal.** The app of an owner trusts `removed` only for the folder of the record that says it and for what is in it. Otherwise somebody who may edit one record could have the owner's app trash anything.
 
 **Leaving.** Full and partial members leave from Settings. Drive goes on listing the household until the owner removes them, so `prefs.ui['left.<vaultId>']` marks it. `findVaults` returns it with `left: true`; the shell and the switcher do not offer it. Following the invitation link again removes the mark (`markReturned`), and so does opening the household on a device without a copy. The other devices of the person drop their copy at the next start, unless it is the household they opened last.
 
