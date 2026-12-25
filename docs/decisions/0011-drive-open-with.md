@@ -9,7 +9,7 @@ The spec lists this as unconfirmed because the integration guide is silent.
 ## Decision
 
 - Build it as the second grant path. Request `drive.install` at sign-in. Records use `application/vnd.deedbox.page+json` as the default type; PDF and images are secondary types.
-- One parser reads `?state=` before the router starts, validates it, strips it with `history.replaceState`, then routes. Resource keys go in `X-Goog-Drive-Resource-Keys`. A different `userId` forces sign-in as that user.
+- One parser reads `?state=` before the router starts, validates it, strips it with `history.replaceState`, then routes. Resource keys go in `X-Goog-Drive-Resource-Keys`. `userId` is not a `permissionId`, so it cannot tell whether the right person is signed in. The wrong account shows in files that cannot be opened, and `userId` is then the hint for signing in with another.
 - `create` opens vault creation inside `folderId`.
 
 ## Evidence
