@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { memoryVault } from '../../../test/memoryVault.ts';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
+import type { Json } from '../../core/json.ts';
 import type { TestClock } from '../../core/testing.ts';
 import type { SlotProps } from '../../feature.ts';
 import { panelsFor } from '../../features.ts';
@@ -15,9 +16,11 @@ import { ToastHost } from '../../shell/toasts.tsx';
 import { fieldLock, isLocking, requestUnlock } from '../../vault/fieldLock.ts';
 import { groupsOf, newCode } from '../../vault/fieldLockCode.ts';
 import { newLocks } from '../../vault/fieldLockKeys.ts';
+import type { Member } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { createPage } from '../../vault/ops/pages.ts';
 import { sealVault } from '../../vault/seal.ts';
+import { writeTags } from '../../vault/tags.ts';
 import feature from './feature.ts';
 import NoticeBanner from './NoticeBanner.tsx';
 import OfferCard from './OfferCard.tsx';
@@ -71,6 +74,7 @@ function start(over: Partial<OpenVault> = {}) {
   mount(
     <>
       <Notices />
+      <h1>Settings</h1>
       <Section vault={v} />
       <DialogHost />
       <ToastHost />
@@ -420,6 +424,69 @@ describe('what it says elsewhere', () => {
     await expect.element(text(/your recovery sheet do not work/)).toBeVisible();
     await userEvent.click(button('Dismiss').first());
     await expect.element(text(/their change counts/)).not.toBeInTheDocument();
+    await expect.element(page.getByRole('heading', { name: 'Settings' })).toHaveFocus();
+  });
+
+  describe('while somebody outside may still have the key', () => {
+    const member = (role: Member['role']) => ({ v: { role, email: 'bob@example.com' } });
+    const outside = text(/^Somebody who could unlock your sensitive details is no longer/);
+    const banner = page.getByRole('status').filter({ hasText: 'no longer a full member' });
+    const change = async (path: string[], value: Json) => {
+      const [file] = v.model.items('vaultdoc');
+      await v.docs.edit({ fileId: file?.id ?? '' }, (e) => e.set(path, value));
+    };
+    /** Bob has unlocked them as a full member. */
+    const withBob = async () => {
+      const appProperties = writeTags({ kind: 'access', vault: v.id });
+      const members = { ann: member('owner'), bob: member('full') };
+      const doc = JSON.stringify({ schema: 1, kind: 'access', members });
+      const meta = { name: 'access.json', parents: ['folder-system'], appProperties };
+      await v.feed.ingest([await v.app.drive.createText(meta, doc)]);
+      await turnedOn();
+      await change(['unlocked', 'bob'], locks()?.kid ?? '');
+    };
+    const bobIs = async (role: Member['role']) => {
+      const [file] = v.model.items('access');
+      await v.docs.edit({ fileId: file?.id ?? '' }, (e) =>
+        e.set(['members', 'bob'], member(role).v as unknown as Json),
+      );
+    };
+
+    it('suggests a new key once they have left, and not before', async () => {
+      await withBob();
+      start();
+      await expect.element(text('Locked on this device')).toBeVisible();
+      await expect.element(outside).not.toBeInTheDocument();
+      await bobIs('partial');
+      await expect.element(outside).toBeVisible();
+      await expectAccessible();
+      await banner.getByRole('button', { name: 'Make a new key' }).click();
+      await expect.element(page.getByRole('dialog', { name: 'Make a new key' })).toBeVisible();
+      await button('Cancel').click();
+      await expect.element(banner.getByRole('button', { name: 'Make a new key' })).toHaveFocus();
+      // It is not Bob's key any more.
+      await turnedOn();
+      await expect.element(outside).not.toBeInTheDocument();
+    });
+
+    it('can be dismissed for this key, and keeps the focus on the page', async () => {
+      await withBob();
+      await bobIs('partial');
+      start();
+      await banner.getByRole('button', { name: 'Dismiss' }).click();
+      await expect.element(outside).not.toBeInTheDocument();
+      await expect.element(page.getByRole('heading', { name: 'Settings' })).toHaveFocus();
+      await turnedOn();
+      await change(['unlocked', 'bob'], locks()?.kid ?? '');
+      await expect.element(outside).toBeVisible();
+    });
+
+    it.each<OpenVault['role']>(['full', 'partial'])('%s', async (role) => {
+      await withBob();
+      await bobIs('partial');
+      Object.assign(v, { role });
+      expect(panelsFor('banner', { vault: v }, [feature])).toHaveLength(role === 'full' ? 1 : 0);
+    });
   });
 
   it('tells how many documents wait for the key', async () => {
