@@ -329,9 +329,9 @@ async function run(v: OpenVault, signal: AbortSignal, onProgress?: OnProgress): 
   for (const one of last ?? []) await tidy(one);
   if (finished.length > 0) {
     await v.docs.edit({ fileId: vaultDoc.id }, (e) => {
-      for (const [id, mark] of finished) {
+      for (const [id, seen] of finished) {
         // Only this mark: another device may have set a newer one meanwhile, for a version since.
-        e.adopt(['sealing', id], { v: null, del: true, t: timeAfter(mark.t) ?? mark.t, by: v.me });
+        e.adopt(['sealing', id], { v: null, del: true, t: timeAfter(seen.t) ?? seen.t, by: v.me });
       }
     });
   }
