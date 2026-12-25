@@ -53,6 +53,7 @@ A name in `code` is a probe. The probes marked "later" arrive with the feature t
 | [0022](decisions/0022-legacy-access.md) | How is the download of Inactive Account Manager laid out, and which waits can be chosen? | Manual: myaccount.google.com/inactive for the waits. For the layout, a Takeout export of the household folder | | | |
 | [0024](decisions/0024-extension-without-oauth.md) | Does the extension still find attachments in Gmail, and follow the download? | Manual: file a PDF and a photo from a message in Gmail | | | |
 | [0032](decisions/0032-mobile-scan.md) | Does edge detection find a document in real photos? | Manual: ten photos on each phone, of blank forms on light and dark tables, and note how many needed the corners moved | | | |
+| [0033](decisions/0033-service-worker.md) | Does Android offer Deedbox in its share menu, and do shared files arrive? | Manual: install Deedbox on an Android phone, share two PDFs at once from another app while signed out, then sign in | | | |
 
 ## Reports
 

@@ -28,3 +28,5 @@ The app needs a precached shell, a user-approved update and a share target.
 ## Consequences
 
 - Safari has no share target; iPhone users import through Picker.
+- Any website can post to the share address, so files are added only after the person has agreed.
+- Device check: Android offers the installed app in its share menu, and shared files arrive.

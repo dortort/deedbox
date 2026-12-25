@@ -44,7 +44,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
-| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (the types of documents that a record has, and the expected ones it lacks), `rights.ts` (`canAddTo(v, category)`), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
+| `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (the types of documents that a record has, and the expected ones it lacks), `rights.ts` (`canAddTo(v, category)`; `openPages(v)`, the records a person can add files to), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
 | `shell/` | Frame, router, `Crumb.tsx` (the link above a heading), dialogs, toasts, sign-in, create household | M0 |
@@ -134,7 +134,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`. A partial member has no tabs; Home lists the files that were shared without their record instead.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Ways to add files (`add.source`): Import from Google Drive 300, Import contacts 900. Banners: Offline and Household gone 100, Calendar left 200, Access requests 300, Changed access 400, Files from another app 500, Uploads 900. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -411,6 +411,7 @@ Canonical JSON is RFC 8785 style: keys sorted by UTF-16 code unit, primitives as
 | `vf.status` | file, extraction | `inbox`, `filed`, or `removed` for an Inbox file or an extraction that its owner should trash |
 | `vf.src` | file | `upload` `scan` `share` `drive` `gmail` `extension` `letter` `summary` |
 | `vf.msg` | file from Gmail | `<messageId>:<partId>` |
+| `vf.from` | file copied from the person's own Drive | ID of the original |
 | `vf.slot` | folder | slot ID |
 | `vf.doc` | vault | file ID of `vault.json`, chosen before the file is made |
 | `vf.hash` | the saved Family summary | SHA-256 of what it was made from; it says nothing about the content |
@@ -764,6 +765,7 @@ reorderPages(v, category, pageIds: string[]): Promise<void>;
 // vault/ops/files.ts
 export type FileDest = { to: 'inbox' } | { to: 'page'; pageId: string; folderId?: string; slot?: string };
 uploadTo(v, dest: FileDest, file: File, o: { source: string; docType?: string; msg?: string; id?: string; name?: string; onProgress?; signal? }): Promise<string>;
+copyTo(v, dest: FileDest, original: { id; name }, o: { source: string; id?: string }): Promise<string>; // files.copy; the original stays
 moveFile(v, fileId, dest: FileDest): Promise<void>;                        // the entry moves with it
 linkFile(v, fileId, pageId): Promise<void>;                                // second location, with a Drive shortcut
 unlinkFile(v, fileId, pageId): Promise<void>;                              // takes it off that page again
@@ -788,7 +790,7 @@ keepContent(v, fileId, signal?): Promise<boolean>;                         // fo
 isCritical(v, fileId): boolean;                                            // its document type is flagged `offline`
 ```
 
-`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. `uploadTo` with an `id` from `drive.ids` can be repeated without leaving a second file, and `name` is shown instead of the file's own, which stays its original name. A file that is uploaded or moved into the folder of a slot takes the first type in that slot's `accepts`, unless it has a type already. If the folder goes into the trash during an upload, `uploadTo` moves the file to the slot's present folder or rejects. A second location is logged as `file.file`, one that is taken away as `page.update` with the key `files`, and a renamed or trashed folder as `page.update` with the key `folders`.
+`createPage` and `createFolder` with an ID that already exists create only what is missing and return it, so an interrupted run can be repeated. The other operations can be repeated too; `trashPage`, `trashFile` and `trashFolder` succeed when the item is gone already. `uploadTo` and `copyTo` with an `id` from `drive.ids` can be repeated without leaving a second file, and `name` is shown instead of the file's own, which stays its original name. A file that is uploaded or moved into the folder of a slot takes the first type in that slot's `accepts`, unless it has a type already. If the folder goes into the trash during an upload, `uploadTo` moves the file to the slot's present folder or rejects. A second location is logged as `file.file`, one that is taken away as `page.update` with the key `files`, and a renamed or trashed folder as `page.update` with the key `folders`.
 
 ```ts
 // vault/ops/pages.ts; null deletes
@@ -1289,7 +1291,9 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 - `OfflineMark` from `offline/OfflineMark.tsx` takes a `fileId` and stands beside each document that this device can show offline. The signal behind it is `onDevice` in `offline/copies.ts`.
 - `applyUpdate` takes the focus from the active field and waits half a second before it reloads. So a form that saves when a field loses the focus loses nothing.
 - Every screen has one `h1`, a document title and moves focus to the `h1` on navigation.
-- Service worker: `app/src/sw.ts`, built separately, with two injected lists of `[url, integrity]`. The shell (page, entry, `boot.ts`, their static imports, stylesheet, icons, manifest) is cached at install. Assets under `/app/vendor/` and lazy chunks are cached on first use, or all at once, apart from text recognition, when the `offline` feature sends `keep` after a household has opened. Both are checked against their hash, and the hash is part of the cache key. Messages: `{ type: 'activate' }` and `{ type: 'keep' }`. The share target comes in M6. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
+- Service worker: `app/src/sw.ts`, built separately, with two injected lists of `[url, integrity]`. The shell (page, entry, `boot.ts`, their static imports, stylesheet, icons, manifest) is cached at install. Assets under `/app/vendor/` and lazy chunks are cached on first use, or all at once, apart from text recognition, when the `offline` feature sends `keep` after a household has opened. Both are checked against their hash, and the hash is part of the cache key. Messages: `{ type: 'activate' }` and `{ type: 'keep' }`. Shared files go to `deedbox-incoming` (section 6), never to Cache Storage.
+- Share target: `POST /app/share` (manifest `share_target`) is answered by the service worker, which stores the files and redirects to `/inbox/shared/<id>`. In place of the ID stands `too-large`, `empty` or `failed` when it kept nothing. The screen belongs to `features/intake`. Any website can post there, so it adds nothing before the person agrees. A share is dropped after a day, by the worker at a navigation while nobody has signed in, and by the feature afterwards.
+- `app/twa/twa-manifest.json` is the description of the Android package. Its list of accepted files has only MIME types, because Android refuses file endings there.
 
 ## 13. Tests
 
