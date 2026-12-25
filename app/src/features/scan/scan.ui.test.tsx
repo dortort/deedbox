@@ -161,25 +161,16 @@ describe('collecting pages', () => {
     await expectAccessible();
   });
 
-  it('turns, moves, retakes and deletes pages, and keeps the focus in place', async () => {
+  it('turns, moves and retakes pages', async () => {
     const at = household();
     show(at);
-    await addPages(firstUrl, secondUrl, certificateUrl);
+    await addPages(firstUrl, secondUrl);
     const scan = await scanDraft(at.v);
-    const [one, two, three] = scan.pages.value.map(({ id }) => id);
-    const order = () => scan.pages.value.map(({ id }) => id);
-
+    const [one, two] = scan.pages.value.map(({ id }) => id);
     await userEvent.click(button('Turn page 1'));
     expect(scan.pages.value[0]?.turns).toBe(1);
     await userEvent.click(button('Move Page 1 down'));
-    expect(order()).toEqual([two, one, three]);
-
-    await userEvent.click(button('Actions for page 3'));
-    await userEvent.click(page.getByRole('menuitem', { name: 'Delete' }));
-    expect(order()).toEqual([two, one]);
-    await expect.poll(() => document.activeElement).toBe(thumbs()[1]);
-    await userEvent.click(button('Undo'));
-    await expect.poll(order).toEqual([two, one, three]);
+    expect(scan.pages.value.map(({ id }) => id)).toEqual([two, one]);
 
     const chosen = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await userEvent.click(button('Actions for page 2'));
@@ -189,11 +180,27 @@ describe('collecting pages', () => {
     const input = document.querySelector<HTMLInputElement>('input[hidden]');
     if (!input) throw new Error('no input');
     const data = new DataTransfer();
-    data.items.add(await photo(secondUrl, 'Again.jpg'));
+    data.items.add(await photo(certificateUrl));
     input.files = data.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
     await expect.poll(() => scan.pages.value[1]?.turns, { timeout: 10_000 }).toBe(0);
-    expect(order()).toEqual([two, one, three]);
+    expect(scan.pages.value.map(({ id }) => id)).toEqual([two, one]);
+  });
+
+  it('deletes a page, moves the focus to the next one, and can bring it back', async () => {
+    const at = household();
+    show(at);
+    await addPages(firstUrl, secondUrl);
+    const scan = await scanDraft(at.v);
+    const before = scan.pages.value.map(({ id }) => id);
+    await userEvent.click(button('Actions for page 1'));
+    await userEvent.click(page.getByRole('menuitem', { name: 'Delete' }));
+    await expect
+      .poll(() => thumbs().map((thumb) => thumb.getAttribute('data-page')))
+      .toEqual([before[1]]);
+    await expect.poll(() => document.activeElement).toBe(thumbs()[0]);
+    await userEvent.click(button('Undo'));
+    await expect.poll(() => scan.pages.value.map(({ id }) => id)).toEqual(before);
   });
 
   it('deletes all pages only after asking', async () => {
