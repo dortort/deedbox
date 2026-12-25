@@ -26,15 +26,17 @@ const event = (type: string, o: Partial<ActivityEvent> = {}): ActivityEvent => (
   ...o,
 });
 
-it('every description is of a type that the architecture lists', () => {
+it('there is a description of every type that the architecture lists, and of no other', () => {
   const path = join(import.meta.dirname, '../../../../docs/architecture.md');
   const [, listed = ''] = /^Types: (.*?)\n\n/ms.exec(readFileSync(path, 'utf8')) ?? [];
-  const documented = new Set(
-    Array.from(listed.matchAll(/`([a-z]+(?:\.[a-z]+)?)`/g), ([, type]) => type),
-  );
+  // The first is never shown, and the second is a part of an event.
+  const others = ['record.save', 'data.step'];
+  const documented = Array.from(
+    listed.matchAll(/`(view|[a-z]+\.[a-z]+)`/g),
+    ([, type = '']) => type,
+  ).filter((type) => !others.includes(type));
   const described = features.flatMap(({ activity = {} }) => Object.keys(activity));
-  expect(described).toContain('page.create');
-  expect(described.filter((type) => !documented.has(type))).toEqual([]);
+  expect(described.toSorted()).toEqual([...new Set(documented)].toSorted());
 });
 
 it('every description reads on from the name of a person', () => {
