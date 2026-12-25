@@ -9,8 +9,8 @@ export default {
   lockedAgain: 'Unlock to see your household again.',
   held: 'Something is still being saved, sent or exported. When that is done, Deedbox closes everything it has open here.',
   waiting: {
-    one: '{n} shared file is waiting. It goes to your Inbox after you unlock.',
-    other: '{n} shared files are waiting. They go to your Inbox after you unlock.',
+    one: '{n} shared file is waiting. You can add it after you unlock.',
+    other: '{n} shared files are waiting. You can add them after you unlock.',
   },
   closing: 'Locking…',
   unlock: 'Unlock',
