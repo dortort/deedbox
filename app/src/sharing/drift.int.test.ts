@@ -254,6 +254,98 @@ describe('in My Drive', () => {
   });
 });
 
+describe('when Google or another device does not go along', () => {
+  let ref: VaultRef;
+  let v: OpenVault;
+  const soon = () => new Date(w.clock.now() + MINUTE).toISOString();
+  const isRemovalOf = (person: FakeUser) => (r: Request) =>
+    r.method === 'DELETE' && r.url.includes(`/permissions/${person.permissionId}`);
+  beforeEach(async () => {
+    ref = await seedVault(w.google, ann, { name: HOME, pages: PAGES });
+    v = await w.open(ann, ref);
+  });
+
+  it('leaves somebody who was given more time since this device last looked', async () => {
+    await invite(v, to(bob, { expiresAt: soon() }));
+    await v.docs.flush();
+    const behind = await w.open(ann, ref);
+    await changeMember(v, bob.permissionId, { role: 'full', scope: [], expiresAt: null });
+    await v.docs.flush();
+    await w.clock.advance(2 * MINUTE);
+    expect(rosterOf(behind)[bob.permissionId]?.expiresAt).not.toBeNull();
+    await endExpired(behind);
+    expect(await reaches(bob, ref.id)).toBe(true);
+    expect(rosterOf(behind)).toHaveProperty(bob.permissionId);
+  });
+
+  it('reports what failed, after it has ended the access of the others', async () => {
+    const cleo = w.person('cleo');
+    const expiresAt = soon();
+    await invite(v, to(bob, { expiresAt }));
+    await invite(v, to(cleo, { expiresAt }));
+    await w.clock.advance(2 * MINUTE);
+    w.google.fail(isRemovalOf(bob), new Response('{}', { status: 500 }), 30);
+    const work = endExpired(v).catch((error: unknown) => error);
+    await w.clock.advance(10 * MINUTE);
+    expect(await work).toMatchObject({ status: 500 });
+    expect(await reaches(bob, ref.id)).toBe(true);
+    expect(await reaches(cleo, ref.id)).toBe(false);
+    expect(Object.keys(rosterOf(v))).toEqual([ann.permissionId, bob.permissionId]);
+  });
+
+  it('does not take what it cannot reach for something that has ended', async () => {
+    await invite(v, to(bob));
+    await w.pickAll(bob);
+    const theirs = await w.open(bob, { ...ref, role: 'full' });
+    const { folderId } = v.model.pages.peek().get('will') ?? {};
+    await invite(v, to(w.person('cleo'), partial));
+    const id = w.person('cleo').permissionId;
+    await v.docs.flush();
+    // Bob's app has heard of a document that Google does not let it see.
+    const lost = 'lost-document';
+    const [list] = theirs.model.items('manifest');
+    await theirs.docs.edit({ fileId: list?.id ?? '' }, (e) =>
+      e.set(['items', lost], { kind: 'file', pageId: 'will' }),
+    );
+    const grants = [{ itemId: lost, permissionId: id }];
+    await theirs.feed.poll();
+    await putMember(theirs, id, {
+      grants: [...grants, { itemId: folderId ?? '', permissionId: id }],
+    });
+    await expect(removeMember(theirs, id)).rejects.toMatchObject({ status: 404 });
+    expect(rosterOf(theirs)).toHaveProperty(id);
+  });
+
+  it('says that an access from a folder around the household has not ended', async () => {
+    const { drive } = v.app;
+    const { id: outer } = await drive.createFolder({ name: 'Papers', parents: ['root'] });
+    await shareInDrive(ann, outer, { type: 'user', role: 'reader', emailAddress: bob.email });
+    await drive.update(ref.id, { addParents: [outer], removeParents: ['root'] });
+    const finding = outside(await one(v));
+    await expect(endOutside(v, finding)).rejects.toMatchObject({ kind: 'no-access' });
+    expect(driftOf(v).peek()).toEqual([finding]);
+  });
+
+  it('makes files for a member only on a device of the owner', async () => {
+    await invite(v, to(bob));
+    await w.pickAll(bob);
+    const theirs = await w.open(bob, { ...ref, role: 'full' });
+    const cleo = w.person('cleo');
+    await shareInDrive(ann, ref.id, { type: 'user', role: 'writer', emailAddress: cleo.email });
+    const { email } = cleo;
+    await putMember(theirs, cleo.permissionId, { role: 'full', email, name: 'Cleo' });
+    await theirs.docs.flush();
+    const before = w.google.files.size;
+    await checkDrift(theirs);
+    await theirs.docs.flush();
+    expect(w.google.files.size).toBe(before);
+    await v.feed.poll();
+    await checkDrift(v);
+    await v.docs.flush();
+    expect(w.google.files.size).toBeGreaterThan(before);
+  });
+});
+
 describe('in a shared drive', () => {
   let boss: FakeUser;
   let drive: SharedDrive;
