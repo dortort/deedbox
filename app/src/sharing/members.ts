@@ -193,7 +193,7 @@ export async function invite(v: OpenVault, i: NewInvitation): Promise<Invited> {
   const member: Member = {
     ...access,
     email,
-    name: name || before?.name || email,
+    name: before?.name || name || email,
     pageId: i.pageId ?? before?.pageId ?? null,
     grants: given.map(({ itemId, permissionId }) => ({ itemId, permissionId })),
     manifestId,

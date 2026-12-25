@@ -294,6 +294,15 @@ describe('in a shared drive', () => {
     expect(w.google.files.get(member?.manifestId ?? '')?.name).toBe(`${bob.permissionId}.json`);
   });
 
+  it('keeps the name that a designee was given', async () => {
+    const legacy = { waitMonths: null, confirmedAt: null, kitPrintedAt: null };
+    await putMember(v, 'legacy:1', { name: 'Bobby', email: bob.email, role: 'legacy', legacy });
+    await invite(v, to(bob));
+    await drive.add(bob.email);
+    expect(await check(v)).toEqual([]);
+    expect(rosterOf(v)[bob.permissionId]).toMatchObject({ role: 'full', name: 'Bobby', legacy });
+  });
+
   it('finds a folder in it that was shared with somebody else', async () => {
     const id = folderOf(v, 'will');
     await shareInDrive(boss, id, { type: 'user', role: 'reader', emailAddress: bob.email });
