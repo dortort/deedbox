@@ -1,5 +1,6 @@
 import { b64url } from '../core/crypto.ts';
 import { canonicalJson } from '../core/json.ts';
+import { live } from '../sync/registers.ts';
 import type { AccessDoc } from '../vault/formats.ts';
 import { oldestFirst } from '../vault/model.ts';
 import type { VaultFile } from '../vault/model.ts';
@@ -21,13 +22,20 @@ export const savedSummary = (v: OpenVault): VaultFile | null => rootSummaries(v)
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
 
+/**
+ * Without what was agreed about legacy access, which no summary tells. Its kit comes with a new
+ * summary, and to note that the kit was made must not put that summary out of date.
+ */
+const accessOf = (doc: AccessDoc | null) =>
+  Object.entries(live(doc?.members ?? {})).map(([id, { v }]) => [id, { ...v, legacy: undefined }]);
+
 /** All that a summary is made from, as a text that is the same on every device. It reads signals. */
 export function sourceOf({ model }: OpenVault): string {
   const vault = model.vault.value;
   return canonicalJson({
     name: vault?.name.v,
     order: vault?.order,
-    access: model.system<AccessDoc>('access').value?.members,
+    access: accessOf(model.system<AccessDoc>('access').value),
     pages: [...model.pages.value.values()].toSorted(byId).map(({ doc }) => doc),
     files: [...model.files.value.values()]
       .filter((file) => !isSummary(file))
