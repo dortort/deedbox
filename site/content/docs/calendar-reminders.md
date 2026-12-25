@@ -41,6 +41,8 @@ In **Settings**, select **Turn off…** and then **Delete calendar**. This delet
 
 **Disconnect Deedbox** deletes the calendar too. If that does not work, Deedbox says so before it disconnects. Afterwards it no longer knows the calendar, and you have to delete it in Google Calendar yourself.
 
+[Leave household](/docs/households-and-shared-drives/) deletes your calendar for that household first. If that does not work, you stay in the household and can try again.
+
 Signing out leaves the calendar and its emails as they are. So does deleting a household: everybody who has turned this on goes on getting emails until they open Deedbox and delete their calendar when Deedbox offers it.
 
 ## If something is not right
