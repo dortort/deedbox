@@ -8,6 +8,7 @@ const HOME = { to: 'page', pageId: 'home' } as const;
 const { v } = filesVault({
   pages: [
     { id: 'home', type: 'insurance.home', title: 'Home insurance' },
+    { id: 'kent', type: 'contacts.company', title: 'Kent Energy' },
     { id: 'sam', type: 'family.person', title: 'Sam Rivers' },
   ],
   files: [
@@ -46,6 +47,17 @@ const { v } = filesVault({
       },
       item: { size: '70' },
     },
+    {
+      id: 'power',
+      name: 'May.pdf',
+      dest: { to: 'page', pageId: 'kent' },
+      entry: {
+        docType: 'contacts.bill',
+        extracted: { serviceType: 'Mobile phone', accountNumber: '99 1234' },
+        addedAt: '2027-02-02T10:00:00.000Z',
+      },
+      item: { size: '80' },
+    },
     { id: 'scan', name: 'Scan.pdf', item: { createdTime: '2027-02-01T10:00:00.000Z', size: '10' } },
   ],
 });
@@ -55,10 +67,10 @@ const ids = (patch: object) => applyFilters(all, { ...none, ...patch }).map(({ i
 
 describe('the order', () => {
   it.each([
-    ['newest', ['bill', 'policy', 'passport', 'scan']],
-    ['oldest', ['scan', 'passport', 'policy', 'bill']],
-    ['name', ['passport', 'bill', 'policy', 'scan']],
-    ['largest', ['bill', 'policy', 'passport', 'scan']],
+    ['newest', ['bill', 'policy', 'passport', 'power', 'scan']],
+    ['oldest', ['scan', 'power', 'passport', 'policy', 'bill']],
+    ['name', ['power', 'passport', 'bill', 'policy', 'scan']],
+    ['largest', ['bill', 'policy', 'power', 'passport', 'scan']],
   ])('%s', (sort, order) => {
     expect(ids({ sort })).toEqual(order);
   });
@@ -70,12 +82,14 @@ describe('the filters', () => {
     ['a type', { type: 'family.passport' }, ['passport']],
     ['a person', { uploader: 'bob' }, ['bill']],
     ['the Inbox', { status: 'inbox' }, ['scan']],
-    ['what is filed', { status: 'filed' }, ['bill', 'policy', 'passport']],
+    ['what is filed', { status: 'filed' }, ['bill', 'policy', 'passport', 'power']],
     ['a word of the name, in any case', { text: 'POLICY' }, ['bill', 'policy']],
     ['a word of the summary, without its accent', { text: 'cafe' }, ['policy']],
     ['a keyword', { text: 'thatched' }, ['policy']],
     ['a value that was read from it', { text: 'harbour' }, ['policy']],
     ['a date that was read from it', { text: 'march 2028' }, ['policy']],
+    ['a bill by what it is for', { text: 'mobile phone' }, ['power']],
+    ['no bill by its account number', { text: '99 1234' }, []],
     ['nothing by a value that is hidden', { text: '7731902' }, []],
     ['words of both, in any order', { text: ' building  policy' }, ['policy']],
     ['words that no file has together', { text: 'cafe passport' }, []],
@@ -86,8 +100,8 @@ describe('the filters', () => {
 
   it('offer only what there is', () => {
     const options = filterOptions(v, all, none);
-    expect(options.category.map(({ label }) => label)).toEqual(['Family', 'Insurance']);
-    expect(options.type).toHaveLength(3);
+    expect(options.category.map(({ label }) => label)).toEqual(['Family', 'Insurance', 'Contacts']);
+    expect(options.type).toHaveLength(4);
     // Nobody knows the name of the member who left.
     expect(options.uploader).toEqual([
       { value: 'bob', label: 'Bob Reed' },

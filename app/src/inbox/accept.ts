@@ -99,17 +99,17 @@ async function file(v: OpenVault, fileId: string, accepted: Accepted): Promise<v
   const { model } = v;
   const pageId = plan.page.id;
   const opened = await openAll(fileId, plan.fields);
-  // That of a service account is no field of the record.
-  const isNumber = ({ key }: Field) => plan.account !== undefined && key === NUMBER;
-  const fields = opened.filter((field) => !isNumber(field));
-  const said = opened.find(isNumber)?.value;
-  const number = typeof said === 'string' ? said : null;
   if (plan.page.create) await createPage(v, { ...plan.page.create, id: pageId });
-  if (!model.pages.peek().get(pageId)?.can.canEdit) {
+  const page = model.pages.peek().get(pageId);
+  if (!page?.can.canEdit) {
     // The record went away in between. The item waits for another decision.
     await editExtraction(v, fileId, (e) => e.del(['accepted']));
     throw noAccess('the record to file into is gone');
   }
+
+  const ofAccount = page.type?.account?.map(({ key }) => key) ?? [];
+  const said = opened.find(({ key }) => key === NUMBER && ofAccount.includes(key))?.value;
+  const number = typeof said === 'string' ? said : null;
 
   // Before the move, which gives a file without a type the usual one of the folder.
   await setFileType(v, fileId, plan.docType);
@@ -131,7 +131,7 @@ async function file(v: OpenVault, fileId: string, accepted: Accepted): Promise<v
       await moveFile(v, fileId, { to: 'page', pageId, folderId: now });
   }
   if (plan.leave !== undefined && plan.leave !== pageId) await forgetFrom(v, plan.leave, fileId);
-  const reminders = await fillIn(v, fileId, { ...accepted, plan: { ...plan, fields } });
+  const reminders = await fillIn(v, fileId, { ...accepted, plan: { ...plan, fields: opened } });
   const connections = await connectAll(v, plan);
   await report(v, fileId, accepted, { reminders, connections });
 }
@@ -191,7 +191,9 @@ async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): 
   if (!page?.type) return [];
   const { doc, type } = page;
   const isOpen = (register: Register<unknown> | undefined) => !register || register.t < t;
-  const fields = plan.fields.filter(({ key }) => isOpen(doc.fields[key]));
+  // Those of a service account are no fields of the record.
+  const isOwn = (field: Field) => !type.account?.some(({ key }) => key === field.key);
+  const fields = plan.fields.filter((field) => isOwn(field) && isOpen(doc.fields[field.key]));
   const reminders = await Promise.all(
     plan.reminders.map(async ({ due, ruleId, title }): Promise<[string, Reminder]> => {
       const key = ruleId === null ? await derivedId(`${id}/${title}/${due}`) : `auto:${ruleId}`;

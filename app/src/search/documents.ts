@@ -61,9 +61,12 @@ function textOf(def: FieldDef, value: FieldValue): string {
   }
 }
 
-/** Of the values under the keys of the fields that the record declares and does not hide. */
+/**
+ * Of the values under the keys of the fields that the record declares and does not hide, with those
+ * that a bill gives its service account.
+ */
 function openText({ doc, type }: Page, values: Record<string, unknown>): string[] {
-  return (type?.fields ?? []).flatMap((def) => {
+  return [...(type?.fields ?? []), ...(type?.account ?? [])].flatMap((def) => {
     const { e, sensitive } = doc.fields[def.key] ?? {};
     if (def.sensitive || sensitive || e || values[def.key] === undefined) return [];
     const value = normaliseField(def, values[def.key]);

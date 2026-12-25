@@ -202,7 +202,7 @@ export interface AcceptPlan {
   connections: string[];
   /** A contact to make for the company on the document, and to connect. */
   company?: { id: string; name: string; itemIds: PageItemIds };
-  /** The service account that a bill goes to. Its number is one of `fields`. */
+  /** The service account that a bill goes to. Its number and service are among `fields`. */
   account?: {
     id: string;
     /** `isApart` when somebody wants one more beside an account that would fit. */

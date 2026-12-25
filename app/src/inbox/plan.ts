@@ -51,6 +51,8 @@ export interface Decision {
   connections: string[];
   /** The service account that a bill goes to. */
   account: AccountDecision | null;
+  /** What a bill is for. No field of the record, but people search for it. */
+  service: Field | null;
   /** The name of a company to make a contact for. */
   company: string | null;
   /** The record that loses what it had from this file. */
@@ -288,6 +290,7 @@ export function clearDecision(
       number: bill.number ?? null,
       isApart: false,
     },
+    service: bill?.service ?? null,
     company: companyToAdd(type, s),
     leave: null,
   };
@@ -334,8 +337,9 @@ export async function buildPlan(
   { fileId, extractionId }: { fileId: string; extractionId: string },
   d: Decision,
 ): Promise<AcceptPlan> {
-  const { account, company, leave, place, ...rest } = d;
-  const fields = coverQuotes([...rest.fields, ...(account?.number ? [account.number] : [])]);
+  const { account, company, leave, place, service, ...rest } = d;
+  const ofBill = [service, account?.number ?? null].filter((field) => field !== null);
+  const fields = coverQuotes([...rest.fields, ...ofBill]);
   if (d.docType !== null && !docType(d.docType)) throw new RangeError('unknown document type');
   const [folder = '', record = '', companyFolder = '', companyRecord = ''] =
     'create' in place || company !== null ? await v.app.drive.ids(4) : [];
