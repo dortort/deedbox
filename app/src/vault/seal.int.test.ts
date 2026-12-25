@@ -41,7 +41,7 @@ import { isKnownOutside, locksOf } from './fieldLockState.ts';
 import type { AcceptPlan, LocksConfig, PageDoc, Register, VaultDoc } from './formats.ts';
 import type { Page } from './model.ts';
 import type { OpenVault, VaultRef } from './open.ts';
-import { editPage } from './ops/pages.ts';
+import { editPage, restorePage, trashPage } from './ops/pages.ts';
 import { outstanding, sealVault, uncleaned } from './seal.ts';
 
 vi.mock('../pdf/fonts.ts', () => import('../../test/pdf.ts'));
@@ -728,7 +728,7 @@ describe('another key', () => {
     await setUp('full');
     await start();
     const bobs = await openAs(bob);
-    await inTime(changePassphrase(bobs, { passphrase }, other));
+    await inTime(changePassphrase(bobs, { passphrase }, other, stopping.signal));
     // Bob's passphrase counts, although Ann's device has not heard of it.
     const secrets = { passphrase, code: await newCode() };
     await expect(
@@ -737,6 +737,33 @@ describe('another key', () => {
     await unlocked(v, { passphrase: other });
     await unlocked(v, { code });
   });
+});
+
+it('two people who change the passphrase at once hear whose counts', async () => {
+  await setUp('full');
+  await start();
+  const bobs = await openAs(bob);
+  const mine = 'copper kettle on the north shelf';
+  const ends = await inTime(
+    Promise.allSettled([
+      changePassphrase(v, { passphrase }, mine, stopping.signal),
+      changePassphrase(bobs, { passphrase }, other, stopping.signal),
+    ]),
+  );
+  expect(ends.map(({ status }) => status).toSorted()).toEqual(['fulfilled', 'rejected']);
+  expect(ends.find(({ status }) => status === 'rejected')).toMatchObject({
+    reason: { problem: 'overtaken' },
+  });
+  await v.feed.poll();
+  await unlocked(v, { passphrase: ends[0]?.status === 'fulfilled' ? mine : other });
+  // Two changes of one person are no conflict.
+  const written = Promise.withResolvers<void>();
+  const change = (next: string, onWritten?: () => void) =>
+    changePassphrase(v, { code }, next, stopping.signal, onWritten);
+  const first = change('first of two new passphrases', written.resolve);
+  await written.promise;
+  await inTime(Promise.all([first, change(mine)]));
+  await unlocked(v, { passphrase: mine });
 });
 
 describe('turning locked fields off', () => {
@@ -765,10 +792,74 @@ describe('turning locked fields off', () => {
     await seal();
     expect(recordOf('water').accountNumbers['a1']?.v).toBe('CW-11111');
 
-    await turnOnAgain(v);
+    await inTime(turnOnAgain(v, stopping.signal));
     await seal();
     expect(await leaks(v, [...SECRETS, 'CW-11111'])).toEqual([]);
     expect(locksOf(vaultDoc())?.previous).toBeUndefined();
+  });
+
+  it.each(['with the old key', 'without it'])(
+    'setting them up anew %s decides about what was in the trash',
+    async (how) => {
+      const isKept = how === 'with the old key';
+      await setUp();
+      await start();
+      await seal();
+      await trashPage(v, 'alarm');
+      await turnOff(v);
+      await seal();
+      expect(outstanding(v)).toEqual([]);
+      const secrets = { passphrase: other, code: await newCode() };
+      const anew = (old: Secret | 'lost' | null) =>
+        inTime(turnOn(v, secrets, stopping.signal, undefined, old));
+      await expect(anew(null)).rejects.toMatchObject({ problem: 'overtaken' });
+      await expect(anew({ passphrase: other })).rejects.toMatchObject({ problem: 'wrong' });
+      await anew(isKept ? { code } : 'lost');
+      await restorePage(v, 'alarm');
+      await seal();
+      expect(await read('alarm', 'code')).toEqual(
+        isKept ? { state: 'value', v: 'heron-4711' } : { state: 'locked' },
+      );
+      expect(stored('alarm', 'code').e?.k === fieldLock.value?.kid).toBe(isKept);
+      expect(await leaks()).toEqual([]);
+    },
+  );
+
+  it('seals nothing again before Drive has kept that they are on', async () => {
+    await setUp('full');
+    await start();
+    await seal();
+    await turnOff(v);
+    await seal();
+    const bobs = await openAs(bob);
+    await unlocked(v);
+    const lock = fieldLock.value;
+    const theirs = { passphrase: other, code: await newCode() };
+    const setting = await newLocks(theirs, null, '2027-01-01T00:00:00.000Z');
+    let end: unknown = null;
+    const turning = turnOnAgain(v, stopping.signal);
+    turning.then(
+      () => (end = 'on'),
+      (error: unknown) => (end = error),
+    );
+    await vi.waitFor(() => expect(locksOf(vaultDoc())?.off).toBeUndefined(), 20_000);
+    await settle(20);
+    expect([end, fieldLock.value]).toEqual([null, null]);
+    // Another tab of this browser does not take the key for confirmed either.
+    const unlocking = unlock(v, { passphrase }, stopping.signal);
+    await openKeys(locksOf(vaultDoc()) as LocksConfig, { passphrase });
+    await settle(20);
+    expect(fieldLock.value).toBeNull();
+    await bobs.docs.edit({ fileId: lockDoc(bobs).fileId }, (e) =>
+      e.adopt(['locks'], { v: setting, t: '2099-01-01T00:00:00.000Z', by: bobs.me }),
+    );
+    const ends = await inTime(Promise.allSettled([turning, unlocking]));
+    expect(ends).toMatchObject(
+      [1, 2].map(() => ({ status: 'rejected', reason: { problem: 'overtaken' } })),
+    );
+    expect(lock).not.toBeNull();
+    expect(fieldLock.value).toBeNull();
+    expect(stored('sam', 'passportNumber').v).toBe('533380006');
   });
 
   it('needs the key', async () => {

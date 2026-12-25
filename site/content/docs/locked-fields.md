@@ -56,8 +56,10 @@ Somebody who knew the passphrase could still know the key. When such a person is
 
 This does not take back what the person has read or copied before.
 
-If you only want another passphrase, use **Change passphrase**. The sheet then stays the same.
+If you only want another passphrase, use **Change passphrase**. The sheet then stays the same. If somebody else changes it at the same time, only one of the two passphrases counts, and Deedbox tells the other person after about a minute.
 
 ## Turn it off
 
 Select **Turn off** in the settings. Deedbox stores the sensitive details readable in Google Drive again. Your passphrase and your sheet still work if you turn locked fields on again.
+
+You can also select **Set up from the start** and choose a new passphrase. Deedbox then asks for the old passphrase or the old sheet, because a record in the trash, or a device that was offline, may still have details that were locked with it. If you have neither, tick **I have neither the old passphrase nor the old sheet**. Such details then stay locked for good, also when you restore the record.

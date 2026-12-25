@@ -14,8 +14,8 @@ export type Work = { step: 'confirm' } | { step: 'seal'; done: number; total: nu
 
 /** What this tab is doing now, for the screens. */
 export const work = signal<Work | null>(null);
-/** Somebody else's change counts, and what this person has chosen and printed does not work. */
-export const isOvertaken = signal(false);
+/** What this person has chosen that does not work, because somebody else's change counts. */
+export const overtaken = signal<'locks' | 'passphrase' | null>(null);
 
 let household = new AbortController();
 
@@ -33,39 +33,47 @@ export async function sealNow(v: OpenVault, stop: AbortSignal): Promise<void> {
   }
 }
 
+type Task = (stop: AbortSignal, onWritten: () => void) => Promise<void>;
+
 /**
- * Resolves once the new key is written. Google Drive then takes a minute to confirm it, which
+ * Resolves once the change is written. Google Drive then takes a minute to confirm it, which
  * nobody has to wait for.
  */
-export function begin(
-  v: OpenVault,
-  task: (stop: AbortSignal, onWritten: () => void) => Promise<void>,
-): Promise<void> {
+function follow(what: 'locks' | 'passphrase', task: Task): Promise<void> {
   const { signal: open } = household;
-  isOvertaken.value = false;
+  overtaken.value = null;
   return new Promise((resolve, reject) => {
     let isWritten = false;
-    const finish = async () => {
-      try {
-        await task(open, () => {
-          isWritten = true;
-          work.value = { step: 'confirm' };
-          resolve();
-        });
-        work.value = null;
-        await sealNow(v, open);
-      } catch (error) {
-        if (!open.aborted) {
-          if (work.peek()?.step === 'confirm') work.value = null;
-          if (isWritten && error instanceof LocksError) isOvertaken.value = true;
-          else if (isWritten) console.warn(error);
-        }
-        reject(error);
-      }
+    const onWritten = () => {
+      isWritten = true;
+      resolve();
     };
-    void finish();
+    task(open, onWritten).catch((error: unknown) => {
+      if (isWritten && !open.aborted) {
+        if (error instanceof LocksError) overtaken.value = what;
+        else console.warn(error);
+      }
+      reject(error);
+    });
   });
 }
+
+/** For a change after which what is stored has to be locked, or not any more. */
+export function begin(v: OpenVault, task: Task): Promise<void> {
+  return follow('locks', async (open, onWritten) => {
+    try {
+      await task(open, () => {
+        work.value = { step: 'confirm' };
+        onWritten();
+      });
+    } finally {
+      if (!open.aborted && work.peek()?.step === 'confirm') work.value = null;
+    }
+    await sealNow(v, open);
+  });
+}
+
+export const beginPassphrase = (task: Task): Promise<void> => follow('passphrase', task);
 
 /** Goes on whenever this tab has the key and something is not stored as it should be. */
 function keepSealed(v: OpenVault): () => void {
@@ -98,6 +106,7 @@ export function lock(): void {
 }
 
 export function followLocks(app: App): () => void {
+  let wasOff = false;
   const stops = [
     effect(() => {
       // The key is for one household only.
@@ -105,7 +114,7 @@ export function followLocks(app: App): () => void {
       const current = new AbortController();
       household = current;
       work.value = null;
-      isOvertaken.value = false;
+      overtaken.value = null;
       return () => current.abort();
     }),
     effect(() => {
@@ -113,7 +122,10 @@ export function followLocks(app: App): () => void {
       const config = v && v.role !== 'partial' ? locksOf(v.model.vault.value) : null;
       requestUnlock.value = v && config ? () => ask(v) : null;
       // Another device has made a new key, and this one cannot read what is sealed with it.
-      if (fieldLock.value && fieldLock.value.kid !== config?.kid) lock();
+      const isOther = fieldLock.value !== null && fieldLock.value.kid !== config?.kid;
+      // Somebody else has just turned them on again, and Google Drive has not confirmed it yet.
+      if (isOther || (wasOff && config && !config.off)) lock();
+      wasOff = config?.off === true;
     }),
     effect(() => (fieldLock.value ? onIdle(IDLE_MINUTES * 60_000, lock) : undefined)),
     effect(() => {

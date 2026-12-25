@@ -9,6 +9,7 @@ import { isUsable, PassphraseFields } from './PassphraseFields.tsx';
 import { problemOf } from './problems.ts';
 import { SecretField } from './SecretField.tsx';
 import { t } from './strings.ts';
+import { beginPassphrase } from './work.ts';
 
 export default function PassphraseDialog(p: {
   vault: OpenVault;
@@ -25,7 +26,9 @@ export default function PassphraseDialog(p: {
 
   const submit = async () => {
     try {
-      await changePassphrase(vault, secret, value.passphrase);
+      await beginPassphrase((signal, onWritten) =>
+        changePassphrase(vault, secret, value.passphrase, signal, onWritten),
+      );
     } catch (error) {
       setProblem(problemOf(error, secret, t('failed')));
       throw error;

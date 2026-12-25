@@ -6,17 +6,19 @@ import { Button } from '../../ui/Button.tsx';
 import { noticeOf, turnDownKey } from './notices.ts';
 import { makeNewKey } from './setup.ts';
 import { t } from './strings.ts';
-import { isOvertaken } from './work.ts';
+import { overtaken } from './work.ts';
 import { WorkProgress } from './WorkProgress.tsx';
 import styles from './locked-fields.module.css';
 
 export default function NoticeBanner({ vault }: SlotProps['banner']): VNode | null {
   if (!vault) return null;
-  switch (noticeOf(vault)) {
+  const notice = noticeOf(vault);
+  switch (notice) {
     case 'overtaken':
+    case 'overtakenPassphrase':
       return (
-        <Banner tone="warn" onDismiss={() => (isOvertaken.value = false)}>
-          {t('overtaken')}
+        <Banner tone="warn" onDismiss={() => (overtaken.value = null)}>
+          {t(notice)}
         </Banner>
       );
     case 'working':
