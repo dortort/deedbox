@@ -133,7 +133,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -554,7 +554,7 @@ The ID of a record that an accept makes is derived from the ID of the extraction
 
 A member key is the `permissionId`. A legacy designee without a permission has the key `legacy:<uuid>`. When that person is later invited, the old key gets a tombstone and the same `Member`, with its `legacy` block, is written under the new one.
 
-Whoever has a `legacy` block is the designee, with or without access of their own. Only the owner names one, and there is one at a time; of two that were named at once, the longest known counts. Somebody who is in the roster already gets the block under their own key. Whoever changes a `Member` must keep the block, and whoever removes a member ends the arrangement with them.
+Whoever has a `legacy` block is the designee, with or without access of their own. Only the owner names one, and there is one at a time; of two that were named at once, the longest known counts. Somebody who is in the roster already gets the block under their own key. Whoever changes a `Member` must keep the block, and somebody who is removed stays the designee under a new `legacy:` key.
 
 An overdue link (`status: 'active'`, `expiresAt` past) is shown in red.
 
@@ -1163,7 +1163,7 @@ The address in `?for=` follows `#`, so no server receives it. It is the hint for
 
 **Drift.** `drift/classify.ts` compares the `permissionIds` of the cached items with the roster, and only what does not fit is asked for with `permissions.list`. Somebody may have access who is not meant to, a member may lack it, or a folder may have limited access. A person who owns an item or a folder around it is always meant to have it. What is accepted and belongs to no person is a `drift:` entry of `vault.json.dismissed`.
 
-**Roster keys.** Besides a `permissionId`, a key can be `legacy:<uuid>` for a designee without access or `pending:<uuid>` for somebody whom Google did not let Deedbox add to the shared drive. The `drift` job gives the latter their real key once they are in the drive. A designee who is removed gets a `legacy:` key again.
+**Roster keys.** Besides a `permissionId`, a key can be `legacy:<uuid>` for a designee without access or `pending:<uuid>` for somebody whom Google did not let Deedbox add to the shared drive. The `drift` job gives the latter their real key once they are in the drive. A designee who is removed gets a `legacy:` key again. Accepting somebody whom Google Drive lets in moves an entry with their address to their real key. Taking access away also ends the share links that were made for that person.
 
 With the `drive` scope, `missingGrants` is always empty and `/join` opens the household without a Picker step.
 
