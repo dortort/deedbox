@@ -77,7 +77,7 @@ function setup(o: { auth?: AuthState; phase?: Phase; vault?: OpenVault; drive?: 
     phase,
     open: vi.fn(async () => {}),
     create: vi.fn<(name: string) => Promise<void>>(async () => {}),
-    startCreating: vi.fn(),
+    startCreating: vi.fn(async () => {}),
     choose: vi.fn(async () => {}),
     retry: vi.fn(async () => {}),
     unsaved: vi.fn(async () => 0),

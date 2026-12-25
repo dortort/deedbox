@@ -5,7 +5,7 @@ import { useContext } from 'preact/hooks';
 import type { App } from '../app.ts';
 import { GoogleError } from '../google/http.ts';
 import type { CachedItem } from '../store/cache.ts';
-import type { ManifestDoc } from '../vault/formats.ts';
+import type { ManifestDoc, Member } from '../vault/formats.ts';
 import { createVault, findVaults, openVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { launch } from './launch.ts';
@@ -21,14 +21,20 @@ export type Phase =
   | { kind: 'missing'; name: string | null; vaults: VaultRef[] }
   | { kind: 'failed'; offline: boolean };
 
+/** The folder a household is made in, with the people who can open that folder already. */
+export interface Place {
+  parentId: string;
+  members?: Record<string, Member>;
+}
+
 /** Which household this tab shows. The open one is in `app.vault`. */
 export interface Households {
   phase: ReadonlySignal<Phase>;
   open(ref: VaultRef): Promise<void>;
-  /** Rejects when the household could not be created. */
-  create(name: string): Promise<void>;
-  /** Shows the form for a new household. */
-  startCreating(): void;
+  /** Rejects when the household could not be created. Without a place it is made in My Drive. */
+  create(name: string, place?: Place): Promise<void>;
+  /** Shows the form for a new household. An open one is closed first. */
+  startCreating(): Promise<void>;
   /** Looks again, and shows the list even when there is only one. With none, it asks for one. */
   choose(): Promise<void>;
   retry(): Promise<void>;
@@ -67,7 +73,7 @@ export function createHouseholds(
   /** Only the newest attempt may change what is shown. */
   let attempt = 0;
   /** Set by a creation that failed, which may have left a household behind in Drive. */
-  let halfMade: { name: string; known: Set<string> } | null = null;
+  let halfMade: { name: string; parentId: string | undefined; known: Set<string> } | null = null;
 
   const close = () => {
     app.vault.peek()?.feed.stop();
@@ -123,18 +129,18 @@ export function createHouseholds(
     }
   };
 
-  const look = async (lastId: string | null, o: { list?: boolean } = {}) => {
+  const look = async (lastId: string | null, show?: 'list' | 'create') => {
     const current = begin('looking');
     try {
-      const found = await vaults.findVaults(app);
+      const found = (await vaults.findVaults(app)).filter((ref) => !ref.left);
       if (!current()) return;
-      if (launch.peek()?.action === 'create') {
+      if (show === 'create' || launch.peek()?.action === 'create') {
         phase.value = { kind: 'create', vaults: found };
         return;
       }
       const last = found.find((ref) => ref.id === lastId);
       const only = found.length === 1 ? found[0] : undefined;
-      if (o.list && found.length > 0) phase.value = { kind: 'choose', vaults: found };
+      if (show === 'list' && found.length > 0) phase.value = { kind: 'choose', vaults: found };
       else if (last) await open(last);
       else if (lastId) phase.value = { kind: 'missing', name: null, vaults: found };
       else if (only) await open(only);
@@ -176,32 +182,42 @@ export function createHouseholds(
   return {
     phase,
     open,
-    async create(name) {
+    async create(name, place) {
       const target = launch.peek();
-      const parentId = target?.action === 'create' ? target.folderId : undefined;
+      const launched = target?.action === 'create' ? { parentId: target.folderId } : undefined;
+      const { parentId, members }: Partial<Place> = place ?? launched ?? {};
       let ref: VaultRef | undefined;
-      if (halfMade?.name === name) {
+      if (halfMade?.name === name && halfMade.parentId === parentId) {
         const before = halfMade.known;
         const found = await vaults.findVaults(app);
         ref = found.find((other) => other.name === name && !before.has(other.id));
       }
       const before = halfMade?.known ?? new Set(known().map((other) => other.id));
       try {
-        ref ??= await vaults.createVault(app, { name, ...(parentId && { parentId }) });
+        ref ??= await vaults.createVault(app, {
+          name,
+          ...(parentId && { parentId }),
+          ...(members && { members }),
+        });
       } catch (error) {
-        halfMade = { name, known: before };
+        halfMade = { name, parentId, known: before };
         throw error;
       }
       halfMade = null;
       if (target?.action === 'create') launch.value = null;
       await open(ref);
     },
-    startCreating() {
-      phase.value = { kind: 'create', vaults: known() };
+    async startCreating() {
+      if ('vaults' in phase.peek()) {
+        phase.value = { kind: 'create', vaults: known() };
+        return;
+      }
+      close();
+      await look(null, 'create');
     },
     async choose() {
       close();
-      await look(null, { list: true });
+      await look(null, 'list');
     },
     retry: start,
     unsaved: () => app.cache.unsent(),
