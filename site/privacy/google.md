@@ -1,6 +1,7 @@
 ---
 title: Your Google account
 order: 200
+changes: [{ "date": "2026-12-25", "text": "The page no longer names an address for your Google profile picture, because Deedbox does not load it." }]
 ---
 
 You sign in with Google, and your browser then talks to Google directly. The publisher never receives your Google data, your password or your sign-in token.
@@ -21,7 +22,6 @@ You sign in with Google, and your browser then talks to Google directly. The pub
 | `https://oauth2.googleapis.com` | Ending the app's access when you disconnect |
 | `https://www.googleapis.com` | Your files in Google Drive, and the permissions listed above |
 | `https://apis.google.com` and `https://docs.google.com` | Google's file picker |
-| `https://lh3.googleusercontent.com` | Your Google profile picture |
 
 The browser refuses any other address, because the app's pages carry a content security policy with this list. The addresses of a service that reads documents come from [Reading documents with AI](#reading-documents-with-ai) and stay closed until you turn it on.
 
