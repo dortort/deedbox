@@ -4,6 +4,7 @@ import { seedVault } from '../../../test/seed.ts';
 import type { SeedRole } from '../../../test/seed.ts';
 import { world } from '../../../test/world.ts';
 import type { World } from '../../../test/world.ts';
+import { wouldLose } from '../../core/unsaved.ts';
 import type { DriveItem } from '../../google/drive.ts';
 import { replaceFile, uploadFile } from '../../google/upload.ts';
 import type { OpenVault, VaultRef } from '../../vault/open.ts';
@@ -27,6 +28,19 @@ beforeEach(async () => {
   v = await w.open(ann, ref);
 });
 afterEach(forgetImports);
+
+it('keeps the page from closing until everything is copied', async () => {
+  const items = [await scan('One.pdf'), await scan('Two.pdf')];
+  expect(wouldLose.value).toBe(false);
+  const during: boolean[] = [];
+  const stop = imports.subscribe((rows) => {
+    if (rows.some(({ status }) => status === 'copied')) during.push(wouldLose.value);
+  });
+  await pick(items);
+  stop();
+  expect(during).toEqual([true, true, true]);
+  expect(wouldLose.value).toBe(false);
+});
 
 /** A file outside the household, as a scanner leaves it. */
 function scan(name: string, body: BlobPart = name, type = PDF): Promise<DriveItem> {

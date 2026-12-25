@@ -47,6 +47,7 @@ export default function UnlockDialog(p: {
 
   return (
     <FormDialog
+      secret
       title={t('unlockTitle')}
       size="small"
       submit={t('unlock')}

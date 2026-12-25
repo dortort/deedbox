@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
-import { expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../test/ui.tsx';
+import { hasTyped, isSetAside } from '../core/unsaved.ts';
 import { FormDialog } from './FormDialog.tsx';
 import { TextInput } from './TextInput.tsx';
 
@@ -89,4 +90,73 @@ it('leads to the first field that is not valid', async () => {
   await expect.element(name).toHaveFocus();
   await userEvent.click(save());
   await expect.element(name).toHaveFocus();
+});
+
+describe('what is typed and not saved yet', () => {
+  const name = page.getByRole('textbox', { name: 'Name' });
+  const dialog = page.getByRole('dialog');
+  function Opener(p: { secret?: true; onSubmit?: () => Promise<void> }) {
+    const [isOpen, setOpen] = useState(false);
+    const [value, setValue] = useState('');
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Edit
+        </button>
+        {isOpen && (
+          <FormDialog
+            {...p}
+            title="Account"
+            submit="Save"
+            failed=""
+            onSubmit={p.onSubmit ?? (async () => {})}
+            onClose={() => setOpen(false)}
+          >
+            <TextInput label="Name" value={value} onChange={setValue} />
+          </FormDialog>
+        )}
+      </>
+    );
+  }
+  const type = async () => {
+    await userEvent.click(page.getByRole('button', { name: 'Edit' }));
+    expect(hasTyped.value).toBe(false);
+    await userEvent.fill(name, 'Ann');
+  };
+  afterEach(() => {
+    isSetAside.value = false;
+  });
+
+  it('counts until it is saved or given up', async () => {
+    mount(<Opener />);
+    await type();
+    expect(hasTyped.value).toBe(true);
+    await userEvent.click(save());
+    await expect.poll(() => hasTyped.value).toBe(false);
+    await userEvent.fill(name, 'Anna');
+    expect(hasTyped.value).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(hasTyped.value).toBe(false);
+  });
+
+  it('stays while the app is set aside, and the focus finds back', async () => {
+    mount(<Opener />);
+    await type();
+    isSetAside.value = true;
+    await expect.poll(() => document.querySelector('dialog')?.open).toBe(false);
+    isSetAside.value = false;
+    await expect.element(dialog).toBeVisible();
+    await expect.element(name).toHaveValue('Ann');
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('button', { name: 'Edit' })).toHaveFocus();
+  });
+
+  it('does not count and does not stay when it is a secret', async () => {
+    mount(<Opener secret />);
+    await type();
+    expect(hasTyped.value).toBe(false);
+    isSetAside.value = true;
+    await expect.element(name).not.toBeInTheDocument();
+  });
 });

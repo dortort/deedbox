@@ -1,4 +1,5 @@
 import type { App } from '../../app.ts';
+import { appLock } from '../../lock/appLock.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { route } from '../../shell/router.ts';
 
@@ -22,7 +23,8 @@ export function bindShortcut(app: App, open: () => Promise<void> = openPalette):
       event.ctrlKey !== event.metaKey &&
       !event.altKey &&
       !event.shiftKey;
-    if (!isShortcut || app.vault.peek() === null) return;
+    const isLocked = (appLock.peek()?.state.peek() ?? 'open') !== 'open';
+    if (!isShortcut || isLocked || app.vault.peek() === null) return;
     // The browser has a search of its own on these keys.
     event.preventDefault();
     if (route.peek().path === '/search') {

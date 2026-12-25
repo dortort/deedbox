@@ -8,6 +8,7 @@ import { householdName } from '../../shell/households.ts';
 import { toast } from '../../shell/toasts.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
+import { useUnsaved } from '../../ui/useUnsaved.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { t } from './strings.ts';
 import styles from './Settings.module.css';
@@ -19,6 +20,7 @@ function Name(p: { vault: OpenVault }): VNode {
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => setName(current), [current]);
+  useUnsaved(name !== current);
   if (vault.role === 'partial') return <p class={styles.name}>{current}</p>;
 
   const isEditable = vault.editable.value;

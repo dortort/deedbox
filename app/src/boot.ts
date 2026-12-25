@@ -5,6 +5,7 @@ import type { App, Locks } from './app.ts';
 import { config } from './config.ts';
 import { createLocks } from './core/locks.ts';
 import { followConnection } from './core/online.ts';
+import { wouldLose } from './core/unsaved.ts';
 import { features, startFeatures } from './features.ts';
 import { loadGis, requestToken, revokeToken } from './google/gis.ts';
 import { createPicker } from './google/picker.ts';
@@ -13,6 +14,7 @@ import { appLock, openAppLock } from './lock/appLock.ts';
 import type { AppLock } from './lock/appLock.ts';
 import { LockScreen } from './lock/LockScreen.tsx';
 import { browserPasskeys } from './lock/passkeys.ts';
+import { followFocus, setAside } from './lock/setAside.ts';
 import { browserClock } from './shell/clock.ts';
 import { closeDialogs } from './shell/dialogs.tsx';
 import { googleLibrary, loadGoogle } from './shell/google.ts';
@@ -42,13 +44,15 @@ function keepFeaturesRunning(app: App): void {
   });
 }
 
+const warn = (event: Event) => event.preventDefault();
+
 /** Every feature already asks the browser to warn somebody who would lose something by leaving. */
 function isBusy(): boolean {
   return !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
 }
 
 /** Resolves once this tab may read what is stored. */
-async function passLock(root: Element, cache: Cache, locks: Locks): Promise<AppLock> {
+async function passLock(root: HTMLElement, cache: Cache, locks: Locks): Promise<AppLock> {
   const passkeys = browserPasskeys(navigator.credentials, location.hostname);
   const lock = await openAppLock({ cache, passkeys, isBusy, reload: () => location.reload() });
   if (lock.state.peek() === 'open') return lock;
@@ -68,7 +72,7 @@ function showLock(root: Element, cache: Cache, lock: AppLock): void {
   render(h(LockScreen, { lock, incomingCount: () => cache.incomingCount() }), root);
 }
 
-export async function boot(root: Element): Promise<void> {
+export async function boot(root: HTMLElement): Promise<void> {
   const cache = await openCache();
   const locks = createLocks(navigator.locks);
   const lock = await passLock(root, cache, locks);
@@ -95,16 +99,31 @@ export async function boot(root: Element): Promise<void> {
   keepFeaturesRunning(app);
   let isCovered = lock.record.peek() !== null;
   const isOpen = computed(() => lock.state.value === 'open');
+  const lastFocus = followFocus(root);
+  let aside: ReturnType<typeof setAside> = null;
   const cover = () => {
     isCovered = true;
-    closeDialogs();
-    showLock(root, cache, lock);
+    aside = setAside(root, lastFocus);
+    if (!aside) closeDialogs();
+    showLock(aside?.place ?? root, cache, lock);
+  };
+  const uncover = () => {
+    if (!aside) {
+      render(h(Shell, { app, households, ...(isCovered && { after: 'locked' }) }), root);
+      return;
+    }
+    render(null, aside.place);
+    aside.bringBack();
+    aside = null;
   };
   effect(() => {
-    const show = isOpen.value
-      ? () => render(h(Shell, { app, households, ...(isCovered && { after: 'locked' }) }), root)
-      : cover;
+    const show = isOpen.value ? uncover : cover;
     untracked(show);
+  });
+  effect(() => {
+    if (!wouldLose.value) return;
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
   });
 
   void loadGoogle();

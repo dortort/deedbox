@@ -7,7 +7,7 @@ import { applyStoredTheme } from './shell/theme.ts';
 import './ui/tokens.css';
 import './ui/picker.css';
 
-const root = document.querySelector('#app') ?? document.body;
+const root = document.querySelector<HTMLElement>('#app') ?? document.body;
 
 function narrowConnections(): void {
   const policy = document.createElement('meta');

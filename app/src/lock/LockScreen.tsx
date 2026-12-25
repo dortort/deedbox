@@ -1,5 +1,6 @@
 import type { VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { hasTyped } from '../core/unsaved.ts';
 import { confirm, DialogHost } from '../shell/dialogs.tsx';
 import { Plain } from '../shell/Plain.tsx';
 import { focusHeading, ScreenMark } from '../shell/Screen.tsx';
@@ -74,7 +75,7 @@ export function LockScreen(p: { lock: AppLock; incomingCount: () => Promise<numb
             <p class={styles.text}>
               {isFresh ? t(isScreen ? 'lockedScreen' : 'locked') : t('lockedAgain')}
             </p>
-            {!isFresh && <Banner>{t('held')}</Banner>}
+            {!isFresh && <Banner>{t(hasTyped.value ? 'heldTyped' : 'held')}</Banner>}
             {waiting > 0 && <Banner>{t('waiting', { n: waiting })}</Banner>}
             {failed && <Banner tone="danger">{t('unlockFailed')}</Banner>}
             <div class={styles.buttons}>
@@ -91,7 +92,8 @@ export function LockScreen(p: { lock: AppLock; incomingCount: () => Promise<numb
         )}
         <ScreenMark id="locked" title={t('lockedTitle')} />
       </Plain>
-      <DialogHost />
+      {/* The other dialogs show what is locked. */}
+      {isFresh && <DialogHost />}
     </>
   );
 }

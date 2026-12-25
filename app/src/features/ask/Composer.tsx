@@ -7,6 +7,7 @@ import { Icon } from '../../ui/Icon.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { Spinner } from '../../ui/Spinner.tsx';
 import { TextArea } from '../../ui/TextArea.tsx';
+import { useUnsaved } from '../../ui/useUnsaved.ts';
 import { ACCEPT, refusalOf, withType } from '../../uploads/accept.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { findDuplicate, uploadTo } from '../../vault/ops/files.ts';
@@ -79,6 +80,7 @@ export function Composer(p: {
   const [text, setText] = useState('');
   const [isSaving, setSaving] = useState(false);
   const { add, clear, files, leaveOut } = useFiles(vault);
+  useUnsaved(text.trim() !== '' || files.length > 0);
   const isReady = text.trim() !== '' && files.every((file) => file.id !== null);
 
   const submit = async () => {

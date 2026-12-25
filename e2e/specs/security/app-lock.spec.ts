@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
+import { samplePdf } from '@deedbox/app/src/preview/testing.ts';
 import { expect, test } from '../../support/fixtures.ts';
 import type { Person } from '../../support/fixtures.ts';
 import { fitReader } from '../../support/passkeys.ts';
 import { visibleText } from '../../support/visibleText.ts';
+import { pick } from '../sharing/joinInvite.ts';
 
 const MINUTE = 60_000;
 const PRIVATE = /Rivers|sam@example|Passport|533380006/;
@@ -18,6 +20,12 @@ async function turnOn({ app, page }: Person): Promise<void> {
   await page.getByRole('button', { name: 'Create the passkey' }).click();
 }
 
+async function lockNow({ app, page }: Person): Promise<void> {
+  const menu = await app.openMenu();
+  await menu.getByRole('menuitem', { name: 'Lock' }).click();
+  await expect(locked(page)).toBeVisible();
+}
+
 test.beforeEach(async ({ app, me, seed }) => {
   await seed(me, {
     name: HOUSE,
@@ -29,6 +37,7 @@ test.beforeEach(async ({ app, me, seed }) => {
         files: [{ name: 'Passport.txt', docType: 'family.passport', content: 'Number 533380006' }],
       },
     ],
+    inbox: [{ name: 'Letter.pdf', content: samplePdf([{ title: 'Hello', lines: ['From Kim'] }]) }],
   });
   await app.open();
   await app.signIn();
@@ -278,4 +287,110 @@ test('locks all tabs, and loses neither what was typed nor an upload under way',
   expect([...google.files.values()].map(({ name }) => name)).toContain('Gas bill.pdf');
   await unlock(page).click();
   await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Renew in May.');
+});
+
+test('keeps a form that is not saved yet out of sight until somebody unlocks @mobile', async ({
+  advance,
+  app,
+  me,
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await fitReader(page, { secret: true });
+  await turnOn(me);
+  await expect(section(page).getByText('App lock is on.')).toBeVisible();
+
+  await app.goto('/inbox');
+  await page.getByRole('link', { name: 'Letter.pdf', exact: true }).click();
+  const summary = page.getByLabel('Summary');
+  await summary.fill('What Kim Rivers wrote', { timeout: 30_000 });
+  await advance(6 * MINUTE);
+  await expect(locked(page)).toBeFocused();
+  await expect(page.getByText('You typed something that is not saved yet.')).toBeVisible();
+  // Long enough to close the page, if nothing kept it open.
+  await advance(5000);
+  expect((await visibleText(page)).join('\n')).not.toMatch(PRIVATE);
+  await app.axe();
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await unlock(page).click();
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveValue('What Kim Rivers wrote');
+  await expect(page).toHaveTitle(/^Review/);
+
+  await app.goto('/p/page-sam');
+  await page.getByRole('button', { name: 'Add reminder' }).click();
+  const dialog = page.getByRole('dialog');
+  const title = dialog.getByLabel('What to remember');
+  await title.fill('Renew the passport');
+  await advance(6 * MINUTE);
+  await expect(locked(page)).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await unlock(page).click();
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue('Renew the passport');
+  await app.axe();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: 'Add reminder' })).toBeFocused();
+
+  // Nothing is typed any more, so everything is closed.
+  await lockNow(me);
+  await expect(page.getByText('Your passkey opens what Deedbox keeps')).toBeVisible();
+});
+
+test('finishes a copy from Google Drive and a new scan before it closes', async ({
+  advance,
+  app,
+  google,
+  load,
+  me,
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const { openApp } = await load<typeof import('@deedbox/app/test/device.ts')>('/test/device.ts');
+  const { uploadFile } =
+    await load<typeof import('@deedbox/app/src/google/upload.ts')>('/src/google/upload.ts');
+  const { testClock } =
+    await load<typeof import('@deedbox/app/src/core/testing.ts')>('/src/core/testing.ts');
+  const clock = testClock(await page.evaluate(() => Date.now()));
+  const scanner = await openApp(google, me.user, { clock });
+  for (const name of ['Scan 1.pdf', 'Scan 2.pdf']) {
+    const file = new File([name], name, { type: 'application/pdf' });
+    await uploadFile(scanner.upload, { name, parents: ['root'] }, file, {});
+  }
+  const copies = () =>
+    [...google.files.values()].filter(({ appProperties }) => appProperties?.['vf.src'] === 'drive');
+  await fitReader(page, { secret: true });
+  await turnOn(me);
+  await expect(section(page).getByText('App lock is on.')).toBeVisible();
+  const held = page.getByText('Something is still being saved, sent or exported.');
+  const closed = page.getByText('Your passkey opens what Deedbox keeps');
+
+  google.delay((r) => r.url.includes('/copy'), 2000);
+  await app.goto('/add');
+  const open = page.getByRole('button', { name: 'Choose files in Google Drive' });
+  await pick(page, open, (name) => name.includes('Scan '));
+  await lockNow(me);
+  await expect(held).toBeVisible();
+  await expect(closed).toBeVisible({ timeout: 20_000 });
+  expect(copies()).toHaveLength(2);
+
+  await unlock(page).click();
+  await app.google(page.getByRole('button', { name: 'Reconnect' }));
+  await app.goto('/files');
+  await page.getByRole('button', { name: 'Actions for Passport.txt' }).click();
+  await page.getByRole('menuitem', { name: 'Replace scan…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Replace the scan of Passport.txt?' });
+  await dialog.getByLabel('Choose the new scan').setInputFiles({
+    name: 'Better scan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(samplePdf([{ title: 'Passport', lines: ['Sharp'] }])),
+  });
+  google.delay((r) => r.method === 'PATCH' && r.url.includes('/upload/'), 3000);
+  await dialog.getByRole('button', { name: 'Replace' }).click();
+  await advance(6 * MINUTE);
+  await expect(locked(page)).toBeVisible();
+  await expect(closed).toBeVisible({ timeout: 20_000 });
+  await unlock(page).click();
+  await expect(app.heading).toHaveText('Read again: Passport.pdf');
 });

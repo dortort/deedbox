@@ -8,6 +8,8 @@ export default {
   lockedScreen: 'Your passkey opens it again.',
   lockedAgain: 'Unlock to see your household again.',
   held: 'Something is still being saved, sent or exported. When that is done, Deedbox closes everything it has open here.',
+  heldTyped:
+    'You typed something that is not saved yet. It is out of sight, and still there when you unlock.',
   waiting: {
     one: '{n} shared file is waiting. You can add it after you unlock.',
     other: '{n} shared files are waiting. You can add them after you unlock.',
