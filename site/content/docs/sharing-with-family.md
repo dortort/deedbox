@@ -14,7 +14,7 @@ summary: Invite people to everything or to a part, change or end their access, a
 | Full | See and change everything, passwords and account numbers too, and invite others |
 | Partial | See only what you choose: categories, records or single documents, each to view or to edit |
 
-Give full access only to somebody you trust with all of it, such as your partner. Partial access suits an accountant, a carer or a grown-up child.
+Give full access only to somebody you trust with all of it, such as your partner. Partial access suits an accountant, a carer or a grown-up child. [What others can see](/docs/what-others-can-see/) compares the two.
 
 For a single document that somebody needs once, make a [share link](/docs/share-links/) instead.
 
