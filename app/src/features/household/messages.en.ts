@@ -25,9 +25,14 @@ export default {
   deleteFailed:
     'The household could not be deleted completely. Check your connection and try again to do the rest.',
   deleteLinks: {
-    one: '{n} share link goes on working, because Deedbox cannot open its copy. Ask whoever made it to end it first.',
+    one: '{n} share link goes on working, because Deedbox cannot open its copy. Give access to it, or ask whoever made it to end it first.',
     other:
-      '{n} share links go on working, because Deedbox cannot open their copies. Ask whoever made them to end them first.',
+      '{n} share links go on working, because Deedbox cannot open their copies. Give access to them, or ask whoever made them to end them first.',
+  },
+  deleteMissing: {
+    one: '{n} item from somebody else is not here yet, and nothing leads to it once the household is deleted. Give access first if you want to look at it.',
+    other:
+      '{n} items from somebody else are not here yet, and nothing leads to them once the household is deleted. Give access first if you want to look at them.',
   },
   deleteOthers:
     'Files that other people own stay in their Google Drive. Google only lets an owner delete a file.',

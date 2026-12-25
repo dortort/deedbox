@@ -555,6 +555,15 @@ describe('in a shared drive', () => {
     expect(Object.keys(rosterOf(v))).toHaveLength(1);
   });
 
+  it('lists nobody whom the rules of the drive keep out', async () => {
+    const reason = 'cannotShareTeamDriveOutsideOrganization';
+    const body = { error: { code: 403, message: '', errors: [{ reason }] } };
+    const isShare = (r: Request) => r.method === 'POST' && r.url.includes('/permissions');
+    w.google.fail(isShare, new Response(JSON.stringify(body), { status: 403 }));
+    await expect(invite(v, to(bob))).rejects.toMatchObject({ kind: 'policy', reason });
+    expect(Object.keys(rosterOf(v))).toEqual([boss.permissionId]);
+  });
+
   it('keeps somebody listed whose membership only Google Drive can end', async () => {
     await drive.add(bob.email);
     await putMember(v, bob.permissionId, { email: bob.email, name: 'Bob Reed', role: 'full' });

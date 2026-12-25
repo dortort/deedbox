@@ -1,6 +1,7 @@
 import type { App } from '../app.ts';
 import { householdsWithCalendar, removeCalendar } from '../reminders/calendar.ts';
 import { endLink, openLinks } from '../sharing/links.ts';
+import { stateOf } from '../sharing/drift/state.ts';
 import { isPending, removeMember } from '../sharing/members.ts';
 import {
   endAllOthers,
@@ -62,6 +63,12 @@ async function endLinks(v: OpenVault): Promise<void> {
     }
   }
 }
+
+/** How many Deedbox knows of whom somebody has let in with Google Drive itself. */
+export const outsidersIn = (v: OpenVault): number =>
+  stateOf(v)
+    .found.peek()
+    .filter(({ kind }) => kind === 'outside').length;
 
 /** Who has access besides the owner. */
 export function peopleIn(v: OpenVault): [string, Member][] {

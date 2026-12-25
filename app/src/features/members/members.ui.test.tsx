@@ -62,6 +62,7 @@ const PEOPLE = {
   cpa: member({
     name: 'Cleo Park',
     email: 'cleo@example.com',
+    manifestId: 'other-list',
     role: 'partial',
     scope: [{ kind: 'category', id: 'taxes', access: 'view' }],
     expiresAt: '2027-04-30T20:00:00Z',
@@ -69,7 +70,15 @@ const PEOPLE = {
   }),
 };
 
-function setup(o: { members?: Record<string, Member>; driveId?: string; canShare?: boolean } = {}) {
+interface Setup {
+  members?: Record<string, Member>;
+  driveId?: string;
+  canShare?: boolean;
+  /** Bob has added a file and made two links. Deedbox can reach the copy of one of them. */
+  hasAdded?: boolean;
+}
+
+function setup(o: Setup = {}) {
   const items = new Map<string, { item: DriveItem; doc?: never }>();
   const put = (
     id: string,
@@ -118,22 +127,64 @@ function setup(o: { members?: Record<string, Member>; driveId?: string; canShare
   const members = Object.fromEntries(
     Object.entries(o.members ?? PEOPLE).map(([id, one]) => [id, reg(one)]),
   );
-  put('vault.json', { kind: 'vaultdoc' }, {}, { folders: { system: reg('system') } });
+  const folders = {
+    system: reg('system'),
+    'system.access': reg('lists'),
+    'system.links': reg('links'),
+  };
+  put('vault.json', { kind: 'vaultdoc' }, {}, { folders });
+  if (o.hasAdded) {
+    const added = { 'by-bob': reg({ kind: 'file', pageId: 'w' }) };
+    const list = { memberId: 'bob', role: reg('full'), items: added };
+    put('list', { kind: 'manifest' }, { parents: ['lists'] }, list);
+    const open = {
+      status: 'active',
+      createdBy: 'bob',
+      createdAt: '2027-02-01T09:00:00Z',
+      expiresAt: '2027-05-01T09:00:00Z',
+      permissionId: 'anyoneWithLink',
+    };
+    const links = {
+      near: reg({ ...open, copyFileId: 'near' }),
+      far: reg({ ...open, copyFileId: 'far' }),
+    };
+    put('links.json', { kind: 'links' }, { parents: ['system'] }, { links });
+    put('near', { kind: 'linkcopy', id: 'near' }, { parents: ['near-folder'] });
+  }
   put('access.json', { kind: 'access' }, { parents: ['system'] }, { members });
 
+  const pick = vi.fn(async ({ fileIds }: { fileIds: string[] }) => fileIds);
   const app = {
     clock: { now: () => NOW },
-    config: { calendar: true },
+    http: { serverOffset: () => 0 },
+    config: { calendar: true, has: () => false },
+    picker: { pick },
     vault: signal<OpenVault | null>(null),
   } as unknown as App;
+  const cached = signal(items);
+  /** Takes somebody off the roster, as the real `removeMember` does. */
+  const strike = (id: string) => {
+    const { [id]: gone, ...rest } = members;
+    expect(gone).toBeDefined();
+    put('access.json', { kind: 'access' }, { parents: ['system'] }, { members: rest });
+    cached.value = new Map(items);
+  };
   const vault = {
     app,
     id: VAULT,
     driveId: o.driveId ?? null,
     me: 'ann',
     role: 'owner',
-    model: createModel(signal(items), VAULT, 'ann'),
+    model: createModel(cached, VAULT, 'ann'),
     editable: signal(true),
+    docs: { get: (id: string) => items.get(id)?.doc },
+    feed: {
+      ingest: async (found: string[]) => {
+        for (const id of found) put(id, { kind: 'linkcopy', id }, { parents: ['elsewhere'] });
+        cached.value = new Map(items);
+        return { found, missing: [] };
+      },
+    },
   } as unknown as OpenVault;
   app.vault.value = vault;
   const show = (findings: Finding[] = [], query = '') => {
@@ -146,7 +197,7 @@ function setup(o: { members?: Record<string, Member>; driveId?: string; canShare
       </AppContext.Provider>,
     );
   };
-  return { show, vault };
+  return { pick, show, strike, vault };
 }
 
 beforeEach(() => {
@@ -190,6 +241,13 @@ describe('the list', () => {
     await expect.element(button('Invite')).not.toBeInTheDocument();
     await expect.element(button('Actions for Bob Reed')).not.toBeInTheDocument();
     expect(document.querySelector('dialog')).toBeNull();
+  });
+
+  it('says who can change that in a shared drive', async () => {
+    const { show } = setup({ canShare: false, driveId: 'drive' });
+    show();
+    await expect.element(page.getByText(/“Allow Content managers to share folders”/)).toBeVisible();
+    await expectAccessible();
   });
 
   it('marks who waits, who has lost access and whose time is up', async () => {
@@ -301,6 +359,22 @@ describe('an invitation', () => {
   });
 });
 
+it('says what the rules of a shared drive do not allow, and what to do instead', async () => {
+  const { show } = setup({ driveId: 'drive' });
+  show([], 'invite=');
+  await userEvent.fill(field(/^Email address/), 'dan@example.com');
+  const policy = new GoogleError('policy', 403, 'cannotShareTeamDriveOutsideOrganization');
+  vi.mocked(invite).mockRejectedValueOnce(policy);
+  await userEvent.click(button('Send invitation'));
+  await expect.element(page.getByText(/^Google does not allow this address/)).toBeVisible();
+  await userEvent.click(page.getByRole('radio', { name: /^Partial/ }));
+  await userEvent.fill(page.getByRole('combobox', { name: /^What they can see/ }), 'taxes');
+  await userEvent.keyboard('{Enter}');
+  vi.mocked(invite).mockRejectedValueOnce(new GoogleError('no-access', 403, 'x'));
+  await userEvent.click(button('Send invitation'));
+  await expect.element(page.getByText(/You are not allowed to share folders/)).toBeVisible();
+});
+
 describe('a member', () => {
   it('is told about when access is narrowed', async () => {
     const { show, vault } = setup();
@@ -343,7 +417,7 @@ describe('a member', () => {
   });
 
   it('is removed after saying what stays, or in Google Drive when it refuses', async () => {
-    const { show, vault } = setup();
+    const { show, strike, vault } = setup();
     show();
     await choose('Bob Reed', 'Remove');
     const dialog = page.getByRole('dialog', { name: 'Remove Bob Reed?' });
@@ -353,11 +427,50 @@ describe('a member', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Remove' }));
     await expect.element(dialog.getByRole('link', { name: 'Open Google Drive' })).toBeVisible();
     await expectAccessible();
-    vi.mocked(removeMember).mockResolvedValueOnce({ stillOwns: [] });
+    vi.mocked(removeMember).mockImplementationOnce(async () => {
+      strike('bob');
+      return { stillOwns: [] };
+    });
     await userEvent.click(dialog.getByRole('button', { name: 'Remove' }));
     await expect.element(page.getByText('Bob Reed was removed.')).toBeVisible();
+    await expect
+      .element(page.getByRole('region', { name: 'Members' }).getByRole('list'))
+      .toHaveFocus();
     expect(removeMember).toHaveBeenLastCalledWith(vault, 'bob');
   });
+});
+
+it('says what of somebody is still out of reach, and gives access to it first', async () => {
+  const { pick, show } = setup({ hasAdded: true });
+  show();
+  await choose('Bob Reed', 'Remove');
+  const dialog = page.getByRole('dialog', { name: 'Remove Bob Reed?' });
+  await expect.element(dialog).toMatchTextContent(/2 items from Bob Reed need access/);
+  await expect.element(dialog).toMatchTextContent(/1 share link that they made ends as well/);
+  await expect.element(dialog).toMatchTextContent(/1 share link that they made goes on working/);
+  await expectAccessible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Give access' }));
+  await expect.element(page.getByText('Deedbox can open 2 more items now.')).toBeVisible();
+  expect(pick).toHaveBeenCalledWith({ kind: 'grant', fileIds: ['by-bob', 'far'] });
+  await expect.element(dialog).toBeVisible();
+  await expect.element(dialog).not.toMatchTextContent(/need access/);
+});
+
+it('leads to the folder that an access comes from', async () => {
+  const { show } = setup();
+  show();
+  const around = new GoogleError('no-access', 403, 'they have it from a folder around it');
+  const link = page.getByRole('link', { name: 'Open that folder' });
+  await choose('Bob Reed', 'Remove');
+  vi.mocked(removeMember).mockRejectedValueOnce(around);
+  await userEvent.click(page.getByRole('dialog').getByRole('button', { name: 'Remove' }));
+  await expect.element(link).toBeVisible();
+  await expectAccessible();
+  await userEvent.click(page.getByRole('dialog').getByRole('button', { name: 'Cancel' }));
+  await choose('Bob Reed', 'Change access');
+  vi.mocked(changeMember).mockRejectedValueOnce(around);
+  await userEvent.click(button('Save'));
+  await expect.element(link).toBeVisible();
 });
 
 it('says that somebody who is removed stays named in Legacy access', async () => {
@@ -412,13 +525,21 @@ describe('what was shared outside Deedbox', () => {
     await expect
       .element(one('Eve').getByRole('alert'))
       .toMatchTextContent(/End it in Google Drive/);
-    vi.mocked(accept).mockResolvedValue();
+    const { found } = stateOf(vault);
+    vi.mocked(accept).mockImplementation(async (_, { id }) => {
+      found.value = found.value.filter((finding) => finding.id !== id);
+    });
     await userEvent.click(one('Eve').getByRole('button', { name: 'Accept' }));
     await expect.element(page.getByText('Accepted.')).toBeVisible();
+    await expect.element(box.getByRole('list')).toHaveFocus();
     expect(accept).toHaveBeenCalledExactlyOnceWith(vault, eve);
 
     vi.mocked(changeMember).mockResolvedValue();
     await userEvent.click(one('Bob').getByRole('button', { name: 'Give access again' }));
     await expect.poll(() => vi.mocked(changeMember).mock.calls[0]?.[1]).toBe('bob');
+
+    found.value = found.value.filter(({ id }) => id === '4');
+    await userEvent.click(one('Limited').getByRole('button', { name: 'Accept' }));
+    await expect.element(page.getByRole('heading', { name: 'People' })).toHaveFocus();
   });
 });

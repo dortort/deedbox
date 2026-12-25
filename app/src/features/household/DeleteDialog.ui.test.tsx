@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
+import { GoogleError } from '../../google/http.ts';
 import {
   CalendarStays,
   deleteHousehold,
@@ -9,6 +10,8 @@ import {
   ownedByOthers,
   peopleIn,
 } from '../../household/delete.ts';
+import { stateOf } from '../../sharing/drift/state.ts';
+import { missingGrants } from '../../sharing/manifests.ts';
 import { openLinks } from '../../sharing/links.ts';
 import type { Households } from '../../shell/households.ts';
 import type { Member, ShareLink } from '../../vault/formats.ts';
@@ -26,36 +29,49 @@ vi.mock(import('../../sharing/links.ts'), async (actual) => ({
   ...(await actual()),
   openLinks: vi.fn(),
 }));
+vi.mock(import('../../sharing/manifests.ts'), async (actual) => ({
+  ...(await actual()),
+  missingGrants: vi.fn(),
+}));
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.mocked(deleteHousehold).mockReset().mockResolvedValue();
   vi.mocked(linksOutOfReach).mockReturnValue([]);
   vi.mocked(openLinks).mockReturnValue([]);
+  vi.mocked(missingGrants).mockReturnValue(signal([]));
   vi.mocked(ownedByOthers).mockReturnValue([]);
   vi.mocked(peopleIn).mockReturnValue([]);
 });
 
-function show(o: { calendar?: boolean; hasCalendar?: boolean } = {}) {
+function show(o: { calendar?: boolean; hasCalendar?: boolean; isOutside?: boolean } = {}) {
   const requestScope = vi.fn(async () => true);
   const app = {
     auth: { state: signal({ status: 'active' }), hasScope: () => false, requestScope },
     config: { calendar: o.calendar ?? true },
     vault: signal<OpenVault | null>(null),
   };
-  const model = { vault: signal({ name: { v: 'Stone' } }) };
+  const model = {
+    vault: signal({ name: { v: 'Stone' } }),
+    item: (id: string) => ({ id, parents: ['papers'] }),
+  };
   const vault = { app, id: 'v1', role: 'owner', model } as unknown as OpenVault;
   app.vault.value = vault;
   const choose = vi.fn(async () => {});
+  const close = vi.fn();
+  if (o.isOutside) {
+    const one = { id: 'x', itemId: 'v1', permissionId: 'eve', who: null };
+    stateOf(vault).found.value = [{ kind: 'outside', ...one }];
+  }
   mount(
     <DeleteDialog
       vault={vault}
       households={{ choose } as unknown as Households}
       hasCalendar={o.hasCalendar ?? false}
-      close={() => {}}
+      close={close}
     />,
   );
-  return { requestScope, choose };
+  return { requestScope, choose, close };
 }
 
 const said = (text: RegExp) => page.getByText(text).elements().length;
@@ -118,6 +134,31 @@ it('asks for the calendar straight from the click, and stays without it', async 
   await expectAccessible();
   await sure();
   await expect.poll(() => choose.mock.calls.length).toBe(1);
+});
+
+it('says that access ends which was given in Google Drive itself', async () => {
+  show({ isOutside: true });
+  await expect.element(page.getByText(/nobody else can open the household/)).toBeVisible();
+});
+
+it('offers to give access first to what is not here yet', async () => {
+  vi.mocked(missingGrants).mockReturnValue(signal(['a', 'b']));
+  const { close } = show();
+  await expect.element(page.getByText(/^2 items from somebody else are not here/)).toBeVisible();
+  await expectAccessible();
+  await userEvent.click(page.getByRole('button', { name: 'Give access' }));
+  expect(close).toHaveBeenCalledWith(true);
+});
+
+it('leads to the folder that somebody has their access from', async () => {
+  show();
+  const error = new GoogleError('no-access', 403, 'they have it from a folder around it');
+  vi.mocked(deleteHousehold).mockRejectedValueOnce(error);
+  await sure();
+  await expect
+    .element(page.getByRole('link', { name: 'Open that folder' }))
+    .toHaveAttribute('href', 'https://drive.google.com/drive/folders/papers');
+  await expectAccessible();
 });
 
 it('says which step it is at', async () => {

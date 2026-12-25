@@ -1,17 +1,12 @@
 import type { Messages } from '../../i18n/messages.ts';
 
 export default {
-  allow: 'Give access',
   banner: 'Items that need access',
-  failed: 'Deedbox could not get access. Check your connection and try again.',
-  given: {
-    one: 'Deedbox can open {n} more item now.',
-    other: 'Deedbox can open {n} more items now.',
-  },
   goHome: 'Go to Home',
   help: 'Other ways',
   need: { one: '{n} item needs access.', other: '{n} items need access.' },
   needWhy: 'Google lets Deedbox open what somebody else has added only after you pick it once.',
+  nothingHelp: 'If the window was empty or did not open, try “Other ways”.',
   nothingToOpen: 'Nothing to open',
   nothingToOpenHelp:
     'In Google Drive, select documents of your household, right-click them and choose “Open with”, then “Deedbox”.',

@@ -9,6 +9,7 @@ import { SignedIn } from '../../shell/SignedIn.tsx';
 import { SignIn } from '../../shell/SignIn.tsx';
 import { sameEmail } from '../../sharing/address.ts';
 import { placesOf } from '../../sharing/places.ts';
+import { t as tSharing } from '../../sharing/strings.ts';
 import { SwitchAccount } from '../../sharing/SwitchAccount.tsx';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -204,7 +205,7 @@ function Steps(p: { manifestId: string; email: string; invitedAs: string | undef
   };
   const notice = problem && (
     <Banner tone={problem === 'failed' ? 'danger' : 'warn'}>
-      <p>{problem === 'failed' ? t('failed') : t('nothingChosen')}</p>
+      <p>{problem === 'failed' ? t('failed') : tSharing('nothingChosen')}</p>
     </Banner>
   );
   const name = invitation?.ref.name;

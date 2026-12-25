@@ -25,6 +25,8 @@ export default {
   cancel: 'Cancel',
   cannotShare:
     'Google Drive does not let you decide who has access. Ask the owner, or look at the members in Google Drive.',
+  cannotShareDrive:
+    'Google Drive does not let you decide who has access. A manager of the shared drive can change that in its settings, with “Allow Content managers to share folders”.',
   change: 'Change access',
   changed: 'The access of {name} is up to date.',
   changeFailed: 'The access could not be changed completely. Try again.',
@@ -35,6 +37,10 @@ export default {
   denied: 'Google does not allow this. Try it in Google Drive.',
   didNotWork: 'That did not work. Try again.',
   done: 'Done',
+  driveRefuses:
+    'Google does not allow this address in the shared drive. Its rules may keep out people from outside the organisation. Try Partial access, or keep the household in My Drive.',
+  driveRights:
+    'You are not allowed to share folders of this shared drive. A manager of the drive can change that in its settings, with “Allow Content managers to share folders”.',
   edit: 'Can edit',
   email: 'Email address',
   emailHelp: 'The address of their Google Account.',
@@ -77,7 +83,7 @@ export default {
   mailFailed:
     'They have access, but Google could not send the email to {email}. Send them this link yourself.',
   mailNote:
-    'Google sends them one email. It names the shared folder and has the link with which they join.',
+    'Google sends them one email. It names one of the shared folders or documents and has the link with which they join.',
   members: 'Members',
   menu: 'Actions for {name}',
   missing: '{name} has no access to {place} any more',
@@ -113,6 +119,20 @@ export default {
     'Google does not let Deedbox end this access. Remove them in Google Drive, then here again.',
   removeFailed: 'They could not be removed completely. Try again.',
   removeLegacy: 'They stay named in Legacy access. You can change that there.',
+  removeLinks: {
+    one: '{n} share link that they made ends as well.',
+    other: '{n} share links that they made end as well.',
+  },
+  removeLinksStay: {
+    one: '{n} share link that they made goes on working until you give Deedbox access to its copy.',
+    other:
+      '{n} share links that they made go on working until you give Deedbox access to the copies.',
+  },
+  removeMissing: {
+    one: '{n} item from {name} needs access before you can see it. Give access now, or later with the message at the top.',
+    other:
+      '{n} items from {name} need access before you can see them. Give access now, or later with the message at the top.',
+  },
   removeNow: 'Their access in Google Drive ends at once.',
   removePending: 'They were never let into the shared drive, so this only takes them off the list.',
   removeStays: 'What they have added to the household stays.',

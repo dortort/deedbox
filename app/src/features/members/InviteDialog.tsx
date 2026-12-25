@@ -66,7 +66,7 @@ export default function InviteDialog(p: {
     try {
       setInvited(await invite(v, { email, role, scope, expiresAt, pageId }));
     } catch (error) {
-      setFailed(failureOf(error, t('inviteFailed')).text);
+      setFailed(failureOf(v, error, t('inviteFailed'), role).text);
       throw error;
     }
   };

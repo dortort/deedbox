@@ -1,10 +1,11 @@
 import type { VNode } from 'preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { accept, acceptedAs, endOutside } from '../../sharing/drift.ts';
 import { driftOf } from '../../sharing/drift/state.ts';
 import type { Finding } from '../../sharing/drift/state.ts';
 import { changeMember, removeMember } from '../../sharing/members.ts';
 import { rosterOf } from '../../sharing/roster.ts';
+import { focusHeading } from '../../shell/Screen.tsx';
 import { toast } from '../../shell/toasts.tsx';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
@@ -60,14 +61,21 @@ function whoIs(finding: Extract<Finding, { kind: 'outside' }>): string {
 
 export function Findings({ vault: v }: { vault: OpenVault }): VNode | null {
   const findings = driftOf(v).value;
+  const listRef = useRef<HTMLUListElement>(null);
   if (findings.length === 0) return null;
+  // The button that had the focus goes with its finding, and the card with the last one.
+  const onDone = (id: string) => {
+    const left = driftOf(v).peek();
+    if (left.length === 0) focusHeading(document.querySelector('main h1'));
+    else if (!left.some((finding) => finding.id === id)) listRef.current?.focus();
+  };
   return (
     <Card title={t('findings')}>
       <p class={styles.muted}>{t('findingsHelp')}</p>
-      <ul class={styles.findings}>
+      <ul ref={listRef} tabIndex={-1} class={styles.findings}>
         {findings.map((finding) => (
           <li key={finding.id}>
-            <Row vault={v} finding={finding} />
+            <Row vault={v} finding={finding} onDone={() => onDone(finding.id)} />
           </li>
         ))}
       </ul>
@@ -75,7 +83,7 @@ export function Findings({ vault: v }: { vault: OpenVault }): VNode | null {
   );
 }
 
-function Row(p: { vault: OpenVault; finding: Finding }): VNode {
+function Row(p: { vault: OpenVault; finding: Finding; onDone: () => void }): VNode {
   const { finding, vault: v } = p;
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -89,9 +97,10 @@ function Row(p: { vault: OpenVault; finding: Finding }): VNode {
     try {
       await work();
       toast(done);
+      p.onDone();
     } catch (error) {
       console.warn(error);
-      const { isDenied, text } = failureOf(error, t('didNotWork'));
+      const { isDenied, text } = failureOf(v, error, t('didNotWork'));
       setProblem(isDenied ? denied : text);
     }
     setBusy(null);

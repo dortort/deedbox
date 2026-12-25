@@ -12,7 +12,7 @@ export function FormDialog(p: {
   size?: 'small' | 'medium' | 'large';
   submit: string;
   /** Said when `onSubmit` rejects. */
-  failed: string;
+  failed: ComponentChildren;
   /** Marks what is missing and gives false when the form cannot be saved as it is. */
   validate?: () => boolean;
   onSubmit: () => Promise<void>;
