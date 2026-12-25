@@ -31,4 +31,5 @@ Status: accepted, 2026-12-24. Verification: **confirmed by documentation**.
 ## Consequences
 
 - Self-hosting households must choose an External project, not Personal mode, which allows one account.
+- Live check: a search for an address with a plus, the rate limits, and the consent screen of the restricted scope.
 - Open: whether Google would waive the yearly security assessment for an app with no server.
