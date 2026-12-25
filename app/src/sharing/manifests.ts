@@ -203,7 +203,9 @@ export async function createManifest(
   member: Member,
 ): Promise<string> {
   const { app } = v;
-  const before = manifests(v).find(({ doc }) => doc.memberId === memberId)?.item.id;
+  // One without a role belongs to an access that has ended, and an earlier invitation leads to it.
+  const isTheirs = ({ doc }: { doc: ManifestDoc }) => doc.memberId === memberId && !!doc.role.v;
+  const before = manifests(v).find(isTheirs)?.item.id;
   const fileId = before ?? member.manifestId ?? (await app.drive.ids(1))[0] ?? '';
   const ref: DocRef = {
     fileId,
@@ -233,6 +235,30 @@ export async function createManifest(
   const now = app.clock.now() + app.http.serverOffset();
   await grantWithExpiry(app.drive, fileId, permission, member.expiresAt, now);
   return fileId;
+}
+
+/**
+ * Ends the list of somebody whose access has ended. Only its owner can put it in the trash, so
+ * anybody else empties it.
+ */
+export async function endManifest(v: OpenVault, manifestId: string): Promise<void> {
+  const item = v.model.item(manifestId);
+  if (!item) return;
+  if (item.capabilities.canTrash) {
+    await v.feed.ingest([await v.app.drive.update(manifestId, { trashed: true })]);
+  } else if (item.capabilities.canEdit) {
+    await v.docs.edit<ManifestDoc>({ fileId: manifestId }, (e, current) => {
+      if (current?.role.v) e.del(['role']);
+      for (const id of Object.keys(live(current?.items ?? {}))) e.del(['items', id]);
+    });
+  }
+}
+
+/** The lists made for one person, or with null those that have been ended but are still there. */
+export function manifestsOf(v: OpenVault, memberId: string | null): DriveItem[] {
+  return manifests(v)
+    .filter(({ doc }) => (memberId === null ? !doc.role.v : doc.memberId === memberId))
+    .map(({ item }) => item);
 }
 
 /** Adds what this person has made to their own list, which whoever manages the household watches. */
