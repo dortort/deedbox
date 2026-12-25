@@ -6,6 +6,7 @@ import { Checkbox } from './Checkbox.tsx';
 import { Combobox } from './Combobox.tsx';
 import type { ComboboxProps } from './Combobox.tsx';
 import { DateInput } from './DateInput.tsx';
+import { RadioCards } from './RadioCards.tsx';
 import { Select } from './Select.tsx';
 import { TextArea } from './TextArea.tsx';
 import { TextInput } from './TextInput.tsx';
@@ -73,6 +74,22 @@ it('Checkbox toggles from its label', async () => {
   await expect
     .element(page.getByRole('checkbox', { name: 'Archived' }))
     .toHaveAccessibleDescription('Hidden from lists');
+});
+
+it('RadioCards is one named group, with the explanations in it', async () => {
+  const onChange = vi.fn();
+  const options = [
+    { value: 'all', label: 'All', help: 'Everything there is' },
+    { value: 'some', label: 'Some', help: 'What you choose' },
+  ] as const;
+  const root = mount(
+    <RadioCards legend="Access" value="all" options={options} onChange={onChange} />,
+  );
+  const group = page.getByRole('group', { name: 'Access' });
+  await expect.element(group.getByRole('radio', { name: /^All/ })).toBeChecked();
+  await userEvent.click(group.getByText('What you choose'));
+  expect(onChange).toHaveBeenLastCalledWith('some');
+  await expectAccessible(root);
 });
 
 it('DateInput keeps the stored date while a new one is half typed', async () => {

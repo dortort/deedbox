@@ -7,6 +7,7 @@ import { Button, buttonClass } from '../ui/Button.tsx';
 import { Checkbox } from '../ui/Checkbox.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Spinner } from '../ui/Spinner.tsx';
+import { RadioCards } from '../ui/RadioCards.tsx';
 import { onlyReads } from '../vault/sharedDrive.ts';
 import type { HouseholdPlace } from '../vault/sharedDrive.ts';
 import { t } from './strings.ts';
@@ -53,25 +54,17 @@ export function KeepWhere(p: {
   disabled: boolean;
   onChange: (inDrive: boolean) => void;
 }): VNode {
-  const option = (inDrive: boolean, label: string, help: string) => (
-    <label class={styles.option}>
-      <input
-        type="radio"
-        name="where"
-        checked={p.inDrive === inDrive}
-        disabled={p.disabled}
-        onChange={() => p.onChange(inDrive)}
-      />
-      <strong>{label}</strong>
-      <span class={styles.muted}>{help}</span>
-    </label>
-  );
   return (
-    <fieldset class={styles.options}>
-      <legend>{t('where')}</legend>
-      {option(false, t('whereMine'), t('whereMineHelp'))}
-      {option(true, t('whereDrive'), t('whereDriveHelp'))}
-    </fieldset>
+    <RadioCards
+      legend={t('where')}
+      value={p.inDrive ? 'drive' : 'mine'}
+      disabled={p.disabled}
+      options={[
+        { value: 'mine', label: t('whereMine'), help: t('whereMineHelp') },
+        { value: 'drive', label: t('whereDrive'), help: t('whereDriveHelp') },
+      ]}
+      onChange={(where) => p.onChange(where === 'drive')}
+    />
   );
 }
 
