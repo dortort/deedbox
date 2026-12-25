@@ -609,7 +609,8 @@ describe('an export ends as a whole', () => {
   });
 
   async function untilOneIsOnItsWay(signal?: AbortSignal) {
-    const v = await open();
+    const sent: string[] = [];
+    const v = await open(household, { before: (r) => void sent.push(r.url) });
     // Opening goes on to read the preferences by itself, and that is no request of the export.
     await vi.waitFor(
       () => expect(prefsOf(v.app).value.value?.vaults?.[v.id]).toBeDefined(),
@@ -624,26 +625,28 @@ describe('an export ends as a whole', () => {
     })();
     drain.catch(() => {});
     await vi.waitFor(() => expect(isAsked).toBe(true), 30_000);
-    return { drain, reader };
+    return { drain, reader, sent };
   }
 
-  async function expectSilence(): Promise<void> {
-    const asked = w.google.requests.length;
+  /** `stop` itself must not send anything either, so what was sent is counted before it. */
+  async function expectSilence(sent: string[], stop: () => Promise<void>): Promise<void> {
+    const before = [...sent];
+    await stop();
     await settle();
-    expect(w.google.requests).toHaveLength(asked);
+    expect(sent).toEqual(before);
   }
 
   it('and at once when it is cancelled', async () => {
     const stopping = new AbortController();
-    const { drain } = await untilOneIsOnItsWay(stopping.signal);
-    stopping.abort(new Error('enough'));
-    await expect(drain).rejects.toThrow('enough');
-    await expectSilence();
+    const { drain, sent } = await untilOneIsOnItsWay(stopping.signal);
+    await expectSilence(sent, async () => {
+      stopping.abort(new Error('enough'));
+      await expect(drain).rejects.toThrow('enough');
+    });
   });
 
   it('and at once when nobody reads it any more, as on a full disk', async () => {
-    const { reader } = await untilOneIsOnItsWay();
-    await reader.cancel();
-    await expectSilence();
+    const { reader, sent } = await untilOneIsOnItsWay();
+    await expectSilence(sent, () => reader.cancel());
   });
 });
