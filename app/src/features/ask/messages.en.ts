@@ -1,3 +1,5 @@
+import type { Messages } from '../../i18n/messages.ts';
+
 export default {
   title: 'Ask',
   command: 'Ask: {query}',
@@ -104,4 +106,4 @@ export default {
   askCover: 'What is covered by {title}?',
   askFile: 'What are the main points of {name}?',
   askChecklist: 'Make a checklist of the documents I still have to find.',
-} as const;
+} as const satisfies Messages;
