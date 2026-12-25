@@ -30,6 +30,10 @@ export function ScreenMark(p: { id: string; title: string }): VNode {
       scrollTo(0, 0);
     }
     lastRef.current = id;
+    return () => {
+      // The same screen can come back in another frame, once a household has opened.
+      if (document.activeElement?.closest('main')) lastRef.current = '';
+    };
   }, [id, lastRef]);
   return <></>;
 }
