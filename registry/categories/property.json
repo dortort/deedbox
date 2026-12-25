@@ -710,7 +710,7 @@
     {
       "id": "property.utility-bill",
       "label": "Utility bill",
-      "pageTypes": ["property.real-estate"],
+      "pageTypes": ["property.real-estate", "contacts.company"],
       "hints": ["electricity bill", "water bill", "gas bill", "meter reading", "kilowatt hours"],
       "anchors": ["(electricity|water|gas|utility) bill"]
     },

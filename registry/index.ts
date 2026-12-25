@@ -17,6 +17,8 @@ export interface PageType {
   group?: string;
   hints: string[];
   fields: FieldDef[];
+  /** What a bill says about the service account it belongs to. Only types that hold accounts have it. */
+  account?: FieldDef[];
   expects: string[];
   folders?: string[];
   slots?: { id: string; folder: string; accepts: string[] }[];

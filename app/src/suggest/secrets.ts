@@ -5,7 +5,8 @@ import { readTags } from '../vault/tags.ts';
 
 type Field = Suggestion['fields'][number];
 
-const bare = (text: string) =>
+/** The letters and digits alone, by which two spellings of one number are the same. */
+export const bare = (text: string) =>
   text
     .normalize('NFKC')
     .replaceAll(/[^\p{L}\p{N}]/gu, '')

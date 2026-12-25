@@ -71,3 +71,39 @@ it('proposes a company for an institution once', async () => {
   expect(second.institution).toBeNull();
   expect(second.connections).toEqual([companyId]);
 });
+
+const bill = (text: string): DocText => ({
+  truncated: false,
+  pages: [{ n: 1, from: 'text', text }],
+});
+const POWER = `Your electricity bill
+Bill date 12 May 2027
+Account number 99 1234 5678
+Amount due 48.20`;
+
+it('reads from a bill what service it is for, and the number of the account', async () => {
+  const v = await household();
+  const found = await suggestLocal(v, bill(`Octopus Energy\n${POWER}`), 'scan.pdf');
+  // No home is named, and the company is.
+  expect(found).toMatchObject({
+    docType: 'property.utility-bill',
+    pageType: 'contacts.company',
+    institution: 'Octopus Energy',
+  });
+  expect(found.fields).toEqual([
+    expect.objectContaining({ key: 'serviceType', value: 'Electricity', quote: 'electricity' }),
+    expect.objectContaining({ key: 'accountNumber', value: '99 1234 5678', sensitive: true }),
+  ]);
+  const other = await suggestLocal(v, RENEWAL, 'scan.pdf');
+  expect(other.fields.map(({ key }) => key)).not.toContain('serviceType');
+});
+
+it('reads the account also when a bill is taken for one of a home', async () => {
+  const v = await household();
+  const address = { lines: ['4 Mill Lane'], city: '', region: '', postcode: '', country: '' };
+  const type = 'property.real-estate';
+  const home = await createPage(v, { type, title: 'Home', fields: { address } });
+  const found = await suggestLocal(v, bill(`4 Mill Lane\n${POWER}`), 'scan.pdf');
+  expect(found).toMatchObject({ pageType: type, pageId: home });
+  expect(found.fields.map(({ key }) => key)).toEqual(['serviceType', 'accountNumber']);
+});

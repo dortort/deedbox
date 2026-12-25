@@ -61,6 +61,10 @@ export function institutionIn(text: string): Mention | null {
   return most?.mention ?? null;
 }
 
+/** So that British Gas is not taken for a bill for gas. Every other word stays where it is. */
+export const withoutInstitutions = (text: string): string =>
+  plain(text).replaceAll(NAMES, (name) => ' '.repeat(name.length));
+
 const keysOf = ({ name, aliases }: Institution) => [name, ...aliases].map(nameKey);
 
 /** The company record of an institution, under whichever of its names. */
