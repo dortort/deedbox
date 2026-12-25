@@ -5,6 +5,7 @@ import type { Account, AuthState } from '../google/auth.ts';
 import type { DriveItem } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import type { CachedItem, Session } from '../store/cache.ts';
+import type { Member } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { cachedRef, createHouseholds, householdName } from './households.ts';
 import type { Households } from './households.ts';
@@ -110,6 +111,14 @@ describe('after sign-in', () => {
   });
 });
 
+it('does not offer a household that the person has left', async () => {
+  const { app, households } = setup({ found: [{ ...ref('v1'), left: true }, ref('v2')] });
+  await settled(households, 'open');
+  expect(app.vault.value?.id).toBe('v2');
+  await households.choose();
+  expect(households.phase.value).toEqual({ kind: 'choose', vaults: [ref('v2')] });
+});
+
 describe('from the cache', () => {
   it('opens without asking Drive which households there are', async () => {
     const { app, households, vaults } = setup({
@@ -194,7 +203,7 @@ describe('creating', () => {
   it('after a failure picks up what was left in Drive instead of making a second one', async () => {
     const { app, households, vaults } = setup({ found: [ref('old', 'Stone'), ref('other')] });
     await settled(households, 'choose');
-    households.startCreating();
+    await households.startCreating();
     vaults.createVault.mockRejectedValueOnce(new Error('connection'));
     await expect(households.create('Stone')).rejects.toThrow('connection');
     expect(households.phase.value.kind).toBe('create');
@@ -212,6 +221,29 @@ describe('creating', () => {
     await households.create('Stone');
     expect(vaults.createVault).toHaveBeenCalledTimes(2);
     expect(app.vault.value?.id).toBe('new');
+  });
+
+  it('does not take what was left in one place for the household in another', async () => {
+    const { app, households, vaults } = setup();
+    await settled(households, 'create');
+    vaults.createVault.mockRejectedValueOnce(new Error('refused'));
+    const members = { bob: { email: bob.email } as Member };
+    const place = { parentId: 'folder', members };
+    await expect(households.create('Stone', place)).rejects.toThrow('refused');
+    expect(vaults.createVault).toHaveBeenLastCalledWith(app, { name: 'Stone', ...place });
+    vaults.findVaults.mockResolvedValueOnce([ref('half', 'Stone')]);
+    await households.create('Stone');
+    expect(vaults.createVault).toHaveBeenLastCalledWith(app, { name: 'Stone' });
+    expect(app.vault.value?.id).toBe('new');
+  });
+
+  it('starts from an open household, which is closed, and knows the others', async () => {
+    const { app, households, stops } = setup({ found: [ref('v1')] });
+    await settled(households, 'open');
+    await households.startCreating();
+    expect(households.phase.value).toEqual({ kind: 'create', vaults: [ref('v1')] });
+    expect(app.vault.value).toBeNull();
+    expect(stops).toEqual(['v1']);
   });
 
   it('uses the folder that Drive’s New menu named, also when a household is cached', async () => {

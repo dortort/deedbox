@@ -76,7 +76,7 @@ function HouseholdList(p: { vaults: readonly VaultRef[] }): VNode {
 function CreateAnother(): VNode {
   const households = useHouseholds();
   return (
-    <Button icon="add" onClick={() => households.startCreating()}>
+    <Button icon="add" onClick={() => void households.startCreating()}>
       {t('createAnother')}
     </Button>
   );
