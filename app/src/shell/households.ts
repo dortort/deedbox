@@ -194,15 +194,17 @@ export function createHouseholds(
     if (!v) return undefined;
     // The household no longer says what it is called once it is out of reach.
     const name = untracked(() => householdName(v));
-    let checked = false;
+    let asking = false;
     return effect(() => {
-      // Without a connection it is asked again after the next poll that works.
-      if (checked || !seemsLost(v) || v.feed.status.value !== 'idle') return;
-      checked = true;
-      follow(v, name).catch((error: unknown) => {
-        checked = false;
-        console.warn(error);
-      });
+      // Drive can be behind, or out of reach. It is then asked again after the next poll that works.
+      const isLost = seemsLost(v) && v.feed.status.value === 'idle';
+      if (asking || !isLost) return;
+      asking = true;
+      follow(v, name)
+        .catch((error: unknown) => console.warn(error))
+        .finally(() => {
+          asking = false;
+        });
     });
   });
 
