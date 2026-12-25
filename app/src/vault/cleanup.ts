@@ -32,6 +32,11 @@ function markedIn({ docs, model }: OpenVault, record: DriveItem): DriveItem[] {
   const folder = top === undefined ? undefined : model.item(top);
   const tags = readTags(folder?.appProperties);
   if (!folder || tags?.kind !== 'page' || tags.id !== pageId) return [];
+  // Somebody who can only edit a document in the folder could pass it off as the record.
+  const claims = model.items('record').filter((one) => readTags(one.appProperties)?.id === pageId);
+  const mayOpen = new Set(folder.permissionIds);
+  const isOfAll = record.permissionIds?.every((id) => mayOpen.has(id)) ?? true;
+  if (claims[0]?.id !== record.id || !isOfAll) return [];
   const isOwn = (item: DriveItem) => item === folder || isWithin(model, item, folder.id);
   const marks = Object.keys(live(docs.get<PageDoc>(record.id)?.removed ?? {}));
   return marks.flatMap((id) => {

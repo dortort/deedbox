@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { seedVault } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
+import { trashRemoved } from '../vault/cleanup.ts';
 import type { LinksDoc, ScopeItem, ShareLink, VaultDoc } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { createPage } from '../vault/ops/pages.ts';
@@ -151,5 +152,24 @@ it.each(['as it is', 'tagged as a copy'])(
     expect(w.file('Home/Passwords/Safe/codes.pdf')?.id).toBe(codes);
     expect(await w.canOpen(bob, codes)).toBe(true);
     expect(w.json<LinksDoc>('Home/_system/links.json').links['x']?.v?.status).toBe('ended');
+  },
+);
+
+it.each(['beside the record', 'without the record'])(
+  'is no record that has its folder trashed: %s',
+  async (how) => {
+    const policy = idOf('Insurance/House/policy.pdf');
+    await inviteBob('partial', { kind: 'file', id: policy, access: 'edit' });
+    if (how === 'without the record') {
+      await v.app.drive.delete(idOf('Insurance/House/page.json'));
+    }
+    const { retag } = await asBob();
+    const folder = idOf('Insurance/House');
+    const removed = { [folder]: { v: true, t: OLD, by: bob.permissionId } };
+    const tags = { [TAG.kind]: 'record', [TAG.id]: 'house' };
+    await retag(policy, tags, { schema: 1, kind: 'page', id: 'house', removed });
+    const later = await w.open(ann, ref);
+    await trashRemoved(later, new AbortController().signal);
+    expect(w.google.files.get(folder)?.trashed).toBe(false);
   },
 );
