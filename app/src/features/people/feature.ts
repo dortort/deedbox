@@ -1,3 +1,4 @@
+import type { App } from '../../app.ts';
 import { defineFeature } from '../../feature.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { navigate } from '../../shell/router.ts';
@@ -6,8 +7,15 @@ import { canConvert } from './convert.ts';
 import { offersFolders } from './folders.ts';
 import { t } from './strings.ts';
 
+/** For what the shell asks without saying of which household. */
+let app: App | null = null;
+
 export default defineFeature({
   id: 'people',
+  start(started) {
+    app = started;
+    return () => (app = null);
+  },
   routes: [
     {
       path: '/contacts/import',
@@ -20,6 +28,10 @@ export default defineFeature({
       id: 'people.import',
       title: () => t('importTitle'),
       keywords: 'vcard vcf address book',
+      when: () => {
+        const vault = app?.vault.value;
+        return vault ? canAddTo(vault, 'contacts') : false;
+      },
       run: () => navigate('/contacts/import'),
     },
   ],
