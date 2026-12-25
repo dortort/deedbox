@@ -79,6 +79,13 @@ export function markLeft(app: App, vaultId: string): Promise<void> {
   return prefsOf(app).edit((e) => e.set(['ui', leftKey(vaultId)], true));
 }
 
+/** For whoever follows an invitation again. Opening it says so only on a device without a copy. */
+export async function markReturned(app: App, vaultId: string): Promise<void> {
+  const prefs = prefsOf(app);
+  if (!hasLeft(await prefs.load(), vaultId)) return;
+  await prefs.edit((e) => e.del(['ui', leftKey(vaultId)]));
+}
+
 /**
  * The households this person can open, the one opened last first. The ones they have left are among
  * them, for whoever follows an invitation again.
