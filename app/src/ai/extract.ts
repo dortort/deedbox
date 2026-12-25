@@ -6,7 +6,7 @@ import { findAll, validate } from '@deedbox/registry/validators.ts';
 import { isDate, today } from '../core/dates.ts';
 import { messages } from '../i18n/messages.ts';
 import type { DocText, Suggestion, SuggestWithModel } from '../pipeline/types.ts';
-import { readableFields, SERVICE } from '../suggest/accounts.ts';
+import { accountFields, readableFields, SERVICE } from '../suggest/accounts.ts';
 import { findPlace } from '../suggest/local.ts';
 import { holdsSecret, secretsIn } from '../suggest/secrets.ts';
 import en from './messages.en.ts';
@@ -81,7 +81,7 @@ function keepLocal(local: Suggestion, type: PageType, read: Field[]): Field[] {
  * them.
  */
 function secretsOf(reading: Reading, type: PageType | undefined, fields: Field[]): string[] {
-  const defs = type ? readableFields(type) : [];
+  const defs = [...(type ? readableFields(type) : []), ...accountFields];
   const isSensitive = (key: string) => defs.some((def) => def.key === key && def.sensitive);
   return secretsIn([
     ...fields.filter(({ sensitive }) => sensitive).map(({ value }) => value),
@@ -175,7 +175,8 @@ export const suggestWithModel: SuggestWithModel = async (ai, v, text, local, sig
   const type = pageType(typeId ?? local.pageType ?? '');
   const isSameType = type === undefined || type.id === local.pageType;
   const all = type ? keepLocal(local, type, readFields(reading, type, text.pages)) : local.fields;
-  const secrets = secretsOf(reading, type, all);
+  // What was found stays secret, also where the type that the model chose has no field for it.
+  const secrets = secretsOf(reading, type, [...local.fields, ...all]);
   // It becomes the name of an account and of its folder, which nothing covers.
   const fields = all.filter(
     ({ key, value }) =>
