@@ -50,7 +50,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `shell/` | Frame, router, `Crumb.tsx` (the link above a heading), dialogs, toasts, sign-in, create household | M0 |
 | `ai/types.ts`, `pipeline/types.ts` | Contracts for M3 | M0 |
 | `checks/` | Probe contract and runner; probes sit beside the code they check as `*.probe.ts` | M2 |
-| `uploads/` | Upload queue | M2 |
+| `uploads/` | Upload queue; `dest.ts` (M6) | M2 |
 | `preview/` | `<Preview>` and `loadPdf()` | M2 |
 | `vcard/` | Reads vCard 2.1, 3.0 and 4.0, writes 3.0 | M2 |
 | `household/` | `access.ts` (M5), `delete.ts`, `rename.ts` | M2 |
@@ -63,6 +63,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `reminders/` | `auto.ts` rules (M3), `schedule.ts` due dates, `open.ts` what a record still reminds of, `autoJob.ts` automatic reminders, Calendar mirror | M3, M4 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
+| `scan/` | `scanner.ts` (the worker that finds a page in a photo and straightens it), `assemble.ts` (one PDF of the pages), `draft.ts` (the pages of a household's unfinished scan) | M6 |
 | `features/<name>/` | Screens and registration | M2 to M6 |
 
 A file is owned by one work package per milestone. A later milestone may take it over; `plan.json` says who. A file no package owns is a foundation file. A package that needs one changed stops, puts that change and its test in one commit scoped `foundation` (`feat(foundation): ...`), and hands it to the orchestrator, who lands it on the milestone branch for everyone to rebase on.
@@ -165,11 +166,13 @@ Query contracts, used in place of importing another feature:
 
 - `/c/:category?new=`: a record type of that category. The dialog for a new record opens and asks for its name.
 - `/add?page=&folder=&slot=&docType=`: no `page` means the Inbox.
-- `/scan?page=&folder=&slot=&replace=`: `replace` is the file ID a new scan takes the place of.
+- `/scan?page=&folder=&slot=&docType=&replace=`: like `/add`. `replace` is the file ID a new scan takes the place of, and then the others do not count.
 - `/f/:fileId?page=`: the page of a PDF to open at, from 1.
 - `/search?q=`: the words to search for.
 - `/activity?page=&by=&kind=`: a page ID, a member ID and a kind of `features/activity/list.ts`, or `opened` for the private view history. The Home tab reads the same.
 - `/people?invite=`: opens the dialog for an invitation.
+
+`uploads/dest.ts` reads and writes the part that says where files go (`destOf`, `queryOf`) and tells who may add there (`mayAdd`).
 
 The router matches literal segments before parameters. `navigate(path, { replace })`, `route` (signal) and `<Link href>` come from `shell/router.ts`.
 
