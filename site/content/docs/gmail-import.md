@@ -36,7 +36,7 @@ Dots in a Gmail address make no difference, as in Gmail itself.
 ## How far to look back
 
 - **One year** or **Two years** begins with the mail of that time and then goes on with new mail.
-- **Between two dates** imports the mail of these days only.
+- **Between two dates** imports the mail of these days only. Once that is done, Home does not offer another import.
 - **New mail only** begins when you save.
 
 If you change the rules, Deedbox looks through the whole time again. It does not import a document a second time.
@@ -82,6 +82,6 @@ Select **Remove…** below the account. Deedbox forgets the rules and the addres
 
 ## If something is not right
 
-- **A mail is missing.** Check that its sender fits your rules, that it is recent enough and that a PDF is attached. A link to a document is not enough. Deedbox does not look in the spam folder or the trash of Gmail.
+- **A mail is missing.** Check that its sender fits your rules, that it is recent enough and that a PDF is attached. A link to a document is not enough. Deedbox does not look in the spam folder or the trash of Gmail. If you take a mail out of them, the next import finds it, unless it is more than 30 days older than your newest mail that Deedbox has looked at. For older ones, save the rules again.
 - **Google refuses to give any mail.** Whoever hosts your copy of Deedbox has to turn on the Gmail API.
 - **Google warns that it has not checked the app.** This is expected on a copy that somebody hosts for the family. Go on only if you know who hosts it.

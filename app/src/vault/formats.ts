@@ -247,9 +247,12 @@ export interface GmailSettings {
 
 /** How far the last import came, and what it found. */
 export interface GmailRun {
-  /** The rules it followed. With others, `seenTo` says nothing. */
+  /** The rules it followed. With others, `seenTo` and `seen` say nothing. */
   version: string;
-  seenTo: { id: string; at: number } | null;
+  /** When the newest mail arrived that was looked at. */
+  seenTo: number | null;
+  /** The mails of the last weeks before that which were looked at. */
+  seen: string[];
   at: string;
   /** Mails it did not get to. */
   left: number;
