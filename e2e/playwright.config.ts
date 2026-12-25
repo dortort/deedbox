@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import type { Options } from './support/fixtures.ts';
 
 const popups = { launchOptions: { ignoreDefaultArgs: ['--disable-popup-blocking'] } };
-const elsewhere = /@selfhosted/;
+const elsewhere = /@selfhosted|@extension/;
 
 export default defineConfig<object, Options>({
   testDir: './specs',
@@ -31,6 +31,12 @@ export default defineConfig<object, Options>({
       name: 'selfhosted',
       grep: /@selfhosted/,
       use: { ...devices['Desktop Chrome'], ...popups, dist: 'dist-full' },
+    },
+    {
+      // Its specs start a browser of their own, because only a whole Chromium runs extensions.
+      name: 'extension',
+      grep: /@extension/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
     {
       name: 'webkit',
