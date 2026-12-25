@@ -1,6 +1,7 @@
 import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { build } from 'vite';
+import { buildExtension } from '../extension/build.ts';
 import { buildSite } from '../site/build.ts';
 import { FULL_BUILD, applyEnv } from './env.ts';
 import { readText, root, sri, walk } from './lib.ts';
@@ -93,11 +94,12 @@ async function buildApp(outDir: string): Promise<void> {
   await buildServiceWorker(appDir);
 }
 
-function writeReleaseNotes(): void {
+async function buildMeta(): Promise<void> {
   const meta = join(root, 'dist-meta');
   rmSync(meta, { recursive: true, force: true });
   mkdirSync(meta);
   const version = process.env['VITE_VERSION'] ?? '';
+  await buildExtension(meta, version);
   if (!/^v\d+\.\d+\.\d+$/.test(version)) return;
   writeFileSync(join(meta, 'notes.md'), releaseNotes(readText(root, 'CHANGELOG.md'), version));
 }
@@ -110,6 +112,6 @@ if (import.meta.main) {
   await buildApp(outDir);
   if (!full) {
     await buildSite(outDir);
-    writeReleaseNotes();
+    await buildMeta();
   }
 }

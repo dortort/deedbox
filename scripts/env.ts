@@ -1,8 +1,9 @@
 import { join } from 'node:path';
 import { loadEnv } from 'vite';
+import { extensionId } from '../extension/manifest.ts';
 import { GMAIL_HOST } from './csp.ts';
 import type { PolicyOptions } from './csp.ts';
-import { git, root } from './lib.ts';
+import { git, readText, root } from './lib.ts';
 
 /** IDs that are plainly not the publisher's, so a leak of the publisher's into a self-hosted build shows. */
 export const FULL_BUILD: Readonly<Record<string, string>> = {
@@ -30,6 +31,7 @@ export function applyEnv(overrides: Readonly<Record<string, string>> = {}): void
     Object.fromEntries(given),
     overrides,
   );
+  process.env['VITE_EXTENSION_ID'] ||= extensionId(readText(root, 'extension/key.pub'));
   process.env['VITE_VERSION'] ||= git('describe', '--tags', '--always', '--match', 'v*');
 }
 
