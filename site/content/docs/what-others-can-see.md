@@ -15,7 +15,7 @@ Before you [invite somebody](/docs/sharing-with-family/), look at what they will
 | Change records, add documents | Yes | Where you chose **Can edit** |
 | Make new records | Yes | In categories you share with **Can edit** |
 | Search and Ask | Everything | Only what you share |
-| Reminders | All, in Google Calendar too | Those of the records you share, only in Deedbox |
+| Reminders | All | Those of the records you share, only in Deedbox |
 | Activity | Everything | Who last changed what they can see, and when |
 | Inbox, Readiness score, Family summary | Yes | No |
 | People, Share links | Yes | No |
@@ -42,5 +42,3 @@ You can delete such a document from the household, but not from their Google Dri
 If you change full access to partial, Deedbox goes on with the part they may still see and deletes the rest from their device.
 
 Deedbox cannot take back what somebody has downloaded, printed or written down.
-
-If they had turned on [Calendar reminders](/docs/calendar-reminders/), Google goes on sending them emails until they next open Deedbox. It then offers to delete their calendar.

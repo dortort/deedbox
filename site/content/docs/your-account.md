@@ -43,8 +43,7 @@ Deedbox then goes through these steps. If it stops halfway, for example because 
 
 1. It ends every [share link](/docs/share-links/).
 2. It ends the access of everybody else.
-3. It deletes your [reminder calendar](/docs/calendar-reminders/) for this household.
-4. It moves the folder to the trash of Google Drive.
+3. It moves the folder to the trash of Google Drive.
 
 Google deletes the folder for good after 30 days. To undo the deletion before then, open the trash in Google Drive, restore the folder and open Deedbox again. Links and the access of others do not come back: invite people again.
 
@@ -52,7 +51,6 @@ Some things only other people can end. The dialog lists what applies to you:
 
 - **Documents that belong to somebody else** stay in their Google Drive. Google only lets the owner of a file delete it.
 - **A link that somebody else made** can go on working if Deedbox cannot open the copy. Ask that person to end it first.
-- **Calendars of other people** go on sending them emails until they next open Deedbox, which then offers to delete them.
 
 In a shared drive, Google may not let Deedbox remove the members of the drive. Remove them in Google Drive.
 
