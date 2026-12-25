@@ -13,6 +13,7 @@ import { createPage } from '../vault/ops/pages.ts';
 import { checkDrift, endExpired } from './drift.ts';
 import { createLink, expireLinks, linksOf } from './links.ts';
 import { listed, missingGrants, missingOf, reconcileManifests } from './manifests.ts';
+import { isFromAround } from './members/access.ts';
 import { changeMember, invite, removeMember } from './members.ts';
 import type { NewInvitation } from './members.ts';
 import { putMember, rosterOf } from './roster.ts';
@@ -64,7 +65,7 @@ async function rights(person: FakeUser, name: string): Promise<'none' | 'view' |
   const { capabilities } = (await answer.json()) as { capabilities: { canEdit: boolean } };
   return capabilities.canEdit ? 'edit' : 'view';
 }
-const all = async (person: FakeUser) => ({
+const rightsOf = async (person: FakeUser) => ({
   home: await rights(person, 'vault.json'),
   tax: await rights(person, 'w2.pdf'),
   will: await rights(person, 'will.pdf'),
@@ -106,10 +107,10 @@ describe('in My Drive', () => {
   };
 
   it('invites somebody to all of it, with one email that leads to their list', async () => {
-    expect(await all(bob)).toEqual(NONE);
+    expect(await rightsOf(bob)).toEqual(NONE);
     const { joinUrl, emailFailed } = await invite(v, to(bob));
     expect(emailFailed).toBe(false);
-    expect(await all(bob)).toEqual({ home: 'edit', tax: 'edit', will: 'edit' });
+    expect(await rightsOf(bob)).toEqual({ home: 'edit', tax: 'edit', will: 'edit' });
 
     const member = saved()[bob.permissionId];
     expect(member).toMatchObject({
@@ -139,30 +140,30 @@ describe('in My Drive', () => {
     const taxes = scope('category', 'taxes');
     await invite(v, to(bob, partial(taxes, scope('page', 'will', 'edit'))));
     const { permissionId: id } = bob;
-    expect(await all(bob)).toEqual({ home: 'none', tax: 'view', will: 'edit' });
+    expect(await rightsOf(bob)).toEqual({ home: 'none', tax: 'view', will: 'edit' });
     expect(w.google.outbox).toHaveLength(1);
     expect(listedNames(bob)).toEqual(expect.arrayContaining(['w2.pdf', 'will.pdf']));
     expect(await rights(bob, `${id}.json`)).toBe('edit');
 
     await changeMember(v, id, until(partial(taxes)));
-    expect(await all(bob)).toEqual({ home: 'none', tax: 'view', will: 'none' });
+    expect(await rightsOf(bob)).toEqual({ home: 'none', tax: 'view', will: 'none' });
     expect(listedNames(bob)).toContain('w2.pdf');
     expect(listedNames(bob)).not.toContain('will.pdf');
 
     await changeMember(v, id, until(partial(scope('category', 'taxes', 'edit'))));
-    expect(await all(bob)).toEqual({ home: 'none', tax: 'edit', will: 'none' });
+    expect(await rightsOf(bob)).toEqual({ home: 'none', tax: 'edit', will: 'none' });
 
     await changeMember(v, id, { role: 'full', scope: [], expiresAt: null });
-    expect(await all(bob)).toEqual({ home: 'edit', tax: 'edit', will: 'edit' });
+    expect(await rightsOf(bob)).toEqual({ home: 'edit', tax: 'edit', will: 'edit' });
     expect(await directFor(bob)).toHaveLength(1);
     expect(w.tree(`${HOME}/_system/activity`)).toHaveLength(3);
 
     await changeMember(v, id, until(partial(scope('file', idOf('will.pdf')))));
-    expect(await all(bob)).toEqual({ home: 'none', tax: 'none', will: 'view' });
+    expect(await rightsOf(bob)).toEqual({ home: 'none', tax: 'none', will: 'view' });
     expect(await rights(bob, 'page.json')).toBe('none');
 
     expect(await removeMember(v, id)).toEqual({ stillOwns: [] });
-    expect(await all(bob)).toEqual(NONE);
+    expect(await rightsOf(bob)).toEqual(NONE);
     expect(await directFor(bob)).toEqual([]);
     expect(Object.keys(rosterOf(v))).toEqual([ann.permissionId]);
     expect(w.tree(`${HOME}/_system/access`)).toHaveLength(1);
@@ -179,10 +180,10 @@ describe('in My Drive', () => {
     await invite(v, to(bob));
     await w.share(v.app, idOf('w2.pdf'), 'writer', bob);
     await changeMember(v, bob.permissionId, until(partial(scope('page', 'will'))));
-    expect(await all(bob)).toEqual({ home: 'none', tax: 'none', will: 'view' });
+    expect(await rightsOf(bob)).toEqual({ home: 'none', tax: 'none', will: 'view' });
     await w.share(v.app, idOf('w2.pdf'), 'reader', bob);
     await removeMember(v, bob.permissionId);
-    expect(await all(bob)).toEqual(NONE);
+    expect(await rightsOf(bob)).toEqual(NONE);
   });
 
   it('ends a link that was made for somebody, together with their access', async () => {
@@ -199,7 +200,7 @@ describe('in My Drive', () => {
     await invite(v, to(bob, partial(scope('page', 'will'))));
     expect(await rights(bob, made.copyFileId)).toBe('view');
     await removeMember(v, bob.permissionId);
-    expect(await all(bob)).toEqual(NONE);
+    expect(await rightsOf(bob)).toEqual(NONE);
     expect(w.google.files.has(made.copyFileId)).toBe(false);
     const states = Object.fromEntries(linksOf(v).map(([key, { status }]) => [key, status]));
     expect(states).toEqual({ [id]: 'ended', [other.id]: 'active' });
@@ -220,7 +221,7 @@ describe('in My Drive', () => {
     w.google.grant(ann, [fileId]);
     await v.feed.poll();
     expect(await removeMember(v, bob.permissionId)).toEqual({ stillOwns: [fileId] });
-    expect(await all(bob)).toEqual(NONE);
+    expect(await rightsOf(bob)).toEqual(NONE);
     expect(await rights(bob, 'by-bob.pdf')).toBe('edit');
     expect(await rights(ann, 'by-bob.pdf')).toBe('edit');
   });
@@ -329,14 +330,34 @@ describe('in My Drive', () => {
     expect(entry()).toMatchObject({ expiresAt: at(10), enforcedBy: 'drive' });
     await changeMember(v, id, until(partial(scope('page', 'will')), at(20)));
     await w.clock.advance(11 * MINUTE);
-    expect(await all(bob)).toMatchObject({ will: 'view' });
+    expect(await rightsOf(bob)).toMatchObject({ will: 'view' });
     await changeMember(v, id, until(partial(scope('page', 'will'))));
     expect(entry()).toMatchObject({ expiresAt: null, enforcedBy: null });
     await w.clock.advance(20 * MINUTE);
-    expect(await all(bob)).toMatchObject({ will: 'view' });
+    expect(await rightsOf(bob)).toMatchObject({ will: 'view' });
     // Google ends no edit access to a folder.
     await changeMember(v, id, until(partial(scope('page', 'will', 'edit')), at(60)));
     expect(entry()).toMatchObject({ enforcedBy: 'app' });
+  });
+
+  it('keeps somebody listed as they are who has access from a folder around it', async () => {
+    const { drive } = v.app;
+    const { id: outer } = await drive.createFolder({ name: 'Papers', parents: ['root'] });
+    const { email: emailAddress, permissionId } = bob;
+    const all = { type: 'user', role: 'writer', emailAddress, notify: false } as const;
+    await drive.permissions.create(outer, all);
+    await drive.update(ref.id, { addParents: [outer], removeParents: ['root'] });
+    await invite(v, to(bob));
+    const narrow = changeMember(v, permissionId, until(partial(scope('page', 'will'))));
+    await expect(narrow).rejects.toSatisfy(isFromAround);
+    expect(rosterOf(v)[permissionId]).toMatchObject({ role: 'full', scope: [] });
+    await expect(removeMember(v, permissionId)).rejects.toSatisfy(isFromAround);
+    expect(rosterOf(v)).toHaveProperty(permissionId);
+
+    await drive.permissions.delete(outer, permissionId);
+    await removeMember(v, permissionId);
+    expect(rosterOf(v)).not.toHaveProperty(permissionId);
+    expect(await rightsOf(bob)).toEqual(NONE);
   });
 
   it('gives somebody on the roster as a designee the key and access of an account', async () => {
@@ -356,7 +377,7 @@ describe('in My Drive', () => {
     const [key = ''] = Object.keys(rosterOf(v)).filter((id) => id !== ann.permissionId);
     expect(key).toMatch(/^legacy:/);
     expect(rosterOf(v)[key]).toMatchObject({ role: 'legacy', legacy, grants: [] });
-    expect(await all(bob)).toEqual(NONE);
+    expect(await rightsOf(bob)).toEqual(NONE);
     await invite(v, to(bob));
     expect(rosterOf(v)[bob.permissionId]).toMatchObject({ role: 'full', legacy });
     const { manifestId } = rosterOf(v)[bob.permissionId] ?? {};
@@ -416,9 +437,9 @@ describe('in My Drive', () => {
     );
     const theirs = await w.open(bob, { ...ref, role: 'full' });
     await invite(theirs, to(cleo, partial(scope('category', 'taxes'))));
-    expect(await all(cleo)).toEqual({ home: 'none', tax: 'view', will: 'none' });
+    expect(await rightsOf(cleo)).toEqual({ home: 'none', tax: 'view', will: 'none' });
     await removeMember(theirs, cleo.permissionId);
-    expect(await all(cleo)).toEqual(NONE);
+    expect(await rightsOf(cleo)).toEqual(NONE);
   });
 });
 
@@ -486,13 +507,13 @@ describe('in a shared drive', () => {
     const members = async () =>
       (await v.app.drive.permissions.list(driveId)).map(({ id, role }) => [id, role]);
     expect(await members()).toContainEqual([bob.permissionId, 'fileOrganizer']);
-    expect(await all(bob)).toEqual({ home: 'edit', tax: 'edit', will: 'edit' });
+    expect(await rightsOf(bob)).toEqual({ home: 'edit', tax: 'edit', will: 'edit' });
 
     await changeMember(v, bob.permissionId, until(partial(scope('page', 'will'))));
     expect(await members()).toHaveLength(1);
-    expect(await all(bob)).toEqual({ home: 'none', tax: 'none', will: 'view' });
+    expect(await rightsOf(bob)).toEqual({ home: 'none', tax: 'none', will: 'view' });
     await removeMember(v, bob.permissionId);
-    expect(await all(bob)).toEqual(NONE);
+    expect(await rightsOf(bob)).toEqual(NONE);
   });
 
   it('records the person when Google refuses, and tells where to let them in', async () => {
@@ -520,6 +541,6 @@ describe('in a shared drive', () => {
     const cleo = w.person('cleo');
     await invite(v, to(cleo, partial(scope('page', 'will'))));
     await removeMember(v, cleo.permissionId);
-    expect(await all(cleo)).toEqual(NONE);
+    expect(await rightsOf(cleo)).toEqual(NONE);
   });
 });
