@@ -112,6 +112,8 @@ export interface ServiceAccount {
    * same account, and only such accounts are joined without asking.
    */
   from?: string;
+  /** Somebody wanted it beside one that would fit, so it is never joined. */
+  isApart?: true;
 }
 
 export interface AccessDoc {

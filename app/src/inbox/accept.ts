@@ -10,7 +10,13 @@ import { fieldLock } from '../vault/fieldLock.ts';
 import type { AcceptPlan, FieldValue, Register, Reminder } from '../vault/formats.ts';
 import type { Page } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
-import { accountsOf, billsFolderOf, filesIn, removeAccount } from '../vault/ops/accounts.ts';
+import {
+  accountsOf,
+  billsFolderOf,
+  filesIn,
+  removeAccount,
+  seesBillsOf,
+} from '../vault/ops/accounts.ts';
 import { connect } from '../vault/ops/connections.ts';
 import { likelyLabel } from '../vault/ops/connectionsMatch.ts';
 import type { FileDest } from '../vault/ops/files.ts';
@@ -246,12 +252,13 @@ export function filledBy({ doc }: Page, fileId: string): string[] {
   );
 }
 
-/** The service accounts of a record that were made from this file and have no other bill. */
+/** The service accounts of a record that were made from this file and surely have no other bill. */
 export const accountsFrom = (v: OpenVault, page: Page, fileId: string) =>
   accountsOf(page).filter((account) => {
     const folder = billsFolderOf(v, page.id, account);
     const bills = folder ? filesIn(v, folder.id) : [];
-    return account.from === fileId && bills.every(({ id }) => id === fileId);
+    const isOnly = seesBillsOf(v, page, account) && bills.every(({ id }) => id === fileId);
+    return account.from === fileId && isOnly;
   });
 
 /** Resolves with the IDs of the records it is connected to. */

@@ -7,7 +7,14 @@ import { collect } from '../vault/find.ts';
 import type { AcceptPlan, Register } from '../vault/formats.ts';
 import type { Page } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
-import { accountsOf, ensureBillsFolder, moveBills, removeAccount } from '../vault/ops/accounts.ts';
+import {
+  accountsOf,
+  moveBills,
+  reachBillsFolder,
+  removeAccount,
+  seesBillsOf,
+} from '../vault/ops/accounts.ts';
+import type { Account } from '../vault/ops/accounts.ts';
 import { editPage } from '../vault/ops/pages.ts';
 import { pageOf } from '../vault/ops/record.ts';
 
@@ -22,14 +29,15 @@ interface Bill {
 
 /**
  * The folder of the service account that a bill goes to, with the account made or completed first.
- * Null when somebody has removed the account since it was decided. Safe to repeat.
+ * Null when somebody has removed the account since it was decided, or its folder is out of reach.
+ * Safe to repeat.
  */
 export async function billsFolderFor(v: OpenVault, bill: Bill): Promise<string | null> {
   const { pageId } = bill;
   const accountId = await v.app.locks.run(`accounts:${pageId}`, async () =>
     writeAccount(v, await fresh(v, pageId), bill),
   );
-  return accountId ? ensureBillsFolder(v, pageId, accountId) : null;
+  return accountId ? reachBillsFolder(v, pageId, accountId) : null;
 }
 
 /** The record as it is on Drive, with everything from here in it. */
@@ -74,7 +82,14 @@ async function writeAccount(
       if (needsService) e.account(id, { ...entryOf(target), serviceType });
     } else if (create) {
       const { folderId, isApart, name } = create;
-      e.account(id, { name, serviceType, folderId, notes: '', ...(!isApart && { from: fileId }) });
+      e.account(id, {
+        name,
+        serviceType,
+        folderId,
+        notes: '',
+        from: fileId,
+        ...(isApart && { isApart }),
+      });
     }
     if (newNumber !== null) e.accountNumber(id, newNumber);
   });
@@ -86,10 +101,12 @@ interface Twins {
   drop: KnownAccount;
 }
 
+const isJoinable = ({ from, isApart }: Account) => from !== undefined && !isApart;
+
 /** Every device keeps the one with the lower ID, so none of them undoes what another does. */
-function twinsOn(page: Page): Twins | undefined {
+function twinsOn(v: OpenVault, page: Page): Twins | undefined {
   const made = knownAccounts(page)
-    .filter(({ from }) => from !== undefined)
+    .filter((one) => isJoinable(one) && seesBillsOf(v, page, one))
     .toSorted((a, b) => (a.id < b.id ? -1 : 1));
   return made
     .flatMap((keep, i) => made.slice(i + 1).map((drop) => ({ keep, drop })))
@@ -99,20 +116,20 @@ function twinsOn(page: Page): Twins | undefined {
 /**
  * Two devices can each make an account from a bill before they know of each other. Of two writes
  * at one moment Drive keeps one, and the other is made good a minute later. So neither device may
- * see both accounts while it files, and whoever sees them first makes one of them.
+ * see both accounts while it files, and whoever sees them first, with all bills, makes one of them.
  */
 export async function joinAccounts(v: OpenVault, signal: AbortSignal): Promise<void> {
   for (const { id } of v.model.pages.peek().values()) {
     signal.throwIfAborted();
     const page = v.model.pages.peek().get(id);
-    if (!page?.can.canEdit || accountsOf(page).filter(({ from }) => from).length < 2) continue;
+    if (!page?.can.canEdit || accountsOf(page).filter(isJoinable).length < 2) continue;
     await openSealed(page);
-    if (!twinsOn(page)) continue;
+    if (!twinsOn(v, page)) continue;
     await v.app.locks.run(`accounts:${id}`, async () => {
-      let twins = twinsOn(await fresh(v, id));
+      let twins = twinsOn(v, await fresh(v, id));
       while (twins) {
         await join(v, id, twins);
-        twins = twinsOn(await fresh(v, id));
+        twins = twinsOn(v, await fresh(v, id));
       }
     });
   }
