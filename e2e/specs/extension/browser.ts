@@ -92,6 +92,8 @@ export const test = base.extend<ExtensionFixtures>({
           '--enable-unsafe-extension-debugging',
           // Workers of the site and the extension have no context that could ignore them.
           '--ignore-certificate-errors',
+          // Chromium itself asks Google about forms. A second --disable-features would drop Playwright's.
+          '--autofill-server-url=http://127.0.0.1:9/',
         ],
       });
       contexts.push(context);
