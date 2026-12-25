@@ -313,6 +313,19 @@ function register() {
   ];
 }
 
+function registerSettings() {
+  register();
+  const load = async () => ({
+    default: () => (
+      <SignedIn>
+        <h1>Settings</h1>
+      </SignedIn>
+    ),
+  });
+  registered.routes.push({ path: '/settings', title: () => 'Settings', needs: 'none', load });
+  navigate('/settings');
+}
+
 describe('the frame', () => {
   it('orders the navigation, marks the current entry and moves the focus to each new heading', async () => {
     register();
@@ -364,16 +377,7 @@ describe('the frame', () => {
   });
 
   it('a screen that began with a sign-in takes the focus when the household opens', async () => {
-    register();
-    const load = async () => ({
-      default: () => (
-        <SignedIn>
-          <h1>Settings</h1>
-        </SignedIn>
-      ),
-    });
-    registered.routes.push({ path: '/settings', title: () => 'Settings', needs: 'none', load });
-    navigate('/settings');
+    registerSettings();
     const { app, phase, show } = setup({ auth: expired, phase: { kind: 'looking' } });
     show('locked');
     await expect.element(heading('Welcome back, Ann Stone')).toHaveFocus();
@@ -381,6 +385,31 @@ describe('the frame', () => {
     await expect.element(page.getByText('Opening your household')).toBeVisible();
     app.vault.value = fakeVault();
     await expect.element(heading('Settings')).toHaveFocus();
+  });
+
+  it.each<[string, AuthState, Phase]>([
+    ['there is no household yet', { status: 'signed-out' }, { kind: 'create', vaults: [] }],
+    ['there are several to choose from', expired, { kind: 'choose', vaults: [stone, reed] }],
+  ])('a screen that began with a sign-in takes the focus when %s', async (_, auth, next) => {
+    registerSettings();
+    const { phase, show, state } = setup({ auth, phase: { kind: 'looking' } });
+    show();
+    const connect = page.getByRole('button', { name: /^(Reconnect|Continue with Google)$/ });
+    await userEvent.click(connect);
+    state.value = active();
+    await expect.element(page.getByText('Opening your household')).toBeVisible();
+    phase.value = next;
+    await expect.element(heading('Settings')).toHaveFocus();
+  });
+
+  it('a screen that nobody has touched yet leaves the focus where it is', async () => {
+    registerSettings();
+    const { phase, show } = setup({ phase: { kind: 'looking' } });
+    show();
+    await expect.element(page.getByText('Opening your household')).toBeVisible();
+    phase.value = { kind: 'choose', vaults: [stone, reed] };
+    await expect.element(heading('Settings')).toBeVisible();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('the first stop of the keyboard jumps to the content', async () => {
