@@ -61,6 +61,7 @@ test('accept and delete in bulk, and file by hand what nobody recognizes @mobile
   }
   await page.locator('main').getByRole('button', { name: 'Delete', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete 3 documents?' });
+  await expect(dialog).toBeVisible();
   await app.axe();
   await dialog.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('3 documents deleted.')).toBeVisible();
