@@ -34,6 +34,37 @@ it('submits with Enter, says what went wrong and can be tried again', async () =
   warn.mockRestore();
 });
 
+it('shows what went wrong also when the form is taller than the window', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await page.viewport(360, 480);
+  const onSubmit = vi.fn(() => Promise.reject(new Error('offline')));
+  mount(
+    <FormDialog
+      title="Account"
+      submit="Save"
+      failed="It was not saved."
+      onSubmit={onSubmit}
+      onClose={() => {}}
+    >
+      {Array.from({ length: 12 }, (_, i) => (
+        <TextInput key={i} label={`Field ${i}`} value="" onChange={() => {}} />
+      ))}
+    </FormDialog>,
+  );
+  const body = page.getByRole('textbox').first().element().closest('form')?.parentElement;
+  const alert = page.getByRole('alert');
+  for (const attempt of [1, 2]) {
+    body?.scrollTo(0, 0);
+    await userEvent.click(save());
+    await expect.poll(() => onSubmit.mock.calls.length).toBe(attempt);
+    await expect.element(alert).toBeInViewport({ ratio: 1 });
+  }
+  await expect.element(alert).toHaveTextContent('It was not saved.');
+  await expect.element(save()).toHaveFocus();
+  await page.viewport(1024, 768);
+  warn.mockRestore();
+});
+
 it('does not submit what is not valid, nor twice at once', async () => {
   const onSubmit = vi.fn(() => new Promise<void>(() => {}));
   const validate = vi.fn(() => true).mockReturnValueOnce(false);
