@@ -39,7 +39,7 @@ Dots in a Gmail address make no difference, as in Gmail itself.
 - **Between two dates** imports the mail of these days only. Once that is done, Home does not offer another import.
 - **New mail only** begins when you save.
 
-If you change the rules, Deedbox looks through the whole time again. It does not import a document a second time.
+If you change the rules, Deedbox looks through the whole time again. It does not import a document a second time. An import that is under way ends, and the next one follows the new rules.
 
 ## When mail is imported
 
@@ -78,7 +78,7 @@ Some devices send from your own Gmail address. That works too.
 
 ## Stop importing
 
-Select **Remove…** below the account. Deedbox forgets the rules and the address, and your documents stay. To take back the permission to read your mail too, remove Deedbox in the [permissions of your Google Account](https://myaccount.google.com/permissions). If you sign in to Deedbox with the same account, this also ends its access to your documents until you sign in again.
+Select **Remove…** below the account. An import that is under way ends, and Deedbox forgets the rules and the address, and your documents stay. To take back the permission to read your mail too, remove Deedbox in the [permissions of your Google Account](https://myaccount.google.com/permissions). If you sign in to Deedbox with the same account, this also ends its access to your documents until you sign in again.
 
 ## If something is not right
 

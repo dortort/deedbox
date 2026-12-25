@@ -150,9 +150,15 @@ async function importAccount(
   const { app } = v;
   const { list, version } = settings;
   const { http } = app;
+  const prefs = prefsOf(app);
   // Ends what is being fetched ahead once a mail fails.
   const ended = new AbortController();
   const both = AbortSignal.any([stop, ended.signal]);
+  /** Once the account is removed or has other rules, nothing more may come because of these. */
+  const unwatch = prefs.value.subscribe((now) => {
+    const present = accountsOf(now, v.id).find((one) => one.email === email);
+    if (present?.settings.version !== version) ended.abort(new Error('the rules have changed'));
+  });
   const gmail = createGmail({ http, token, signal: both });
   const alias = aliasOf(email, settings);
   const { seenTo, seen } = last?.version === version ? last : { seenTo: null, seen: [] };
@@ -205,11 +211,13 @@ async function importAccount(
     await save();
   } catch (error) {
     stop.throwIfAborted();
+    if (ended.signal.aborted) return;
     console.warn(error);
     const reason = reasonOf(error);
     if (reason === 'expired') endGmailSession(app, email);
     await save(reason);
   } finally {
+    unwatch();
     ended.abort();
     progress.value = null;
   }
