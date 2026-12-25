@@ -6,6 +6,8 @@ export interface TokenRequest {
   scope: string;
   prompt?: '' | 'none' | 'consent' | 'select_account';
   hint?: string;
+  /** Leaves out what this account has allowed before, so that the token can do this and no more. */
+  only?: true;
 }
 
 export interface TokenResult {
@@ -33,6 +35,7 @@ interface OAuth2 {
     scope: string;
     prompt?: string;
     login_hint?: string;
+    include_granted_scopes?: boolean;
     callback(r: TokenResponse): void;
     error_callback(e: { type: string }): void;
   }): { requestAccessToken(): void };
@@ -68,6 +71,7 @@ export function requestToken(r: TokenRequest): Promise<TokenResult> {
       scope: r.scope,
       ...(r.prompt !== undefined && { prompt: r.prompt }),
       ...(r.hint !== undefined && { login_hint: r.hint }),
+      ...(r.only && { include_granted_scopes: false }),
       callback({ access_token, expires_in, scope, error }) {
         if (!access_token) {
           return reject(new SignInError(error === 'access_denied' ? 'cancelled' : 'failed', error));
