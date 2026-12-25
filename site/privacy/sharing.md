@@ -13,6 +13,6 @@ An invitation is a link to the member's own list. The address you invited is in 
 
 Google sends the invitation by email. The email has your name, the name of the household, the name of the shared folder or document, and the link. It goes from Google to the person you invite, and the publisher does not see it.
 
-Members can open what was shared with them in Google Drive as well as in Deedbox. The same goes for hidden fields: whoever may open a record can also see its sensitive values.
+Members can open what was shared with them in Google Drive as well as in Deedbox. The same goes for hidden fields: whoever may open a record can also see its sensitive values, unless your household has locked fields turned on.
 
 When you remove somebody, their access in Google Drive ends at once and they leave the list of members. Somebody you named in Legacy access stays in the list as a person without access until you remove them there. Share links that were made for them, or by them, end as well. The history of the household keeps their name. Documents that belong to their Google account stay theirs.

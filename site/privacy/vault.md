@@ -18,4 +18,4 @@ changes: [{ "date": "2026-12-25", "text": "The table now also names the photos o
 
 Deedbox adds small labels to the files it manages, so that it can find them again. They say which household and record a file belongs to, and what kind of document it is.
 
-Google stores everything in your Drive under its own [privacy policy](https://policies.google.com/privacy). Deedbox does not encrypt your documents a second time there. Anyone you give access to the folder in Google Drive can read them.
+Google stores everything in your Drive under its own [privacy policy](https://policies.google.com/privacy). Deedbox does not encrypt your documents a second time there. Anyone you give access to the folder in Google Drive can read them. Sensitive details in records are the exception, if your household turns on locked fields.
