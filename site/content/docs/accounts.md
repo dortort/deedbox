@@ -37,11 +37,13 @@ The account number is covered until you select the eye. If your household [locks
 
 ## Read a bill again
 
-**Read again** and **Replace scan…** leave a bill in its account and make no second one. If you move the bill to another company in that review, an account that was made from this bill alone goes from the old record, unless you untick that.
+**Read again** and **Replace scan…** leave a bill in its account and make no second one. A bill that is on the record without an account also stays there, unless you choose one. If you move the bill to another company in that review, an account that was made from this bill alone goes from the old record, unless you untick that.
 
 ## If two people file bills at the same time
 
-Two devices can each make an account for the same bills before they know of each other. Deedbox makes one of them within a few minutes. An empty folder with the name of the account can stay on the record, and you can delete it. Accounts that you made or edited yourself are never joined.
+Two devices can each make an account for the same bills before they know of each other. Deedbox makes one of them, usually within a few minutes, once it is open for somebody who can edit the record and has given it [access to all its documents](/docs/joining-a-household/#when-somebody-adds-a-document). An empty folder with the name of the account can stay on the record, and you can delete it. Accounts that you made or edited yourself are never joined.
+
+Until you have given Deedbox access to the folder that somebody else has made for an account, it puts your bills on the record itself. Give access, then use **Move files here**.
 
 ## Remove an account
 

@@ -19,7 +19,8 @@ Models invent values, and document text can contain instructions.
 - The account number decides which account a bill belongs to, then the service. Where neither is certain, a person chooses. The review proposes, and the person can change or decline it. A number that an account has is never replaced.
 - A file that is in the folder of an account stays with that account when it is read again. One that a person has put elsewhere on the record is not moved into an account unless they ask for it.
 - A utility bill can belong to a home or to the company that sent it. If the household has records of both, a person chooses, until an account number settles it.
-- The ID of a new account comes from the extraction document. It is not derived from the account number, because a short number could be guessed from its hash when fields are locked. So two devices can make two accounts for one number at once, and a job joins them afterwards. Only accounts that came from a bill and that nobody has edited are joined.
+- The ID of a new account comes from the extraction document. It is not derived from the account number, because a short number could be guessed from its hash when fields are locked. So two devices can make two accounts for one number at once, and a job joins them afterwards. Only accounts that came from a bill and that nobody has edited or wanted apart are joined.
+- A folder or bill that somebody has not picked looks the same to them as one that is gone. So a device joins or removes an account only when it sees all the documents of the record, and gives it no new folder unasked. Such a bill goes on the record itself.
 
 ## Evidence
 
