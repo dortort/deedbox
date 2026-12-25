@@ -184,6 +184,31 @@ describe('Menu', () => {
     expect(menu.bottom).toBeLessThanOrEqual(button.top);
     expect(menu.height).toBeGreaterThan(30);
   });
+
+  it('stays where it is scrolled to when it is taller than the window', async () => {
+    const items = Array.from({ length: 60 }, (_, i) => ({
+      id: `${i}`,
+      label: `Entry ${i + 1}`,
+      onSelect: nothing,
+    }));
+    mount(<Menu label="Long" items={items} />);
+    await userEvent.click(page.getByRole('button', { name: 'Long' }));
+    await expect
+      .element(page.getByRole('menuitem', { name: 'Entry 1', exact: true }))
+      .toHaveFocus();
+    const menu = page.getByRole('menu').element();
+    const frame = () => new Promise(requestAnimationFrame);
+    const settle = async () => {
+      await frame();
+      await frame();
+    };
+    menu.scrollTop = 200;
+    await settle();
+    expect(menu.scrollTop).toBe(200);
+    dispatchEvent(new Event('resize'));
+    await settle();
+    expect(menu.scrollTop).toBe(200);
+  });
 });
 
 it('Tabs move with the arrow keys and name their panel', async () => {
