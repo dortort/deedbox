@@ -138,6 +138,11 @@ export async function forgetHousehold(
   if (session?.vaultId === id) await app.cache.session.set({ ...session, vaultId: null });
   // Last, because the entry is what a later start goes by when this stops halfway.
   await prefsOf(app).edit((e, prefs) => {
+    for (const map of ['gmail', 'gmailRuns'] as const) {
+      for (const [key, entry] of Object.entries(prefs?.[map] ?? {})) {
+        if (entry.v && key.startsWith(`${id}/`)) e.del([map, key]);
+      }
+    }
     if (prefs?.vaults?.[id]?.v) e.del(['vaults', id]);
   });
 }
