@@ -479,7 +479,7 @@ export interface Reminder {
 export interface ReminderState { doneThrough: string | null; muted: boolean }  // last occurrence marked done
 export interface FileEntry {
   docType: string | null; summary: string | null; keywords: string[];
-  extracted: Record<string, FieldValue>;                                       // never sensitive fields
+  extracted: Record<string, FieldValue>;                                       // with the service of a bill, and never sensitive fields
   addedBy: string; addedAt: string; source: string;
   linkedFrom?: string;                                                         // page UUID that holds the file itself
   shortcutId?: string;
@@ -487,6 +487,7 @@ export interface FileEntry {
 export interface ServiceAccount {
   name: string; serviceType: string; folderId: string | null; notes: string;
   from?: string;                                                               // the bill it was made from, until somebody edits it
+  isApart?: true;                                                              // wanted beside one that would fit, so never joined
 }
 ```
 
@@ -802,7 +803,9 @@ findDuplicateOf(v, fileId): VaultFile | null;                              // in
 // vault/ops/accounts.ts
 accountsOf(page): Account[];  billsFolderOf(v, pageId, account): VaultFolder | null;
 saveAccount(v, pageId, accountId, { name, serviceType, notes, number? }): Promise<void>;  removeAccount(v, pageId, accountId): Promise<void>;
-ensureBillsFolder(v, pageId, accountId): Promise<string>;                  // made again when it is gone
+ensureBillsFolder(v, pageId, accountId): Promise<string>;                  // made again when it is gone or cannot be seen, so only when a person asks for it
+reachBillsFolder(v, pageId, accountId): Promise<string | null>;            // null when there may be one that this person has not picked
+seesBillsOf(v, page, account): boolean;                                    // false while a document of the record is out of reach
 moveBills(v, pageId, accountId, fileIds: string[]): Promise<void>;
 // vault/ops/connections.ts
 connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  disconnect(v, a, b): Promise<void>;
@@ -981,8 +984,8 @@ Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`sugge
 - `isBill(docType)` holds for `contacts.bill` and `property.utility-bill`. For these, `serviceType` and `accountNumber` are among the `fields` of a suggestion, also when the record is a home, because a person can still choose the company. The number is sensitive, so it is sealed, covered and kept from quotes like any other. A bill that names no known record and a known institution starts a company.
 - `matchAccount(accounts, { number, service })` goes by the number first, whatever its spelling, then by the service among accounts without a number. It answers `unsure` when several fit, when a number is locked, and when a number was read without a service while some account has none.
 - `proposeAccount` in `inbox/plan.ts` is null when nothing was read. `File as suggested` makes an account only when a number was read, and leaves what is unsure to a person.
-- `billsFolderFor` in `inbox/account.ts` carries it out. It reads the record from Drive first, fills only what the account lacks, and gives the folder for the bill. It runs again after the move, in case another device has joined the account with its own meanwhile.
-- `joinAccounts` keeps the account with the lower ID. It touches only accounts with `from`, so none that somebody made or edited by hand. The folder of the other one stays, empty, because a bill may still be on its way there.
+- `billsFolderFor` in `inbox/account.ts` carries it out. It reads the record from Drive first, fills only what the account lacks, and gives the folder for the bill, or null when that is out of reach. It runs again after the move, in case another device has joined the account with its own meanwhile.
+- `joinAccounts` keeps the account with the lower ID. It touches only accounts with `from`, so none that somebody made or edited by hand, and none with `isApart`. It leaves them alone while `seesBillsOf` is false. The folder of the other one stays, empty, because a bill may still be on its way there.
 
 `reminders/auto.ts` holds the one rule function, `autoReminders(type: PageType, fields): { ruleId; title; due; notify; repeat }[]`, built in M3 for suggestions and used by the `auto-reminders` job in M4. Accepting writes a reminder with a `ruleId` under `auto:<ruleId>` with `auto` set, so the job finds it and adds no second one. A reminder that somebody unticked while its date was filed is muted under that key, so the job does not bring it up. Only a reminder a model proposed gets a UUID.
 
