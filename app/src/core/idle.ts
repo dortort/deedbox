@@ -1,4 +1,5 @@
-const TOUCHES = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
+/** What shows that somebody is there. */
+export const TOUCHES = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 
 /** Calls `fn` each time nobody has touched the page for `ms`. Returns the way to stop. */
 export function onIdle(ms: number, fn: () => void, target: EventTarget = window): () => void {
