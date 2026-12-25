@@ -1,5 +1,6 @@
 import type { ActionTargets } from '../../feature.ts';
 import { defineFeature } from '../../feature.ts';
+import { mayRead } from '../../inbox/rights.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { activity } from './activity.ts';
 import { t } from './strings.ts';
@@ -14,14 +15,8 @@ function waiting({ model }: OpenVault): number {
   return n;
 }
 
-/** Reading a document again leads to its review, which only a full member has. */
-const mayRead = ({ vault, file, page }: ActionTargets['file']) =>
-  isFull(vault) &&
-  vault.editable.value &&
-  file.status === 'filed' &&
-  file.can.canEdit &&
-  (page === null || page.id === file.pageId) &&
-  !file.item.mimeType.startsWith('text/markdown');
+const mayReread = ({ vault, file, page }: ActionTargets['file']) =>
+  vault.editable.value && mayRead(vault, file) && (page === null || page.id === file.pageId);
 
 export default defineFeature({
   id: 'inbox',
@@ -84,7 +79,7 @@ export default defineFeature({
       order: 700,
       title: () => t('readAgain'),
       icon: 'refresh',
-      when: mayRead,
+      when: mayReread,
       run: async ({ vault, file }) => (await import('./rereading.ts')).reread(vault, file),
     },
     {
@@ -93,7 +88,7 @@ export default defineFeature({
       order: 750,
       title: () => t('replaceScan'),
       icon: 'camera',
-      when: mayRead,
+      when: mayReread,
       run: async ({ vault, file }) => {
         const { openDialog } = await import('../../shell/dialogs.tsx');
         await openDialog(() => import('./ReplaceDialog.tsx'), { vault, file });
