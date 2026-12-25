@@ -3,24 +3,33 @@ import type { FieldDef, PageType } from '@deedbox/registry';
 import type { Suggestion } from '../pipeline/types.ts';
 import { autoReminders } from '../reminders/auto.ts';
 import { readField } from '../vault/fieldLock.ts';
+import type { FieldRead } from '../vault/fieldLock.ts';
 import type { FieldValue } from '../vault/formats.ts';
 import type { Page, VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { matchAccount, NUMBER, SERVICE } from '../suggest/accounts.ts';
+import type { KnownAccount } from '../suggest/accounts.ts';
 import {
+  accountName,
+  companyToAdd,
   compare,
   compareWith,
   fieldsFor,
   fileName,
   LEFT_OUT,
   offeredRecords,
+  proposeAccount,
   recordFor,
   slotOf,
   titleOf,
 } from './plan.ts';
-import type { Comparison, Decision, Field, Place } from './plan.ts';
+import type { AccountDecision, Comparison, Decision, Field, Place } from './plan.ts';
 
 /** Stands for a new record among the choices. */
 export const NEW = 'new';
+
+/** Stands for no service account among the choices. */
+export const NONE = 'none';
 
 /** What the person has chosen or typed so far. The rest follows from the suggestion. */
 export interface Draft {
@@ -33,6 +42,10 @@ export interface Draft {
   newTitle: string | null;
   /** Null for the usual place of such a document. */
   inside: Pick<Place, 'folderId' | 'slot'> | null;
+  /** The ID of a service account, `NEW`, `NONE`, or null for the one that fits the document. */
+  account: string | null;
+  /** Of a new account. Null until somebody types one. */
+  accountName: string | null;
   title: string;
   summary: string;
   values: Record<string, FieldValue | null>;
@@ -68,6 +81,8 @@ export function startDraft(
     target: file.pageId ?? sure ?? (offered.length > 0 ? null : makes),
     newTitle: null,
     inside: file.pageId !== null && file.folderId !== null ? { folderId: file.folderId } : null,
+    account: null,
+    accountName: null,
     // A suggested name says what the document is, which is still open when several types fit.
     title: file.pageId === null && s?.title && !isUnsure ? s.title : titleOf(file.item.name),
     summary: s?.summary ?? file.entry?.summary ?? '',
@@ -91,6 +106,7 @@ export function withType(draft: Draft, id: string | null, s: Suggestion | undefi
     type: isLikely ? s.pageType : (types[0] ?? draft.type),
     target: draft.target ?? ((s?.pages.length ?? 0) > 0 ? null : NEW),
     inside: null,
+    account: null,
   };
 }
 
@@ -100,6 +116,21 @@ export interface Row {
   source: Field | null;
   value: FieldValue | null;
   comparison: Comparison;
+}
+
+/** The service account that a bill goes to, and what it gets from the bill. */
+export interface ShownAccount {
+  /** The ID of an account, `NEW`, `NONE`, or null while the person has to choose. */
+  choice: string | null;
+  accounts: KnownAccount[];
+  name: string;
+  rows: Row[];
+  /** What the account has already. */
+  same: FieldDef[];
+  /** Whether it has a number that stays, because the bill has another or this device cannot tell. */
+  keeps: 'differs' | 'locked' | null;
+  /** Somebody wants one more beside an account that would fit. */
+  isApart: boolean;
 }
 
 export interface Shown {
@@ -116,7 +147,11 @@ export interface Shown {
   /** Details that can still be added. */
   others: FieldDef[];
   reminders: Suggestion['reminders'];
+  /** Null for a document that says nothing about a service account. */
+  account: ShownAccount | null;
   connections: Page[];
+  /** The name of a company that can be added to the contacts. */
+  company: string | null;
 }
 
 /** What there is to review for the record that is chosen now. `fields` are opened. */
@@ -166,10 +201,17 @@ export function shownFor(
   const others = (type?.fields ?? []).filter(
     ({ key }) => !has(key) && (!page || readField(page, key).state === 'empty'),
   );
+  const newTitle = draft.newTitle ?? (s ? recordTitle({ ...s, pageType: draft.type }) : '');
+  const account = accountShown(v, page, type, draft, fields, page?.title ?? newTitle);
+  const unread = account && fields.find(({ key, value }) => key === NUMBER && value === null);
+  const number = unread && type?.account?.find(({ key }) => key === NUMBER);
+  if (number) (unread.e ? sealed : leftOut).push(number);
   return {
     page,
     type,
-    newTitle: draft.newTitle ?? (s ? recordTitle({ ...s, pageType: draft.type }) : ''),
+    newTitle,
+    account,
+    company: companyToAdd(type, s),
     rows,
     same,
     sealed,
@@ -185,6 +227,80 @@ export function shownFor(
     connections: (s?.connections ?? [])
       .map((id) => v.model.pages.value.get(id))
       .filter((other): other is Page => other !== undefined && other.can.canEdit && other !== page),
+  };
+}
+
+function accountShown(
+  v: OpenVault,
+  page: Page | undefined,
+  type: PageType | undefined,
+  draft: Draft,
+  fields: readonly Field[],
+  title: string,
+): ShownAccount | null {
+  const proposal = proposeAccount(page, type, draft.docType, fields);
+  if (!proposal) return null;
+  const { accounts, match, number, service } = proposal;
+  const fitting = typeof match === 'object' ? match.id : match === 'new' ? NEW : null;
+  // Where somebody has put it says more than what is printed on it.
+  const at = draft.inside && v.model.folders.value.get(draft.inside.folderId ?? '');
+  const present = accounts.find(
+    ({ id, folderId }) => at && (id === at.accountId || folderId === at.id),
+  );
+  const choice = draft.account ?? (draft.inside ? (present?.id ?? NONE) : fitting);
+  const chosen = accounts.find(({ id }) => id === choice);
+  const isOpen = choice === NEW || chosen !== undefined;
+
+  const has: Record<string, FieldRead<FieldValue>> = {
+    [SERVICE]: chosen?.serviceType ? { state: 'value', v: chosen.serviceType } : { state: 'empty' },
+    [NUMBER]: chosen?.number ?? { state: 'empty' },
+  };
+  const rows: Row[] = [];
+  const same: FieldDef[] = [];
+  let keeps: ShownAccount['keeps'] = null;
+  for (const def of isOpen ? (type?.account ?? []) : []) {
+    const source = [service, number].find((field) => field?.key === def.key) ?? null;
+    const isUnread = source !== null && source.value === null;
+    const comparison = compare(has[def.key] ?? { state: 'empty' }, source?.value ?? '');
+    const { [def.key]: typed } = draft.values;
+    if (comparison.state === 'new') {
+      if (isUnread || (chosen && !source)) continue;
+      const value = typed === undefined ? (source?.value ?? null) : typed;
+      rows.push({ def, source, comparison, value });
+    } else if (def.key !== NUMBER || source === null || isUnread) {
+      continue;
+    } else if (chosen && isNumberOf(chosen, source)) same.push(def);
+    else keeps = comparison.state === 'locked' ? 'locked' : 'differs';
+  }
+  const said = rows.find(({ def }) => def.key === SERVICE)?.value;
+  const wanted = typeof said === 'string' && said.trim() ? said : title;
+  return {
+    choice,
+    accounts,
+    name: draft.accountName ?? accountName(wanted, accounts),
+    rows,
+    same,
+    keeps,
+    isApart: choice === NEW && match !== 'new',
+  };
+}
+
+const isNumberOf = (account: KnownAccount, { value }: Field) =>
+  typeof value === 'string' && matchAccount([account], { number: value, service: null }) !== 'new';
+
+/** What becomes of the choice. Undefined while something is missing. */
+function accountOf({ account }: Shown): AccountDecision | null | undefined {
+  if (!account || account.choice === NONE) return null;
+  const { choice, isApart, name, rows } = account;
+  if (choice === null || (choice === NEW && !name.trim())) return undefined;
+  const row = (key: string) => rows.find(({ def }) => def.key === key);
+  const [service, number] = [row(SERVICE), row(NUMBER)];
+  return {
+    id: choice === NEW ? null : choice,
+    name: name.trim(),
+    serviceType: typeof service?.value === 'string' ? service.value.trim() : '',
+    number: number && number.value !== null ? fieldOf(number) : null,
+    isApart,
   };
 }
 
@@ -223,6 +339,11 @@ export const undecided = (draft: Draft, { rows }: Shown): FieldDef[] =>
     )
     .map(({ def }) => def);
 
+function fieldOf({ def, source, value }: Row): Field {
+  const { page = null, quote = null, from = 'validator' } = source ?? {};
+  return { key: def.key, value, from, page, quote, ...(def.sensitive && { sensitive: true }) };
+}
+
 /** What `accept` carries out. Null as long as a choice is missing. */
 export function decisionOf(
   file: VaultFile,
@@ -232,20 +353,18 @@ export function decisionOf(
 ): Decision | null {
   const { page, type } = shown;
   const newTitle = shown.newTitle.trim();
-  if (undecided(draft, shown).length > 0) return null;
+  const account = accountOf(shown);
+  if (undecided(draft, shown).length > 0 || account === undefined) return null;
   if (!page && (draft.target !== NEW || !type || !newTitle)) return null;
-  const inside = placeIn(type, draft);
-  const fields = shown.rows.flatMap(({ comparison, def, source, value }): Field[] => {
+  const inside = account ? {} : placeIn(type, draft);
+  const fields = shown.rows.flatMap((row): Field[] => {
+    const { comparison, def, value } = row;
     if (value === null) return [];
     const isKept = comparison.state !== 'new' && draft.takes[def.key] !== 'document';
     const isSame =
       comparison.state === 'differs' &&
       compare({ state: 'value', v: comparison.current }, value).state === 'same';
-    if (isKept || isSame) return [];
-    const { page: at = null, quote = null, from = 'validator' } = source ?? {};
-    return [
-      { key: def.key, value, from, page: at, quote, ...(def.sensitive && { sensitive: true }) },
-    ];
+    return isKept || isSame ? [] : [fieldOf(row)];
   });
   const { without } = draft;
   return {
@@ -264,7 +383,8 @@ export function decisionOf(
     connections: shown.connections
       .map(({ id }) => id)
       .filter((id) => !without.connections.includes(id)),
-    company: without.company ? null : (s?.institution ?? null),
+    account,
+    company: without.company ? null : shown.company,
     leave: draft.forget && file.pageId !== null && file.pageId !== page?.id ? file.pageId : null,
   };
 }

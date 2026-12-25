@@ -5,6 +5,8 @@ import { canonicalJson } from '../core/json.ts';
 import type { Json } from '../core/json.ts';
 import type { Suggestion } from '../pipeline/types.ts';
 import { slotFor } from '../suggest/records.ts';
+import { isBill, knownAccounts, matchAccount, NUMBER, SERVICE } from '../suggest/accounts.ts';
+import type { AccountMatch, KnownAccount } from '../suggest/accounts.ts';
 import { coverQuotes } from '../suggest/secrets.ts';
 import { fieldLock, readField, sealValue } from '../vault/fieldLock.ts';
 import type { FieldRead } from '../vault/fieldLock.ts';
@@ -23,6 +25,18 @@ export const LEFT_OUT = 'locked';
 
 export type Place = Extract<FileDest, { to: 'page' }>;
 
+export interface AccountDecision {
+  /** Null for a new one. */
+  id: string | null;
+  /** Of a new one. */
+  name: string;
+  /** What the account lacks and the bill says. */
+  serviceType: string;
+  number: Field | null;
+  /** Somebody wants one more beside an account that would fit. */
+  isApart: boolean;
+}
+
 /** What a person decided about one file. */
 export interface Decision {
   place: Place | { create: { type: string; title: string }; slot?: string };
@@ -35,6 +49,8 @@ export interface Decision {
   fields: Field[];
   reminders: Suggestion['reminders'];
   connections: string[];
+  /** The service account that a bill goes to. */
+  account: AccountDecision | null;
   /** The name of a company to make a contact for. */
   company: string | null;
   /** The record that loses what it had from this file. */
@@ -78,6 +94,47 @@ export function fieldsFor(type: PageType | undefined, fields: readonly Field[]):
     return value === null ? [] : [{ ...field, value }];
   });
 }
+
+export interface AccountProposal {
+  accounts: KnownAccount[];
+  service: Field | undefined;
+  number: Field | undefined;
+  match: AccountMatch;
+}
+
+/** The service account that a bill belongs to, or null when it says nothing about one. */
+export function proposeAccount(
+  page: Page | undefined,
+  type: PageType | undefined,
+  document: string | null,
+  found: readonly Field[],
+): AccountProposal | null {
+  if (!type?.account || !isBill(document)) return null;
+  const fields = fieldsFor({ ...type, fields: type.account }, found);
+  if (fields.length === 0) return null;
+  const [service, number] = [SERVICE, NUMBER].map((key) => fields.find((one) => one.key === key));
+  const accounts = page ? knownAccounts(page) : [];
+  // Sealed or left out, so it may be the number of any of them.
+  const isUnread = number !== undefined && number.value === null;
+  const said = { number: textOf(number), service: textOf(service) };
+  const match = isUnread && accounts.length > 0 ? 'unsure' : matchAccount(accounts, said);
+  return { accounts, service, number, match };
+}
+
+const textOf = (field: Field | undefined) =>
+  typeof field?.value === 'string' ? field.value : null;
+
+/** For an account that nobody has named, and unlike those of the accounts that are there. */
+export function accountName(wanted: string, accounts: readonly KnownAccount[]): string {
+  const isTaken = (name: string) => accounts.some((one) => nameKey(one.name) === nameKey(name));
+  let name = wanted;
+  for (let n = 2; isTaken(name); n += 1) name = `${wanted} (${n})`;
+  return name;
+}
+
+/** The name of a company to add to the contacts. The record of a company is one already. */
+export const companyToAdd = (type: PageType | undefined, s: Suggestion | undefined) =>
+  type?.id === 'contacts.company' ? null : (s?.institution ?? null);
 
 const isInUse = (page: Page | undefined): page is Page =>
   page !== undefined && page.can.canEdit && page.folderId !== null && !page.doc.archived.v;
@@ -198,17 +255,25 @@ export function clearDecision(
   if (!page && subjectOf(s) === null) return null;
   const type = page?.type ?? pageType(s.pageType);
   const fields = fieldsFor(type, s.fields);
-  if (fields.some(({ e, warning }) => warning !== undefined || (e && !fieldLock.value)))
-    return null;
+  const bill = proposeAccount(page, type, s.docType, s.fields);
+  const known = bill?.accounts.find(
+    ({ id }) => typeof bill.match === 'object' && id === bill.match.id,
+  );
+  // Without a number, one word of a bill would be enough for another account.
+  if (bill && !known && (bill.match === 'unsure' || !bill.number)) return null;
+  const read = bill?.number ? [...fields, bill.number] : fields;
+  if (read.some(({ e, warning }) => warning !== undefined || (e && !fieldLock.value))) return null;
   const states = fields.map((field) => (field.e ? { state: 'locked' } : compareWith(page, field)));
   if (page && states.some(({ state }) => state === 'differs' || state === 'locked')) return null;
 
+  const title = page?.title ?? recordTitle(s);
+  const service = textOf(bill?.service);
   const slot = slotOf(type?.id, s.docType);
   const where = slot === undefined ? {} : { slot };
   return {
     place: page
       ? { to: 'page', pageId: page.id, ...where }
-      : { create: { type: s.pageType, title: recordTitle(s) }, ...where },
+      : { create: { type: s.pageType, title }, ...where },
     name: s.title === null ? file.item.name : fileName(s.title, file),
     docType: s.docType,
     summary: s.summary,
@@ -216,7 +281,14 @@ export function clearDecision(
     fields: fields.filter((_, i) => states[i]?.state !== 'same'),
     reminders: s.reminders,
     connections: s.connections,
-    company: s.institution,
+    account: bill && {
+      id: known?.id ?? null,
+      name: accountName(service ?? title, bill.accounts),
+      serviceType: service ?? '',
+      number: bill.number ?? null,
+      isApart: false,
+    },
+    company: companyToAdd(type, s),
     leave: null,
   };
 }
@@ -262,11 +334,12 @@ export async function buildPlan(
   { fileId, extractionId }: { fileId: string; extractionId: string },
   d: Decision,
 ): Promise<AcceptPlan> {
-  const { company, leave, place, ...rest } = d;
-  const fields = coverQuotes(rest.fields);
+  const { account, company, leave, place, ...rest } = d;
+  const fields = coverQuotes([...rest.fields, ...(account?.number ? [account.number] : [])]);
   if (d.docType !== null && !docType(d.docType)) throw new RangeError('unknown document type');
   const [folder = '', record = '', companyFolder = '', companyRecord = ''] =
     'create' in place || company !== null ? await v.app.drive.ids(4) : [];
+  const [bills = ''] = account?.id === null ? await v.app.drive.ids(1) : [];
   const page =
     'create' in place
       ? {
@@ -289,6 +362,16 @@ export async function buildPlan(
     fields: await sealFields(v, fileId, fields),
     reminders: rest.reminders,
     connections: rest.connections,
+    ...(account && {
+      account: {
+        id: account.id ?? (await derivedId(`${extractionId}/account`)),
+        create:
+          account.id === null
+            ? { name: account.name, folderId: bills, ...(account.isApart && { isApart: true }) }
+            : null,
+        serviceType: account.serviceType,
+      },
+    }),
     ...(company !== null && {
       company: {
         id: await derivedId(`${extractionId}/company`),

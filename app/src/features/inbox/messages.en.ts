@@ -10,6 +10,18 @@ export default {
   acceptedMany: { one: '{n} document filed.', other: '{n} documents filed.' },
   acceptLocked: 'Unlock the locked details to file what you typed there.',
   acceptOne: 'File {name} as suggested',
+  account: 'Service account',
+  accountHas: 'The account has this already: {fields}.',
+  accountHelp: 'The document goes into the folder for the bills of this account.',
+  accountName: 'Account name',
+  accountNameHelp: 'The folder for its bills gets the same name.',
+  accountNew: 'New account',
+  accountNone: 'No account',
+  accountNumberLocked:
+    'The number of this account is locked, so Deedbox cannot compare it with the document. It stays as it is.',
+  accountNumberStays:
+    'The document has another number than this account. The number of the account stays as it is.',
+  accountOf: 'Bill or statement for',
   add: 'Add documents',
   addCompany: 'Add {name} to your contacts and connect it',
   addDetail: 'Add another detail',
@@ -28,6 +40,8 @@ export default {
   checkDigit:
     'A check digit does not fit, so there may be a mistake. Compare it with the document.',
   checkUnverified: 'The quoted words were not found in the document. Compare it with the document.',
+  chooseAccount: 'Choose the account that this bill belongs to.',
+  chooseAccountName: 'Give the account a name.',
   chooseFile: 'Choose the new scan',
   chooseRecord: 'Choose where this document belongs.',
   chooseRecordShort: 'Choose a record.',
