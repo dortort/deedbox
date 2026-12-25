@@ -13,12 +13,26 @@ export default {
   createAnother: 'Create a new household',
   current: 'Open now',
   delete: 'Delete household',
+  deleteAccess:
+    'Before that, every share link ends and nobody else can open the household any more.',
+  deleteCalendar:
+    'Your calendar with the reminders of this household is deleted too, so that Google sends you no more emails.',
+  deleteCalendarFailed:
+    'Your reminder calendar could not be deleted, so the household is still there. Check your connection, allow access to the calendar when Google asks, and try again.',
   deleteCalendars:
-    'If somebody has turned on Calendar reminders, Google Calendar goes on sending them emails. Each person, you too, has to open Deedbox and delete their own calendar when Deedbox offers it.',
+    'If somebody else has turned on Calendar reminders, Google Calendar goes on sending them emails until they next open Deedbox. It then offers to delete their calendar.',
   deleted: 'Household deleted. Its folder is in the trash of Google Drive for 30 days.',
-  deleteFailed: 'The household could not be deleted. Check your connection and try again.',
+  deleteFailed:
+    'The household could not be deleted completely. Check your connection and try again to do the rest.',
+  deleteLinks: {
+    one: '{n} share link goes on working, because Deedbox cannot open its copy. Ask whoever made it to end it first.',
+    other:
+      '{n} share links go on working, because Deedbox cannot open their copies. Ask whoever made them to end them first.',
+  },
   deleteOthers:
     'Files that other people own stay in their Google Drive. Google only lets an owner delete a file.',
+  deleteOwned: '{name}, owned by {owner}',
+  deleteOwnedMore: { one: 'and {n} more', other: 'and {n} more' },
   deleteStays: 'Your other households and your sign-in stay as they are.',
   deleteTitle: 'Delete “{name}”?',
   deleteTrash:
@@ -51,7 +65,10 @@ export default {
   roleFull: 'Full access',
   roleOwner: 'Owner',
   rolePartial: 'Partial access',
+  stepCalendar: 'Deleting your reminder calendar',
   stepForget: 'Removing it from this device',
+  stepLinks: 'Ending the share links',
+  stepPeople: 'Ending the access of everybody else',
   stepTrash: 'Moving the folder to the trash of Google Drive',
   switch: 'Switch household',
   switchFailed:

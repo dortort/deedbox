@@ -1,24 +1,115 @@
 import type { App } from '../app.ts';
+import { householdsWithCalendar, removeCalendar } from '../reminders/calendar.ts';
+import { endLink, linksOf, linkState } from '../sharing/links.ts';
+import { isPending, removeMember } from '../sharing/members.ts';
+import { isDenied, ownerOf } from '../sharing/members/access.ts';
+import { nowOf, rosterOf } from '../sharing/roster.ts';
 import { isMissing } from '../sync/converge.ts';
+import type { Member, ShareLink } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { prefsOf } from '../vault/privateStore.ts';
 
-/** 'trash': the folder in Drive. 'forget': the list of households and this device. */
-export type DeleteStep = 'trash' | 'forget';
+/**
+ * 'links', 'people' and 'calendar' only when there are any. 'trash': the folder in Drive.
+ * 'forget': the list of households and this device.
+ */
+export type DeleteStep = 'links' | 'people' | 'calendar' | 'trash' | 'forget';
+
+/** Nothing could find the calendar once the household is gone, so it has to go first. */
+export class CalendarStays extends Error {
+  override name = 'CalendarStays';
+}
+
+/** Links that somebody can still open. */
+export function openLinks(v: OpenVault): [string, ShareLink][] {
+  return linksOf(v).filter(
+    ([, link]) => !['ended', 'leftover'].includes(linkState(link, nowOf(v))),
+  );
+}
+
+/** The links of others whose copy this person cannot reach. Only who made one can end it. */
+export function linksOutOfReach(v: OpenVault): ShareLink[] {
+  return openLinks(v)
+    .map(([, link]) => link)
+    .filter(({ copyFileId, createdBy }) => createdBy !== v.me && !v.model.item(copyFileId));
+}
+
+export interface Foreign {
+  id: string;
+  name: string;
+  /** The name of that person. */
+  owner: string;
+}
+
+/** Files and records of the household that belong to other accounts, which no deletion ends. */
+export function ownedByOthers(v: OpenVault): Foreign[] {
+  const members = rosterOf(v);
+  return [...v.model.items('page'), ...v.model.items('file')].flatMap((item) => {
+    const owner = ownerOf(item);
+    if (owner === undefined || owner === v.me) return [];
+    const name = members[owner]?.name || item.owners?.[0]?.displayName;
+    return [
+      { id: item.id, name: item.name, owner: name || (item.owners?.[0]?.emailAddress ?? '') },
+    ];
+  });
+}
+
+async function endLinks(v: OpenVault): Promise<void> {
+  for (const [id, { createdBy }] of openLinks(v)) {
+    try {
+      await endLink(v, id);
+    } catch (error) {
+      if (createdBy === v.me || !isMissing(error)) throw error;
+    }
+  }
+}
+
+/** Who has access besides the owner. */
+export function peopleIn(v: OpenVault): [string, Member][] {
+  return Object.entries(rosterOf(v)).filter(
+    ([id, { role }]) => id !== v.me && ['full', 'partial'].includes(role) && !isPending(id),
+  );
+}
+
+async function removePeople(v: OpenVault): Promise<void> {
+  for (const [id] of peopleIn(v)) {
+    try {
+      await removeMember(v, id);
+    } catch (error) {
+      // Google may leave the members of a shared drive to its managers.
+      if (v.driveId === null || !isDenied(error)) throw error;
+    }
+  }
+}
 
 /**
- * The owner's household goes to the trash of Drive, which keeps it for 30 days. When it stops
- * halfway, calling it again does the rest.
+ * Ends what works without the household, then puts its folder into the trash of Drive, which keeps
+ * it for 30 days. When it stops halfway, calling it again does the rest.
  */
 export async function deleteHousehold(
   v: OpenVault,
   onStep: (step: DeleteStep) => void = () => {},
 ): Promise<void> {
   if (v.role !== 'owner') throw new RangeError('only the owner can delete a household');
+  const { app, id, feed, model } = v;
+  // Others may have made a link or let somebody in since this device last heard of it.
+  await feed.ingest([...model.items('links'), ...model.items('access')].map((item) => item.id));
+  if (openLinks(v).length > 0) {
+    onStep('links');
+    await endLinks(v);
+  }
+  if (peopleIn(v).length > 0) {
+    onStep('people');
+    await removePeople(v);
+  }
+  if ((await householdsWithCalendar(app)).includes(id)) {
+    onStep('calendar');
+    if (!(await removeCalendar(app, id))) throw new CalendarStays();
+  }
   onStep('trash');
-  await v.app.drive.update(v.id, { trashed: true });
+  await app.drive.update(id, { trashed: true });
   onStep('forget');
-  await forgetHousehold(v.app, v.id);
+  await forgetHousehold(app, id);
 }
 
 /** Closes it and removes it from this person's list and this device. Drive keeps what it has. */
