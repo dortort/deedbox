@@ -82,7 +82,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref_type == 'tag'
+        if: steps.scope.outputs.e2e == 'true'
         with:
           name: dist-meta
           path: dist-meta
@@ -103,12 +103,13 @@ jobs:
           cache: ${{ github.ref_type != 'tag' }}
           save-cache: false
           require-lockfile: true
-      - run: pnpm exec playwright install --only-shell chromium
-      - name: Download dist and dist-full
+      # The whole browser too, because the headless shell does not run extensions.
+      - run: pnpm exec playwright install chromium
+      - name: Download what check has built
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dist*
-      - run: pnpm e2e --workers=4 --project=desktop --project=mobile --project=selfhosted
+      - run: pnpm e2e --workers=4 --project=desktop --project=mobile --project=selfhosted --project=extension
       - if: github.ref_type == 'tag'
         run: pnpm exec playwright install --with-deps webkit
       - if: github.ref_type == 'tag'
