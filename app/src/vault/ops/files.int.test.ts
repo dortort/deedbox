@@ -887,7 +887,7 @@ describe('copying a file of the own Drive', () => {
     });
     const at = await openVault(lossy, ref);
     const again = () => copyTo(at, INBOX, source, { source: 'drive', id });
-    await expect(again()).rejects.toThrow();
+    await expect(again()).rejects.toMatchObject({ kind: 'offline' });
     expect(await again()).toBe(id);
     expect(copies()).toHaveLength(2);
   });
