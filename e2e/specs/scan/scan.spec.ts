@@ -1,5 +1,6 @@
 import { agreement } from '../../fixtures/photos/photos.ts';
 import { expect, test } from '../../support/fixtures.ts';
+import { readStorage } from '../../support/storage.ts';
 
 const [firstPage = '', secondPage = ''] = agreement;
 
@@ -110,6 +111,13 @@ test('a scan survives a reload and ends in the record it was meant for @mobile',
   const first = page.locator('[data-page]').first();
   const id = (await first.getAttribute('data-page')) ?? '';
   await page.getByLabel('Name', { exact: true }).fill('Lease');
+  // It is written after it is on the screen, and a reload in between would lose it.
+  await expect
+    .poll(async () => {
+      const kept = Object.entries(await readStorage(page));
+      return kept.filter(([key]) => key.includes('/drafts/')).map(([, value]) => value);
+    })
+    .toContainEqual(expect.stringContaining('Lease'));
 
   await page.reload();
   await app.signIn();
