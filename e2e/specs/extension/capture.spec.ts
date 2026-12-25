@@ -160,6 +160,11 @@ test('says what to do when an email cannot be read @extension', async ({
   await expect(extension.getByRole('listitem')).toHaveCount(1);
   await expect(said.getByRole('button', { name: 'Allow and try again' })).toBeVisible();
   await expectAccessible(extension);
+  // No test can answer the question that Chrome asks here.
+  await extension.evaluate('chrome.permissions.request = async () => false');
+  await said.getByRole('button', { name: 'Allow and try again' }).press('Enter');
+  await expect(said).toContainText('Not allowed.');
+  await expect(take).toBeFocused();
 
   mail.redirect = false;
   mail.signedOut = true;
