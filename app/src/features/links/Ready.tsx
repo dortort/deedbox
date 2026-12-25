@@ -40,7 +40,7 @@ export function Ready({ made, onClose }: { made: MadeLink; onClose: () => void }
       <div class={styles.stack}>
         <p ref={startRef} tabIndex={-1}>
           {recipient === null
-            ? t('readyAnyone', { date })
+            ? t(passphrase === null ? 'readyAnyone' : 'readyLocked', { date })
             : t('readyPerson', { date, email: recipient })}{' '}
           {t(enforcedBy === 'drive' ? 'endsDrive' : 'endsApp')}
         </p>

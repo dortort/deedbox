@@ -253,7 +253,8 @@ describe('the list', () => {
       .element(row('Left.pdf').getByText(/when a former member next opens/))
       .toBeVisible();
     const actions = (name: string) => row(name).getByRole('button').elements().length;
-    expect(['Over.pdf', 'Broken.pdf', 'New.pdf', 'Left.pdf'].map(actions)).toEqual([2, 1, 0, 0]);
+    const all = ['Open.pdf', 'Over.pdf', 'Broken.pdf', 'New.pdf', 'Left.pdf'];
+    expect(all.map(actions)).toEqual([2, 1, 1, 0, 0]);
     await expectAccessible();
   });
 

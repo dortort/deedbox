@@ -135,7 +135,7 @@ function Row(p: {
   const file = vault.model.files.value.get(link.sourceFileId);
   const name = file?.item.name || link.name || t('document');
   const [tone, label] = BADGES[state];
-  const isOpen = state === 'active' || state === 'overdue';
+  const canEnd = state === 'active' || state === 'overdue' || state === 'unfinished';
   // It can be newer than the last tick.
   const when = formatRelative(link.createdAt, Math.max(now, Date.parse(link.createdAt)));
 
@@ -177,9 +177,9 @@ function Row(p: {
           ? t('createdByYou', { when })
           : t('createdBy', { name: nameOf(vault, link.createdBy), when })}
       </p>
-      {vault.editable.value && (isOpen || state === 'unfinished') && (
+      {vault.editable.value && canEnd && (
         <div class={styles.buttons}>
-          {isOpen && (
+          {state === 'active' && (
             <>
               <Button icon="copy" onClick={() => void copy(link.url)}>
                 {t('copyLink')}
