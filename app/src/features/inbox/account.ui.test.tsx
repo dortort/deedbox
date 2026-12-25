@@ -148,6 +148,7 @@ it('can be declined, by keyboard alone', async () => {
   await expect.element(choice).toHaveDisplayValue('No account');
   await expect.element(choice).toHaveFocus();
   expect(textbox(/^Account name/).query()).toBeNull();
+  expect(page.getByText(/^The document goes into the folder/).query()).toBeNull();
   await expectAccessible();
   expect(await filed()).toMatchObject({ account: null, place: { pageId: 'kent' } });
 });

@@ -428,7 +428,7 @@ function ServiceAccount(p: {
       <div class={styles.fields}>
         <Select
           label={t('accountOf')}
-          help={t('accountHelp')}
+          {...(choice !== NONE && { help: t('accountHelp') })}
           required
           options={[
             ...accounts.map((one) => ({ value: one.id, label: one.name })),
