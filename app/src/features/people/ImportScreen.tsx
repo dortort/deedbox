@@ -1,6 +1,8 @@
 import type { VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../../app.ts';
+import { whileWorking } from '../../core/unsaved.ts';
+import { appLock } from '../../lock/appLock.ts';
 import { navigate } from '../../shell/router.ts';
 import { Badge } from '../../ui/Badge.tsx';
 import { Banner } from '../../ui/Banner.tsx';
@@ -27,6 +29,9 @@ const REASON = {
 } as const;
 
 const hint = ({ reason, name }: Match) => t(REASON[reason], { name });
+
+/** App lock takes the screen away as well, and keeps the page until the import is done. */
+const isLocking = () => (appLock.peek()?.state.peek() ?? 'open') !== 'open';
 
 type State =
   | { kind: 'empty'; problem?: 'noneFound' | 'unreadable' }
@@ -60,7 +65,12 @@ function Import({ vault: v }: { vault: OpenVault }): VNode {
   const stopRef = useRef(new AbortController());
   const stepRef = useRef<HTMLDivElement>(null);
   const shownRef = useRef(state.kind);
-  useEffect(() => () => stopRef.current.abort(), []);
+  useEffect(
+    () => () => {
+      if (!isLocking()) stopRef.current.abort();
+    },
+    [],
+  );
   // What had the focus went with the step before this one.
   useEffect(() => {
     if (shownRef.current !== state.kind) stepRef.current?.focus();
@@ -90,13 +100,15 @@ function Import({ vault: v }: { vault: OpenVault }): VNode {
     const imported = new Set<string>();
     setDone(0);
     setState({ kind: 'running', total: drafts.length });
-    const problems = await importDrafts(v, drafts, {
-      signal: stopped.signal,
-      onDone: (id) => {
-        imported.add(id);
-        setDone(imported.size);
-      },
-    });
+    const problems = await whileWorking(() =>
+      importDrafts(v, drafts, {
+        signal: stopped.signal,
+        onDone: (id) => {
+          imported.add(id);
+          setDone(imported.size);
+        },
+      }),
+    );
     problems.forEach((problem) => console.warn(problem));
     setState({
       kind: 'done',
