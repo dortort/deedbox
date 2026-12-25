@@ -43,13 +43,19 @@ function Disclosure(): VNode {
 }
 
 /** `account` is who used this device last, when their household is not cached here. */
-export function SignIn(p: { account: Account | null }): VNode {
-  const { account } = p;
+export function SignIn(p: {
+  account: Account | null;
+  /** For a first sign-in that came from a link: what it is for, and with which address. */
+  invited?: { title: string; intro: string; email: string | undefined };
+}): VNode {
+  const { account, invited } = p;
   const { auth } = useApp();
   const [waiting, setWaiting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const library = googleLibrary.value;
-  const title = account ? t('welcomeBack', { name: account.name }) : t('signInTitle');
+  const [title, intro] = account
+    ? [t('welcomeBack', { name: account.name }), t('welcomeBackHelp')]
+    : [invited?.title ?? t('signInTitle'), invited?.intro ?? t('signInIntro')];
 
   // The window must open straight from the click, so nothing may be awaited before `ask`.
   const connect = (ask: () => Promise<unknown>) => {
@@ -63,7 +69,7 @@ export function SignIn(p: { account: Account | null }): VNode {
   return (
     <>
       <h1>{title}</h1>
-      <p class={styles.intro}>{account ? t('welcomeBackHelp') : t('signInIntro')}</p>
+      <p class={styles.intro}>{intro}</p>
       <Disclosure />
       {library === 'failed' && (
         <Banner
@@ -83,7 +89,7 @@ export function SignIn(p: { account: Account | null }): VNode {
           variant="primary"
           busy={waiting || library === 'loading'}
           disabled={library === 'failed'}
-          onClick={() => connect(() => (account ? auth.renew() : auth.signIn()))}
+          onClick={() => connect(() => (account ? auth.renew() : auth.signIn(invited?.email)))}
         >
           {waiting ? t('signingIn') : account ? t('reconnect') : t('continueWithGoogle')}
         </Button>
