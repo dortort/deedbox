@@ -7,6 +7,7 @@ import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { App } from '../app.ts';
 import { deferred, testLocks } from '../core/testing.ts';
+import { scanDraft } from '../scan/draft.ts';
 import type { PrefsDoc } from '../vault/formats.ts';
 import { findVaults, openVault } from '../vault/open.ts';
 import type { OpenVault } from '../vault/open.ts';
@@ -194,6 +195,18 @@ describe('delete household', () => {
     await w.clock.advance(60_000);
     expect(await cached(app, id)).toBe(0);
     expect(await app.cache.cursor(id)).toBeNull();
+  });
+
+  it('takes an unfinished scan along, and leaves that of other households', async () => {
+    const { app, v, id } = await home();
+    for (const of of [v, { ...v, id: 'other' }]) {
+      const scan = await scanDraft(of);
+      await scan.add(new Blob([of.id]), null);
+      await scan.choose({ name: 'Lease' });
+    }
+    await forgetHousehold(app, id);
+    const left = await app.cache.drafts('scan');
+    expect(left.map(({ vaultId }) => vaultId)).toEqual(['other', 'other']);
   });
 
   it('takes the import from Gmail along, and leaves that of other households', async () => {

@@ -7,6 +7,7 @@ import type { World } from '../../../test/world.ts';
 import type { App } from '../../app.ts';
 import { panelsFor } from '../../features.ts';
 import { turnOnCalendar } from '../../reminders/calendar.ts';
+import { scanDraft } from '../../scan/draft.ts';
 import { searchIndex } from '../../search/index.ts';
 import { searchInside } from '../../search/inside.ts';
 import { createHouseholds } from '../../shell/households.ts';
@@ -215,6 +216,7 @@ describe('leaving', () => {
     const { ref, v } = await home('full');
     const phone = await w.app(sam);
     phone.vault.value = await openVault(phone, ref);
+    await (await scanDraft(phone.vault.value)).add(new Blob(['page']), null);
     const reading = feature.start?.(phone);
     expect(await leaveHousehold(v)).toBe(true);
     await w.clock.advance(1000);
@@ -224,6 +226,7 @@ describe('leaving', () => {
     phone.vault.value = null;
     const stop = feature.start?.(phone);
     await expect.poll(() => phone.cache.loadVault(ref.id)).toEqual([]);
+    expect(await phone.cache.drafts('scan')).toEqual([]);
     stop?.();
   });
 });

@@ -15,7 +15,7 @@ interface CacheSchema extends DBSchema {
   blobs: { key: string; value: BlobMeta & SealedRecord; indexes: { vaultId: string } };
   drafts: {
     key: string;
-    value: { kind: Draft['kind']; head: SealedRecord; parts: SealedRecord[] };
+    value: Pick<Draft, 'kind' | 'vaultId'> & { head: SealedRecord; parts: SealedRecord[] };
   };
   outbox: {
     key: number;

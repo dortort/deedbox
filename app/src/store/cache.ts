@@ -39,6 +39,8 @@ export interface BlobMeta {
 export interface Draft {
   id: string;
   kind: 'scan' | 'shared';
+  /** Goes with this household. Stored in the clear, as for everything else that is kept by it. */
+  vaultId?: string;
   createdAt: string;
   meta: Json;
   parts: Blob[];
@@ -354,13 +356,16 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
           await Promise.all([tx.done, incoming.clear('files')]);
           return;
         }
-        const stores = ['items', 'blobs', 'outbox', 'events', 'cursors'] as const;
+        const stores = ['items', 'blobs', 'outbox', 'events', 'cursors', 'drafts'] as const;
         const tx = db.transaction(stores, 'readwrite');
         void tx.objectStore('items').delete(inVault(vaultId));
         void tx.objectStore('cursors').delete(vaultId);
         for (const store of ['blobs', 'outbox', 'events'] as const) {
           const rows = tx.objectStore(store).index('vaultId').iterate(vaultId);
           for await (const row of rows) void row.delete();
+        }
+        for await (const draft of tx.objectStore('drafts')) {
+          if (draft.value.vaultId === vaultId) void draft.delete();
         }
         await tx.done;
       },
@@ -371,6 +376,7 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
       const key = await writeKey(id);
       const sealed = {
         kind: head.kind,
+        ...(head.vaultId !== undefined && { vaultId: head.vaultId }),
         head: await sealJson(key, head),
         parts: await Promise.all(parts.map((part) => sealFile(key, part))),
       };
