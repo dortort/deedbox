@@ -71,6 +71,24 @@ test('delete a household with a link and a member @mobile', async ({
   expect(await canOpen(google, stranger, copyId)).toBe(true);
   await page.keyboard.press('Escape');
 
+  // Two that Deedbox did not make, given in Google Drive itself.
+  const neighbour = google.user('neighbour@example.com');
+  for (const body of [
+    { type: 'user', role: 'reader', emailAddress: neighbour.email },
+    { type: 'anyone', role: 'reader' },
+  ]) {
+    const answer = await google.fetchFor(me.user, ['drive'])(
+      `https://www.googleapis.com/drive/v3/files/${willId}/permissions`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    );
+    expect(answer.ok).toBe(true);
+  }
+  expect(await canOpen(google, stranger, willId)).toBe(true);
+
   await app.goto('/settings');
   await page.getByRole('button', { name: 'Delete household' }).click();
   await expect(dialog).toContainText('nobody else can open the household');
@@ -83,7 +101,9 @@ test('delete a household with a link and a member @mobile', async ({
 
   expect(google.files.get(idOf(google, 'Rivers household'))?.trashed).toBe(true);
   expect(await canOpen(google, stranger, copyId)).toBe(false);
-  expect(await canOpen(google, pat.user, willId)).toBe(false);
+  for (const user of [pat.user, neighbour, stranger]) {
+    expect(await canOpen(google, user, willId)).toBe(false);
+  }
 
   await advance(31_000);
   await expect(pat.app.heading).toHaveText('Household not found');

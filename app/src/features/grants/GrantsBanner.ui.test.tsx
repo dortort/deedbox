@@ -28,11 +28,12 @@ function show(role = 'partial') {
   const pick = vi.fn(async () => ['a']);
   const ingest = vi.fn(async (picked: string[]) => ({ found: picked, missing: [] }));
   const open = vi.fn(async () => {});
+  const request = vi.fn(async () => {});
   const vault = {
     id: 'home',
     driveId: null,
     role: 'partial',
-    app: { picker: { pick } },
+    app: { jobs: signal({ request }), picker: { pick } },
     feed: { ingest },
     model: {
       pages: signal(new Map([['will', { title: 'Last will' }]])),
@@ -49,12 +50,12 @@ function show(role = 'partial') {
       <ToastHost />
     </HouseholdsContext.Provider>,
   );
-  return { grant, pick, ingest, open };
+  return { grant, pick, ingest, open, request };
 }
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 
 it('asks for everything with one button and goes away', async () => {
-  const { grant, open } = show();
+  const { grant, open, request } = show();
   await expect.element(page.getByText('2 items need access.')).toBeVisible();
   await expectAccessible();
   await userEvent.click(button('Give access'));
@@ -63,6 +64,7 @@ it('asks for everything with one button and goes away', async () => {
   await expect.element(button('Give access')).not.toBeInTheDocument();
   await expect.element(page.getByRole('heading', { name: 'Home' })).toHaveFocus();
   expect(open).not.toHaveBeenCalled();
+  expect(request).toHaveBeenCalledWith('links-expiry');
 });
 
 it('says so when nothing was picked, and what else there is', async () => {

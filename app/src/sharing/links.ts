@@ -286,6 +286,8 @@ export async function endLinksOf(v: OpenVault, memberId: string): Promise<void> 
     if (createdBy !== memberId) continue;
     try {
       await endLink(v, id);
+      // Nobody else can open the copy, and the app that was to delete it does not get here again.
+      await finish(v, id);
     } catch (error) {
       if (!isMissing(error)) throw error;
     }
@@ -322,8 +324,11 @@ async function close(v: OpenVault, linkId: string, o: { expired?: true } = {}): 
     });
   }
   if (copy && !(await remove(v, copy, linkId))) return;
-  await editLink(v, linkId, (current) => (current ? { ...current, status: 'ended' } : null));
+  await finish(v, linkId);
 }
+
+const finish = (v: OpenVault, linkId: string): Promise<void> =>
+  editLink(v, linkId, (current) => (current ? { ...current, status: 'ended' } : null));
 
 async function unlessMissing<T>(answer: Promise<T>): Promise<T | null> {
   try {
@@ -424,10 +429,10 @@ export async function expireLinks(v: OpenVault, signal: AbortSignal): Promise<vo
       const isOurs = is === 'leftover' && mayRemove(v, link);
       const isLeft = is === 'active' && hasGone(v, link);
       if (is === 'unfinished' || isOurs || isLeft) await attempt(() => close(v, id));
-      else if (is === 'leftover' && hasGone(v, link)) {
-        // Nobody else can open the copy, and the app that was to delete it does not get here again.
-        await editLink(v, id, (current) => (current ? { ...current, status: 'ended' } : null));
-      }
+    }
+    for (const [id, link] of linksOf(v)) {
+      if (linkState(link, nowOf(v)) !== 'leftover' || !hasGone(v, link)) continue;
+      await finish(v, id);
     }
     await attempt(() => sweep(v));
     if (errors.length > 0) throw errors[0];
