@@ -107,6 +107,11 @@ export interface ServiceAccount {
   serviceType: string;
   folderId: string | null;
   notes: string;
+  /**
+   * The bill that it was made from, until somebody edits it. Two devices can each make one for the
+   * same account, and only such accounts are joined without asking.
+   */
+  from?: string;
 }
 
 export interface AccessDoc {
