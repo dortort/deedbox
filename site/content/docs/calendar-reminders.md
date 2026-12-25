@@ -43,7 +43,11 @@ In **Settings**, select **Turn off…** and then **Delete calendar**. This delet
 
 [Leave household](/docs/households-and-shared-drives/) deletes your calendar for that household first. If that does not work, you stay in the household and can try again.
 
-Signing out leaves the calendar and its emails as they are. So does deleting a household: everybody who has turned this on goes on getting emails until they open Deedbox and delete their calendar when Deedbox offers it.
+**Delete household** deletes your calendar for that household too. If that does not work, the household stays and you can try again.
+
+Signing out leaves the calendar and its emails as they are.
+
+Nobody can delete the calendar of somebody else. When you delete a household, or end or reduce the access of a person who has turned this on, they go on getting emails until they next open Deedbox and delete their calendar when Deedbox offers it.
 
 ## If something is not right
 
