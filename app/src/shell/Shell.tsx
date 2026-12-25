@@ -74,8 +74,13 @@ function Page(): VNode {
   return <Plain>{route.value.def?.needs === 'none' ? <RouteScreen /> : <Entrance />}</Plain>;
 }
 
-export function Shell(p: { app: App; households: Households }): VNode {
-  const lastScreenRef = useRef<string | null>(null);
+export function Shell(p: {
+  app: App;
+  households: Households;
+  /** What was shown in its place, so that the first screen takes the focus from it. */
+  after?: string;
+}): VNode {
+  const lastScreenRef = useRef<string | null>(p.after ?? null);
   const language = locale.value;
   useLayoutEffect(() => {
     document.documentElement.lang = language;

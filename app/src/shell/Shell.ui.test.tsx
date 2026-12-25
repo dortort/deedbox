@@ -85,10 +85,10 @@ function setup(o: { auth?: AuthState; phase?: Phase; vault?: OpenVault; drive?: 
     signOut: vi.fn(async () => {}),
     stop: vi.fn(),
   } satisfies Households;
-  const show = () => {
+  const show = (after?: string) => {
     stopRouter = startRouter(registered.routes);
     return mount(
-      <Shell app={app} households={households} />,
+      <Shell app={app} households={households} {...(after && { after })} />,
       document.body.appendChild(document.createElement('div')),
     );
   };
@@ -340,6 +340,27 @@ describe('the frame', () => {
     (rail.getByRole('link', { name: 'Add' }).element() as HTMLElement).focus();
     navigate('/p/7?tab=notes');
     await expect.element(rail.getByRole('link', { name: 'Add' })).toHaveFocus();
+  });
+
+  it('the first screen takes the focus from what was shown before it', async () => {
+    register();
+    setup({ vault: fakeVault() }).show('locked');
+    await expect.element(heading('Home')).toHaveFocus();
+  });
+
+  it('a screen that comes back when the household opens keeps the focus', async () => {
+    register();
+    const Settings = () => <h1>Settings</h1>;
+    const load = async () => ({ default: Settings });
+    registered.routes.push({ path: '/settings', title: () => 'Settings', needs: 'none', load });
+    navigate('/settings');
+    const { app, show } = setup();
+    show('locked');
+    await expect.element(heading('Settings')).toHaveFocus();
+    const before = heading('Settings').element();
+    app.vault.value = fakeVault();
+    await expect.poll(() => heading('Settings').element()).not.toBe(before);
+    await expect.element(heading('Settings')).toHaveFocus();
   });
 
   it('the first stop of the keyboard jumps to the content', async () => {
