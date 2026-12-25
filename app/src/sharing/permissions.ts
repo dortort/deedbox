@@ -1,5 +1,6 @@
 import type { Drive, NewPermission, Permission } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
+import { sameEmail } from './address.ts';
 import { t } from './strings.ts';
 
 const FOLDER = 'application/vnd.google-apps.folder';
@@ -25,11 +26,12 @@ const isRefusal = (error: unknown, reason: string): error is GoogleError =>
 async function sharedAnyway(
   drive: Drive,
   itemId: string,
-  { emailAddress, role }: NewPermission,
+  { emailAddress = '', role }: NewPermission,
 ): Promise<Permission | undefined> {
-  const wanted = emailAddress?.toLowerCase();
   const all = await drive.permissions.list(itemId);
-  return all.find((found) => found.emailAddress?.toLowerCase() === wanted && found.role === role);
+  return all.find(
+    (found) => sameEmail(found.emailAddress ?? '', emailAddress) && found.role === role,
+  );
 }
 
 /**

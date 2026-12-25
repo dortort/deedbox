@@ -1,6 +1,7 @@
 import type { Messages } from '../i18n/messages.ts';
 
 export default {
+  emailNeeded: 'Enter an email address, such as name@example.com.',
   helpBrowse: 'Look through the folder instead',
   helpBrowseWhy:
     'Google’s window can also show the shared folder itself. Open a record in it, tick its documents and choose Select.',

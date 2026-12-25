@@ -2,7 +2,9 @@ import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
 import { invite, isPending } from '../../sharing/members.ts';
 import type { Invited } from '../../sharing/members.ts';
-import { rosterOf, sameEmail } from '../../sharing/roster.ts';
+import { emailOf, sameEmail } from '../../sharing/address.ts';
+import { rosterOf } from '../../sharing/roster.ts';
+import { t as tSharing } from '../../sharing/strings.ts';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
@@ -10,15 +12,13 @@ import { FormDialog } from '../../ui/FormDialog.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
 import type { OpenVault } from '../../vault/open.ts';
-import { AccessForm, NO_PROBLEMS, problemsWith } from './AccessForm.tsx';
+import { AccessForm, hasProblem, NO_PROBLEMS, problemsWith } from './AccessForm.tsx';
 import type { AccessValue } from './AccessForm.tsx';
 import { CopyLink } from './CopyLink.tsx';
 import { failureOf } from './failure.ts';
 import { endOfDay } from './parts.ts';
 import { t } from './strings.ts';
 import styles from './members.module.css';
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Addresses that have access, so another invitation would change it without saying so. */
 const takenBy = (v: OpenVault) =>
@@ -35,14 +35,13 @@ export default function InviteDialog(p: {
   // From before the invitation, which may get halfway and is then repeated.
   const [taken] = useState(() => takenBy(v));
   const [email, setEmail] = useState(p.email ?? '');
-  const [emailProblem, setEmailProblem] = useState<string | null>(null);
   const [access, setAccess] = useState<AccessValue>({
     role: 'full',
     scope: [],
     until: '',
     pageId: null,
   });
-  const [problems, setProblems] = useState(NO_PROBLEMS);
+  const [isTried, setTried] = useState(false);
   const [failed, setFailed] = useState(t('inviteFailed'));
   const [invited, setInvited] = useState<Invited | null>(null);
 
@@ -50,17 +49,16 @@ export default function InviteDialog(p: {
     return <Sent invited={invited} email={email.trim()} onClose={() => p.close(null)} />;
   }
 
-  const validate = () => {
-    const address = email.trim();
-    const wrong = !EMAIL.test(address)
-      ? t('emailNeeded')
-      : taken.some((other) => sameEmail(other, address))
+  const emailProblem =
+    emailOf(email) === null
+      ? tSharing('emailNeeded')
+      : taken.some((other) => sameEmail(other, email))
         ? t('emailKnown')
         : null;
-    const found = problemsWith(v, access);
-    setEmailProblem(wrong);
-    setProblems(found);
-    return wrong === null && found.scope === null && found.until === null;
+  const problems = problemsWith(v, access);
+  const validate = () => {
+    setTried(true);
+    return emailProblem === null && !hasProblem(problems);
   };
   const submit = async () => {
     const { role, scope, until, pageId } = access;
@@ -84,14 +82,19 @@ export default function InviteDialog(p: {
       <TextInput
         label={t('email')}
         help={t('emailHelp')}
-        error={emailProblem}
+        error={isTried ? emailProblem : null}
         required
         type="email"
         autocomplete="off"
         value={email}
         onChange={setEmail}
       />
-      <AccessForm vault={v} value={access} problems={problems} onChange={setAccess} />
+      <AccessForm
+        vault={v}
+        value={access}
+        problems={isTried ? problems : NO_PROBLEMS}
+        onChange={setAccess}
+      />
       <p class={styles.muted}>{t('mailNote')}</p>
     </FormDialog>
   );

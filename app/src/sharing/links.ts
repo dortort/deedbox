@@ -15,6 +15,7 @@ import type { VaultFile } from '../vault/model.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { noAccess } from '../vault/ops/record.ts';
 import { readTags, TAG, writeTags } from '../vault/tags.ts';
+import { sameEmail } from './address.ts';
 import { grantWithExpiry } from './permissions.ts';
 import { nowOf, rosterOf } from './roster.ts';
 
@@ -230,9 +231,8 @@ export async function createLink(
 
 /** Ending such a link would change nothing, so it must not look as if it did. */
 async function canOpen(v: OpenVault, fileId: string, email: string): Promise<boolean> {
-  const wanted = email.toLowerCase();
   const all = await v.app.drive.permissions.list(fileId);
-  return all.some(({ emailAddress }) => emailAddress?.toLowerCase() === wanted);
+  return all.some(({ emailAddress }) => sameEmail(emailAddress ?? '', email));
 }
 
 /** Drive hands the tags of a file on to its copies. They are about the original. */

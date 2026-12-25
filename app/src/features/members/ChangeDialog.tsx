@@ -7,7 +7,7 @@ import { Banner } from '../../ui/Banner.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import type { Member } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { AccessForm, NO_PROBLEMS, problemsWith } from './AccessForm.tsx';
+import { AccessForm, hasProblem, NO_PROBLEMS, problemsWith } from './AccessForm.tsx';
 import type { AccessValue } from './AccessForm.tsx';
 import { failureOf } from './failure.ts';
 import { dayOf, endOfDay } from './parts.ts';
@@ -28,14 +28,14 @@ export default function ChangeDialog(p: {
     until: dayOf(member.expiresAt),
     pageId: member.pageId,
   });
-  const [problems, setProblems] = useState(NO_PROBLEMS);
+  const [isTried, setTried] = useState(false);
   const [failed, setFailed] = useState(t('changeFailed'));
   const name = member.name || member.email;
 
+  const problems = problemsWith(v, access);
   const validate = () => {
-    const found = problemsWith(v, access);
-    setProblems(found);
-    return found.scope === null && found.until === null;
+    setTried(true);
+    return !hasProblem(problems);
   };
   const submit = async () => {
     const { role, scope, until, pageId } = access;
@@ -61,7 +61,12 @@ export default function ChangeDialog(p: {
       onSubmit={submit}
       onClose={() => p.close(null)}
     >
-      <AccessForm vault={v} value={access} problems={problems} onChange={setAccess} />
+      <AccessForm
+        vault={v}
+        value={access}
+        problems={isTried ? problems : NO_PROBLEMS}
+        onChange={setAccess}
+      />
       {isNarrowed && (
         <Banner>
           <p>{t('narrowNote')}</p>

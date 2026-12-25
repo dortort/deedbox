@@ -1,7 +1,8 @@
 import { addMonths, today } from '../core/dates.ts';
 import { uuid } from '../core/ids.ts';
 import type { Json } from '../core/json.ts';
-import { editRoster, rosterOf, sameEmail } from '../sharing/roster.ts';
+import { sameEmail } from '../sharing/address.ts';
+import { editRoster, rosterOf } from '../sharing/roster.ts';
 import type { Editor } from '../sync/docs.ts';
 import type { Member } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';

@@ -30,9 +30,7 @@ export default {
   changeFailed: 'The access could not be changed completely. Try again.',
   changeTitle: 'Access of {name}',
   chosen: 'Shared parts',
-  copied: 'Link copied.',
   copy: 'Copy link',
-  copyFailed: 'The link could not be copied.',
   copyInvitation: 'Copy invitation link',
   denied: 'Google does not allow this. Try it in Google Drive.',
   didNotWork: 'That did not work. Try again.',
@@ -41,7 +39,6 @@ export default {
   email: 'Email address',
   emailHelp: 'The address of their Google Account.',
   emailKnown: 'This person is on the list already. Change their access there.',
-  emailNeeded: 'Enter an email address.',
   endAccess: 'End access',
   endDenied:
     'Google does not let Deedbox end this access. It may come from the shared drive or a folder around the household. End it in Google Drive.',

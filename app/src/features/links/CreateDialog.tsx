@@ -12,7 +12,9 @@ import {
   needsPassphrase,
 } from '../../sharing/links.ts';
 import type { Duration, LinkStep, MadeLink } from '../../sharing/links.ts';
+import { emailOf } from '../../sharing/address.ts';
 import { explainRefusal } from '../../sharing/permissions.ts';
+import { t as tSharing } from '../../sharing/strings.ts';
 import { attempt, explain } from '../../shell/attempt.ts';
 import { Banner } from '../../ui/Banner.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -28,7 +30,6 @@ import { t } from './strings.ts';
 import { invitation } from './texts.ts';
 import styles from './links.module.css';
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LASTS = Object.keys(DURATIONS) as Duration[];
 const STEPS = {
   copy: 'stepCopy',
@@ -62,7 +63,7 @@ export default function CreateDialog(p: {
   const isLockable = canLock(file);
   const [isPublic, setPublic] = useState(false);
   const [email, setEmail] = useState('');
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [isTried, setTried] = useState(false);
   const [lasts, setLasts] = useState<Duration>('week');
   const [locked, setLocked] = useState(mustLock);
   const [step, setStep] = useState<{ step: LinkStep; fraction: number | undefined } | null>(null);
@@ -73,9 +74,8 @@ export default function CreateDialog(p: {
   if (made) return <Ready made={made} onClose={() => p.close(null)} />;
 
   const validate = () => {
-    const isMissing = !isPublic && !EMAIL.test(email.trim());
-    setEmailError(isMissing ? t('emailMissing') : null);
-    return !isMissing;
+    setTried(true);
+    return isPublic || emailOf(email) !== null;
   };
 
   async function submit() {
@@ -137,7 +137,7 @@ export default function CreateDialog(p: {
               type="email"
               label={t('email')}
               help={t('emailHelp')}
-              error={emailError}
+              error={isTried && emailOf(email) === null ? tSharing('emailNeeded') : null}
               required
               autocomplete="off"
               value={email}

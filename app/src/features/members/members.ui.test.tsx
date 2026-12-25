@@ -224,7 +224,7 @@ describe('an invitation', () => {
   it('asks for a new address and for something to share, with what may be shared', async () => {
     const { vault } = await open();
     await userEvent.click(button('Send invitation'));
-    await expect.element(page.getByText('Enter an email address.')).toBeVisible();
+    await expect.element(page.getByText(/^Enter an email address/)).toBeVisible();
     await userEvent.fill(field(/^Email address/), ' BOB@example.com ');
     await userEvent.click(page.getByRole('radio', { name: /^Partial/ }));
     await userEvent.fill(page.getByLabelText(/^End date/), '2027-02-28');
@@ -235,18 +235,29 @@ describe('an invitation', () => {
     await expectAccessible();
     expect(invite).not.toHaveBeenCalled();
 
+    // Each message goes once it is not true any more.
     await userEvent.fill(field(/^Email address/), 'dan@example.com');
+    await expect.element(page.getByText(/This person is on the list/)).not.toBeInTheDocument();
     await userEvent.fill(page.getByLabelText(/^End date/), '2027-05-01');
+    await expect.element(page.getByText('Choose today or a later day.')).not.toBeInTheDocument();
     const search = page.getByRole('combobox', { name: /^What they can see/ });
     await userEvent.fill(search, 'legal');
     await expect.element(page.getByText(/No matches/).first()).toBeInTheDocument();
     await userEvent.fill(search, 'taxes');
     await userEvent.keyboard('{Enter}');
-    await userEvent.fill(search, 'passport');
-    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByText(/Choose at least one thing/)).not.toBeInTheDocument();
+    // The next one can be typed at once.
+    await expect.element(search).toHaveFocus();
+    await expect.element(search).toHaveValue('');
+    await userEvent.keyboard('passport{Enter}');
     await userEvent.selectOptions(page.getByLabelText('Access to Taxes'), 'Can edit');
     await expectAccessible();
     await userEvent.click(button('Leave out Passport.pdf'));
+    await expect.element(button('Leave out Taxes')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(search).toHaveFocus();
+    await userEvent.keyboard('taxes{Enter}');
+    await userEvent.selectOptions(page.getByLabelText('Access to Taxes'), 'Can edit');
 
     vi.mocked(invite).mockResolvedValue({
       joinUrl: 'https://deedbox.test/#/join/1',
@@ -300,8 +311,11 @@ describe('a member', () => {
     await expect.element(note).not.toBeInTheDocument();
     await userEvent.click(page.getByRole('radio', { name: /^Partial/ }));
     await expect.element(note).toBeVisible();
+    await userEvent.click(button('Save'));
+    await expect.element(page.getByText(/Choose at least one thing/)).toBeVisible();
     await userEvent.fill(page.getByRole('combobox', { name: /^What they can see/ }), 'taxes');
     await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByText(/Choose at least one thing/)).not.toBeInTheDocument();
     await expectAccessible();
     vi.mocked(changeMember).mockResolvedValue();
     await userEvent.click(button('Save'));

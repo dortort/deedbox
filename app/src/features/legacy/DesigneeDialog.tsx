@@ -1,9 +1,10 @@
-import { normaliseField } from '@deedbox/registry/fields.ts';
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
 import { registryLabel } from '../../i18n/messages.ts';
 import type { Designee } from '../../legacy/designee.ts';
-import { rosterOf, sameEmail } from '../../sharing/roster.ts';
+import { emailOf, sameEmail } from '../../sharing/address.ts';
+import { rosterOf } from '../../sharing/roster.ts';
+import { t as tSharing } from '../../sharing/strings.ts';
 import { Combobox } from '../../ui/Combobox.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
@@ -14,14 +15,6 @@ import { name as nameSomebody } from './setup.ts';
 import { t } from './strings.ts';
 
 const PEOPLE = ['family.person', 'contacts.person'];
-
-function emailOf(text: string): string | null {
-  try {
-    return normaliseField({ key: 'email', label: '', kind: 'email' }, text) as string | null;
-  } catch {
-    return null;
-  }
-}
 
 function knownEmail(page: Page): string | null {
   const read = readField(page, 'email');
@@ -102,7 +95,9 @@ export default function DesigneeDialog(p: {
         required
         autocomplete="off"
         value={typed}
-        error={isTried ? (email === null ? t('emailNeeded') : isOwn ? t('emailOwn') : null) : null}
+        error={
+          isTried ? (email === null ? tSharing('emailNeeded') : isOwn ? t('emailOwn') : null) : null
+        }
         onChange={setTyped}
       />
     </FormDialog>

@@ -103,6 +103,7 @@ describe('making a link', () => {
 
     createLink.mockResolvedValue(made({ recipient: 'bob@example.com', enforcedBy: 'drive' }));
     await page.getByLabelText('Their email address').fill(' bob@example.com ');
+    await expect.element(page.getByText(/Enter an email address/)).not.toBeInTheDocument();
     await page.getByLabelText('How long').selectOptions('1 day');
     await button('Make link').click();
     await expect.element(dialog('Your link is ready')).toBeVisible();
