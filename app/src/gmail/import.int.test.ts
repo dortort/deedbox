@@ -11,7 +11,7 @@ import { renameFile, trashFile } from '../vault/ops/files.ts';
 import { prefsOf } from '../vault/privateStore.ts';
 import { importMail } from './import.ts';
 import { progress } from './progress.ts';
-import { accountsOf, aliasOf, changeSuffix, saveRules } from './rules.ts';
+import { accountsOf, aliasOf, changeSuffix, removeAccount, saveRules, saveRun } from './rules.ts';
 import type { Rules } from './rules.ts';
 
 const DAY = 86_400_000;
@@ -405,6 +405,68 @@ it('two tabs do not add the same mail twice', async () => {
   await start();
   await Promise.all([importMail(v, never), importMail(v, never)]);
   expect(inbox()).toHaveLength(5);
+});
+
+describe('during an import', () => {
+  const many = () => {
+    for (let i = 1; i <= 60; i++) deliver(`m${i}`, { daysAgo: 100 - i });
+  };
+  const runs = () =>
+    Object.values(prefsOf(app).value.peek()?.gmailRuns ?? {}).flatMap(({ v: run }) => run ?? []);
+
+  it('removing the account ends it', async () => {
+    many();
+    await start();
+    const running = importMail(v, never);
+    await expect.poll(() => inbox().length, { timeout: 20_000 }).toBeGreaterThan(9);
+    await removeAccount(app, v.id, MAILBOX);
+    const there = inbox().length;
+    await running;
+    // One was on its way already.
+    expect(inbox().length).toBeLessThanOrEqual(there + 1);
+    expect(progress.value).toBeNull();
+    expect(gmailToken(app, MAILBOX)).toBeNull();
+    expect(accountsOf(prefsOf(app).value.peek(), v.id)).toEqual([]);
+    expect(runs()).toEqual([]);
+  });
+
+  it('other rules end it, and what follows keeps to them', async () => {
+    many();
+    deliver('blocked', { from: 'info@shop.example', daysAgo: 1 });
+    await start();
+    const running = importMail(v, never);
+    // Until it has saved how far it is, which comes a moment after the tenth mail is filed.
+    await expect.poll(() => account().run, { timeout: 20_000 }).toBeTruthy();
+    const list = { mode: 'block' as const, senders: ['shop.example'] };
+    await saveRules(app, v.id, MAILBOX, { ...EVERYBODY, list });
+    await running;
+    expect(inbox().length).toBeLessThan(60);
+    expect(lastRun().version).not.toBe(account().settings.version);
+    await importMail(v, never);
+    expect(inbox()).toHaveLength(60);
+    expect(inbox()).not.toContain('blocked.pdf');
+    expect(lastRun()).toMatchObject({ stopped: null, left: 0 });
+  });
+
+  it('a mailbox stays open while another household imports from it', async () => {
+    await start();
+    await saveRules(app, 'other', MAILBOX, EVERYBODY);
+    await removeAccount(app, v.id, MAILBOX);
+    expect(gmailToken(app, MAILBOX)).not.toBeNull();
+  });
+
+  it('a result that comes too late is not kept', async () => {
+    deliver('a');
+    await start();
+    await importMail(v, never);
+    const late = lastRun();
+    await saveRules(app, v.id, MAILBOX, allow());
+    await saveRun(app, v.id, MAILBOX, { ...late, at: 'late' });
+    expect(lastRun().at).toBe(late.at);
+    await removeAccount(app, v.id, MAILBOX);
+    await saveRun(app, v.id, MAILBOX, late);
+    expect(runs()).toEqual([]);
+  });
 });
 
 it('a sign-out ends the import and forgets the mailbox', async () => {

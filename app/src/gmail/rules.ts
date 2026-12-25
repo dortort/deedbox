@@ -3,6 +3,7 @@ import { addMonths, today } from '../core/dates.ts';
 import { randomBytes } from '../core/crypto.ts';
 import type { Json } from '../core/json.ts';
 import { uuid } from '../core/ids.ts';
+import { endGmailSession } from '../google/gmailSessions.ts';
 import type { GmailRun, GmailSettings, PrefsDoc } from '../vault/formats.ts';
 import { prefsOf } from '../vault/privateStore.ts';
 
@@ -68,11 +69,17 @@ export function changeSuffix(app: App, vaultId: string, email: string): Promise<
   });
 }
 
-export function removeAccount(app: App, vaultId: string, email: string): Promise<void> {
-  return prefsOf(app).edit((e, prefs) => {
+export async function removeAccount(app: App, vaultId: string, email: string): Promise<void> {
+  const prefs = prefsOf(app);
+  await prefs.edit((e, now) => {
     const key = keyOf(vaultId, email);
-    for (const map of ['gmail', 'gmailRuns'] as const) if (prefs?.[map]?.[key]) e.del([map, key]);
+    for (const map of ['gmail', 'gmailRuns'] as const) if (now?.[map]?.[key]) e.del([map, key]);
   });
+  // Another household may still import from it.
+  const isUsed = Object.entries(prefs.value.peek()?.gmail ?? {}).some(
+    ([key, { v }]) => v && key.endsWith(`/${email}`),
+  );
+  if (!isUsed) endGmailSession(app, email);
 }
 
 export function saveRun(app: App, vaultId: string, email: string, run: GmailRun): Promise<void> {
