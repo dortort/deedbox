@@ -17,7 +17,7 @@ import { EmptyState } from '../../ui/EmptyState.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import type { ShareLink } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { copy } from './copy.ts';
+import { copy } from '../../shell/clipboard.ts';
 import { t } from './strings.ts';
 import { mailto } from './texts.ts';
 import styles from './links.module.css';

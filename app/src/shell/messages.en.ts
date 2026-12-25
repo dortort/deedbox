@@ -32,6 +32,8 @@ export default {
   chooseHousehold: 'Choose a household',
   chooseHouseholdHelp: 'You have access to more than one.',
   continueWithGoogle: 'Continue with Google',
+  copied: 'Copied',
+  copyFailed: 'Your browser did not allow copying.',
   create: 'Create household',
   createAnother: 'Create a new household',
   createFailed: 'The household could not be created. Check your connection and try again.',

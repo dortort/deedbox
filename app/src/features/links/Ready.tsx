@@ -7,7 +7,7 @@ import { Banner } from '../../ui/Banner.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { Icon } from '../../ui/Icon.tsx';
-import { copy } from './copy.ts';
+import { copy } from '../../shell/clipboard.ts';
 import { t } from './strings.ts';
 import { mailto } from './texts.ts';
 import styles from './links.module.css';

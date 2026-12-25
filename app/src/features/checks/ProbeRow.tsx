@@ -14,7 +14,7 @@ import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Card } from '../../ui/Card.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
-import { copy } from './copy.ts';
+import { copy } from '../../shell/clipboard.ts';
 import styles from './Checks.module.css';
 
 const TONES: Record<NonNullable<Row['outcome']>, Tone> = {
@@ -80,7 +80,7 @@ function Onward(p: { link: string }): VNode {
   }
   const address = new URL(link, location.href).href;
   return (
-    <Button icon="link" onClick={() => void copy(address, t('linkCopied'))}>
+    <Button icon="link" onClick={() => void copy(address, { done: t('linkCopied') })}>
       {t('copyLink')}
     </Button>
   );
