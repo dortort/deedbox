@@ -1,3 +1,4 @@
+import type { Page } from './model.ts';
 import type { OpenVault } from './open.ts';
 import { readTags } from './tags.ts';
 
@@ -12,6 +13,13 @@ export function canAddTo(v: OpenVault, category: string): boolean {
           readTags(appProperties)?.cat === category && capabilities.canAddChildren,
       )
   );
+}
+
+/** The pages this person can put files on, by title. */
+export function openPages(v: OpenVault): Page[] {
+  return [...v.model.pages.value.values()]
+    .filter((page) => page.can.canEdit && page.folderId !== null && !page.doc.archived.v)
+    .toSorted((a, b) => a.title.localeCompare(b.title));
 }
 
 /** A partial member sees only the categories that hold something for them. */

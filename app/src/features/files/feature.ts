@@ -1,12 +1,12 @@
 import { effect } from '@preact/signals';
 import { defineFeature } from '../../feature.ts';
 import { clearQueue, isActive, queue } from '../../uploads/queue.ts';
+import { openPages } from '../../vault/rights.ts';
 import { actions } from './actions.ts';
 import { activity } from './activity.ts';
 import { checking } from './checking.ts';
 import { dropTarget, watchDrops } from './drop.ts';
 import { resetFilters } from './filters.ts';
-import { openPages } from './places.ts';
 import { t } from './strings.ts';
 
 const warn = (event: BeforeUnloadEvent) => event.preventDefault();

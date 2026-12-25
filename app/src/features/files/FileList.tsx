@@ -11,13 +11,14 @@ import { Select } from '../../ui/Select.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
 import type { OpenVault } from '../../vault/open.ts';
 import { prefsOf } from '../../vault/privateStore.ts';
+import { openPages } from '../../vault/rights.ts';
 import { trashFiles } from './changes.tsx';
 import { FileMenu, FileName } from './FileRow.tsx';
 import { chosenFilters, clearFilters, filters } from './filters.ts';
 import type { Filters } from './filters.ts';
 import { applyFilters, filterOptions, listFiles } from './list.ts';
 import type { ListedFile } from './list.ts';
-import { mayTrash, openPages } from './places.ts';
+import { mayTrash } from './places.ts';
 import { t } from './strings.ts';
 import styles from './files.module.css';
 

@@ -3,7 +3,8 @@ import { attempt } from '../../shell/attempt.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { toast } from '../../shell/toasts.tsx';
 import { previewKind } from '../../preview/kind.ts';
-import { mayTrash, openPages, placeOfFile } from './places.ts';
+import { openPages } from '../../vault/rights.ts';
+import { mayTrash, placeOfFile } from './places.ts';
 import { t } from './strings.ts';
 
 type FileAction = Extract<ActionDef, { target: 'file' }>;

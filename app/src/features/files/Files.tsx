@@ -3,8 +3,8 @@ import { useApp } from '../../app.ts';
 import { Link } from '../../shell/router.ts';
 import { buttonClass } from '../../ui/Button.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { openPages } from '../../vault/rights.ts';
 import FileList from './FileList.tsx';
-import { openPages } from './places.ts';
 import { t } from './strings.ts';
 import styles from './files.module.css';
 

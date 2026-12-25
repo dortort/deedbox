@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { filesVault } from '../../vault/ops/files.testing.ts';
+import { openPages } from '../../vault/rights.ts';
 import {
   addHref,
   dropDestOf,
   linkedPages,
   mayTrash,
-  openPages,
   placeOf,
   placeOfFile,
   whereIs,

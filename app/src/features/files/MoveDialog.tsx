@@ -10,9 +10,10 @@ import type { VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { linkFile, moveFile } from '../../vault/ops/files.ts';
 import type { FileDest } from '../../vault/ops/files.ts';
+import { openPages } from '../../vault/rights.ts';
 import { runEach, tellFailed } from './changes.tsx';
 import { foldersOf } from './contents.ts';
-import { linkedPages, openPages, placeOf } from './places.ts';
+import { linkedPages, placeOf } from './places.ts';
 import { t } from './strings.ts';
 
 const INBOX = 'inbox:';
