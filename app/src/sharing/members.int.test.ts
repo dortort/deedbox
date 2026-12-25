@@ -254,6 +254,8 @@ describe('in My Drive', () => {
       [ann.permissionId, bob.permissionId].toSorted(),
     );
     expect(rosterOf(v)[bob.permissionId]).toMatchObject({ role: 'full', legacy, pageId: 'will' });
+    // The kit is made out to them by the name that the owner chose.
+    expect(rosterOf(v)[bob.permissionId]?.name).toBe('Bob');
 
     // They remain the designee when their access ends, and can be invited again.
     await removeMember(v, bob.permissionId);

@@ -72,9 +72,10 @@ function keyOf(v: OpenVault, { emailAddress = '' }: Permission): string | undefi
 async function admit(v: OpenVault, who: Permission): Promise<boolean> {
   const key = keyOf(v, who);
   if (key === undefined || !isPending(key)) return false;
+  const { name } = rosterOf(v)[key] ?? {};
   await rekeyMember(v, key, who.id);
   await putMember(v, who.id, {
-    ...(who.displayName !== undefined && { name: who.displayName }),
+    ...(!name && who.displayName !== undefined && { name: who.displayName }),
     grants: [{ itemId: homeOf(v), permissionId: who.id }],
   });
   await provide(v, who.id);
