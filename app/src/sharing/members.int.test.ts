@@ -269,43 +269,6 @@ describe('in My Drive', () => {
     expect(will?.permissionIds).toHaveLength(2);
   });
 
-  it.each([true, false])('is finished by inviting again (answered: %s)', async (answered) => {
-    const count = async () => {
-      const other = world();
-      const owner = other.person('ann');
-      other.person('bob');
-      const r = await seedVault(other.google, owner, { name: HOME, pages: PAGES });
-      const one = await other.open(owner, r);
-      const before = other.google.requests.length;
-      await invite(one, to(bob, partial(scope('page', 'will'))));
-      return other.google.requests.length - before;
-    };
-    const steps = await count();
-    expect(steps).toBeGreaterThan(5);
-    for (let n = 1; n <= steps; n += 1) {
-      const at = world();
-      const owner = at.person('ann');
-      const friend = at.person('bob');
-      const r = await seedVault(at.google, owner, { name: HOME, pages: PAGES });
-      const line = at.dying(n, answered);
-      line.state.armed = false;
-      const broken = await at.open(owner, r, line);
-      line.state.armed = true;
-      await invite(broken, to(friend, partial(scope('page', 'will')))).catch(() => {});
-      const again = await at.open(owner, r);
-      await invite(again, to(friend, partial(scope('page', 'will'))));
-      const member = rosterOf(again)[friend.permissionId];
-      const list = at.google.files.get(member?.manifestId ?? '');
-      expect(list?.name, `step ${n}`).toBe(`${friend.permissionId}.json`);
-      expect(again.model.item(list?.id ?? '')?.permissionIds, `step ${n}`).toContain(
-        friend.permissionId,
-      );
-      const folder = again.model.pages.peek().get('will')?.folderId ?? '';
-      expect(again.model.item(folder)?.permissionIds).toContain(friend.permissionId);
-      expect(at.tree(`${HOME}/_system/access`), `step ${n}`).toHaveLength(2);
-    }
-  });
-
   it('leaves the owner and oneself alone, and needs something to share', async () => {
     await expect(removeMember(v, ann.permissionId)).rejects.toThrow(RangeError);
     await expect(changeMember(v, 'nobody', until(partial()))).rejects.toThrow(RangeError);
@@ -327,6 +290,42 @@ describe('in My Drive', () => {
     expect(await all(cleo)).toEqual({ home: 'none', tax: 'view', will: 'none' });
     await removeMember(theirs, cleo.permissionId);
     expect(await all(cleo)).toEqual(NONE);
+  });
+});
+
+/** At least as many requests to Drive as an invitation to one record makes. */
+const STEPS = 20;
+
+describe.each([true, false])('a connection that dies (after the answer: %s)', (answered) => {
+  const parts = partial(scope('page', 'will'));
+  const dieAt = async (n: number) => {
+    const ref = await seedVault(w.google, ann, { name: HOME, pages: PAGES });
+    const line = w.dying(n, answered);
+    line.state.armed = false;
+    const broken = await w.open(ann, ref, line);
+    line.state.armed = true;
+    await invite(broken, to(bob, parts)).catch(() => {});
+    return { ref, isDead: line.state.dead };
+  };
+
+  it.each(Array.from({ length: STEPS }, (_, i) => i + 1))(
+    'at request %i: inviting again finishes it',
+    async (n) => {
+      const { ref } = await dieAt(n);
+      const again = await w.open(ann, ref);
+      await invite(again, to(bob, parts));
+      const list = w.google.files.get(rosterOf(again)[bob.permissionId]?.manifestId ?? '');
+      expect(list?.name).toBe(`${bob.permissionId}.json`);
+      const folder = again.model.pages.peek().get('will')?.folderId ?? '';
+      for (const id of [list?.id ?? '', folder]) {
+        expect(again.model.item(id)?.permissionIds).toContain(bob.permissionId);
+      }
+      expect(w.tree(`${HOME}/_system/access`)).toHaveLength(2);
+    },
+  );
+
+  it('has been tried at every request', async () => {
+    expect((await dieAt(STEPS + 1)).isDead).toBe(false);
   });
 });
 
