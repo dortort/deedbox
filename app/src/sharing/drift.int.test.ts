@@ -335,14 +335,17 @@ describe('when Google or another device does not go along', () => {
     const { email } = cleo;
     await putMember(theirs, cleo.permissionId, { role: 'full', email, name: 'Cleo' });
     await theirs.docs.flush();
-    const before = w.google.files.size;
+    // Opening a household saves the preferences in its own time.
+    const made = () =>
+      [...w.google.files.values()].filter(({ name }) => name !== 'prefs.json').length;
+    const before = made();
     await checkDrift(theirs);
     await theirs.docs.flush();
-    expect(w.google.files.size).toBe(before);
+    expect(made()).toBe(before);
     await v.feed.poll();
     await checkDrift(v);
     await v.docs.flush();
-    expect(w.google.files.size).toBeGreaterThan(before);
+    expect(made()).toBeGreaterThan(before);
   });
 });
 
