@@ -11,7 +11,7 @@ Conventions in this document: "must" is a contract other modules rely on. TypeSc
 | App | `app/` | The PWA served at `/app/`. All product behaviour. |
 | Site | `site/` | Homepage, docs, privacy, security, changelog, `/unlock/`. |
 | Registry | `registry/` | Record types, document types, readiness rules, institutions, validators. Data plus pure functions. |
-| Extension | `extension/` | Captures from the browser and hands bytes to the app. |
+| Extension | `extension/` | Captures from the browser and hands bytes to the app. It has a build of its own and shares the components and tokens of `app/src/ui`. |
 | Fake Google | `fake-google/` | One HTTP fake used by Vitest and Playwright. Never shipped. |
 | End-to-end tests | `e2e/` | Playwright against the built `dist/`. |
 | Scripts | `scripts/` | CSP, vendor assets, model fetch, commit, import and name checks, release. |
@@ -175,6 +175,16 @@ Query contracts, used in place of importing another feature:
 
 `uploads/dest.ts` reads and writes the part that says where files go (`destOf`, `queryOf`) and tells who may add there (`mayAdd`).
 
+`/extension` talks to the extension through `chrome.runtime.sendMessage(VITE_EXTENSION_ID, message)`. `extension/protocol.ts` has the types and is used by both sides:
+
+| Message | Answer |
+|---|---|
+| `{ t: 'list' }` | `{ items: { id, name, type, size }[] }`, oldest first |
+| `{ t: 'chunk', id, from }` | `{ data }`, base64 of up to 8 MiB from that byte, or `{ gone: true }` |
+| `{ t: 'ack', id, fileId }` | `{ ok: true }`, also when it is repeated. Only this deletes the item. |
+
+Anything else, and anything from another origin, is answered with `null`. A page that was closed starts over with `list`; `findDuplicate` recognises a file that had arrived without its `ack`.
+
 The router matches literal segments before parameters. `navigate(path, { replace })`, `route` (signal) and `<Link href>` come from `shell/router.ts`.
 
 ### Messages
@@ -224,7 +234,7 @@ export interface AppDeps {
 | `VITE_DRIVE_SCOPE` | `drive.file` | or `drive` for a self-hosted copy |
 | `VITE_CALENDAR` | `on` | Offers Calendar reminders, and includes the site pages and privacy text about them. `deploy.yml` refuses to start unless it is set to `on` or `off` explicitly. |
 | `VITE_GMAIL_IMPORT` | `off` | Compiles the feature in |
-| `VITE_EXTENSION_ID` | ID from `extension/key.pub` | Extension the app pulls from |
+| `VITE_EXTENSION_ID` | ID from `extension/key.pub` | Extension the app pulls from. The extension answers only `APP_ORIGIN` of `extension/origins.ts`, so a copy at another address needs a build of both. |
 | `VITE_AI_ENDPOINT` | empty | One extra OpenAI-compatible base URL, added to the CSP |
 | `VITE_PLAY_FINGERPRINT` | empty | Emits `/.well-known/assetlinks.json` for the package `dev.dortort.deedbox` |
 | `VITE_VERSION` | `git describe` | Shown in Settings |
@@ -1363,7 +1373,7 @@ Some specs need screens from two packages of one wave. Their owner writes them, 
 - `chapter` is `test.step` in normal runs. Under `playwright.report.config.ts` it also shows a chapter card and saves a screenshot. So report flows are ordinary specs tagged `@report`, run by `pnpm report` with `bypassCSP: true`, writing `report/<spec path>/<person>.webm`, `NN-<name>.png` and `flow.json` (title, videos, and chapters with their start in seconds and their pictures). A spec holds at most one such flow.
 - `app/test/seed.ts` builds vaults in the formats above and is used by both runners. `as: 'full' | 'partial-view' | 'partial-edit'` seeds the vault under another owner and opens it as a member with that role. Every package from M2 to M4 has one integration test per role for its own screens.
 - Chromium starts without `--disable-popup-blocking`. Every spec fails on an unexpected console error. Chromium prints each failed answer, so a 401 from `www.googleapis.com` and a 404 for a Drive file are expected; so are the inline styles of Google's two libraries that the policy blocks. A test that provokes another error names it with `allowErrors`.
-- Projects: `desktop`; `mobile` (Pixel 7, `@mobile`); `selfhosted` (`dist-full/`, `@selfhosted`: Gmail, `drive` scope); `extension` (persistent full Chromium, `@extension`); `webkit` (`@smoke`, main and tags only, service workers blocked).
+- Projects: `desktop`; `mobile` (Pixel 7, `@mobile`); `selfhosted` (`dist-full/`, `@selfhosted`: Gmail, `drive` scope); `extension` (`dist-meta/extension` in a persistent full Chromium, because the headless shell runs no extensions, `@extension`; `DEEDBOX_CHROMIUM` names another executable); `webkit` (`@smoke`, main and tags only, service workers blocked).
 
 ### Platform checks
 
@@ -1398,7 +1408,7 @@ export interface ProbeContext {
 |---|---|
 | `pnpm dev` | Vite for the app with the test project's IDs |
 | `pnpm dev:fake` | The same, in a browser wired to the fake, with a seeded vault |
-| `pnpm build` | Assets, app, site into `dist/`; release notes of a tagged version, and from M6 the extension zip, into `dist-meta/` |
+| `pnpm build` | Assets, app, site into `dist/`; release notes of a tagged version, `extension/` unpacked and `deedbox-extension.zip` into `dist-meta/` |
 | `pnpm build:full` | The app with every optional capability on and client, key and app IDs that are not the publisher's, into `dist-full/` |
 | `pnpm typecheck` | Every TypeScript project: scripts and fake, registry, app, workers, app tests, site, extension, e2e |
 | `pnpm lint` | oxlint with type information, then `check-imports.ts` |
@@ -1419,8 +1429,8 @@ export interface ProbeContext {
 
 | Job | Steps |
 |---|---|
-| `check` | pull requests and tags: checkout (full history), `pnpm/setup`, commit check (PR), format, lint, names, types, tests with coverage, `build`, `build:full`, `check:dist`, upload both outputs |
-| `e2e` | needs `check`; checkout, install, Chromium, download outputs, projects `desktop`, `mobile` and `selfhosted` with 4 workers (`extension` joins them in M6); `webkit` on tags; traces on failure |
+| `check` | pull requests and tags: checkout (full history), `pnpm/setup`, commit check (PR), format, lint, names, types, tests with coverage, `build`, `build:full`, `check:dist`, upload the outputs |
+| `e2e` | needs `check`; checkout, install, Chromium, download outputs, projects `desktop`, `mobile`, `selfhosted` and `extension` with 4 workers; `webkit` on tags; traces on failure |
 | `main` | push to `main` only: `scripts/tested-tree.ts`, then `check:repro` and the `webkit` project; `pnpm verify` first if the tree was not tested |
 
 `tested-tree.ts` finds the merged pull request of the commit through `gh api`, compares the tree hash of its head with `HEAD^{tree}`, and checks that `check` and `e2e` succeeded there. The ruleset requires branches to be up to date, so after a rebase merge the trees are equal.
