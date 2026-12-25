@@ -92,7 +92,7 @@ it('knows an edit again that reached Drive long after it was made', async () => 
   });
   isDown = true;
   await editPage(laptop, 'sam', (e) => e.notes('Hello'));
-  await w.clock.advance(15 * MINUTE);
+  await w.clock.advance(6 * MINUTE);
   isDown = false;
   await laptop.docs.flush();
   await w.clock.advance(6 * MINUTE);
