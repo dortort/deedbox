@@ -26,7 +26,11 @@ test('getting started goes away for good when the person hides it @mobile', asyn
   );
   await app.axe();
   await start.getByRole('button', { name: /^Mark as done: Turn on 2-Step/ }).click();
-  await expect(start.getByText('3 of 4 done')).toBeVisible();
+  await expect(start.getByText('3 of 5 done')).toBeVisible();
+  await expect(start.getByRole('listitem').getByRole('link', { name: /Invite/ })).toHaveAttribute(
+    'href',
+    '#/people',
+  );
   await start.getByRole('button', { name: 'Hide this list' }).click();
   await expect(start).toBeHidden();
   // Without a token, so what was hidden can only be known from this device.
