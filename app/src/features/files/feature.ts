@@ -58,6 +58,18 @@ export default defineFeature({
     },
   ],
   actions,
+  jobs: [
+    {
+      id: 'owner-cleanup',
+      on: ['open'],
+      // Partial members own what they have added.
+      needs: 'any',
+      run: async (v, signal) => {
+        const { trashRemoved } = await import('../../vault/cleanup.ts');
+        await trashRemoved(v, signal);
+      },
+    },
+  ],
   activity,
   start(app) {
     const stopDrops = watchDrops(app);
