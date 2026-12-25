@@ -86,6 +86,7 @@ it('names somebody from their record, and says what is missing', async () => {
   await expect.element(field('Email address')).toHaveValue('cleo@example.com');
   await userEvent.keyboard('{Tab}{Enter}');
   await expect.element(who().getByText('No access now')).toBeVisible();
+  await expect.poll(() => document.activeElement?.textContent).toMatch(/^Cleo Rivers/);
   await expect.element(page.getByRole('link', { name: 'Open their record' })).toBeVisible();
   expect(designeeOf(v)?.member).toMatchObject({ ...cleo, pageId: 'cleo' });
 });
