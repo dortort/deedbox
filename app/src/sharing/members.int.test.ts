@@ -340,6 +340,31 @@ describe('in My Drive', () => {
     expect(entry()).toMatchObject({ enforcedBy: 'app' });
   });
 
+  it('ends no access later than now asked for, whoever was to end it before', async () => {
+    const at = (days: number) => new Date(w.clock.now() + days * 86_400_000).toISOString();
+    ann.workspace = true;
+    const parts = partial(scope('page', 'will', 'edit'), scope('category', 'taxes'));
+    await invite(v, to(bob, until(parts, at(10))));
+    const id = bob.permissionId;
+    // Google ends the one to view and the one to the list, and Deedbox the one to edit.
+    expect(rosterOf(v)[id]?.enforcedBy).toBe('app');
+    const ends = async () => {
+      const items = [idOf('Taxes'), idOf('Will'), rosterOf(v)[id]?.manifestId ?? ''];
+      const all = await Promise.all(items.map((item) => v.app.drive.permissions.list(item)));
+      return all.map((list) => list.find((one) => one.id === id)?.expirationTime);
+    };
+    const first = at(10);
+    expect(await ends()).toEqual([first, undefined, first]);
+    // Longer than Google takes.
+    await changeMember(v, id, until(parts, at(500)));
+    expect(await ends()).toEqual([undefined, undefined, undefined]);
+    await changeMember(v, id, until(parts, at(20)));
+    expect(await ends()).toEqual([at(20), undefined, at(20)]);
+    await changeMember(v, id, until(parts));
+    expect(await ends()).toEqual([undefined, undefined, undefined]);
+    expect(rosterOf(v)[id]).toMatchObject({ expiresAt: null, enforcedBy: null });
+  });
+
   it('keeps somebody listed as they are who has access from a folder around it', async () => {
     const { drive } = v.app;
     const { id: outer } = await drive.createFolder({ name: 'Papers', parents: ['root'] });
