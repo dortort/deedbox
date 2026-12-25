@@ -1,0 +1,207 @@
+.screen {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 46rem;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.source {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.zone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+  border: 2px dashed var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.more {
+  padding: var(--space-4);
+}
+
+.sources {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.sources input:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sources input:disabled + label {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pages {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+}
+
+.thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 6rem;
+  height: 8rem;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  cursor: pointer;
+}
+
+.thumb:hover {
+  border-color: var(--accent);
+}
+
+.thumb img {
+  max-width: 100%;
+  max-height: 7.375rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.about {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tools {
+  display: flex;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.sending:focus {
+  outline: none;
+}
+
+/* Room for the handles of corners that lie on the border of the photo. */
+.stage {
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+
+.photo {
+  position: relative;
+  user-select: none;
+}
+
+.photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 52dvh;
+}
+
+.photo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.outside {
+  fill: rgb(0 0 0 / 45%);
+}
+
+.outline {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The colours do not follow the theme, because they lie on a photo. */
+.corner {
+  position: absolute;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.corner::before {
+  content: '';
+  position: absolute;
+  inset: 0.6875rem;
+  border: 3px solid #ffffff;
+  border-radius: inherit;
+  background: #17594a;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 60%);
+}
+
+.corner:active {
+  cursor: grabbing;
+}
+
+.lens {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  border: 3px solid #ffffff;
+  border-radius: var(--radius-full);
+  background-color: #000000;
+  background-repeat: no-repeat;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.lensRight {
+  right: var(--space-2);
+  left: auto;
+}
+
+.lens::before,
+.lens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: #ffffff;
+  mix-blend-mode: difference;
+}
+
+.lens::before {
+  width: 1px;
+  height: 1.5rem;
+}
+
+.lens::after {
+  width: 1.5rem;
+  height: 1px;
+}
