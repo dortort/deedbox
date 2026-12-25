@@ -27,17 +27,16 @@ import {
   sealValue,
 } from './fieldLock.ts';
 import { newCode } from './fieldLockCode.ts';
-import { locksOf } from './fieldLockKeys.ts';
 import type { Secret } from './fieldLockKeys.ts';
 import {
   changeKey,
   changePassphrase,
-  isKnownOutside,
   turnOff,
   turnOn,
   turnOnAgain,
   unlock,
 } from './fieldLockSetup.ts';
+import { isKnownOutside, locksOf } from './fieldLockState.ts';
 import type { AcceptPlan, LocksConfig, PageDoc, Register, VaultDoc } from './formats.ts';
 import type { Page } from './model.ts';
 import type { OpenVault, VaultRef } from './open.ts';

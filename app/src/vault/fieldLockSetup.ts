@@ -1,19 +1,12 @@
 import { canonicalJson } from '../core/json.ts';
 import type { Json } from '../core/json.ts';
 import { untilAborted } from '../core/reusable.ts';
-import { rosterOf } from '../sharing/roster.ts';
 import type { Editor } from '../sync/docs.ts';
 import { live } from '../sync/registers.ts';
-import { fieldLock, isLocking } from './fieldLock.ts';
-import {
-  createFieldLock,
-  locksOf,
-  LocksError,
-  newLocks,
-  openKeys,
-  withPassphrase,
-} from './fieldLockKeys.ts';
+import { fieldLock } from './fieldLock.ts';
+import { createFieldLock, newLocks, openKeys, withPassphrase } from './fieldLockKeys.ts';
 import type { FieldKeys, Secret } from './fieldLockKeys.ts';
+import { locksOf, LocksError } from './fieldLockState.ts';
 import type { LocksConfig, VaultDoc } from './formats.ts';
 import type { OpenVault } from './open.ts';
 import { noAccess, timestamp } from './ops/record.ts';
@@ -76,7 +69,9 @@ async function noteUnlocked(v: OpenVault, kid: string): Promise<void> {
 /** What is sealed with a key that somebody else's then replaces could never be read again. */
 async function useOnceConfirmed(v: OpenVault, keys: FieldKeys, signal: AbortSignal): Promise<void> {
   const fileId = vaultDocOf(v);
-  const waiting = await v.app.cache.outbox(v.id);
+  // Whoever has used this key before knows that it counts, and only its passphrase is new.
+  const isKnown = v.model.vault.peek()?.unlocked?.[v.me]?.v === keys.kid;
+  const waiting = isKnown ? [] : await v.app.cache.outbox(v.id);
   const isUnconfirmed = waiting.some(
     ({ fileId: id, patch }) => id === fileId && 'locks' in (patch as object),
   );
@@ -174,16 +169,4 @@ export async function turnOff(v: OpenVault): Promise<void> {
 
 export async function unlock(v: OpenVault, secret: Secret, signal: AbortSignal): Promise<void> {
   await useOnceConfirmed(v, await openKeys(present(v), secret), signal);
-}
-
-/** Whether somebody has the key of now who is no full member any more. It reads signals. */
-export function isKnownOutside(v: OpenVault): boolean {
-  const vault = v.model.vault.value;
-  const config = locksOf(vault);
-  const roster = rosterOf(v);
-  if (!config || !isLocking(vault) || Object.keys(roster).length === 0) return false;
-  return Object.entries(live(vault?.unlocked ?? {})).some(
-    ([id, { v: kid }]) =>
-      kid === config.kid && id !== v.me && !['owner', 'full'].includes(roster[id]?.role ?? ''),
-  );
 }

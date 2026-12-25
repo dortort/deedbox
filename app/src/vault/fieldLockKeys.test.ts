@@ -3,14 +3,8 @@ import { b64url } from '../core/crypto.ts';
 import type { Json } from '../core/json.ts';
 import type { FieldLock } from './fieldLock.ts';
 import { newCode } from './fieldLockCode.ts';
-import {
-  createFieldLock,
-  lengthOf,
-  locksOf,
-  newLocks,
-  openKeys,
-  withPassphrase,
-} from './fieldLockKeys.ts';
+import { createFieldLock, lengthOf, newLocks, openKeys, withPassphrase } from './fieldLockKeys.ts';
+import { locksOf } from './fieldLockState.ts';
 import type { LocksConfig } from './formats.ts';
 
 const NOW = '2027-01-01T00:00:00.000Z';
