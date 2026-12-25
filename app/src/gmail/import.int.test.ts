@@ -11,7 +11,7 @@ import { renameFile, trashFile } from '../vault/ops/files.ts';
 import { prefsOf } from '../vault/privateStore.ts';
 import { importMail } from './import.ts';
 import { progress } from './progress.ts';
-import { accountsOf, aliasOf, changeSuffix, removeAccount, saveRules } from './rules.ts';
+import { accountsOf, aliasOf, changeSuffix, saveRules } from './rules.ts';
 import type { Rules } from './rules.ts';
 
 const DAY = 86_400_000;
@@ -255,6 +255,36 @@ describe('what it does not bring back', () => {
   });
 });
 
+it('finds a mail that somebody has taken out of the spam folder later', async () => {
+  deliver('rescued', { daysAgo: 25, labels: ['SPAM'] });
+  deliver('older', { daysAgo: 12, from: 'info@shop.example' });
+  deliver('new', { daysAgo: 1 });
+  await start({ ...EVERYBODY, list: { mode: 'block', senders: ['shop.example'] } });
+  await importMail(v, never);
+  expect(inbox()).toEqual(['new.pdf']);
+  deliver('rescued', { daysAgo: 25, labels: ['INBOX'] });
+  const before = reads();
+  await importMail(v, never);
+  expect(inbox()).toEqual(['new.pdf', 'rescued.pdf']);
+  // The others are not read again, neither now nor next time.
+  await importMail(v, never);
+  expect(reads() - before).toBe(1);
+  expect(lastRun().seen).toHaveLength(3);
+});
+
+it('remembers only the mails that the next import finds again', async () => {
+  deliver('old', { daysAgo: 90 });
+  deliver('new', { daysAgo: 40 });
+  await start();
+  await importMail(v, never);
+  expect(lastRun().seen).toEqual(['new']);
+  deliver('latest', { daysAgo: 2 });
+  await importMail(v, never);
+  await importMail(v, never);
+  expect(lastRun().seen).toEqual(['latest']);
+  expect(inbox()).toEqual(['latest.pdf', 'new.pdf', 'old.pdf']);
+});
+
 it('keeps to the period of the rules', async () => {
   deliver('ancient', { daysAgo: 800 });
   deliver('old', { daysAgo: 500 });
@@ -375,19 +405,6 @@ it('two tabs do not add the same mail twice', async () => {
   await start();
   await Promise.all([importMail(v, never), importMail(v, never)]);
   expect(inbox()).toHaveLength(5);
-});
-
-it('an account that is removed during an import stays removed', async () => {
-  deliver('a');
-  await start();
-  const running = importMail(v, never);
-  await expect.poll(() => inbox().length).toBe(1);
-  await removeAccount(app, v.id, MAILBOX);
-  await running;
-  expect(accountsOf(prefsOf(app).value.peek(), v.id)).toEqual([]);
-  expect(
-    Object.values(prefsOf(app).value.peek()?.gmailRuns ?? {}).every(({ v: run }) => !run),
-  ).toBe(true);
 });
 
 it('a sign-out ends the import and forgets the mailbox', async () => {

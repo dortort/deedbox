@@ -25,6 +25,12 @@ const SAVE_EVERY = 10;
 /** As many mails are kept to be shown. */
 const SHOWN = 50;
 
+/**
+ * Gmail keeps spam that long. What somebody takes out of it keeps its date, so the search looks
+ * back as far.
+ */
+const LATE_MS = 30 * 86_400_000;
+
 const messageTag = (id: string, { partId }: { partId: string }) => `${id}:${partId}`;
 
 /** Gmail has no answer to this one request, now or later. */
@@ -149,30 +155,48 @@ async function importAccount(
   const both = AbortSignal.any([stop, ended.signal]);
   const gmail = createGmail({ http, token, signal: both });
   const alias = aliasOf(email, settings);
-  const seenTo = last?.version === version ? last.seenTo : null;
-  const run: GmailRun = { version, seenTo, at: '', left: 0, stopped: null, mails: [] };
+  const { seenTo, seen } = last?.version === version ? last : { seenTo: null, seen: [] };
+  const run: GmailRun = { version, seenTo, seen, at: '', left: 0, stopped: null, mails: [] };
+  /** When each mail arrived that this import has looked at. */
+  const times = new Map<string, number>();
   const show = (done: number, total: number | null) => {
     progress.value = { vaultId: v.id, email, done, total };
   };
   const save = (stopped: GmailRun['stopped'] = null) => {
     const at = new Date(app.clock.now()).toISOString();
-    return saveRun(app, v.id, email, { ...run, at, stopped, mails: run.mails.slice(0, SHOWN) });
+    const from = (run.seenTo ?? 0) - LATE_MS;
+    const recent = [...times].filter(([, time]) => time >= from).map(([id]) => id);
+    return saveRun(app, v.id, email, {
+      ...run,
+      at,
+      stopped,
+      seen: [...run.seen, ...recent],
+      mails: run.mails.slice(0, SHOWN),
+    });
   };
 
   show(0, null);
   try {
     const { after, before } = periodOf(settings, app.clock.now());
-    const query = searchFor({ after: Math.max(after, seenTo?.at ?? 0), before, list, alias });
-    const found = (await gmail.search(query)).toReversed();
-    // Others may have come in the same second as the last one, which the search cannot tell apart.
-    const ids = found.slice(found.indexOf(seenTo?.id ?? '') + 1);
+    const from = seenTo === null ? after : Math.max(after, seenTo - LATE_MS);
+    const found = (
+      await gmail.search(searchFor({ after: from, before, list, alias }))
+    ).toReversed();
+    const known = new Set(seen);
+    // Those that the search does not find any more are too old for the next one too.
+    run.seen = found.filter((id) => known.has(id));
+    const ids = found.filter((id) => !known.has(id));
     run.left = ids.length;
     show(0, ids.length);
     const o = { wanted: { list, account: email, alias }, known: await importedBefore(v) };
     for await (const mail of inOrder(ids, (id) => fetchMail(gmail, id, o))) {
       const added = mail && (await addFiles(v, mail, both));
       if (added) run.mails.unshift(added);
-      if (mail) run.seenTo = { id: mail.message.id, at: Number(mail.message.internalDate) };
+      if (mail) {
+        const time = Number(mail.message.internalDate);
+        times.set(mail.message.id, time);
+        run.seenTo = Math.max(run.seenTo ?? 0, time);
+      }
       run.left -= 1;
       const done = ids.length - run.left;
       show(done, ids.length);

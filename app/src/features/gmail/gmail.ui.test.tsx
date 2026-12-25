@@ -63,6 +63,7 @@ const SETTINGS: GmailSettings = {
 const RUN: GmailRun = {
   version: 'one',
   seenTo: null,
+  seen: [],
   at: '2028-02-01T10:00:00Z',
   left: 0,
   stopped: null,
