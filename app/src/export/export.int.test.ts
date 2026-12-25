@@ -30,6 +30,8 @@ import { sizeOfExport } from './plan.ts';
 vi.mock('../pdf/fonts.ts', () => import('../../test/pdf.ts'));
 vi.mock('../vcard/write.ts', { spy: true });
 vi.mock('../pdf/draw.ts', () => import('../../test/pdf.ts'));
+// Each test makes a household through the app and exports it, most of them with a real PDF.
+vi.setConfig({ testTimeout: 60_000 });
 
 const household: VaultSpec = {
   name: 'Rivers',
@@ -180,7 +182,7 @@ describe('the ZIP', () => {
       files: all.length,
       bytes: packed.reduce((sum, { length }) => sum + length, 0),
     });
-  }, 60_000);
+  });
 
   it('has a new summary, the records and the contacts', async () => {
     const v = await open();
@@ -239,7 +241,7 @@ describe('the ZIP', () => {
     expect(waiting).toEqual(new Set(['Inbox/Empty.txt', 'Inbox/Scan 14.pdf']));
     expect(text('Contacts.vcf')).toContain('FN:Dr Lena Okafor');
     expect(text('Contacts.vcf')).not.toContain('Sam Rivers\r\nN:');
-  }, 60_000);
+  });
 
   it('leaves out what is sensitive, and says so', async () => {
     const v = await open();
@@ -263,7 +265,7 @@ describe('the ZIP', () => {
       new Blob([new Uint8Array(files.get('Family summary.pdf') ?? [])]),
     );
     expect(pages.map((page) => page.text).join('\n')).not.toContain('533380006');
-  }, 60_000);
+  });
 
   it('leaves it out wherever it is repeated, also in the text of another record', async () => {
     const company = {
@@ -292,7 +294,7 @@ describe('the ZIP', () => {
       accounts: [{ name: 'Water (left out)', service: 'Water (left out)' }],
     });
     expect(text('Contacts.vcf')).toContain('URL:https://portal.example/a/(left out)');
-  }, 60_000);
+  });
 
   it('shows what stays locked as locked', async () => {
     const v = await open();
@@ -307,20 +309,20 @@ describe('the ZIP', () => {
     expect(recordIn(json, 'sam')['fields']).toContainEqual(
       expect.objectContaining({ key: 'passportNumber', value: null, withheld: 'locked' }),
     );
-  }, 60_000);
+  });
 
   it('of an empty household still has the records and the summary', async () => {
     const { files, json } = await made(await open({ name: 'Rivers' }));
     expect([...files.keys()].toSorted()).toEqual(['Family summary.pdf', 'Records.json']);
     expect(json.records).toEqual([]);
-  }, 60_000);
+  });
 
   it('does without a summary that cannot be made', async () => {
     vi.unstubAllGlobals();
     const { files, missing } = await made(await open());
     expect(missing).toEqual([{ path: 'Family summary.pdf', reason: 'unmade' }]);
     expect(files.has('Family/Sam Rivers/Passport.pdf')).toBe(true);
-  }, 60_000);
+  });
 });
 
 describe('who exports', () => {
@@ -328,7 +330,7 @@ describe('who exports', () => {
     ['full', true],
     ['partial-edit', false],
     ['partial-view', false],
-  ])('%s', { timeout: 60_000 }, async (as, isFull) => {
+  ])('%s', async (as, isFull) => {
     const v = await open(household, { as });
     const { files, json, missing } = await made(v);
     expect(missing).toEqual([]);
@@ -395,7 +397,7 @@ describe('a download', () => {
     expect(missing).toEqual([]);
     const { bytes, files: count } = sizeOfExport(v, true);
     expect(progress.at(-1)).toMatchObject({ step: 'finishing', bytes, files: count });
-  }, 60_000);
+  });
 
   it('does not double what has arrived when the rest comes with the whole file', async () => {
     const v = await open();
@@ -410,7 +412,7 @@ describe('a download', () => {
     const files = await unpack(await reading).finally(() => clearInterval(advancing));
     expect(files.get('Insurance/Home flood/Policy.pdf')?.equals(content)).toBe(true);
     expect(progress.at(-1)?.bytes).toBe(sizeOfExport(v, true).bytes);
-  }, 60_000);
+  });
 
   it('begins again when the file has changed meanwhile', async () => {
     const v = await open();
@@ -422,7 +424,7 @@ describe('a download', () => {
     const advancing = setInterval(() => void w.clock.advance(1000), 50);
     const files = await unpack(await reading).finally(() => clearInterval(advancing));
     expect(files.get('Insurance/Home flood/Policy.pdf')?.toString()).toBe('The second edition');
-  }, 60_000);
+  });
 
   it('waits for as long as the browser has no connection', async () => {
     const browser = new EventTarget();
@@ -451,7 +453,7 @@ describe('a download', () => {
     await v.app.auth.renew();
     expect((await unpack(await reading)).has('Insurance/Home flood/Policy.pdf')).toBe(true);
     expect(missing).toEqual([]);
-  }, 60_000);
+  });
 
   it('is spared for a document that this device already has', async () => {
     const v = await open();
@@ -465,7 +467,7 @@ describe('a download', () => {
     expect(asked.filter((url) => url.includes(policy))).toEqual([]);
     // Nor does an export push out what the person has opened.
     expect((await v.app.cache.blobs()).map((copy) => copy.fileId)).toEqual([policy]);
-  }, 60_000);
+  });
 });
 
 describe('what cannot be read', () => {
@@ -491,7 +493,7 @@ describe('what cannot be read', () => {
     expect(text('Not included.txt')).toContain('https://drive.google.com/');
     expect(files.has('Inbox/Empty.txt')).toBe(true);
     expect(recordIn(json, 'home')['documents']).toMatchObject([{ name: 'Policy.pdf', path: null }]);
-  }, 60_000);
+  });
 
   it('is also a record whose document is damaged, and its files are there', async () => {
     const ref = await seedVault(w.google, ann, household);
@@ -521,7 +523,7 @@ describe('what cannot be read', () => {
     const bare = await made(v, false);
     expect(bare.files.has(`${folder}/page.json`)).toBe(false);
     expect(bare.missing).toHaveLength(1);
-  }, 60_000);
+  });
 
   it('of a contact is left out, and the rest of the contact is there', async () => {
     const address = {
@@ -544,7 +546,7 @@ describe('what cannot be read', () => {
     expect(text('Contacts.vcf')).toContain('TEL:+44 20 7946 0018');
     expect(text('Contacts.vcf')).toContain('ADR:;;1 Quay;Hull;;;\r\n');
     expect(text('Contacts.vcf')).not.toMatch(/EMAIL|URL/);
-  }, 60_000);
+  });
 
   it('leaves the contacts out when they cannot be made', async () => {
     const v = await open();
@@ -554,7 +556,7 @@ describe('what cannot be read', () => {
     const { files, missing } = await made(v);
     expect(missing).toEqual([{ path: 'Contacts.vcf', reason: 'unmade' }]);
     expect(files.has('Family/Sam Rivers/Passport.pdf')).toBe(true);
-  }, 60_000);
+  });
 
   const cutOff = () =>
     new Response(
@@ -568,23 +570,17 @@ describe('what cannot be read', () => {
   it.each<[string, () => Response | 'network']>([
     ['has no answer', () => 'network'],
     ['breaks off before its first byte', cutOff],
-  ])(
-    'is one document whose download always %s, while Google can be reached',
-    async (_, answer) => {
-      const v = await open();
-      const policy = fileId(v, 'home', 'Policy.pdf');
-      w.google.fail(isDownload(policy), answer(), 100);
-      const { missing, zip } = start(v);
-      const reading = bytesOf(zip);
-      const advancing = setInterval(() => void w.clock.advance(30_000), 50);
-      const files = await unpack(await reading).finally(() => clearInterval(advancing));
-      expect(missing).toMatchObject([
-        { path: 'Insurance/Home flood/Policy.pdf', reason: 'broken' },
-      ]);
-      expect(files.has('Insurance/Home flood (2)/Policy.pdf')).toBe(true);
-    },
-    60_000,
-  );
+  ])('is one document whose download always %s, while Google can be reached', async (_, answer) => {
+    const v = await open();
+    const policy = fileId(v, 'home', 'Policy.pdf');
+    w.google.fail(isDownload(policy), answer(), 100);
+    const { missing, zip } = start(v);
+    const reading = bytesOf(zip);
+    const advancing = setInterval(() => void w.clock.advance(30_000), 50);
+    const files = await unpack(await reading).finally(() => clearInterval(advancing));
+    expect(missing).toMatchObject([{ path: 'Insurance/Home flood/Policy.pdf', reason: 'broken' }]);
+    expect(files.has('Insurance/Home flood (2)/Policy.pdf')).toBe(true);
+  });
 });
 
 describe('an export ends as a whole', () => {
@@ -598,7 +594,7 @@ describe('an export ends as a whole', () => {
       kind: 'offline',
     });
     expect(missing).toEqual([]);
-  }, 60_000);
+  });
 
   it('when the person signs out', async () => {
     const v = await open();
@@ -610,7 +606,7 @@ describe('an export ends as a whole', () => {
       while (!(await reader.read()).done);
     };
     await expect(drain()).rejects.toBeInstanceOf(GoogleError);
-  }, 60_000);
+  });
 
   async function untilOneIsOnItsWay(signal?: AbortSignal) {
     const v = await open();
@@ -643,11 +639,11 @@ describe('an export ends as a whole', () => {
     stopping.abort(new Error('enough'));
     await expect(drain).rejects.toThrow('enough');
     await expectSilence();
-  }, 60_000);
+  });
 
   it('and at once when nobody reads it any more, as on a full disk', async () => {
     const { reader } = await untilOneIsOnItsWay();
     await reader.cancel();
     await expectSilence();
-  }, 60_000);
+  });
 });
