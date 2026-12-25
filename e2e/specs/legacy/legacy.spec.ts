@@ -99,7 +99,7 @@ test('legacy access: name somebody, set it up, print the kit @mobile', async ({
   await app.goto('/p/cleo');
   // The history of the record names it as well.
   await expect(
-    page.getByText('Check that legacy access is still right', { exact: true }),
+    page.getByText('Yearly look at your arrangements', { exact: true }),
   ).toBeVisible();
 
   await advance(YEAR);
