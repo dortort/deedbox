@@ -45,9 +45,9 @@ async function open(ref: VaultRef): Promise<{ app: App; v: OpenVault }> {
   return { app, v };
 }
 
-async function visit(path: string): Promise<void> {
+async function visit(path: string, stay = 1000): Promise<void> {
   address.go(path);
-  await w.clock.advance(1000);
+  await w.clock.advance(stay);
 }
 
 const names = (v: OpenVault) =>
@@ -87,7 +87,8 @@ it('opens with the list of another device, and keeps it short', async () => {
   const inbox = Array.from({ length: 24 }, (_, i) => ({ name: `Scan ${i}.pdf` }));
   const ref = await seedVault(w.google, sam, { name: 'Many', inbox });
   const first = await open(ref);
-  for (const id of first.v.model.files.value.keys()) await visit(`/f/${id}`);
+  // So quickly that they are saved together.
+  for (const id of first.v.model.files.value.keys()) await visit(`/f/${id}`, 1);
   const kept = Object.values(
     first.app.private.doc<PrefsDoc>('prefs.json').value.value?.recents ?? {},
   ).filter(({ del }) => !del);
