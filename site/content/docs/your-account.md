@@ -42,7 +42,7 @@ Only the owner can delete a household. If you want to keep a copy, [export it](/
 Deedbox then goes through these steps. If it stops halfway, for example because the connection is gone, choose **Delete household** again to do the rest.
 
 1. It ends every [share link](/docs/share-links/).
-2. It ends the access of everybody else.
+2. It ends the access of everybody else, also what was given in Google Drive itself.
 3. It moves the folder to the trash of Google Drive.
 
 Google deletes the folder for good after 30 days. To undo the deletion before then, open the trash in Google Drive, restore the folder and open Deedbox again. Links and the access of others do not come back: invite people again.
@@ -50,7 +50,8 @@ Google deletes the folder for good after 30 days. To undo the deletion before th
 Some things only other people can end. The dialog lists what applies to you:
 
 - **Documents that belong to somebody else** stay in their Google Drive. Google only lets the owner of a file delete it.
-- **A link that somebody else made** can go on working if Deedbox cannot open the copy. Ask that person to end it first.
+- **A link that somebody else made** can go on working if Deedbox cannot open the copy. Select **Give access** in the dialog and pick the copy first, or ask that person to end the link.
+- **Access from a folder around the household** ends only in that folder. The dialog then has a link to it.
 
 In a shared drive, Google may not let Deedbox remove the members of the drive. Remove them in Google Drive.
 

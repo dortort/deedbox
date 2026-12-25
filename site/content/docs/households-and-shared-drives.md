@@ -59,4 +59,5 @@ If somebody else made the drive, select **Use a shared drive someone else made**
 - **Somebody can only view.** They can read the household but not change it. Make them a Content manager in Google Drive.
 - **Google did not allow it.** The organization that the drive belongs to may restrict apps or people from outside. Ask its administrator, or keep the household in My Drive.
 - **The shared drive is full.** Google limits how many files a shared drive can hold. Use another drive.
+- **A Content manager cannot invite anybody.** A manager of the drive can change that in its settings: switch on **Allow Content managers to share folders**.
 - **Changes of others arrive late.** If Google does not tell Deedbox what changes in the drive, moved and deleted files can take ten minutes to show.
