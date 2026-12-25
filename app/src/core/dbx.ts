@@ -117,7 +117,7 @@ function parse(json: Bytes): Details | null {
 }
 
 /** 32 signs, none of which can be taken for another one of them. */
-const SIGNS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const SIGNS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const GROUPS = 5;
 const GROUP = 4;
 
@@ -129,12 +129,17 @@ export function newPassphrase(): string {
   return grouped(Array.from(randomBytes(GROUPS * GROUP), (byte) => SIGNS[byte % 32]).join(''));
 }
 
-/** A passphrase as `newPassphrase` writes it, from what somebody has read or heard and typed. */
-export function tidyPassphrase(typed: string): string {
-  const signs = typed
+/** The signs that somebody meant who has typed them from paper. */
+export function signsIn(typed: string): string {
+  return typed
     .toUpperCase()
     .replaceAll(/[\s\p{Pd}]/gu, '')
     .replaceAll('O', '0')
     .replaceAll(/[IL]/g, '1');
+}
+
+/** A passphrase as `newPassphrase` writes it, from what somebody has read or heard and typed. */
+export function tidyPassphrase(typed: string): string {
+  const signs = signsIn(typed);
   return signs.length === GROUPS * GROUP ? grouped(signs) : typed.trim();
 }
