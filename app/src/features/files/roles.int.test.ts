@@ -4,9 +4,9 @@ import type { SeedRole } from '../../../test/seed.ts';
 import { world } from '../../../test/world.ts';
 import { actionsFor } from '../../features.ts';
 import { mayAdd } from '../../uploads/dest.ts';
+import { openPages } from '../../vault/rights.ts';
 import feature from './feature.ts';
 import { listFiles } from './list.ts';
-import { openPages } from './places.ts';
 
 // Showing a file in a second record takes a second record.
 const everything = ['download', 'print', 'rename', 'type', 'move', 'drive', 'trash'];

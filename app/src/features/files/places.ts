@@ -19,13 +19,6 @@ export function dropDestOf(path: string, query: URLSearchParams): FileDest | nul
   return ['', 'files', 'inbox'].includes(screen ?? '') && id === undefined ? { to: 'inbox' } : null;
 }
 
-/** The pages this person can put files on, by title. */
-export function openPages(v: OpenVault) {
-  return [...v.model.pages.value.values()]
-    .filter((page) => page.can.canEdit && page.folderId !== null && !page.doc.archived.v)
-    .toSorted((a, b) => a.title.localeCompare(b.title));
-}
-
 /** Reads well in a sentence and by itself. */
 export function placeOf(v: OpenVault, dest: FileDest): string {
   if (dest.to === 'inbox') return t('inboxPlace');
