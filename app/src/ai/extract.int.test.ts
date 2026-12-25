@@ -522,11 +522,11 @@ describe('a bill', () => {
       const byRules = billed('Electricity', { ...said, documentTypeId: null, fields: [] });
       const byModel = billed('Electricity', { ...said, documentTypeId: null });
       // It is asked again with the fields of the type it chose.
-      for (const [reading, local] of [
+      for (const [given, found] of [
         [byRules, known],
         [byModel, guess()],
       ] as const) {
-        const { result } = await suggest([reading, reading], local, bill);
+        const { result } = await suggest([given, given], found, bill);
         expect(result.pageType).toBe(typeId);
         expect(result).toMatchObject({ title: 'Bill or statement', keywords: ['power'] });
         expect(JSON.stringify(result)).not.toContain('1234');
@@ -544,8 +544,8 @@ describe('a bill', () => {
         { key: 'legalName', value: 'Kent Energy', page: 1, quote: `Your reference is ${NUMBER}` },
       ],
     };
-    const reading = billed('', said);
-    const { result } = await suggest([reading, reading], guess(), bill);
+    const given = billed('', said);
+    const { result } = await suggest([given, given], guess(), bill);
     expect(result.fields).toMatchObject([{ key: 'legalName', value: 'Kent Energy', quote: null }]);
   });
 
