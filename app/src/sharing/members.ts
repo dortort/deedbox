@@ -183,13 +183,13 @@ export async function invite(v: OpenVault, i: NewInvitation): Promise<Invited> {
 
   const memberId = given[0]?.permissionId ?? '';
   const known = rosterOf(v)[memberId];
+  if (key !== undefined) await rekeyMember(v, key, memberId);
   if (known) {
     // One person can have several addresses.
     await changeMember(v, memberId, access);
     const id = rosterOf(v)[memberId]?.manifestId ?? manifestId;
     return { joinUrl: joinUrlOf(id, email), emailFailed, manageUrl: null };
   }
-  if (key !== undefined) await rekeyMember(v, key, memberId);
   const member: Member = {
     ...access,
     email,

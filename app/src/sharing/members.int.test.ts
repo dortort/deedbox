@@ -267,6 +267,18 @@ describe('in My Drive', () => {
     expect(w.google.files.get(manifestId ?? '')?.trashed).toBe(false);
   });
 
+  it('keeps a designee once who has access under another address already', async () => {
+    const legacy = { waitMonths: 6, confirmedAt: null, kitPrintedAt: null };
+    await invite(v, to(bob, partial(scope('page', 'will'))));
+    await putMember(v, bob.permissionId, { email: 'robert@example.com' });
+    await putMember(v, 'legacy:1', { name: 'Bob', email: bob.email, role: 'legacy', legacy });
+    await invite(v, to(bob, partial(scope('page', 'will'))));
+    expect(Object.keys(rosterOf(v)).toSorted()).toEqual(
+      [ann.permissionId, bob.permissionId].toSorted(),
+    );
+    expect(rosterOf(v)[bob.permissionId]).toMatchObject({ role: 'partial', legacy });
+  });
+
   it('says when the email did not arrive, and undoes everything when Google refuses', async () => {
     const nobody = { ...bob, email: 'nobody@example.invalid' };
     expect(await invite(v, to(nobody))).toMatchObject({ emailFailed: true });

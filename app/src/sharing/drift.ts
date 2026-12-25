@@ -62,13 +62,16 @@ async function listOf(v: OpenVault, itemId: string): Promise<Permission[] | null
   return list;
 }
 
+/** The key of somebody who is on the roster by their address only. */
+function keyOf(v: OpenVault, { emailAddress = '' }: Permission): string | undefined {
+  const entries = Object.entries(rosterOf(v));
+  return entries.find(([id, { email }]) => id.includes(':') && sameEmail(email, emailAddress))?.[0];
+}
+
 /** Somebody who was on the roster by their address and is in the shared drive now. */
 async function admit(v: OpenVault, who: Permission): Promise<boolean> {
-  const [key] =
-    Object.entries(rosterOf(v)).find(
-      ([id, { email }]) => isPending(id) && sameEmail(email, who.emailAddress ?? ''),
-    ) ?? [];
-  if (key === undefined) return false;
+  const key = keyOf(v, who);
+  if (key === undefined || !isPending(key)) return false;
   await rekeyMember(v, key, who.id);
   await putMember(v, who.id, {
     ...(who.displayName !== undefined && { name: who.displayName }),
@@ -168,7 +171,10 @@ export async function accept(v: OpenVault, finding: Finding): Promise<void> {
   const as = acceptedAs(v, finding);
   if (finding.kind !== 'outside' || !finding.who || !as) return dismiss(v, finding.id);
   const { itemId, permissionId, who } = finding;
+  const key = keyOf(v, who);
+  if (key !== undefined) await rekeyMember(v, key, permissionId);
   const before = rosterOf(v)[permissionId];
+  const isNew = !before || before.role === 'legacy';
   const name = who.displayName ?? who.emailAddress ?? '';
   const grant = { itemId: itemId === v.id ? homeOf(v) : itemId, permissionId };
   const expiresAt = before?.expiresAt ?? who.expirationTime ?? null;
@@ -176,13 +182,14 @@ export async function accept(v: OpenVault, finding: Finding): Promise<void> {
     ...as,
     ...(!before && { name, email: who.emailAddress ?? '' }),
     grants: [...(before?.grants ?? []), grant],
+    ...(isNew && { invitedAt: new Date(nowOf(v)).toISOString() }),
     expiresAt,
     enforcedBy: expiresAt === null ? null : who.expirationTime ? 'drive' : 'app',
   });
   await provide(v, permissionId);
   await reconcileManifests(v);
   v.log({
-    type: before ? 'member.change' : 'member.invite',
+    type: isNew ? 'member.invite' : 'member.change',
     data: { member: permissionId, name: before?.name ?? name, role: as.role, accepted: true },
   });
   await v.docs.flush();
