@@ -1,4 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { checkPrivacy } from '../scripts/check-dist.ts';
+import { GMAIL_HOST, policyHosts } from '../scripts/csp.ts';
+import { render } from './build.ts';
 import { isIncluded, parsePage, readContent, readFragments } from './content.ts';
 import { changelogPage } from './generated/changelog.ts';
 import { recordTypesPage } from './generated/recordTypes.ts';
@@ -121,6 +124,30 @@ it('speaks of Google Calendar only where it is on, except to those who host a co
   expect(speaking()).toEqual(
     expect.arrayContaining(['/docs/calendar-reminders/', 'Google Calendar']),
   );
+});
+
+it.each([
+  { scope: '', files: 'drive.file' },
+  { scope: 'drive.file', files: 'drive.file' },
+  { scope: 'drive', files: 'drive' },
+])('names what a build with the Drive scope "$scope" asks for and reaches', ({ scope, files }) => {
+  vi.stubEnv('VITE_DRIVE_SCOPE', scope);
+  vi.stubEnv('VITE_CALENDAR', 'on');
+  vi.stubEnv('VITE_GMAIL_IMPORT', 'on');
+  const { html } = render(privacyPage(readFragments(import.meta.dirname)).markdown);
+  const scopes = [
+    files,
+    'drive.appdata',
+    'drive.install',
+    'calendar.app.created',
+    'gmail.readonly',
+  ];
+  const problems = checkPrivacy(
+    html,
+    policyHosts({ gmailHost: GMAIL_HOST, aiEndpoint: null }),
+    scopes.map((name) => `https://www.googleapis.com/auth/${name}`),
+  );
+  expect(problems).toEqual([]);
 });
 
 it('assembles the privacy page, newest change first', () => {

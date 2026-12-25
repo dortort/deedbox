@@ -9,8 +9,8 @@ export interface FrontMatter {
   section?: Section;
   order?: number;
   summary?: string;
-  /** Left out when this build switch is off. */
-  when?: 'calendar' | 'gmail';
+  /** Left out of a build with another setting. */
+  when?: 'calendar' | 'gmail' | 'drive' | 'drive.file';
 }
 
 export interface SitePage {
@@ -62,6 +62,10 @@ export function isIncluded({ when }: Pick<FrontMatter, 'when'>): boolean {
       return process.env['VITE_CALENDAR'] === 'on';
     case 'gmail':
       return process.env['VITE_GMAIL_IMPORT'] === 'on';
+    case 'drive':
+      return process.env['VITE_DRIVE_SCOPE'] === 'drive';
+    case 'drive.file':
+      return process.env['VITE_DRIVE_SCOPE'] !== 'drive';
     default:
       throw new Error(`unknown "when: ${String(when)}"`);
   }

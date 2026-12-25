@@ -63,7 +63,7 @@ summary: Send one document to someone outside the household.
 ---
 ```
 
-Sections are `start`, `guides`, `reference` and `project`. Add `when: calendar` or `when: gmail` if the page is only true of builds with that capability.
+Sections are `start`, `guides`, `reference` and `project`. Add `when: calendar` or `when: gmail` if the page is only true of builds with that capability, or `when: drive.file` or `when: drive` if it is only true of builds with that scope.
 
 **A host, a permission or another data flow.** Add or edit a file in `site/privacy/`, and add a dated entry to its `changes`. Write each address and each permission in full, as code: `` `https://www.googleapis.com` ``. `pnpm check:dist` compares them with what the app can reach and asks for, and fails on a difference in either direction. Mention other addresses as links, not as code.
 
