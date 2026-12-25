@@ -1,0 +1,72 @@
+.screen {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 46rem;
+}
+
+.source {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+/* It is there from the start, so that screen readers notice what it says later. */
+.source p:empty {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.list {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  min-width: 0;
+  padding: var(--space-2) 0;
+  overflow-wrap: anywhere;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.file,
+.refused {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control);
+}
+
+.list svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.list .copied > svg {
+  color: var(--ok);
+}
+
+.list .failed > svg {
+  color: var(--danger);
+}
+
+.what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
