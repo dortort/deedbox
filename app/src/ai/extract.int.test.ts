@@ -497,6 +497,43 @@ describe('a bill', () => {
     expect(field(result, 'accountNumber')?.value).toBe('99 1234');
   });
 
+  it.each(['business.company', 'property.vehicle'])(
+    'gives away no number when the model takes it for a paper of %s',
+    async (typeId) => {
+      const said = {
+        typeId,
+        title: `Electricity bill ${NUMBER}`,
+        summary: `Bill for account ${NUMBER}.`,
+        keywords: ['9912345678', 'power'],
+        reminders: [{ title: `Pay ${NUMBER}`, date: '2030-01-01', page: 1 }],
+      };
+      const known = guess({
+        fields: [
+          {
+            key: 'accountNumber',
+            value: NUMBER,
+            sensitive: true,
+            from: 'validator',
+            page: 1,
+            quote: NUMBER,
+          },
+        ],
+      });
+      const byRules = billed('Electricity', { ...said, documentTypeId: null, fields: [] });
+      const byModel = billed('Electricity', { ...said, documentTypeId: null });
+      // It is asked again with the fields of the type it chose.
+      for (const [reading, local] of [
+        [byRules, known],
+        [byModel, guess()],
+      ] as const) {
+        const { result } = await suggest([reading, reading], local, bill);
+        expect(result.pageType).toBe(typeId);
+        expect(result).toMatchObject({ title: 'Bill or statement', keywords: ['power'] });
+        expect(JSON.stringify(result)).not.toContain('1234');
+      }
+    },
+  );
+
   it('gives away no number in the service, which names a folder', async () => {
     const { result } = await suggest([billed(`Electricity ${NUMBER}`)], guess(), bill);
     expect(result.fields.map(({ key }) => key)).toEqual(['accountNumber']);
