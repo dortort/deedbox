@@ -2,7 +2,13 @@ import type { App } from '../app.ts';
 import { householdsWithCalendar, removeCalendar } from '../reminders/calendar.ts';
 import { endLink, openLinks } from '../sharing/links.ts';
 import { isPending, removeMember } from '../sharing/members.ts';
-import { isDenied, ownerOf } from '../sharing/members/access.ts';
+import {
+  endAllOthers,
+  isDenied,
+  isOpenToOthers,
+  ownerOf,
+  refreshAccess,
+} from '../sharing/members/access.ts';
 import { rosterOf } from '../sharing/roster.ts';
 import { isMissing } from '../sync/converge.ts';
 import type { Member, ShareLink } from '../vault/formats.ts';
@@ -91,9 +97,11 @@ export async function deleteHousehold(
     onStep('links');
     await endLinks(v);
   }
-  if (peopleIn(v).length > 0) {
+  // Whoever was let in directly would keep that access while the folder is in the trash.
+  if (peopleIn(v).length > 0 || isOpenToOthers(v, await refreshAccess(v))) {
     onStep('people');
     await removePeople(v);
+    await endAllOthers(v);
   }
   if ((await householdsWithCalendar(app)).includes(id)) {
     onStep('calendar');

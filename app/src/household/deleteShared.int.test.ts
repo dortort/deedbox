@@ -6,9 +6,11 @@ import { sharedDrive } from '../../test/sharedDrive.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import { leftCalendars, turnOnCalendar } from '../reminders/calendar.ts';
+import { GoogleError } from '../google/http.ts';
 import { createLink, linksOf } from '../sharing/links.ts';
 import { changeMember, invite, removeMember } from '../sharing/members.ts';
 import type { NewInvitation } from '../sharing/members.ts';
+import { isFromAround } from '../sharing/members/access.ts';
 import { putMember } from '../sharing/roster.ts';
 import type { ScopeItem } from '../vault/formats.ts';
 import { createVault, openVault } from '../vault/open.ts';
@@ -146,6 +148,55 @@ describe('delete a household with links, people and a calendar', () => {
     expect(await w.canOpen(carol, idOf('w2.pdf'))).toBe(false);
     expect(w.google.calendars(ann)).toEqual([]);
     expect(v.app.vault.value).toBeNull();
+  });
+
+  it('ends what was given in Google Drive itself, to anybody', async () => {
+    const { v } = await shared();
+    const eve = w.person('eve');
+    const google = await w.app(ann);
+    const { permissions } = google.drive;
+    const notify = false;
+    const role = 'reader';
+    const [root, will, w2] = [ref.id, idOf('will.pdf'), idOf('w2.pdf')];
+    await permissions.create(will, { type: 'anyone', role });
+    await permissions.create(root, { type: 'user', role, emailAddress: eve.email, notify });
+    await permissions.create(w2, { type: 'user', role, emailAddress: eve.email, notify });
+    expect(await w.canOpen(eve, w2)).toBe(true);
+    await deleteHousehold(v);
+    expect(w.google.files.get(ref.id)?.trashed).toBe(true);
+    for (const id of [root, will, w2]) {
+      expect(await w.canOpen(eve, id)).toBe(false);
+      expect((await permissions.list(id)).map(({ role: is }) => is)).toEqual(['owner']);
+    }
+  });
+
+  it('stays while somebody has access from a folder around it', async () => {
+    const { v } = await shared();
+    const outer = await v.app.drive.createFolder({ name: 'Papers', parents: ['root'] });
+    await v.app.drive.permissions.create(outer.id, {
+      type: 'user',
+      role: 'reader',
+      emailAddress: w.person('eve').email,
+      notify: false,
+    });
+    await v.app.drive.update(ref.id, { addParents: [outer.id], removeParents: ['root'] });
+    await expect(deleteHousehold(v)).rejects.toSatisfy(isFromAround);
+    expect(w.google.files.get(ref.id)?.trashed).toBe(false);
+  });
+
+  it.each([
+    ['a link', (id: string) => id],
+    ['a person', () => bob.permissionId],
+  ])('stays while Google fails to end the access of %s', async (_, whose) => {
+    const { v, copyId } = await shared();
+    const part = whose(copyId);
+    const isIt = (r: Request) => r.method === 'DELETE' && r.url.includes(part);
+    w.google.fail(isIt, new Response('{}', { status: 500 }), 30);
+    const work = deleteHousehold(v).catch((error: unknown) => error);
+    await w.clock.advance(5 * 60_000);
+    expect(await work).toBeInstanceOf(GoogleError);
+    expect(w.google.files.get(ref.id)?.trashed).toBe(false);
+    expect(v.app.vault.value).toBe(v);
   });
 
   it('stops while the calendar of this person cannot be deleted', async () => {
