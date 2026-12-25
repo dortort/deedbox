@@ -52,6 +52,8 @@ describe('dialogs', () => {
 
 describe('toasts', () => {
   beforeEach(() => void mount(<ToastHost />));
+  // A test before may have left the pointer where a message appears, which would hold it.
+  beforeEach(() => userEvent.hover(document.documentElement, { position: { x: 1, y: 1 } }));
   afterEach(() => {
     for (const button of page.getByRole('button', { name: 'Dismiss' }).elements().toReversed()) {
       (button as HTMLElement).click();
@@ -111,9 +113,6 @@ describe('toasts', () => {
     await vi.advanceTimersByTimeAsync(6000);
     await vi.advanceTimersByTimeAsync(100);
     expect(host.textContent).toBe('RemovedUndo');
-    // It may have slid under the pointer.
-    host.dispatchEvent(new PointerEvent('pointerleave'));
-    await vi.advanceTimersByTimeAsync(100);
     await vi.advanceTimersByTimeAsync(6000);
     await vi.advanceTimersByTimeAsync(6000);
     await vi.advanceTimersByTimeAsync(100);
