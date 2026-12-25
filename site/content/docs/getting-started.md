@@ -5,7 +5,7 @@ order: 200
 summary: Sign in with Google, create a household and add your first record.
 ---
 
-You need a Google account and a current browser. There is nothing to install and nothing to pay.
+You need a Google account and a current browser. You do not have to install anything, and there is nothing to pay.
 
 ## Sign in
 
@@ -33,6 +33,15 @@ Were you invited to somebody else's household? Do not create one. Open the link 
 Documents you do not want to sort yet can go to the **Inbox**. Deedbox reads them there and suggests a record for each. See [the Inbox](/docs/inbox/).
 
 [Record types](/docs/record-types/) lists what each kind of record can hold.
+
+## Install it on your phone
+
+Installed, Deedbox opens from your home screen like any other app.
+
+- **Android:** open Deedbox in Chrome, go to **More** and choose **Install Deedbox**.
+- **iPhone and iPad:** tap the Share button of the browser and choose **Add to Home Screen**. Then open Deedbox from there and sign in once more.
+
+[Install Deedbox and use it offline](/docs/install-and-offline/) has the details, also for computers. After that you can [add documents from your phone](/docs/adding-from-your-phone/).
 
 ## Look at the folder in Google Drive
 

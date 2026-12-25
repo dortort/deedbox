@@ -85,7 +85,7 @@ Only the owner can do these.
 - [ ] In both, turn on the Drive, Picker and Calendar APIs, and create an OAuth web client and an API key.
 - [ ] Allow `https://deedbox.dortort.dev` as an origin of the production client. Limit its API key to the Picker API and to the sites `https://deedbox.dortort.dev/*` and `https://docs.google.com/*`.
 - [ ] Configure the consent screen: homepage `https://deedbox.dortort.dev/`, privacy policy `https://deedbox.dortort.dev/privacy/`, and the permissions that page lists.
-- [ ] Configure the Drive integration: Open URL and New URL `https://deedbox.dortort.dev/app/`, the accepted file types, and shared drive support.
+- [ ] Configure the Drive integration: Open URL and New URL `https://deedbox.dortort.dev/app/`, `application/vnd.deedbox.page+json` as the default MIME type, `application/pdf`, `image/jpeg` and `image/png` as secondary MIME types, and shared drive support ticked. Without the first, Google Drive does not offer to open a record with Deedbox.
 - [ ] Read the tier of `calendar.app.created` on the consent screen's scope list. Keep `VITE_CALENDAR` at `off` until it is non-sensitive or verified.
 - [ ] Submit brand verification once the homepage and the privacy page are live.
 
