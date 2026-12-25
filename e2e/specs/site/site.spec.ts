@@ -17,14 +17,8 @@ function watch(page: Page, site: Site): string[] {
   return outside;
 }
 
-test('every page is accessible, fits a phone and asks no other host @smoke', async ({
-  page,
-  site,
-}) => {
-  test.slow();
-  const outside = watch(page, site);
-  const paths = pathsOf(site);
-  expect(paths).toEqual(
+test('the sitemap lists the pages of every part of the website @smoke', ({ site }) => {
+  expect(pathsOf(site)).toEqual(
     expect.arrayContaining([
       '/',
       '/changelog/',
@@ -37,24 +31,37 @@ test('every page is accessible, fits a phone and asks no other host @smoke', asy
       '/security/',
     ]),
   );
-  for (const path of [...paths, '/404.html']) {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme });
-      // 320 pixels is the narrowest window that WCAG 1.4.10 asks a page to fit.
-      await page.setViewportSize({ width: colorScheme === 'light' ? 1280 : 320, height: 740 });
-      await page.goto(`${site.origin}${path}`);
-      await expect(page.locator('h1')).toHaveCount(1);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      const found = violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`);
-      expect.soft(found, `${path} in ${colorScheme}`).toEqual([]);
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect.soft(overflow, `${path} is wider than the ${colorScheme} window`).toBe(0);
-    }
-  }
-  expect(outside).toEqual([]);
 });
+
+// One test for all pages takes longer with every guide that is added, until it runs out of time.
+const PARTS = 4;
+for (let part = 0; part < PARTS; part++) {
+  test(`every page is accessible, fits a phone and asks no other host, part ${part + 1} of ${PARTS} @smoke`, async ({
+    page,
+    site,
+  }) => {
+    test.slow();
+    const outside = watch(page, site);
+    const paths = [...pathsOf(site), '/404.html'].filter((_, at) => at % PARTS === part);
+    for (const path of paths) {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        // 320 pixels is the narrowest window that WCAG 1.4.10 asks a page to fit.
+        await page.setViewportSize({ width: colorScheme === 'light' ? 1280 : 320, height: 740 });
+        await page.goto(`${site.origin}${path}`);
+        await expect(page.locator('h1')).toHaveCount(1);
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        const found = violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`);
+        expect.soft(found, `${path} in ${colorScheme}`).toEqual([]);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect.soft(overflow, `${path} is wider than the ${colorScheme} window`).toBe(0);
+      }
+    }
+    expect(outside).toEqual([]);
+  });
+}
 
 test('a table that is wider than a phone scrolls inside the page @smoke', async ({
   page,
