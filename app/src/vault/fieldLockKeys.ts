@@ -13,7 +13,8 @@ import { canonicalJson } from '../core/json.ts';
 import type { Json } from '../core/json.ts';
 import { readCode } from './fieldLockCode.ts';
 import type { FieldLock } from './fieldLock.ts';
-import type { LocksConfig, VaultDoc } from './formats.ts';
+import { LocksError } from './fieldLockState.ts';
+import type { LocksConfig } from './formats.ts';
 
 export const MIN_PASSPHRASE = 15;
 const ITERATIONS = 600_000;
@@ -31,36 +32,11 @@ export interface FieldKeys {
   keys: ReadonlyMap<string, CryptoKey>;
 }
 
-export type LocksProblem =
-  /** The passphrase or the code is another one, or what is stored was changed. */
-  | 'wrong'
-  /** What is stored is not what Deedbox writes. */
-  | 'damaged'
-  /** Somebody else has changed them at the same time, and theirs count. */
-  | 'overtaken';
-
-export class LocksError extends Error {
-  override name = 'LocksError';
-  problem: LocksProblem;
-
-  constructor(problem: LocksProblem) {
-    super(problem);
-    this.problem = problem;
-  }
-}
-
 /** As people count them, whatever the keyboard has made of an accent. */
 export const lengthOf = (passphrase: string): number =>
   Array.from(passphrase.normalize('NFC')).length;
 
 const areTexts = (...values: unknown[]) => values.every((value) => typeof value === 'string');
-
-/** Null when the household never had locked fields. */
-export function locksOf(vault: Pick<VaultDoc, 'locks'> | null): LocksConfig | null {
-  const register = vault?.locks;
-  if (!register?.v || register.del) return null;
-  return register.v;
-}
 
 function checked(config: LocksConfig): LocksConfig {
   const { kid, pass, recovery, v } = config;

@@ -10,7 +10,7 @@ import { isMissing, RECHECK_MS } from '../sync/converge.ts';
 import { live, registerAt } from '../sync/registers.ts';
 import { fieldLock, numberKey } from './fieldLock.ts';
 import type { FieldLock } from './fieldLock.ts';
-import { locksOf } from './fieldLockKeys.ts';
+import { locksOf } from './fieldLockState.ts';
 import type { ExtractionDoc, LocksConfig, PageDoc, Register } from './formats.ts';
 import type { OpenVault } from './open.ts';
 import { isSensitive } from './ops/record.ts';
