@@ -90,7 +90,8 @@ export function serviceOn(text: string): Place | null {
   return found && { value: t(found.key), start: found.start, end: found.end };
 }
 
-const VALUE = String.raw`[A-Z]{0,4}[-/]?\d[A-Z\d]*(?:[ \u00a0./-][A-Z\d]*\d[A-Z\d]*)*`;
+/** Only letters stand before the first digit of a part, or a long run of digits takes for ever. */
+const VALUE = String.raw`[A-Z]{0,4}[-/]?\d[A-Z\d]*(?:[ \u00a0./-][A-Z]*\d[A-Z\d]*)*`;
 const AFTER = String.raw`(?:[ \u00a0]?(?:numbers?|no\b\.?|nr\b\.?|id\b|ref(?:erence)?\b\.?(?: (?:number|no\b\.?))?|#))?`;
 const numbersAfter = (labels: string) =>
   new RegExp(
