@@ -9,7 +9,7 @@ import type { App } from '../app.ts';
 import { followConnection } from '../core/online.ts';
 import { settle } from '../core/testing.ts';
 import { fence, upcast } from '../sync/migrate.ts';
-import { completeVault, householdFolder } from './bootstrap.ts';
+import { completeVault, ensureLogs, householdFolder } from './bootstrap.ts';
 import type { AccessDoc, ActivityEvent, Member, VaultDoc } from './formats.ts';
 import { createVault, findVaults, markLeft, openVault } from './open.ts';
 import type { OpenVault, VaultRef } from './open.ts';
@@ -592,6 +592,16 @@ describe('an open household', () => {
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line) as ActivityEvent);
+
+  it('makes the activity file of a member only once', async () => {
+    const files = () => w.tree('Home/_system/activity').slice(1);
+    await ensureLogs(v, [ann.permissionId, bob.permissionId]);
+    expect(files()).toHaveLength(2);
+    expect(files()).toContain(`Home/_system/activity/${bob.permissionId}.jsonl`);
+    // Another device has not heard of it yet.
+    await ensureLogs(await openVault(await w.app(ann), { ...v, name: 'Home' }), [bob.permissionId]);
+    expect(files()).toHaveLength(2);
+  });
 
   it('opens from the cache without a sign-in', async () => {
     await w.clock.advance(2 * MINUTE);
