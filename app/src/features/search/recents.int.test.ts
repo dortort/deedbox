@@ -21,7 +21,6 @@ vi.mock('../../shell/router.ts', async () => {
 });
 
 const person = (i: number) => ({ type: 'family.person', title: `Person ${i}`, id: `page-${i}` });
-const PAGES = Array.from({ length: 24 }, (_, i) => person(i));
 const HOUSE: VaultSpec = {
   name: 'Rivers household',
   pages: [{ ...person(0), files: [{ name: 'Passport.pdf' }] }, person(1), person(2)],
@@ -84,9 +83,11 @@ it('leaves out what is gone and what belongs to another household', async () => 
 });
 
 it('opens with the list of another device, and keeps it short', async () => {
-  const ref = await seedVault(w.google, sam, { name: 'Many', pages: PAGES });
+  // Documents of the Inbox, as they are quicker to make than records.
+  const inbox = Array.from({ length: 24 }, (_, i) => ({ name: `Scan ${i}.pdf` }));
+  const ref = await seedVault(w.google, sam, { name: 'Many', inbox });
   const first = await open(ref);
-  for (const { id } of PAGES) await visit(`/p/${id}`);
+  for (const id of first.v.model.files.value.keys()) await visit(`/f/${id}`);
   const kept = Object.values(
     first.app.private.doc<PrefsDoc>('prefs.json').value.value?.recents ?? {},
   ).filter(({ del }) => !del);
@@ -97,4 +98,5 @@ it('opens with the list of another device, and keeps it short', async () => {
   address.go('/');
   const second = await open(ref);
   expect(names(second.v)).toEqual(names(first.v));
-});
+  // So many uploads and visits are real work, for the encryption of the cache above all.
+}, 60_000);
