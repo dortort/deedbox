@@ -1,7 +1,7 @@
 ---
 title: People you share with
 order: 160
-changes: [{ "date": "2026-12-25", "text": "New: what Deedbox keeps about the people who share your household, and what an invitation contains." }]
+changes: [{ "date": "2026-12-25", "text": "New: what Deedbox keeps about the people who share your household, and what an invitation contains." }, { "date": "2026-12-25", "text": "New: the email that Google sends with an invitation, and what stays after somebody is removed." }]
 ---
 
 | Data | Where it is kept | Seen by the publisher |
@@ -11,4 +11,8 @@ changes: [{ "date": "2026-12-25", "text": "New: what Deedbox keeps about the peo
 
 An invitation is a link to the member's own list. The address you invited is in the part of the link that browsers do not send to any website. The link alone opens nothing: Google Drive decides who may read a document.
 
+Google sends the invitation by email. The email has your name, the name of the household, the name of the shared folder or document, and the link. It goes from Google to the person you invite, and the publisher does not see it.
+
 Members can open what was shared with them in Google Drive as well as in Deedbox. The same goes for hidden fields: whoever may open a record can also see its sensitive values.
+
+When you remove somebody, their access in Google Drive ends at once and they leave the list of members. The history of the household keeps their name. Documents that belong to their Google account stay theirs.
