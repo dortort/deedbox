@@ -31,7 +31,8 @@ import {
 import { createDrafts } from './drafts.ts';
 import { rearranged } from './list.ts';
 import { docTypeName, memberName, titleOf, valueName } from './names.ts';
-import { canReorder, openCategories, seesCategory } from './rights.ts';
+import { seesCategory } from '../../vault/rights.ts';
+import { canReorder, openCategories } from './rights.ts';
 
 const MINUTE = 60_000;
 const CAR = 'car';
