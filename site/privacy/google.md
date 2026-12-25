@@ -8,9 +8,10 @@ You sign in with Google, and your browser then talks to Google directly. The pub
 
 ### Permissions the app asks for
 
+The permission for your documents is described under [Your files in Google Drive](#your-files-in-google-drive). These two come with it:
+
 | Permission | Why |
 |---|---|
-| `https://www.googleapis.com/auth/drive.file` | To create your household's folder and to read and change the files in it. It covers only files that Deedbox created and files that you pick or open with Deedbox. When you pick files, Google shows its own file picker. Deedbox learns only which files you chose. |
 | `https://www.googleapis.com/auth/drive.appdata` | To keep your personal settings in a private area of your Drive that other apps cannot read. |
 | `https://www.googleapis.com/auth/drive.install` | To offer Deedbox in Google Drive's "Open with" and "New" menus. |
 
@@ -20,7 +21,7 @@ You sign in with Google, and your browser then talks to Google directly. The pub
 |---|---|
 | `https://accounts.google.com` | Sign-in |
 | `https://oauth2.googleapis.com` | Ending the app's access when you disconnect |
-| `https://www.googleapis.com` | Your files in Google Drive, and the permissions listed above |
+| `https://www.googleapis.com` | Your files in Google Drive, and the other permissions on this page |
 | `https://apis.google.com` and `https://docs.google.com` | Google's file picker |
 
 The browser refuses any other address, because the app's pages carry a content security policy with this list. The addresses of a service that reads documents come from [Reading documents with AI](#reading-documents-with-ai) and stay closed until you turn it on.
