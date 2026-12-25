@@ -89,8 +89,9 @@ describe('delete household', () => {
       const dying = w.dying(1, answered);
       dying.state.armed = false;
       const { app, v, id } = await home(dying);
-      dying.state.armed = true;
-      const work = deleteHousehold(v).catch((error: unknown) => error);
+      const work = deleteHousehold(v, (step) => {
+        if (step === 'trash') dying.state.armed = true;
+      }).catch((error: unknown) => error);
       await w.clock.advance(120_000);
       expect(await work).toMatchObject({ kind: 'offline' });
       expect(w.google.files.get(id)?.trashed).toBe(answered);
@@ -121,8 +122,10 @@ describe('delete household', () => {
     const { app, v, id, name } = await home();
     const file = v.app.private.doc<PrefsDoc>('prefs.json');
     const edit = () => Promise.reject(new Error('the tab was closed'));
-    vi.spyOn(v.app.private, 'doc').mockReturnValueOnce({ ...file, edit });
-    await expect(deleteHousehold(v)).rejects.toThrow('closed');
+    const close = (step: DeleteStep) => {
+      if (step === 'forget') vi.spyOn(v.app.private, 'doc').mockReturnValueOnce({ ...file, edit });
+    };
+    await expect(deleteHousehold(v, close)).rejects.toThrow('closed');
     expect(await cached(app, id)).toBe(0);
     expect(await isListed(app, id)).toBe(true);
     const next = await w.app(sam, { name });

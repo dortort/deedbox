@@ -1,19 +1,129 @@
-import { expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { signal } from '@preact/signals';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
+import {
+  CalendarStays,
+  deleteHousehold,
+  linksOutOfReach,
+  openLinks,
+  ownedByOthers,
+  peopleIn,
+} from '../../household/delete.ts';
 import type { Households } from '../../shell/households.ts';
-import { filesVault } from '../../vault/ops/files.testing.ts';
+import type { Member, ShareLink } from '../../vault/formats.ts';
+import type { OpenVault } from '../../vault/open.ts';
 import DeleteDialog from './DeleteDialog.tsx';
 
-it.each([true, false])(
-  'tells of emails that go on, if the calendar is on: %s',
-  async (calendar) => {
-    const { v } = filesVault({ pages: [], files: [] });
-    Object.assign(v.app, { config: { ...v.app.config, calendar } });
-    mount(<DeleteDialog vault={v} households={{} as Households} close={() => {}} />);
-    await expect.element(page.getByText(/goes to the trash of Google Drive/)).toBeVisible();
-    const said = page.getByText(/Google Calendar goes on sending them emails/);
-    expect(said.elements()).toHaveLength(calendar ? 1 : 0);
-    await expectAccessible();
-  },
-);
+vi.mock(import('../../household/delete.ts'), async (actual) => ({
+  ...(await actual()),
+  deleteHousehold: vi.fn(),
+  linksOutOfReach: vi.fn(),
+  openLinks: vi.fn(),
+  ownedByOthers: vi.fn(),
+  peopleIn: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.mocked(deleteHousehold).mockReset().mockResolvedValue();
+  vi.mocked(linksOutOfReach).mockReturnValue([]);
+  vi.mocked(openLinks).mockReturnValue([]);
+  vi.mocked(ownedByOthers).mockReturnValue([]);
+  vi.mocked(peopleIn).mockReturnValue([]);
+});
+
+function show(o: { calendar?: boolean; hasCalendar?: boolean } = {}) {
+  const requestScope = vi.fn(async () => true);
+  const app = {
+    auth: { state: signal({ status: 'active' }), hasScope: () => false, requestScope },
+    config: { calendar: o.calendar ?? true },
+    vault: signal<OpenVault | null>(null),
+  };
+  const model = { vault: signal({ name: { v: 'Stone' } }) };
+  const vault = { app, id: 'v1', role: 'owner', model } as unknown as OpenVault;
+  app.vault.value = vault;
+  const choose = vi.fn(async () => {});
+  mount(
+    <DeleteDialog
+      vault={vault}
+      households={{ choose } as unknown as Households}
+      hasCalendar={o.hasCalendar ?? false}
+      close={() => {}}
+    />,
+  );
+  return { requestScope, choose };
+}
+
+const said = (text: RegExp) => page.getByText(text).elements().length;
+const sure = async () => {
+  await userEvent.fill(page.getByRole('textbox'), 'stone');
+  await userEvent.click(page.getByRole('button', { name: 'Delete household' }));
+};
+const member = (role: Member['role']): [string, Member] => [role, { role, name: 'Bob' } as Member];
+
+it('says nothing of other people while there are none', async () => {
+  show();
+  await expect.element(page.getByText(/goes to the trash of Google Drive/)).toBeVisible();
+  expect(said(/share link|calendar|owned by/)).toBe(0);
+  await expectAccessible();
+});
+
+it('says what ends, what goes on and what others own', async () => {
+  vi.mocked(peopleIn).mockReturnValue([member('full')]);
+  vi.mocked(linksOutOfReach).mockReturnValue([{} as ShareLink, {} as ShareLink]);
+  vi.mocked(ownedByOthers).mockReturnValue(
+    Array.from({ length: 7 }, (_, i) => ({ id: `${i}`, name: `Bill ${i}.pdf`, owner: 'Bob' })),
+  );
+  show({ hasCalendar: true });
+  await expect.element(page.getByText(/nobody else can open the household/)).toBeVisible();
+  await expect.element(page.getByText(/until they next open Deedbox/)).toBeVisible();
+  await expect.element(page.getByText(/Your calendar with the reminders/)).toBeVisible();
+  await expect.element(page.getByText(/^2 share links go on working/)).toBeVisible();
+  await expect.element(page.getByText('Bill 4.pdf, owned by Bob')).toBeVisible();
+  await expect.element(page.getByText('and 2 more')).toBeVisible();
+  expect(said(/Bill 5/)).toBe(0);
+  await expectAccessible();
+});
+
+it.each<[boolean, Member['role']]>([
+  [false, 'full'],
+  [true, 'partial'],
+])('no calendar of others is told of (on: %s, somebody with %s access)', async (calendar, role) => {
+  vi.mocked(peopleIn).mockReturnValue([member(role)]);
+  show({ calendar });
+  await expect.element(page.getByText(/nobody else can open the household/)).toBeVisible();
+  expect(said(/calendar/i)).toBe(0);
+});
+
+it('asks for the calendar straight from the click, and stays without it', async () => {
+  const { choose, requestScope } = show({ hasCalendar: true });
+  requestScope.mockImplementationOnce(async () => {
+    expect(navigator.userActivation.isActive).toBe(true);
+    return false;
+  });
+  await sure();
+  await expect.element(page.getByText(/so the household is still there/)).toBeVisible();
+  expect(deleteHousehold).not.toHaveBeenCalled();
+
+  vi.mocked(deleteHousehold).mockRejectedValueOnce(new CalendarStays());
+  await sure();
+  await expect.element(page.getByText(/so the household is still there/)).toBeVisible();
+  vi.mocked(deleteHousehold).mockRejectedValueOnce(new TypeError('no network'));
+  await sure();
+  await expect.element(page.getByText(/could not be deleted completely/)).toBeVisible();
+  await expectAccessible();
+  await sure();
+  await expect.poll(() => choose.mock.calls.length).toBe(1);
+});
+
+it('says which step it is at', async () => {
+  show();
+  vi.mocked(deleteHousehold).mockImplementation(async (_, onStep) => {
+    onStep?.('people');
+    await new Promise(() => {});
+  });
+  await sure();
+  await expect.element(page.getByText('Ending the access of everybody else')).toBeVisible();
+  expect(page.getByRole('button', { name: 'Cancel' }).elements()).toHaveLength(0);
+});
