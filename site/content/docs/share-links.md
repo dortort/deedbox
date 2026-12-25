@@ -7,7 +7,7 @@ summary: Send a copy of one document to somebody outside your household, for an 
 
 A share link is for somebody who needs one document for a while, like a solicitor, an insurer or a neighbour. They get a copy. Your own document is never shared, and what you change in it later does not reach them.
 
-For somebody who should see records for longer, give them access to a part of the household instead.
+For somebody who should see records for longer, [give them access to a part of the household](/docs/sharing-with-family/) instead.
 
 ## Make a link
 
