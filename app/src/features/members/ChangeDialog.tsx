@@ -1,7 +1,7 @@
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
 import { changeMember } from '../../sharing/members.ts';
-import { putMember } from '../../sharing/roster.ts';
+import { patchMember } from '../../sharing/roster.ts';
 import { toast } from '../../shell/toasts.tsx';
 import { Banner } from '../../ui/Banner.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
@@ -43,7 +43,7 @@ export default function ChangeDialog(p: {
     const expiresAt = isSameDay ? member.expiresAt : until === '' ? null : endOfDay(until);
     try {
       await changeMember(v, memberId, { role, scope, expiresAt });
-      if (pageId !== member.pageId) await putMember(v, memberId, { pageId });
+      if (pageId !== member.pageId) await patchMember(v, memberId, { pageId });
     } catch (error) {
       setFailed(failureOf(error, t('changeFailed')).text);
       throw error;

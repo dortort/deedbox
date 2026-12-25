@@ -12,7 +12,7 @@ import { endManifest, manifestsOf, reconcileManifests } from './manifests.ts';
 import { homeOf } from './members/plan.ts';
 import { expectNoAccess, isDenied, refreshAccess, revoke } from './members/access.ts';
 import { isPending, isRefused, provide, removeMember } from './members.ts';
-import { nowOf, putMember, rekeyMember, rosterOf, sameEmail } from './roster.ts';
+import { nowOf, patchMember, putMember, rekeyMember, rosterOf, sameEmail } from './roster.ts';
 
 const allItems = ({ model }: OpenVault) => KINDS.flatMap((kind) => model.items(kind));
 
@@ -73,7 +73,7 @@ async function admit(v: OpenVault, who: Permission): Promise<boolean> {
   if (key === undefined || !isPending(key)) return false;
   const { name } = rosterOf(v)[key] ?? {};
   await rekeyMember(v, key, who.id);
-  await putMember(v, who.id, {
+  await patchMember(v, who.id, {
     ...(!name && who.displayName !== undefined && { name: who.displayName }),
     grants: [{ itemId: homeOf(v), permissionId: who.id }],
   });

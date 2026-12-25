@@ -3,7 +3,8 @@ import { seedVault } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 
 import type { AccessDoc, Member } from '../vault/formats.ts';
-import { dropMember, editRoster, putMember, rekeyMember, rosterOf } from './roster.ts';
+import { agree, designeeOf, nameDesignee } from '../legacy/designee.ts';
+import { dropMember, editRoster, patchMember, putMember, rekeyMember, rosterOf } from './roster.ts';
 
 const ROSTER = 'Moss household/_system/access.json';
 const legacy = { waitMonths: 6, confirmedAt: null, kitPrintedAt: null };
@@ -17,7 +18,9 @@ async function setup() {
     await v.docs.flush();
     return w.json<AccessDoc>(ROSTER).members;
   };
-  return { w, v, roster };
+  /** The same person on another device, which has not heard of any change since. */
+  const other = () => w.open(ann, ref);
+  return { w, v, roster, other };
 }
 
 describe('putMember', () => {
@@ -114,5 +117,51 @@ describe('rekeyMember', () => {
     await rekeyMember(v, 'legacy:1', 'cleo');
     await rekeyMember(v, 'cleo', 'cleo');
     expect(await roster()).toEqual(before);
+  });
+});
+
+describe('a change on a device that is behind', () => {
+  const cleo = { name: 'Cleo', email: 'cleo@example.com', pageId: null };
+
+  it('keeps what another device has written about the same person', async () => {
+    const { v, roster, other } = await setup();
+    await nameDesignee(v, cleo);
+    await roster();
+    const behind = await other();
+    const id = designeeOf(v)?.id ?? '';
+    const expiresAt = '2027-06-01T00:00:00.000Z';
+    await patchMember(v, id, { expiresAt });
+    await roster();
+    await agree(behind, () => ({ waitMonths: 3 }));
+    await behind.docs.flush();
+    expect((await roster())[id]?.v).toMatchObject({ expiresAt, legacy: { waitMonths: 3 } });
+  });
+
+  it('does not bring back somebody who was removed', async () => {
+    const { v, roster, other } = await setup();
+    await putMember(v, 'bob', { name: 'Bob', role: 'full' });
+    await nameDesignee(v, cleo);
+    const id = designeeOf(v)?.id ?? '';
+    await roster();
+    const behind = await other();
+    await dropMember(v, 'bob');
+    await dropMember(v, id);
+    await roster();
+    await patchMember(behind, 'bob', { pageId: 'x' });
+    await agree(behind, () => ({ waitMonths: 3 }));
+    await behind.docs.flush();
+    expect((await roster())['bob']?.del).toBe(true);
+    expect((await roster())[id]?.del).toBe(true);
+  });
+
+  it('is kept without a connection', async () => {
+    const { w, v } = await setup();
+    await putMember(v, 'bob', { name: 'Bob' });
+    await v.docs.flush();
+    w.google.fail(() => true, 'network', Infinity);
+    const work = patchMember(v, 'bob', { pageId: 'x' });
+    await w.clock.advance(60_000);
+    await work;
+    expect(rosterOf(v)['bob']?.pageId).toBe('x');
   });
 });

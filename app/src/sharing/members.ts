@@ -26,7 +26,15 @@ import { diffGrants, homeOf, planGrants } from './members/plan.ts';
 import type { Grant, Known } from './members/plan.ts';
 import { t } from './members/invitation/strings.ts';
 import { grantWithExpiry } from './permissions.ts';
-import { dropMember, nowOf, putMember, rekeyMember, rosterOf, sameEmail } from './roster.ts';
+import {
+  dropMember,
+  nowOf,
+  patchMember,
+  putMember,
+  rekeyMember,
+  rosterOf,
+  sameEmail,
+} from './roster.ts';
 
 export type Access = Pick<Member, 'role' | 'scope' | 'expiresAt'>;
 
@@ -108,7 +116,7 @@ export async function provide(v: OpenVault, memberId: string): Promise<void> {
   const others = member.grants.filter(({ itemId }) => itemId !== manifestId);
   const grants = isOwn ? [...others, { itemId: manifestId, permissionId: memberId }] : others;
   if (member.manifestId === manifestId && grants.length === member.grants.length) return;
-  await putMember(v, memberId, { manifestId, grants });
+  await patchMember(v, memberId, { manifestId, grants });
 }
 
 async function save(v: OpenVault): Promise<void> {
@@ -133,7 +141,7 @@ export async function invite(v: OpenVault, i: NewInvitation): Promise<Invited> {
   const isKnown = key !== undefined && before?.role !== 'legacy' && !isPending(key);
   if (isKnown) {
     await changeMember(v, key, access);
-    if (i.pageId !== null) await putMember(v, key, { pageId: i.pageId });
+    if (i.pageId !== null) await patchMember(v, key, { pageId: i.pageId });
     const manifestId = rosterOf(v)[key]?.manifestId ?? '';
     return { joinUrl: joinUrlOf(manifestId, email), emailFailed: false, manageUrl: null };
   }
@@ -276,7 +284,7 @@ export async function changeMember(v: OpenVault, memberId: string, to: Access): 
     }
   }
 
-  await putMember(v, memberId, {
+  await patchMember(v, memberId, {
     ...next,
     grants: plan.map(({ itemId }) => ({ itemId, permissionId: memberId })),
     enforcedBy: whoEnforces(next.expiresAt, enforcers),
@@ -311,7 +319,7 @@ async function endAccess(v: OpenVault, memberId: string, member: Member): Promis
 /** Takes somebody off the roster, except who is to get the household one day. */
 async function strike(v: OpenVault, memberId: string, member: Member): Promise<void> {
   if (!member.legacy || member.role === 'legacy') return dropMember(v, memberId);
-  await putMember(v, memberId, {
+  await patchMember(v, memberId, {
     role: 'legacy',
     scope: [],
     grants: [],
