@@ -20,8 +20,8 @@ import {
   ensureBillsFolder,
   filesIn,
   removeAccount,
-} from './accounts.ts';
-import type { Account } from './accounts.ts';
+} from '../../vault/ops/accounts.ts';
+import type { Account } from '../../vault/ops/accounts.ts';
 import { t } from './strings.ts';
 import styles from './AccountsPanel.module.css';
 

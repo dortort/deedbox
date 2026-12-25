@@ -33,9 +33,9 @@ export async function lockAll(
   );
   const { sealVault } =
     await load<typeof import('@deedbox/app/src/vault/seal.ts')>('/src/vault/seal.ts');
-  const { saveAccount } = await load<
-    typeof import('@deedbox/app/src/features/accounts/accounts.ts')
-  >('/src/features/accounts/accounts.ts');
+  const { saveAccount } = await load<typeof import('@deedbox/app/src/vault/ops/accounts.ts')>(
+    '/src/vault/ops/accounts.ts',
+  );
   const { reconcileManifests } = await load<typeof import('@deedbox/app/src/sharing/manifests.ts')>(
     '/src/sharing/manifests.ts',
   );

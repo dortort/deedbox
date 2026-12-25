@@ -8,8 +8,8 @@ import { TextInput } from '../../ui/TextInput.tsx';
 import { fieldLock, readAccountNumber } from '../../vault/fieldLock.ts';
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { saveAccount } from './accounts.ts';
-import type { Account } from './accounts.ts';
+import { saveAccount } from '../../vault/ops/accounts.ts';
+import type { Account } from '../../vault/ops/accounts.ts';
 import { t } from './strings.ts';
 
 export default function AccountDialog(p: {
