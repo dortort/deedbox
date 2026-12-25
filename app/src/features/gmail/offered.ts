@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { progress } from '../../gmail/progress.ts';
 import type { Progress } from '../../gmail/progress.ts';
-import { accountsOf } from '../../gmail/rules.ts';
+import { accountsOf, periodOf } from '../../gmail/rules.ts';
 import type { GmailAccount } from '../../gmail/rules.ts';
 import { gmailToken } from '../../google/gmailSessions.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -25,7 +25,12 @@ export function dueAccounts({ app, id }: OpenVault): GmailAccount[] {
   return accountsOf(prefsOf(app).value.value, id).filter(({ email, run, settings }) => {
     if (gmailToken(app, email) !== null) return false;
     const isDone = run?.version === settings.version && run.stopped === null && run.left === 0;
-    return !isDone || app.clock.now() - Date.parse(run.at) > FRESH_MS;
+    if (!isDone) return true;
+    const doneAt = Date.parse(run.at);
+    const { before } = periodOf(settings, app.clock.now());
+    // Mail that arrives now is not of that time any more.
+    if (before !== null && doneAt >= before) return false;
+    return app.clock.now() - doneAt > FRESH_MS;
   });
 }
 

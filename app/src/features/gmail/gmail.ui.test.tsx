@@ -12,7 +12,7 @@ import type { Editor } from '../../sync/docs.ts';
 import type { GmailRun, GmailSettings, PrefsDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import HomeCard from './HomeCard.tsx';
-import { isDue, putAway } from './offered.ts';
+import { dueAccounts, isDue, putAway } from './offered.ts';
 import SettingsPanel from './SettingsPanel.tsx';
 
 const EMAIL = 'sam@gmail.com';
@@ -322,4 +322,20 @@ it.each<[string, Partial<GmailRun>, RegExp, string[]]>([
     .elementLocator(told.element().parentElement!)
     .getByRole('button', { name: /^(Go to the Inbox|Settings)$/ });
   expect(leads.elements().map((one) => one.textContent)).toEqual(next);
+});
+
+it('says nothing more on Home about days that are past and imported', () => {
+  const lookBack = { mode: 'range', from: '2027-01-01', to: '2027-12-31' } as const;
+  const due = (run: Partial<GmailRun>, to: string = lookBack.to) => {
+    const settings = { ...SETTINGS, lookBack: { ...lookBack, to } };
+    return dueAccounts(household(settings, { ...RUN, ...run }).vault).length;
+  };
+  const longAgo = '2028-01-20T10:00:00Z';
+  expect(due({ at: longAgo })).toBe(0);
+  expect(due({ at: longAgo, left: 2 })).toBe(1);
+  expect(due({ at: longAgo, stopped: 'offline' })).toBe(1);
+  expect(due({ at: longAgo, version: 'older' })).toBe(1);
+  // Mail of these days could still come after that import.
+  expect(due({ at: '2027-12-30T10:00:00Z' })).toBe(1);
+  expect(due({ at: longAgo }, '2028-06-30')).toBe(1);
 });
