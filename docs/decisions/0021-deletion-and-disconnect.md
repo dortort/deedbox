@@ -9,7 +9,7 @@ The spec has household deletion revoke the app. Revoking drops every scope and b
 ## Decision
 
 - Delete means trash, when `capabilities.canTrash`. Otherwise the entry is marked `removed` and the owner's app trashes the file at its next open. `files.delete` is used only for link copies and app-data files.
-- Delete household (owner): end links, delete reminder calendar, remove other people's permissions, trash the root, drop it from `prefs.json` and the cache.
+- Delete household (owner): end links, remove every permission of other people, also those that Deedbox did not give, delete reminder calendar, trash the root, drop it from `prefs.json` and the cache.
 - Others get Leave household. Disconnect is separate: delete app-data files, call `google.accounts.oauth2.revoke`, check it, and wipe local data in every case.
 - The library reports success even when its request was blocked. The check is `about.get` with the old token, up to three times over ten seconds. A 401 means revoked. Anything else shows "Could not confirm" with a link to `myaccount.google.com/permissions`.
 - Leaving deletes the person's reminder calendar before the household is dropped from `prefs.json`. Other people's calendars are removed by their own apps (ADR 0004).

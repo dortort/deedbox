@@ -724,7 +724,7 @@ export interface Model {
   folders: ReadonlySignal<ReadonlyMap<string, VaultFolder>>;
   unreadable: ReadonlySignal<readonly UnreadableRecord[]>;   // records whose page.json is damaged
   item(id: string): DriveItem | undefined;
-  items(kind: TagKind): readonly DriveItem[];   // everything of one kind, the oldest first
+  items(kind: TagKind): readonly DriveItem[];   // everything of one kind that is where it belongs
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>; // 'manifest' is this person's own
   locked: ReadonlySignal<boolean>;              // vault.json has locks, the own manifest says so, or neither can be read
 }
@@ -734,9 +734,11 @@ export interface VaultFile { id: string; item: DriveItem; pageId: string | null;
 
 `role`: `owner` if the root is `ownedByMe` or this person is `owner` in `access.json`; `full` if `vault.json` is editable; else `partial`. In partial mode the model is built from tags alone. In a shared drive nobody owns the root, so until `access.json` exists the owner is whoever wrote the first line of `vault.json`.
 
-`system(kind)` reads the oldest document of that kind, and `items(kind)[0].id` is the ID to write it with. Maps nobody has written to are empty in the model, never missing.
+A tag counts only where the household puts such an item, because whoever may edit one item can change its tags, content and age. The root names `vault.json` (`vf.doc`), and `vault.json` names the folders that everything else has to be in. Of several folders or documents of one record, and of several manifests of one person, the one that the fewest people can open counts (`permissionIds`), and then the oldest. A partial member cannot see the folders around and goes by their own manifest.
 
-`createVault` generates the IDs of the root and of `vault.json` together and tags the root with the second (`vf.doc`). It then writes `vault.json` with the IDs of all folders and household documents, and creates each of them under its ID. `vault.json`, `access.json`, `links.json`, `score.json` and the owner's activity file are created whole with `createText` and not through `docs.edit`: when several devices finish a creation at once, the first file under an ID counts and the others adopt it, where a merge would mix their IDs. `members` is kept in the cache partition `creating/<vaultId>` until the roster is saved, so an interrupted run that goes on in the same browser completes the roster, also when another device has made it meanwhile. Opening a vault as owner or full member recreates missing folders from the same IDs, so an interrupted creation completes itself. It also creates `access.json` with the owner, the owner's activity file, `links.json` and `score.json`. The activity files of `members` are made with the roster, that of anybody else with their invitation; until it exists, their events are not logged. A folder that the owner deleted for good gets a new ID. Another member never replaces one they cannot see, because it may only be missing a grant.
+`system(kind)` reads the first document of that kind, which is the oldest except for manifests, and `items(kind)[0].id` is the ID to write it with. Maps nobody has written to are empty in the model, never missing.
+
+`createVault` generates the IDs of the root and of `vault.json` together and tags the root with the second (`vf.doc`). It then writes `vault.json` with the IDs of all folders and household documents, and creates each of them under its ID. `vault.json`, `access.json`, `links.json`, `score.json` and the owner's activity file are created whole with `createText` and not through `docs.edit`: when several devices finish a creation at once, the first file under an ID counts and the others adopt it, where a merge would mix their IDs. `members` is kept in the cache partition `creating/<vaultId>` until the roster is saved, so an interrupted run that goes on in the same browser completes the roster, also when another device has made it meanwhile. Opening a vault as owner or full member recreates missing folders from the same IDs, so an interrupted creation completes itself. It also creates `access.json` with the owner, the owner's activity file, `links.json` and `score.json`. The activity files of `members` are made with the roster, that of anybody else with their invitation; until it exists, their events are not logged. A folder that the owner deleted for good gets a new ID. So does `vault.json`: the root then names the new one, which takes over the folders that are there. Another member never replaces one they cannot see, because it may only be missing a grant.
 
 A category in the registry but not in `vault.json.folders` (added by a later release) is handled at open by an owner or full member:
 
@@ -1105,7 +1107,8 @@ covers(m: Pick<Member, 'role' | 'scope'> & { manifestId?: string | null }, item:
 createManifest(v, memberId, member): Promise<string>;      reconcileManifests(v): Promise<void>;
 missingGrants(v): ReadonlySignal<string[]>;                requestGrants(v, ids): Promise<{ granted: string[]; missing: string[] }>;
 endManifest(v, manifestId): Promise<void>;                 // trashed by its owner, else emptied
-manifestsOf(v, memberId: string | null): DriveItem[];      // null: those that were ended but are still there
+manifestsOf(v, memberId: string | null): DriveItem[];      // null: those that were ended but are still there; the roster says whose is whose
+missingOf(v, memberId): string[];                          // what one member has added or shares by link, and is missing here
 invitationPath(manifestId, email): string;                 // '/join/<id>?for=<email>', for appAddress
 listed(doc): [string, Entry][];                            // the most needed items first
 listedIn(v): [string, Entry][];                            // over every manifest this person can read
@@ -1115,17 +1118,21 @@ placesOf(entries, ids): Place[];                           // links to the items
 canExpire(p, o: { isFolder: boolean; expiresAt: string; now: number }): boolean;    explainRefusal(error): string | null;
 grantWithExpiry(drive, itemId, p: NewPermission, expiresAt: string | null, now?: number): Promise<{ permission: Permission; enforcedBy: 'drive' | 'app' | null; emailFailed: boolean }>;
 // app/src/sharing/roster.ts
-putMember(v, memberId, patch: Partial<Member>): Promise<void>;  editRoster(v, change: (e: Editor, members) => void): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;  rosterOf(v): Record<string, Member>;  dropMember(v, memberId): Promise<void>;
+putMember(v, memberId, patch: Partial<Member>): Promise<void>;  patchMember(v, memberId, patch): Promise<void>;  editRoster(v, change: (e: Editor, members) => void): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;  rosterOf(v): Record<string, Member>;  dropMember(v, memberId): Promise<void>;
 // app/src/sharing/members.ts
 invite(v, i: { email: string; role: 'full' | 'partial'; scope: ScopeItem[]; expiresAt: string | null; pageId: string | null }): Promise<{ joinUrl: string; emailFailed: boolean; manageUrl: string | null }>;
 changeMember(v, memberId, to: Pick<Member, 'role' | 'scope' | 'expiresAt'>): Promise<void>;  removeMember(v, memberId): Promise<{ stillOwns: string[] }>;
 provide(v, memberId): Promise<void>;                       // makes the manifest and activity file that a member lacks
+// app/src/sharing/members/access.ts
+isFromAround(error): boolean;                              // the access comes from a folder around the household
+endAllOthers(v): Promise<void>;                            // whoever is not the owner, also those the roster does not know
 // app/src/sharing/drift.ts, and drift/state.ts for feature.ts files
 checkDrift(v): Promise<void>;  endExpired(v): Promise<void>;  driftOf(v): ReadonlySignal<Finding[]>;
 accept(v, finding): Promise<void>;  endOutside(v, finding): Promise<void>;
 // app/src/sharing/links.ts
 createLink(v, { fileId, recipient: string | null, lasts, locked, message }, onStep?): Promise<{ id; link: ShareLink; passphrase: string | null; emailFailed: boolean }>;
 endLink(v, linkId): Promise<void>;                         // safe to repeat
+endLinksOf(v, memberId): Promise<void>;                    // those that somebody has made
 linksOf(v): [string, ShareLink][];                         // the newest first, ended ones included
 linkState(link, now): 'making' | 'unfinished' | 'active' | 'overdue' | 'leftover' | 'ended';
 expireLinks(v, signal): Promise<void>;                     // the job `links-expiry`
@@ -1147,7 +1154,7 @@ renameHousehold(v, name): Promise<void>;
 
 `reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`. A device removes an entry only when it has seen the item itself and it is gone or no longer covered, because an item that a person has not picked looks the same to them as one that is gone. A partial member adds what they create to their own manifest, from which the owner's device learns of it.
 
-`createLink` lists a link as `pendingDelete` without a `permissionId`, waits until that is saved, and only then shares the copy. So a copy that somebody outside can open is always on the list. An entry that is still like this after ten minutes was interrupted, and the job ends it. A copy that was never listed is not shared, and its creator's device deletes it after a day. `endLink` deletes the permission first. A copy that a member can neither delete nor put into the trash stays `pendingDelete` for the job of its owner. Only its creator may take a copy that is not found for one that is gone; for others it can just be out of reach, and `endLink` rejects. `name` is empty for a file that `isNeverSent` names, and such a file needs a passphrase.
+`createLink` lists a link as `pendingDelete` without a `permissionId`, waits until that is saved, and only then shares the copy. So a copy that somebody outside can open is always on the list. An entry that is still like this after ten minutes was interrupted, and the job ends it. A copy that was never listed is not shared, and its creator's device deletes it after a day. `endLink` deletes the permission first. A copy that a member can neither delete nor put into the trash stays `pendingDelete` for the job of its owner. It deletes or unshares only an item that carries the tag of this link, whatever ID the list has. Only its creator may take a copy that is not found for one that is gone; for others it can just be out of reach, and `endLink` rejects. `name` is empty for a file that `isNeverSent` names, and such a file needs a passphrase.
 
 The address in `?for=` follows `#`, so no server receives it. It is the hint for the sign-in and lets `/join` notice another account before it asks for anything. All progress of a join is read from Drive: the listed items minus those that can be opened. `SwitchAccount.tsx` and `GrantHelp.tsx` in `sharing/` are used by both `join` and `grants`.
 
@@ -1162,11 +1169,19 @@ The address in `?for=` follows `#`, so no server receives it. It is the hint for
 | Full member's manifest | no grant of its own: reached through the root | reached through the drive |
 | Share link | on the copied file | same |
 
-`covers` never matches `_system` items for partial members, except their manifest. Removing a member deletes the root or drive permission and every direct grant found by scanning `permissionIds`.
+`covers` never matches `_system` items for partial members, except their manifest. Removing a member deletes the root or drive permission and every direct grant found by scanning `permissionIds`. It also ends the share links they have made, as does narrowing them to a part, because their app cannot do it any more.
+
+**Out of reach.** The device that removes somebody may not have access yet to what they added, or to the copy of a link they made. Their manifest is ended but keeps those entries, and `missingGrants` lists them and the copies of links that others have made and that are still open. So **Give access** goes on offering them, and the `links-expiry` job ends such a link as soon as its copy can be opened. The dialogs for removing somebody and for deleting the household count them and offer to give access first.
+
+**Access from around.** A permission that comes from a folder around the household cannot be deleted on the household. The step then rejects (`isFromAround`), the member stays in the roster, and the dialog links to that folder.
+
+**Deleting a household.** `permissions.list` is asked for every item that others can open, and all but the owner lose their access, also what was given in Google Drive itself and links for anybody. Only then does the folder go to the trash, because an item in the trash stays open to them.
 
 **Order of steps.** An invitation shares first, silently, and lets the last share send the email, so nobody is told of something that Google then refuses. The ID of the manifest is chosen before, because the email has to name it. Only the answer of Google tells the member ID. Then come the roster, the activity file and the manifest. A change takes access away before it gives any, and writes the roster last. After a failure in between, repeating the same step finishes it, and the `drift` job makes what a member still lacks.
 
 **Drift.** `drift/classify.ts` compares the `permissionIds` of the cached items with the roster, and only what does not fit is asked for with `permissions.list`. Somebody may have access who is not meant to, a member may lack it, or a folder may have limited access. A person who owns an item or a folder around it is always meant to have it. What is accepted and belongs to no person is a `drift:` entry of `vault.json.dismissed`.
+
+**Roster writes.** A member is one register, so a device that is behind could write an old copy back. `editRoster` therefore reads `access.json` again first, unless there is no connection, and `patchMember` changes only somebody who is still there. Two changes to one person in the same moment still leave the later one.
 
 **Roster keys.** Besides a `permissionId`, a key can be `legacy:<uuid>` for a designee without access or `pending:<uuid>` for somebody whom Google did not let Deedbox add to the shared drive. The `drift` job gives the latter their real key once they are in the drive. A designee who is removed gets a `legacy:` key again. Accepting somebody whom Google Drive lets in moves an entry with their address to their real key. Taking access away also ends the share links that were made for that person.
 

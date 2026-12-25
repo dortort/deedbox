@@ -10,7 +10,7 @@ Nobody can verify a death. Google's Inactive Account Manager releases chosen dat
 
 - Record the designee, link to `myaccount.google.com/inactive`, let the owner confirm setup and the wait chosen, regenerate the Family summary into the vault root, and print a two-part kit.
 - The kit describes a time-limited download, not access to the vault, and works without Deedbox.
-- The yearly review is computed from `confirmedAt`: after 12 months a Home card and a notice on the Legacy screen appear. If the designee has a person record, an ordinary yearly reminder is added to it, so Calendar mails it too.
+- The yearly review is computed from `confirmedAt`: after 12 months a Home card and a notice on the Legacy screen appear. If the designee has a person record, an ordinary yearly reminder is added to it, so Calendar mails it too. Whoever can see the record sees the reminder, so its title does not say what it is about.
 - Shared-drive vaults get different advice: add the person as a member now.
 
 ## Evidence
