@@ -23,7 +23,7 @@ import {
 import type { Enforcer } from './members/access.ts';
 import { diffGrants, homeOf, planGrants } from './members/plan.ts';
 import type { Grant, Known } from './members/plan.ts';
-import { t } from './members/strings.ts';
+import { t } from './members/invitation/strings.ts';
 import { grantWithExpiry } from './permissions.ts';
 import { dropMember, putMember, rekeyMember, rosterOf } from './roster.ts';
 
@@ -229,7 +229,11 @@ export async function changeMember(v: OpenVault, memberId: string, to: Access): 
   if (member.role === 'legacy' || isPending(memberId)) {
     throw new RangeError('they have no access that could be changed');
   }
-  const next = { ...to, scope: to.role === 'full' ? [] : to.scope };
+  const next: Access = {
+    role: to.role,
+    scope: to.role === 'full' ? [] : to.scope,
+    expiresAt: to.expiresAt,
+  };
   const { app } = v;
   await refreshAccess(v);
   const plan = planFor(v, { ...next, manifestId: member.manifestId });
