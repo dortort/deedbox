@@ -26,7 +26,7 @@ Without a scanner, use your phone: Deedbox [scans with the camera](/docs/scannin
 
 Without a record, the copies go to the [Inbox](/docs/inbox/), where Deedbox suggests a place for them. Google Drive makes the copies itself, so your device does not have to upload large scans.
 
-Deedbox does not watch the folder. It sees only the files that you pick, and nothing else in your Google Drive.
+Deedbox does not watch the folder. It copies only the files that you pick.
 
 ## Your originals
 

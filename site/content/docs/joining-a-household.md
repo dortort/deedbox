@@ -18,7 +18,7 @@ The household then opens. If your family hosts its own copy of Deedbox with acce
 
 ### Why there are two steps
 
-The documents stay in Google Drive, and Deedbox cannot look into yours. It can open a document of somebody else only after you have picked it in Google's window. You do that once for each document.
+The documents stay in Google Drive. Unless your family's copy has access to the whole Drive, Deedbox can open a document of somebody else only after you have picked it in Google's window. You do that once for each document.
 
 Google shows up to 100 documents at a time. With more than that, its window opens again for the rest.
 
