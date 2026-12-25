@@ -24,6 +24,10 @@
   background: var(--sunken);
 }
 
+.address h4 {
+  margin: 0;
+}
+
 .address code {
   font-size: var(--text-md);
 }

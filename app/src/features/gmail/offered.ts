@@ -24,5 +24,9 @@ export function dueAccounts({ app, id }: OpenVault): GmailAccount[] {
   });
 }
 
+/** An import would wait without a word while the session has ended, and the shell asks to reconnect. */
+export const canImport = ({ app, editable }: OpenVault): boolean =>
+  editable.value && app.auth.state.value.status === 'active';
+
 export const isDue = (vault: OpenVault): boolean =>
-  !putAway.value.includes(vault.id) && dueAccounts(vault).length > 0;
+  canImport(vault) && !putAway.value.includes(vault.id) && dueAccounts(vault).length > 0;

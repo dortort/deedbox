@@ -25,7 +25,7 @@ export default {
   disclosureData:
     'Google sends your browser the mails with a PDF that may fit your rules. Deedbox keeps the PDFs in the Inbox, where everybody who shares the whole household sees them. Your private settings keep the sender, subject and date of the last mails it took them from. Nothing else of your mail is kept.',
   disclosureAi:
-    'If you have turned on a service that reads documents with AI, it also gets the imported ones.',
+    'If you or another member have turned on a service that reads documents with AI, it also gets the imported ones.',
   disclosureRead:
     'Google asks whether Deedbox may read your mail. It cannot send, change or delete anything.',
   disclosureWhen:
@@ -71,7 +71,7 @@ export default {
   removeLink: 'Permissions in your Google Account',
   removeTitle: 'Stop importing from {email}?',
   removed: 'Deedbox no longer imports from {email}.',
-  resultFinished: 'Last import {time}.',
+  resultFinished: 'Last import: {time}.',
   resultFiles: { one: '{n} document was added.', other: '{n} documents were added.' },
   resultMails: 'What it found',
   resultNothing: 'There were no new documents.',

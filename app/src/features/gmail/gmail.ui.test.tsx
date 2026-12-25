@@ -97,8 +97,9 @@ function household(settings?: GmailSettings, run?: GmailRun) {
     doc.value = { ...doc.peek(), [map]: { ...before, [name]: reg(value) } };
   };
   const editor = { set: change, del: (path: string[]) => change(path, null) } as unknown as Editor;
+  const state = signal({ status: 'active' });
   const app = {
-    auth: { session: () => new AbortController().signal },
+    auth: { session: () => new AbortController().signal, state },
     clock: { now: () => Date.parse('2028-02-01T12:00:00Z') },
     http: { serverOffset: () => 0 },
     private: {
@@ -118,7 +119,7 @@ function household(settings?: GmailSettings, run?: GmailRun) {
     model: { files: signal(new Map([['f1', {}]])) },
   } as unknown as OpenVault;
   (app.vault as { value: OpenVault | null }).value = vault;
-  return { app, vault, settings: () => doc.value.gmail?.[key]?.v };
+  return { app, state, vault, settings: () => doc.value.gmail?.[key]?.v };
 }
 
 const show = (app: App, content: preact.ComponentChild) =>
@@ -184,7 +185,7 @@ it('shows how the last import went and what came of each mail', async () => {
   const { app, vault } = household(SETTINGS, RUN);
   show(app, <SettingsPanel vault={vault} />);
   const status = page.getByRole('status');
-  await expect.element(status).toHaveTextContent('Last import 2 hours ago. 1 document was added.');
+  await expect.element(status).toHaveTextContent('Last import: 2 hours ago. 1 document was added.');
   await expect
     .element(page.getByText('Mail from 1 sender on your list, of the last year.'))
     .toBeVisible();
@@ -198,7 +199,7 @@ it('shows how the last import went and what came of each mail', async () => {
   progress.current.value = { vaultId: 'v1', email: EMAIL, done: 3, total: 9 };
   await expect.element(page.getByRole('progressbar')).toHaveAttribute('value', '3');
   progress.current.value = { vaultId: 'other', email: EMAIL, done: 3, total: 9 };
-  await expect.element(status).toHaveTextContent('Last import 2 hours ago. 1 document was added.');
+  await expect.element(status).toHaveTextContent('Last import: 2 hours ago. 1 document was added.');
 });
 
 it.each([
@@ -214,8 +215,12 @@ it.each([
 });
 
 it('opens the mailbox again from a click, and keeps the focus on the button', async () => {
-  const { app, vault } = household(SETTINGS, { ...RUN, stopped: 'expired' });
+  const { app, state, vault } = household(SETTINGS, { ...RUN, stopped: 'expired' });
   show(app, <SettingsPanel vault={vault} />);
+  // The PDFs could not be stored now, and the shell asks to reconnect first.
+  state.value = { status: 'expired' };
+  await expect.element(button('Reconnect and import')).toBeDisabled();
+  state.value = { status: 'active' };
   await userEvent.click(button('Reconnect and import'));
   expect(mocks.connect).toHaveBeenCalledWith(app, EMAIL);
   await expect.element(button('Import now')).toHaveFocus();

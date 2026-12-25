@@ -22,6 +22,7 @@ import type { GmailMail, GmailRun, GmailSettings } from '../../vault/formats.ts'
 import type { OpenVault } from '../../vault/open.ts';
 import styles from './gmail.module.css';
 import { rulesDialog, startImport, useConnect } from './importing.ts';
+import { canImport } from './offered.ts';
 
 const PERMISSIONS = 'https://myaccount.google.com/permissions';
 
@@ -243,7 +244,7 @@ export function AccountSection(p: {
         <Button
           variant="primary"
           busy={busy || running !== null}
-          disabled={!editable.value}
+          disabled={!canImport(vault)}
           onClick={() => void go()}
         >
           {isOpen ? t('importNow') : t('reconnect')}
