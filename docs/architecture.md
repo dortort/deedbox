@@ -482,7 +482,10 @@ export interface FileEntry {
   linkedFrom?: string;                                                         // page UUID that holds the file itself
   shortcutId?: string;
 }
-export interface ServiceAccount { name: string; serviceType: string; folderId: string | null; notes: string }
+export interface ServiceAccount {
+  name: string; serviceType: string; folderId: string | null; notes: string;
+  from?: string;                                                               // the bill it was made from, until somebody edits it
+}
 ```
 
 - Drive is the truth for a file's existence, name and folder; `files` adds what Drive cannot hold. A file tagged with the page ID but missing from `files` is shown and gets an entry on the next write. That entry only fills a gap: it bears the time of the file, so one that somebody has really written wins.
@@ -551,6 +554,7 @@ export interface AcceptPlan {
   page: { id: string; create: { type: string; title: string; itemIds: PageItemIds } | null };
   dest: FileDest; name: string; docType: string | null; summary: string | null; keywords: string[];
   fields: Suggestion['fields']; reminders: Suggestion['reminders']; connections: string[];
+  account?: { id: string; create: { name: string; folderId: string; isApart?: true } | null; serviceType: string }; // its number is one of `fields`
   company?: { id: string; name: string; itemIds: PageItemIds };                // a contact to make and connect
   leave?: string;                                                              // the record that loses what this file had filled in
 }
@@ -793,6 +797,11 @@ renameFolder(v, folderId, name): Promise<void>;  trashFolder(v, folderId): Promi
 reorderFiles(v, pageId, ids: string[]): Promise<void>;                     // file and folder IDs
 findDuplicate(v, file: File): Promise<VaultFile | null>;                   // before upload, SHA-256, up to 50 MB
 findDuplicateOf(v, fileId): VaultFile | null;                              // in Drive: cached sha256Checksum, then md5Checksum
+// vault/ops/accounts.ts
+accountsOf(page): Account[];  billsFolderOf(v, pageId, account): VaultFolder | undefined;
+saveAccount(v, pageId, accountId, { name, serviceType, notes, number? }): Promise<void>;  removeAccount(v, pageId, accountId): Promise<void>;
+ensureBillsFolder(v, pageId, accountId): Promise<string>;                  // made again when it is gone
+moveBills(v, pageId, accountId, fileIds: string[]): Promise<void>;
 // vault/ops/connections.ts
 connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  disconnect(v, a, b): Promise<void>;
 connectionsOf(pages, pageId): Map<string, Connection | null>;             // what both sides add up to; null when removed
@@ -868,6 +877,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 | `drift` | open, change | `grants`, `access-expiry` | M5 |
 | `gmail` | open | | M6 |
 | `inbox-accept` (finish an interrupted accept, trash extractions nobody needs) | open | | M3 |
+| `inbox-accounts` (join the service accounts that two devices made from bills for one account) | open, change | `inbox-accept` | M3 |
 | `inbox-read` | open, change | `gmail` | M3 |
 | `auto-reminders` (`needs: 'any'`, so that a member who sees only some records keeps those in step; passes over what this person cannot edit) | open, change | | M4 |
 | `calendar` | open, change | `auto-reminders` | M4 |
@@ -899,6 +909,7 @@ export interface Category { id: string; label: string; folder: string; icon: str
 export interface PageType {
   id: string; label: string; group?: string; hints: string[];         // hints: phrases for classification
   fields: FieldDef[]; expects: string[];                              // document type IDs shown as suggested documents
+  account?: FieldDef[];                                               // what a bill says about its service account; only on types that hold accounts
   folders?: string[]; slots?: { id: string; folder: string; accepts: string[] }[];
   reminders: { id: string; field: string; title: string; notify: ('P0D' | 'P7D')[]; repeat: Repeat }[];
   connects: { type: string; label: string; byField?: string }[];      // byField: match a field to that page's title or alias
@@ -962,6 +973,14 @@ Implementations: `pipeline/read.ts` (`readDocument`), `suggest/local.ts` (`sugge
 - Sensitive values are only marked. `suggestLocal` does not know the file ID, so the Inbox job seals them.
 - `slotFor(pageType, docType)` in `suggest/records.ts` says which slot of the record a document goes to.
 - `institution` is a name from `registry/institutions.json`, and only while no company record has it. `newCompany(name)` in `suggest/institutions.ts` gives the record to propose.
+
+`suggest/accounts.ts` reads and matches the service account of a bill:
+
+- `isBill(docType)` holds for `contacts.bill` and `property.utility-bill`. For these, `serviceType` and `accountNumber` are among the `fields` of a suggestion, also when the record is a home, because a person can still choose the company. The number is sensitive, so it is sealed, covered and kept from quotes like any other. A bill that names no known record and a known institution starts a company.
+- `matchAccount(accounts, { number, service })` goes by the number first, whatever its spelling, then by the service among accounts without a number. It answers `unsure` when several fit, when a number is locked, and when a number was read without a service while some account has none.
+- `proposeAccount` in `inbox/plan.ts` is null when nothing was read. `File as suggested` makes an account only when a number was read, and leaves what is unsure to a person.
+- `billsFolderFor` in `inbox/account.ts` carries it out. It reads the record from Drive first, fills only what the account lacks, and gives the folder for the bill. It runs again after the move, in case another device has joined the account with its own meanwhile.
+- `joinAccounts` keeps the account with the lower ID. It touches only accounts with `from`, so none that somebody made or edited by hand. The folder of the other one stays, empty, because a bill may still be on its way there.
 
 `reminders/auto.ts` holds the one rule function, `autoReminders(type: PageType, fields): { ruleId; title; due; notify; repeat }[]`, built in M3 for suggestions and used by the `auto-reminders` job in M4. Accepting writes a reminder with a `ruleId` under `auto:<ruleId>` with `auto` set, so the job finds it and adds no second one. A reminder that somebody unticked while its date was filed is muted under that key, so the job does not bring it up. Only a reminder a model proposed gets a UUID.
 
