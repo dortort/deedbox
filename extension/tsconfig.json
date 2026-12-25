@@ -2,7 +2,14 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
-    "types": ["chrome", "node"]
+    "types": ["chrome", "node", "vite/client"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "paths": {
+      "preact": ["../app/node_modules/preact"],
+      "preact/hooks": ["../app/node_modules/preact/hooks"],
+      "preact/jsx-runtime": ["../app/node_modules/preact/jsx-runtime"]
+    }
   },
   "include": ["."]
 }
