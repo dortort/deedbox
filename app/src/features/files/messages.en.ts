@@ -147,6 +147,7 @@ export default {
   ok: 'OK',
   openInDrive: 'Open in Google Drive',
   original: 'Original name',
+  owner: 'Belongs to',
   paused: 'Paused until you reconnect to Google',
   panelActions: 'More for these files',
   preview: 'Preview',

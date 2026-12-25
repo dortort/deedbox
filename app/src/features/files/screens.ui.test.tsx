@@ -343,6 +343,25 @@ describe('one file', () => {
     await expectAccessible();
   });
 
+  it('says whose it is when it belongs to somebody else', async () => {
+    const home = household({ content: async () => new Blob(['x']) });
+    const file = home.v.model.files.value.get('ticket');
+    const owner = (permissionId: string) => {
+      if (file)
+        file.item.owners = [{ permissionId, displayName: 'Olive', emailAddress: 'o@x.org' }];
+    };
+    const facts = page.getByRole('region', { name: 'Details' });
+    const screen = () =>
+      show(home, <File params={{ fileId: 'ticket' }} query={new URLSearchParams()} />);
+    owner('olive');
+    screen();
+    await expect.element(facts).toMatchTextContent(/Belongs to\s*Olive/);
+    owner(home.v.me);
+    screen();
+    await expect.element(facts.last()).toMatchTextContent(/Added by/);
+    await expect.element(facts.last()).not.toMatchTextContent(/Belongs to/);
+  });
+
   it('opens at the page that the address names', async () => {
     const pdf = samplePdf(['One', 'Two', 'Three'].map((title) => ({ title, lines: [] })));
     const home = household({ content: async () => new Blob([pdf], { type: 'application/pdf' }) });
