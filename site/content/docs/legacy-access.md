@@ -53,8 +53,8 @@ They get a copy to download, not access to your household. Google keeps the down
 - Documents that other people have added belong to their Google accounts. They are probably not in the download.
 - If you use locked fields, these stay encrypted. Put the recovery sheet with the kit. Without the sheet or your passphrase, nobody can read them.
 
-If somebody should be able to act at once, for example your partner, give them full access to the household now instead.
+If somebody should be able to act at once, for example your partner, [give them full access](/docs/sharing-with-family/) to the household now instead.
 
 ## In a shared drive
 
-Google does not release the documents of a shared drive, because they do not belong to your account. **Legacy access** therefore asks you to give the person full access now, and to find out what happens to the drive after you. The kit then says where to find the folder.
+Google does not release the documents of a shared drive, because they do not belong to your account. **Legacy access** therefore asks you to [give the person full access](/docs/sharing-with-family/) now, and to find out what happens to the drive after you. The kit then says where to find the folder. If their access ends or is narrowed later, **Legacy access** warns you.

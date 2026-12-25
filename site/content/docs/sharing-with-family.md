@@ -16,6 +16,8 @@ summary: Invite people to everything or to a part, change or end their access, a
 
 Give full access only to somebody you trust with all of it, such as your partner. Partial access suits an accountant, a carer or a grown-up child.
 
+For a single document that somebody needs once, make a [share link](/docs/share-links/) instead.
+
 ## Invite somebody
 
 1. In **People**, select **Invite**.
@@ -34,6 +36,8 @@ Open the menu beside a name:
 
 - **Change access** switches between full and partial, adds or takes away parts, and moves the end date.
 - **Remove** ends their access in Google Drive at once.
+
+A [share link](/docs/share-links/) that was made for this person ends with their access. Somebody you named in [Legacy access](/docs/legacy-access/) stays named there.
 
 What they have added to the household stays. In My Drive, documents that they added still belong to their Google account, so they keep access to those, and so do you. The dialog lists them. If a folder belongs to them, they also see what is added to it later.
 
