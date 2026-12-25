@@ -135,6 +135,26 @@ describe('toasts', () => {
     };
     expect((await box('Saved')).bottom).toBeLessThan((await box('Import')).top);
   });
+
+  it('keeps what gets the focus out from behind the buttons at the end of a screen', async () => {
+    const height = 40;
+    mount(
+      <>
+        <div style={{ height: `calc(100vh - ${height}px)` }} />
+        <button style={{ height }}>Last name</button>
+        <div style={{ height: '100vh' }} />
+        <StickyFooter>
+          <Button>Import</Button>
+        </StickyFooter>
+      </>,
+    );
+    const named = (name: string) => page.getByRole('button', { name }).element();
+    await userEvent.tab();
+    await expect.element(page.getByRole('button', { name: 'Last name' })).toHaveFocus();
+    await expect
+      .poll(() => named('Last name').getBoundingClientRect().bottom)
+      .toBeLessThanOrEqual(named('Import').getBoundingClientRect().top);
+  });
 });
 
 describe('Lazy', () => {
