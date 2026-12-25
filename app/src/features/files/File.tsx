@@ -93,6 +93,12 @@ function sourceName(source: string): string {
   return Object.hasOwn(names, source) ? (names[source] ?? '') : '';
 }
 
+/** The person, for a file that belongs to somebody else. */
+function ownerOf(vault: OpenVault, file: VaultFile): string | undefined {
+  const id = file.item.owners?.[0]?.permissionId;
+  return id === undefined || id === vault.me ? undefined : personName(vault, id, file);
+}
+
 function Facts(p: {
   vault: OpenVault;
   file: VaultFile;
@@ -132,6 +138,8 @@ function Facts(p: {
     [t('size'), formatBytes(Number(item.size ?? 0))],
     [t('addedOn'), formatInstant(entry.addedAt)],
     [t('addedBy'), personName(vault, entry.addedBy, file)],
+    // Nobody else can delete it for good, and it stays theirs when they leave.
+    [t('owner'), ownerOf(vault, file)],
     [t('source'), sourceName(entry.source)],
     [t('keywords'), entry.keywords.join(', ')],
   ];
