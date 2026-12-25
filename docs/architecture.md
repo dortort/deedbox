@@ -1137,10 +1137,10 @@ deleteHousehold(v, onStep): Promise<void>;                 // links, people, cal
 linksOutOfReach(v): ShareLink[];                           // links of others that it cannot end
 ownedByOthers(v): { id, name, owner }[];
 forgetHousehold(app, id, { keepUnsent }?): Promise<void>;  // closes it, wipes its cache, drops the prefs entry last
+finishDeletions(app): Promise<void>;                       // forgets trashed households, except the one that is open
 // app/src/household/access.ts
 seemsLost(v): boolean;                                     // the cache no longer has what the role of this person shows them
 accessNow(v): Promise<VaultRef | null>;                    // what Drive says
-finishDeletions(app): Promise<void>;                       // forgets trashed households, except the one that is open
 // app/src/household/rename.ts
 renameHousehold(v, name): Promise<void>;
 ```
