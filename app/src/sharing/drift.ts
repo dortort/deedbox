@@ -1,50 +1,19 @@
-import { computed, signal } from '@preact/signals';
-import type { ReadonlySignal, Signal } from '@preact/signals';
 import type { Permission } from '../google/drive.ts';
 import { GoogleError } from '../google/http.ts';
 import type { Member, ScopeItem } from '../vault/formats.ts';
 import type { TagKind } from '../vault/tags.ts';
 import type { OpenVault } from '../vault/open.ts';
-import { dismiss, isDismissed } from '../vault/ops/dismiss.ts';
+import { dismiss } from '../vault/ops/dismiss.ts';
 import { readTags } from '../vault/tags.ts';
 import { classify } from './drift/classify.ts';
 import type { Mismatch } from './drift/classify.ts';
+import { stateOf } from './drift/state.ts';
+import type { Finding } from './drift/state.ts';
 import { endManifest, manifestsOf, reconcileManifests } from './manifests.ts';
 import { homeOf } from './members/plan.ts';
 import { isDenied, nowOf, refreshAccess, revoke } from './members/access.ts';
 import { isPending, isRefused, provide, removeMember, sameEmail } from './members.ts';
 import { putMember, rekeyMember, rosterOf } from './roster.ts';
-
-export type Finding =
-  /** Null when Google does not tell this person who it is. */
-  | { kind: 'outside'; id: string; itemId: string; permissionId: string; who: Permission | null }
-  | { kind: 'limited'; id: string; itemId: string }
-  | { kind: 'missing'; id: string; itemId: string; memberId: string };
-
-interface State {
-  found: Signal<Finding[]>;
-  shown: ReadonlySignal<Finding[]>;
-  /** By item and by who has access, so that Google is asked again only when that has changed. */
-  lists: Map<string, Permission[] | null>;
-}
-
-const states = new WeakMap<OpenVault, State>();
-
-function stateOf(v: OpenVault): State {
-  let state = states.get(v);
-  if (!state) {
-    const found = signal<Finding[]>([]);
-    const shown = computed(() => found.value.filter(({ id }) => !isDismissed(v, id)));
-    state = { found, shown, lists: new Map() };
-    states.set(v, state);
-  }
-  return state;
-}
-
-/** What was changed in Google Drive itself and nobody has accepted, as the last check found it. */
-export function driftOf(v: OpenVault): ReadonlySignal<Finding[]> {
-  return stateOf(v).shown;
-}
 
 const allItems = ({ model }: OpenVault) => KINDS.flatMap((kind) => model.items(kind));
 
