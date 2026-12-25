@@ -169,7 +169,14 @@ export async function updateGrant(
       if (!(error instanceof GoogleError && error.reason === 'cannotSetExpiration')) throw error;
     }
   }
-  const ends = before === 'drive' && { expirationTime: null };
+  // Google may end only some of the permissions of somebody, and Deedbox the others.
+  const hasEnd = async () => {
+    const all = await permissions.list(itemId);
+    return all.find(({ id }) => id === memberId)?.expirationTime !== undefined;
+  };
+  const ends = (before === 'drive' || (before === 'app' && (await hasEnd()))) && {
+    expirationTime: null,
+  };
   await permissions.update(itemId, memberId, { role, ...ends });
   return expiresAt === null ? null : 'app';
 }
