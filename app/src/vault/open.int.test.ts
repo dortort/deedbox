@@ -11,9 +11,10 @@ import { settle } from '../core/testing.ts';
 import { fence, upcast } from '../sync/migrate.ts';
 import { completeVault, householdFolder } from './bootstrap.ts';
 import type { AccessDoc, ActivityEvent, Member, VaultDoc } from './formats.ts';
-import { createVault, findVaults, openVault } from './open.ts';
+import { createVault, findVaults, markLeft, openVault } from './open.ts';
 import type { OpenVault, VaultRef } from './open.ts';
 import { createPage } from './ops/pages.ts';
+import { prefsOf } from './privateStore.ts';
 import { writeTags } from './tags.ts';
 
 const SECOND = 1000;
@@ -544,6 +545,28 @@ describe('findVaults', () => {
     expect((await findVaults(app)).map(({ name }) => name)).toEqual(['C', 'B', 'A']);
     await app.drive.update(b.id, { trashed: true });
     expect(await findVaults(await w.app(ann))).toEqual([c, a]);
+  });
+
+  it('tells which one the person has left, until they open it again', async () => {
+    const annsApp = await w.app(ann);
+    const { id } = await createVault(annsApp, { name: 'Home' });
+    await w.share(annsApp, id, 'writer', bob);
+    const phone = await w.app(bob);
+    const ref = await onlyVault(phone);
+    const onPhone = await openVault(phone, ref);
+    await expect.poll(async () => (await prefsOf(phone).load())?.vaults?.[id]?.v).toBeTruthy();
+
+    const laptop = await w.app(bob);
+    await markLeft(laptop, id);
+    expect(await onlyVault(laptop)).toEqual({ ...ref, left: true });
+    // The phone has it open and has not heard of it. Opening it there again is no return.
+    onPhone.feed.stop();
+    await openVault(phone, ref);
+    await settle(50);
+    expect(await onlyVault(await w.app(bob))).toMatchObject({ left: true });
+
+    await openVault(laptop, ref);
+    await expect.poll(() => onlyVault(laptop)).toEqual(ref);
   });
 
   it('works without preferences, not without Drive', async () => {
