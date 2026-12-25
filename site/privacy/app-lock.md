@@ -1,6 +1,6 @@
 ---
 title: App lock
-order: 155
+order: 158
 changes: [{ "date": "2026-12-25", "text": "You can lock Deedbox on a device with a passkey." }]
 ---
 

@@ -16,6 +16,7 @@ There are several ways:
 - On a record, select **Add files**, or the plus sign beside a folder.
 - Under **Add**, copy files that are in your Google Drive already, for example [from a scanner](/docs/scanners/).
 - [Share files from other apps](/docs/adding-from-your-phone/) on your phone.
+- Capture web pages and email attachments with the [browser extension](/docs/browser-extension/) in Chrome.
 
 For paper documents, [scan them with the camera](/docs/scanning/).
 
