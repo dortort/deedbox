@@ -15,6 +15,8 @@ There are three ways:
 - Open **Add** and select **Choose files** or **Choose a folder**.
 - On a record, select **Add files**, or the plus sign beside a folder.
 
+For paper documents, [scan them with the camera](/docs/scanning/).
+
 Deedbox takes the files out of a folder you add, also out of the folders inside it. If two files then have the same name, the second one gets the name of its folder in brackets.
 
 You can go on working while files are being added. A small panel shows how far they are, and there you can stop one or try it again. If your connection breaks, the upload goes on from where it was. If your Google session ends, it waits until you reconnect. Keep Deedbox open until everything is there.
