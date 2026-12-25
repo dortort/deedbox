@@ -17,7 +17,7 @@ import type { Log } from '../sync/log.ts';
 import { fence } from '../sync/migrate.ts';
 import { activityFile, completeVault, keepMembers } from './bootstrap.ts';
 import { collect } from './find.ts';
-import type { AccessDoc, ActivityEvent, ManifestDoc, Member } from './formats.ts';
+import type { AccessDoc, ActivityEvent, ManifestDoc, Member, PrefsDoc } from './formats.ts';
 import { createModel } from './model.ts';
 import type { Model } from './model.ts';
 import { prefsOf } from './privateStore.ts';
@@ -28,6 +28,8 @@ export interface VaultRef {
   name: string;
   driveId: string | null;
   role: 'owner' | 'full' | 'partial';
+  /** This person has left it, although Google Drive still lets them open it. */
+  left?: true;
 }
 
 export interface OpenVault {
@@ -59,7 +61,23 @@ function memberOf(app: App): string {
   return state.account.memberId;
 }
 
-/** The households this person can open, the one opened last first. */
+const leftKey = (vaultId: string) => `left.${vaultId}`;
+
+export const hasLeft = (prefs: PrefsDoc | undefined, vaultId: string): boolean =>
+  prefs?.ui?.[leftKey(vaultId)]?.v === true;
+
+const leftMark = (prefs: PrefsDoc | undefined, vaultId: string) =>
+  hasLeft(prefs, vaultId) && { left: true as const };
+
+/** Drive goes on listing a household that somebody has left, so their preferences must say it. */
+export function markLeft(app: App, vaultId: string): Promise<void> {
+  return prefsOf(app).edit((e) => e.set(['ui', leftKey(vaultId)], true));
+}
+
+/**
+ * The households this person can open, the one opened last first. The ones they have left are among
+ * them, for whoever follows an invitation again.
+ */
 export async function findVaults(app: App): Promise<VaultRef[]> {
   const me = memberOf(app);
   const tagged = (kind: 'vault' | 'manifest') => collect(app.drive.list(tagQuery({ kind })));
@@ -77,7 +95,7 @@ export async function findVaults(app: App): Promise<VaultRef[]> {
     const { id, name, driveId = null, ownedByMe, capabilities } = root;
     const wasOwner = known[id]?.v?.role === 'owner';
     const role = ownedByMe || wasOwner ? 'owner' : capabilities.canEdit ? 'full' : 'partial';
-    refs.set(id, { id, name, driveId, role });
+    refs.set(id, { id, name, driveId, role, ...leftMark(prefs, id) });
   };
   for (const root of roots) addRoot(root);
 
@@ -91,6 +109,7 @@ export async function findVaults(app: App): Promise<VaultRef[]> {
       name: doc.vaultName.v ?? '',
       driveId: item.driveId ?? null,
       role: 'partial',
+      ...leftMark(prefs, id),
     });
   };
   await Promise.all(manifests.map(addManifest));
@@ -145,12 +164,14 @@ export async function createVault(
   return ref;
 }
 
-export async function openVault(app: App, ref: VaultRef): Promise<OpenVault> {
-  const v = await assemble(forSession(app), ref);
+export async function openVault(current: App, ref: VaultRef): Promise<OpenVault> {
+  const app = forSession(current);
+  const wasHere = (await app.cache.cursor(ref.id)) !== null;
+  const v = await assemble(app, ref);
   void v.docs.flush().catch(() => {});
   // What is missing is made in the background. Whoever needs a folder before that waits for it.
   void completeVault(v).catch(() => {});
-  void remember(v).catch(() => {});
+  void remember(v, wasHere).catch(() => {});
   return v;
 }
 
@@ -276,11 +297,17 @@ function createActivity(v: OpenVault): OpenVault['log'] {
   };
 }
 
-async function remember(v: OpenVault): Promise<void> {
+async function remember(v: OpenVault, wasHere: boolean): Promise<void> {
   const { app, id, model, role } = v;
+  const prefs = prefsOf(app);
   const name = model.vault.value?.name.v ?? ownManifest(model)?.vaultName.v;
   const lastOpenedAt = new Date(app.clock.now()).toISOString();
-  await prefsOf(app).edit((e) => {
+  const isActive = app.auth.state.peek().status === 'active';
+  const isReturning = hasLeft(isActive ? await prefs.load() : prefs.value.peek(), id);
+  // This device only had not heard yet that the person has left it on another one.
+  if (isReturning && wasHere) return;
+  await prefs.edit((e) => {
     e.set(['vaults', id], { name: name ?? model.item(id)?.name ?? '', role, lastOpenedAt });
+    if (isReturning) e.del(['ui', leftKey(id)]);
   });
 }
