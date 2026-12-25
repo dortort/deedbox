@@ -73,6 +73,7 @@ export default function RemoveDialog(p: {
         ) : (
           <p>{t('removePending')}</p>
         )}
+        {member.legacy && <p>{t('removeLegacy')}</p>}
         {owned.length > 0 && (
           <div>
             <p>{t('owned', { name, n: owned.length })}</p>

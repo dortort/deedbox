@@ -205,6 +205,9 @@ describe('the list', () => {
     await expect.element(page.getByText('Time is up')).toBeVisible();
     await expect.element(page.getByText('No access', { exact: true })).toBeVisible();
     await expect.element(page.getByText('No access yet')).toBeVisible();
+    await expect
+      .element(page.getByRole('link', { name: 'Named in Legacy access' }))
+      .toHaveAttribute('href', '#/legacy');
     await expectAccessible();
   });
 });
@@ -340,6 +343,19 @@ describe('a member', () => {
     await expect.element(page.getByText('Bob Reed was removed.')).toBeVisible();
     expect(removeMember).toHaveBeenLastCalledWith(vault, 'bob');
   });
+});
+
+it('says that somebody who is removed stays named in Legacy access', async () => {
+  const legacy = { waitMonths: 6, confirmedAt: null, kitPrintedAt: null };
+  const { show } = setup({ members: { ...PEOPLE, bob: { ...PEOPLE.bob, legacy } } });
+  show();
+  await choose('Cleo Park', 'Remove');
+  const dialog = page.getByRole('dialog');
+  await expect.element(dialog).toMatchTextContent(/Remove Cleo Park\?/);
+  await expect.element(dialog).not.toMatchTextContent(/Legacy access/);
+  await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+  await choose('Bob Reed', 'Remove');
+  await expect.element(dialog).toMatchTextContent(/They stay named in Legacy access/);
 });
 
 describe('what was shared outside Deedbox', () => {
