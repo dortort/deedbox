@@ -495,6 +495,37 @@ describe('values of others', () => {
   });
 });
 
+describe('what cannot be undone', () => {
+  it('leaves the mark that another device has set meanwhile', async () => {
+    await setUp('full');
+    await start();
+    await seal();
+    const { fileId } = lockDoc();
+    const [sam, home] = [page('sam').recordId, page('home').recordId];
+    const mark = async (at: OpenVault, id: string) => {
+      const since = new Date(w.clock.now()).toISOString();
+      await at.docs.edit({ fileId }, (e) => e.set(['sealing', id], since));
+      await at.docs.flush();
+      return since;
+    };
+    const bobs = await openAs(bob);
+    await mark(v, sam);
+    await w.clock.advance(MINUTE);
+    await mark(v, home);
+    const work = sealVault(v, stopping.signal);
+    await w.clock.advance(80_000);
+    const since = await mark(bobs, sam);
+    await inTime(work);
+    await w.clock.advance(5 * MINUTE);
+    expect(
+      Object.entries(live(vaultDoc().sealing ?? {})).map(([id, { v: at }]) => [id, at]),
+    ).toEqual([[sam, since]]);
+    await v.feed.poll();
+    await seal();
+    expect(live(vaultDoc().sealing ?? {})).toEqual({});
+  });
+});
+
 describe('another key', () => {
   it('shuts out somebody who has left, also when it breaks off in between', async () => {
     await setUp('full');
