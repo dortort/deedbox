@@ -3,10 +3,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { seedVault } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
-import type { ScopeItem, VaultDoc } from '../vault/formats.ts';
+import type { LinksDoc, ScopeItem, ShareLink, VaultDoc } from '../vault/formats.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { createPage } from '../vault/ops/pages.ts';
 import { TAG } from '../vault/tags.ts';
+import { expireLinks } from './links.ts';
 import { invite } from './members.ts';
 import { rosterOf } from './roster.ts';
 
@@ -14,6 +15,7 @@ import { rosterOf } from './roster.ts';
  * Whoever may edit one shared item can write its content, its tags and its age with their own
  * token of Deedbox. None of that may lead the app of the owner to give or to delete anything else.
  */
+const DAY = 86_400_000;
 const OLD = '2001-01-01T00:00:00.000Z';
 const SPEC = {
   name: 'Home',
@@ -105,3 +107,49 @@ it('is no roster, no category and no other record', async () => {
   expect(v.model.pages.peek().get('safe')?.folderId).toBe(idOf('Passwords/Safe'));
   expect(v.model.pages.peek().get('safe')?.recordId).toBe(idOf('Passwords/Safe/page.json'));
 });
+
+it('is no copy of a link, which the job of the owner would delete for good', async () => {
+  await inviteBob('partial', HOUSE);
+  const { retag } = await asBob();
+  const [folder, policy] = [idOf('Insurance/House'), idOf('Insurance/House/policy.pdf')];
+  const tags = { [TAG.kind]: 'linkcopy', [TAG.id]: 'x', [TAG.cat]: '', [TAG.type]: '' };
+  for (const id of [policy, folder]) await retag(id, tags);
+  await w.clock.advance(2 * DAY);
+  const later = await w.open(ann, ref);
+  await expireLinks(later, new AbortController().signal);
+  expect(w.google.files.has(folder)).toBe(true);
+  expect(w.google.files.has(policy)).toBe(true);
+});
+
+it.each(['as it is', 'tagged as a copy'])(
+  'is no copy of a link because the list says so: %s',
+  async (how) => {
+    await inviteBob('full');
+    const { drive, retag } = await asBob();
+    const codes = idOf('Passwords/Safe/codes.pdf');
+    if (how !== 'as it is') await retag(codes, { [TAG.kind]: 'linkcopy', [TAG.id]: 'x' });
+    const forged: ShareLink = {
+      sourceFileId: codes,
+      name: '',
+      copyFileId: codes,
+      permissionId: 'none',
+      url: '',
+      recipient: null,
+      passphrase: false,
+      createdAt: OLD,
+      createdBy: ann.permissionId,
+      expiresAt: OLD,
+      enforcedBy: 'app',
+      status: 'active',
+    };
+    const register = { v: forged, t: '2027-01-02T00:00:00.000Z', by: ann.permissionId };
+    const doc = { ...w.json<LinksDoc>('Home/_system/links.json'), links: { x: register } };
+    await drive.replaceText(idOf('_system/links.json'), JSON.stringify(doc), 'application/json');
+    const later = await w.open(ann, ref);
+    await expireLinks(later, new AbortController().signal);
+    await later.docs.flush();
+    expect(w.file('Home/Passwords/Safe/codes.pdf')?.id).toBe(codes);
+    expect(await w.canOpen(bob, codes)).toBe(true);
+    expect(w.json<LinksDoc>('Home/_system/links.json').links['x']?.v?.status).toBe('ended');
+  },
+);
