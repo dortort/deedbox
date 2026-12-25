@@ -141,7 +141,12 @@ function Scanner(p: { vault: OpenVault; target: Target; scan: ScanDraft }): VNod
         <Banner
           tone="warn"
           action={
-            <Button onClick={() => void attempt(() => scan.choose({ target: key }))}>
+            <Button
+              onClick={() => {
+                focusSources();
+                void attempt(() => scan.choose({ target: key }));
+              }}
+            >
               {t('useHere')}
             </Button>
           }
@@ -150,7 +155,13 @@ function Scanner(p: { vault: OpenVault; target: Target; scan: ScanDraft }): VNod
         </Banner>
       )}
       {refused.length > 0 && (
-        <Banner tone="danger" onDismiss={() => setRefused([])}>
+        <Banner
+          tone="danger"
+          onDismiss={() => {
+            focusSources();
+            setRefused([]);
+          }}
+        >
           {refused.map((text) => (
             <p key={text}>{text}</p>
           ))}

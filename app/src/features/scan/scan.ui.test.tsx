@@ -159,6 +159,9 @@ describe('collecting pages', () => {
     await expect.element(alert.getByText(/“Huge.jpg” is larger than 50/)).toBeVisible();
     await expect.poll(() => thumbs().length).toBe(1);
     await expectAccessible();
+    await userEvent.click(alert.getByRole('button', { name: 'Dismiss' }));
+    await expect.element(alert).not.toBeInTheDocument();
+    await expect.element(page.getByLabelText('Choose more photos')).toHaveFocus();
   });
 
   it('turns, moves and retakes pages', async () => {
@@ -362,6 +365,7 @@ it('asks before it uses the pages of an unfinished scan for another place', asyn
   await expectAccessible();
   await userEvent.click(button('Use here'));
   await expect.element(button('Save to Home insurance')).toBeVisible();
+  await expect.element(page.getByLabelText('Choose more photos')).toHaveFocus();
 });
 
 describe('people without the right to', () => {
