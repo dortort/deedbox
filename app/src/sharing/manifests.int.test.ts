@@ -314,6 +314,9 @@ describe('reconcileManifests', () => {
     await requestGrants(joined, missingGrants(joined).value);
     await reconcile(owner);
     await reconcile(joined);
+    // Each person's list of households is saved in the background after opening one.
+    const saved = () => [...w.google.files.values()].filter(({ name }) => name === 'prefs.json');
+    await expect.poll(() => saved().length).toBe(2);
     const before = w.google.requests.length;
     await reconcile(owner);
     await reconcile(joined);
