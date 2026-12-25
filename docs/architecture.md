@@ -169,6 +169,7 @@ Query contracts, used in place of importing another feature:
 - `/f/:fileId?page=`: the page of a PDF to open at, from 1.
 - `/search?q=`: the words to search for.
 - `/activity?page=&by=&kind=`: a page ID, a member ID and a kind of `features/activity/list.ts`, or `opened` for the private view history. The Home tab reads the same.
+- `/people?invite=`: opens the dialog for an invitation.
 
 The router matches literal segments before parameters. `navigate(path, { replace })`, `route` (signal) and `<Link href>` come from `shell/router.ts`.
 
@@ -837,8 +838,9 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 |---|---|---|---|
 | `owner-cleanup` (trash files marked removed) | open | | M5 |
 | `grants` (manifests) | open, change | | M5 |
-| `links-expiry`, `access-expiry` | open | | M5 |
-| `drift` | open | `grants` | M5 |
+| `links-expiry` | open | | M5 |
+| `access-expiry` | open, change | | M5 |
+| `drift` | open, change | `grants`, `access-expiry` | M5 |
 | `gmail` | open | | M6 |
 | `inbox-accept` (finish an interrupted accept, trash extractions nobody needs) | open | | M3 |
 | `inbox-read` | open, change | `gmail` | M3 |
@@ -1100,6 +1102,8 @@ covers(m: Pick<Member, 'role' | 'scope'> & { manifestId?: string | null }, item:
 // app/src/sharing/manifests.ts
 createManifest(v, memberId, member): Promise<string>;      reconcileManifests(v): Promise<void>;
 missingGrants(v): ReadonlySignal<string[]>;                requestGrants(v, ids): Promise<{ granted: string[]; missing: string[] }>;
+endManifest(v, manifestId): Promise<void>;                 // trashed by its owner, else emptied
+manifestsOf(v, memberId: string | null): DriveItem[];      // null: those that were ended but are still there
 invitationPath(manifestId, email): string;                 // '/join/<id>?for=<email>', for appAddress
 listed(doc): [string, Entry][];                            // the most needed items first
 listedIn(v): [string, Entry][];                            // over every manifest this person can read
@@ -1109,10 +1113,14 @@ placesOf(entries, ids): Place[];                           // links to the items
 canExpire(p, o: { isFolder: boolean; expiresAt: string; now: number }): boolean;    explainRefusal(error): string | null;
 grantWithExpiry(drive, itemId, p: NewPermission, expiresAt: string | null, now?: number): Promise<{ permission: Permission; enforcedBy: 'drive' | 'app' | null; emailFailed: boolean }>;
 // app/src/sharing/roster.ts
-putMember(v, memberId, patch: Partial<Member>): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;  rosterOf(v): Record<string, Member>;
+putMember(v, memberId, patch: Partial<Member>): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;  rosterOf(v): Record<string, Member>;  dropMember(v, memberId): Promise<void>;
 // app/src/sharing/members.ts
-invite(v, i: { email: string; role: 'full' | 'partial'; scope: ScopeItem[]; expiresAt: string | null; pageId: string | null }): Promise<{ joinUrl: string; emailFailed: boolean }>;
+invite(v, i: { email: string; role: 'full' | 'partial'; scope: ScopeItem[]; expiresAt: string | null; pageId: string | null }): Promise<{ joinUrl: string; emailFailed: boolean; manageUrl: string | null }>;
 changeMember(v, memberId, to: Pick<Member, 'role' | 'scope' | 'expiresAt'>): Promise<void>;  removeMember(v, memberId): Promise<{ stillOwns: string[] }>;
+provide(v, memberId): Promise<void>;                       // makes the manifest and activity file that a member lacks
+// app/src/sharing/drift.ts, and drift/state.ts for feature.ts files
+checkDrift(v): Promise<void>;  endExpired(v): Promise<void>;  driftOf(v): ReadonlySignal<Finding[]>;
+accept(v, finding): Promise<void>;  endOutside(v, finding): Promise<void>;
 // app/src/sharing/links.ts
 endLink(v, linkId): Promise<void>;
 // app/src/reminders/calendar.ts (M4)
@@ -1142,6 +1150,12 @@ The address in `?for=` follows `#`, so no server receives it. It is the hint for
 | Share link | on the copied file | same |
 
 `covers` never matches `_system` items for partial members, except their manifest. Removing a member deletes the root or drive permission and every direct grant found by scanning `permissionIds`.
+
+**Order of steps.** An invitation shares first, silently, and lets the last share send the email, so nobody is told of something that Google then refuses. The ID of the manifest is chosen before, because the email has to name it. Only the answer of Google tells the member ID. Then come the roster, the activity file and the manifest. A change takes access away before it gives any, and writes the roster last. After a failure in between, repeating the same step finishes it, and the `drift` job makes what a member still lacks.
+
+**Drift.** `drift/classify.ts` compares the `permissionIds` of the cached items with the roster, and only what does not fit is asked for with `permissions.list`. Somebody may have access who is not meant to, a member may lack it, or a folder may have limited access. A person who owns an item or a folder around it is always meant to have it. What is accepted and belongs to no person is a `drift:` entry of `vault.json.dismissed`.
+
+**Roster keys.** Besides a `permissionId`, a key can be `legacy:<uuid>` for a designee without access or `pending:<uuid>` for somebody whom Google did not let Deedbox add to the shared drive. The `drift` job gives the latter their real key once they are in the drive. A designee who is removed gets a `legacy:` key again.
 
 With the `drive` scope, `missingGrants` is always empty and `/join` opens the household without a Picker step.
 
