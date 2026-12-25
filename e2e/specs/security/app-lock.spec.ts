@@ -35,7 +35,14 @@ test.beforeEach(async ({ app, me, seed }) => {
   await expect(app.heading).toHaveText(HOUSE);
 });
 
-test('Lock the app on a shared device @report', async ({ advance, app, chapter, me, page }) => {
+test('Lock the app on a shared device @report', async ({
+  advance,
+  app,
+  chapter,
+  me,
+  page,
+  picture,
+}) => {
   // Seven chapters take their time when they are recorded.
   test.slow();
   await fitReader(page, { secret: true });
@@ -87,18 +94,22 @@ test('Lock the app on a shared device @report', async ({ advance, app, chapter, 
     await expect(app.heading).toHaveText(HOUSE);
     await advance(16 * MINUTE);
     await expect(locked(page)).toBeVisible();
+    await expect(unlock(page)).toBeVisible();
   });
 
   await chapter('If you lose the passkey, start again from your Google Drive', async () => {
     await page.getByRole('button', { name: 'I cannot unlock it' }).click();
     await expect(page.getByRole('dialog', { name: 'Start again on this device?' })).toBeVisible();
     await app.axe();
+    await picture('What starting again deletes');
     await page.getByRole('button', { name: 'Delete and sign in' }).click();
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
     await app.signIn();
     await expect(app.heading).toHaveText(HOUSE);
     await me.app.goto('/settings');
-    await expect(section(page).getByRole('button', { name: 'Turn on App lock' })).toBeVisible();
+    const again = section(page).getByRole('button', { name: 'Turn on App lock' });
+    await again.scrollIntoViewIfNeeded();
+    await expect(again).toBeInViewport();
   });
 });
 
