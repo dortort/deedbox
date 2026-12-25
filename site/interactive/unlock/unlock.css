@@ -1,0 +1,86 @@
+.unlock {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.unlock[hidden],
+.unlock [hidden] {
+  display: none;
+}
+
+.unlock p {
+  margin: 0.375rem 0 0;
+}
+
+.unlock label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.unlock input {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.unlock input[aria-invalid] {
+  border-color: var(--unlock-error);
+}
+
+#passphrase {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+.drop {
+  padding: 1.25rem;
+  border: 2px dashed var(--muted);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.drop.over {
+  border-color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+:root {
+  --unlock-error: light-dark(#a3271f, #f4a79d);
+}
+
+.error {
+  color: var(--unlock-error);
+  font-weight: 600;
+}
+
+.unlock .button {
+  justify-self: start;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unlock progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.done:not(:empty) {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
