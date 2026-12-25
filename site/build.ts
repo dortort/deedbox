@@ -104,15 +104,23 @@ async function bundle(root: string, outDir: string, inputs: string[]): Promise<V
   return entries;
 }
 
-/** Fingerprint of the certificate that signs the Android package, so it opens without a browser bar. */
-export function assetLinks(fingerprint: string): string {
+/**
+ * Lets the Android package open this site without a browser bar. A package is signed with one key
+ * for the store and with another for a test on a phone, so there may be several, with commas.
+ */
+export function assetLinks(fingerprints: string): string {
+  const all = fingerprints.split(',').map((one) => one.trim().toUpperCase());
+  const wrong = all.find((one) => !/^[\dA-F]{2}(:[\dA-F]{2}){31}$/.test(one));
+  if (wrong !== undefined) {
+    throw new Error(`VITE_PLAY_FINGERPRINT has no SHA-256 fingerprint at “${wrong}”`);
+  }
   return JSON.stringify([
     {
       relation: ['delegate_permission/common.handle_all_urls'],
       target: {
         namespace: 'android_app',
         package_name: 'dev.dortort.deedbox',
-        sha256_cert_fingerprints: [fingerprint],
+        sha256_cert_fingerprints: all,
       },
     },
   ]);
@@ -217,7 +225,7 @@ export async function buildSite(outDir: string, root = import.meta.dirname): Pro
     mkdirSync(dirname(join(outDir, name)), { recursive: true });
     writeFileSync(join(outDir, name), readFileSync(join(root, image)));
   }
-  const fingerprint = process.env['VITE_PLAY_FINGERPRINT'];
-  if (fingerprint) write('.well-known/assetlinks.json', assetLinks(fingerprint));
+  const fingerprints = process.env['VITE_PLAY_FINGERPRINT'];
+  if (fingerprints) write('.well-known/assetlinks.json', assetLinks(fingerprints));
   if (!existsSync(join(outDir, '404.html'))) throw new Error('content/404.md is missing');
 }

@@ -49,7 +49,7 @@ These are repository variables (Settings > Secrets and variables > Actions > Var
 | `VITE_GOOGLE_API_KEY` | Picker API key of the production project |
 | `VITE_GOOGLE_APP_ID` | Number of the production project |
 | `VITE_CALENDAR` | `on` or `off`. It must be set, so that nobody offers Calendar by accident. |
-| `VITE_PLAY_FINGERPRINT` | Optional. SHA-256 fingerprint of the key that signs the Android package. It publishes `/.well-known/assetlinks.json`. |
+| `VITE_PLAY_FINGERPRINT` | Optional. SHA-256 fingerprints of the keys that sign the Android package, with commas between them. It publishes `/.well-known/assetlinks.json`. |
 
 ```sh
 gh variable set VITE_CALENDAR --body off
@@ -93,4 +93,5 @@ Only the owner can do these.
 
 - [ ] Turn on two-factor sign-in for GitHub, the domain registrar and the DNS provider. Whoever controls one of them controls the app that everyone runs.
 - [ ] Run the app's Platform checks with two personal accounts and one Google Workspace account, and record the results.
-- [ ] Publish the browser extension. Supply a Play signing key if an Android package is wanted.
+- [ ] Publish the browser extension.
+- [ ] If you want an Android package, follow [Publishing the Android package](play-release.md).
