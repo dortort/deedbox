@@ -61,6 +61,10 @@ export const manageUrl = (v: Pick<OpenVault, 'id' | 'driveId'>): string =>
 export const joinUrlOf = (manifestId: string, email: string): string =>
   appAddress(invitationPath(manifestId, email));
 
+/** Whether Google does not share with this account at all. */
+export const isRefused = (error: unknown): boolean =>
+  error instanceof GoogleError && error.kind === 'invalid';
+
 function memberIn(v: OpenVault, memberId: string): Member {
   const member = rosterOf(v)[memberId];
   if (!member) throw new RangeError('nobody has this ID');
@@ -96,7 +100,8 @@ async function enlist(v: OpenVault, memberId: string, member: Member): Promise<v
 export async function provide(v: OpenVault, memberId: string): Promise<void> {
   const member = rosterOf(v)[memberId];
   if (!member) return;
-  if (member.role === 'full') await ensureLogs(v, [memberId]);
+  const hasLog = v.model.items('activity').some(({ name }) => name === `${memberId}.jsonl`);
+  if (member.role === 'full' && !hasLog) await ensureLogs(v, [memberId]);
   const [there] = manifestsOf(v, memberId).filter(({ id }) => id === member.manifestId);
   const isShared = member.role === 'full' || there?.permissionIds?.includes(memberId) !== false;
   if (there && isShared) return;
@@ -214,9 +219,6 @@ export async function invite(v: OpenVault, i: NewInvitation): Promise<Invited> {
   const made = rosterOf(v)[memberId]?.manifestId ?? manifestId;
   return { joinUrl: joinUrlOf(made, email), emailFailed, manageUrl: null };
 }
-
-const isRefused = (error: unknown): boolean =>
-  error instanceof GoogleError && error.kind === 'invalid';
 
 /**
  * Gives somebody other access than they had. With what they have already, it repairs whatever part
