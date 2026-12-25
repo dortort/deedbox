@@ -55,7 +55,7 @@ export default function Links(): VNode {
   const vault = useApp().vault.value;
   return (
     <div class={styles.screen}>
-      <header class={styles.stack}>
+      <header class={styles.header}>
         <h1>{t('title')}</h1>
         <p class={styles.muted}>{t('intro')}</p>
       </header>
