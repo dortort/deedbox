@@ -61,10 +61,16 @@ function memberOf(app: App): string {
   return state.account.memberId;
 }
 
-const leftKey = (vaultId: string) => `left.${vaultId}`;
+const LEFT = 'left.';
+const leftKey = (vaultId: string) => LEFT + vaultId;
 
-export const hasLeft = (prefs: PrefsDoc | undefined, vaultId: string): boolean =>
+const hasLeft = (prefs: PrefsDoc | undefined, vaultId: string): boolean =>
   prefs?.ui?.[leftKey(vaultId)]?.v === true;
+
+export const leftVaults = (prefs: PrefsDoc | undefined): string[] =>
+  Object.entries(prefs?.ui ?? {}).flatMap(([key, { v }]) =>
+    v === true && key.startsWith(LEFT) ? [key.slice(LEFT.length)] : [],
+  );
 
 const leftMark = (prefs: PrefsDoc | undefined, vaultId: string) =>
   hasLeft(prefs, vaultId) && { left: true as const };
