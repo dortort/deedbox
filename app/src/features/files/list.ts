@@ -1,9 +1,10 @@
 import { categoryOf, docType, registry } from '@deedbox/registry';
 import { registryLabel } from '../../i18n/messages.ts';
+import { fileDocument } from '../../search/documents.ts';
 import { words } from '../../search/words.ts';
 import type { SelectOption } from '../../ui/Select.tsx';
 import type { AccessDoc } from '../../vault/formats.ts';
-import type { VaultFile } from '../../vault/model.ts';
+import type { Page, VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { defaultEntry } from '../../vault/ops/record.ts';
 import type { Filters, Sort } from './filters.ts';
@@ -13,6 +14,8 @@ import { t } from './strings.ts';
 export interface ListedFile {
   id: string;
   file: VaultFile;
+  /** The record it is in. */
+  page: Page | undefined;
   name: string;
   summary: string;
   place: string;
@@ -44,6 +47,7 @@ export function listFiles(v: OpenVault): ListedFile[] {
     return {
       id: file.id,
       file,
+      page,
       name: file.item.name,
       summary: entry.summary ?? '',
       place: placeOfFile(v, file),
@@ -63,6 +67,12 @@ const ORDERS: Record<Sort, (a: ListedFile, b: ListedFile) => number> = {
   largest: (a, b) => b.size - a.size,
 };
 
+/** The name, and what was read from the document. */
+function textOf({ file, page }: ListedFile): string {
+  const { details, keywords, notes, title } = fileDocument(file, page);
+  return words([title, notes, keywords, details].join('\n')).join(' ');
+}
+
 export function applyFilters(files: readonly ListedFile[], f: Filters): ListedFile[] {
   const wanted = words(f.text);
   const matches = (file: ListedFile) => {
@@ -70,7 +80,8 @@ export function applyFilters(files: readonly ListedFile[], f: Filters): ListedFi
     if (f.type && file.type !== f.type) return false;
     if (f.uploader && file.uploader !== f.uploader) return false;
     if (f.status && file.file.status !== f.status) return false;
-    const text = words(`${file.name} ${file.summary}`).join(' ');
+    if (wanted.length === 0) return true;
+    const text = textOf(file);
     return wanted.every((word) => text.includes(word));
   };
   return files.filter(matches).toSorted((a, b) => ORDERS[f.sort](a, b) || (a.id < b.id ? -1 : 1));

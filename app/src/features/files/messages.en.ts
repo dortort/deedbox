@@ -163,7 +163,7 @@ export default {
   renameFolder: 'Rename folder',
   retryUpload: 'Try adding {name} again',
   save: 'Save',
-  search: 'Search names and summaries',
+  search: 'Search names, summaries and details',
   select: 'Select {name}',
   selectAll: 'Select all',
   selected: { one: '{n} selected', other: '{n} selected' },

@@ -1,3 +1,4 @@
+import { computed } from '@preact/signals';
 import { categoryOf, docType } from '@deedbox/registry';
 import type { FieldDef } from '@deedbox/registry';
 import { normaliseField } from '@deedbox/registry/fields.ts';
@@ -19,6 +20,11 @@ export interface SearchDocument {
   context: string;
 }
 
+/** Making one takes far longer than using it, and a list asks for many. */
+const longDate = computed(
+  () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }),
+);
+
 function textOf(def: FieldDef, value: FieldValue): string {
   switch (def.kind) {
     case 'text':
@@ -37,10 +43,8 @@ function textOf(def: FieldDef, value: FieldValue): string {
       return (value as string[]).join(' ');
     case 'country':
       return countryName(value as string);
-    case 'date': {
-      const format = new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' });
-      return format.format(new Date(value as string));
-    }
+    case 'date':
+      return longDate.value.format(new Date(value as string));
     case 'phone':
       // Also in one piece, for whoever pastes a number without its spaces.
       return `${value as string} ${(value as string).replaceAll(/\D/g, '')}`;
@@ -57,14 +61,19 @@ function textOf(def: FieldDef, value: FieldValue): string {
   }
 }
 
-function fieldText({ doc, type }: Page): string[] {
-  const fields = live(doc.fields);
+/** Of the values under the keys of the fields that the record declares and does not hide. */
+function openText({ doc, type }: Page, values: Record<string, unknown>): string[] {
   return (type?.fields ?? []).flatMap((def) => {
-    const register = fields[def.key];
-    if (!register || def.sensitive || register.sensitive || register.e) return [];
-    const value = normaliseField(def, register.v);
+    const { e, sensitive } = doc.fields[def.key] ?? {};
+    if (def.sensitive || sensitive || e || values[def.key] === undefined) return [];
+    const value = normaliseField(def, values[def.key]);
     return value === null ? [] : [textOf(def, value)];
   });
+}
+
+function fieldText(page: Page): string[] {
+  const values = Object.entries(live(page.doc.fields)).map(([key, { v }]) => [key, v]);
+  return openText(page, Object.fromEntries(values));
 }
 
 export function pageDocument(page: Page): SearchDocument {
@@ -90,7 +99,7 @@ export function fileDocument(file: VaultFile, page: Page | undefined): SearchDoc
     id: `file/${id}`,
     title: item.name,
     type: docType(entry?.docType ?? '')?.label ?? '',
-    details: '',
+    details: page ? openText(page, entry?.extracted ?? {}).join('\n') : '',
     keywords: (entry?.keywords ?? []).join(' '),
     notes: entry?.summary ?? '',
     context: page?.title ?? '',

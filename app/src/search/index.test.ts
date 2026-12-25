@@ -109,17 +109,18 @@ describe('what is found', () => {
     expect(householdOf([PERSON]).find(query)).toEqual(['p1']);
   });
 
-  it('a file by its name, type, summary, keywords and record', () => {
+  it('a file by its name, type, summary, keywords, record and what was read from it', () => {
     const entry = {
       docType: 'insurance.policy',
       summary: 'Covers storm damage',
       keywords: ['roof'],
+      extracted: { insurer: 'Harbour Mutual', renewalDate: '2028-03-11' },
     };
     const { find } = householdOf(
       [{ title: 'Mill Lane cover', type: 'insurance.home' }],
       [fileOf('f1', 'scan_0042.pdf', entry, 'p1')],
     );
-    const queries = ['0042', 'policy', 'storm', 'roof', 'lane pdf'];
+    const queries = ['0042', 'policy', 'storm', 'roof', 'lane pdf', 'harbour', 'march 2028'];
     expect(queries.filter((query) => !find(query).includes('f1'))).toEqual([]);
   });
 
@@ -180,8 +181,19 @@ describe('what never gets into the index', () => {
   };
 
   it('holds nothing sensitive, sealed, deleted or undeclared, and no account number', () => {
-    const { index, find } = householdOf([SECRETS]);
-    expect(find('sam')).toEqual(['p1']);
+    // What was read from a file before the record began to hide it, or as another program wrote it.
+    const extracted = {
+      passportNumber: 'sensitivebyregistry',
+      doctor: 'sensitivebyregister',
+      company: 'cipherword',
+      unknownField: 'undeclaredvalue',
+    };
+    const files = [
+      fileOf('filed', 'One.pdf', { extracted }, 'p1'),
+      fileOf('waiting', 'Two.pdf', { extracted }),
+    ];
+    const { index, find } = householdOf([SECRETS], files);
+    expect(find('sam')).toEqual(['p1', 'filed']);
     const stored = JSON.stringify(index);
     expect(stored).toContain('bank');
     expect(stored).not.toMatch(
