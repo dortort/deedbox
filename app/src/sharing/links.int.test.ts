@@ -9,6 +9,8 @@ import type { ActivityEvent, LinksDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { createLink, endLink, expireLinks, linksOf } from './links.ts';
 import type { NewLink } from './links.ts';
+import { missingGrants, reconcileManifests } from './manifests.ts';
+import { provide } from './members.ts';
 
 const LINKS = 'Moss household/_system/links';
 const MINUTE = 60_000;
@@ -74,6 +76,9 @@ const statusOf = (w: World, id: string) =>
 
 const filesOf = (w: World) =>
   [...w.google.files.values()].filter(({ space }) => space === 'drive').map(({ id }) => id);
+
+const named = (w: World, name: string) =>
+  [...w.google.files.values()].find((file) => file.name === name)?.id ?? '';
 
 const writes = (w: World, from: number) =>
   w.google.requests
@@ -325,6 +330,23 @@ describe('ending a link', () => {
     await again.docs.flush();
     expect(w.google.files.has(link.copyFileId)).toBe(false);
     expect(statusOf(w, id)).toBe('ended');
+  });
+
+  it('waits for the access to the copy that another member is asked to give', async () => {
+    const { w, ref, v } = await setup({ as: 'full' });
+    const olive = w.google.user('owner@example.com');
+    const before = filesOf(w);
+    const { id, link } = await make(v);
+    await provide(v, v.me);
+    await reconcileManifests(v);
+    await v.docs.flush();
+    w.google.grant(olive, [...before, named(w, `${v.me}.json`)]);
+    const owner = await w.open(olive, { ...ref, role: 'owner' });
+    expect(missingGrants(owner).peek()).toContain(link.copyFileId);
+    w.google.grant(olive, missingGrants(owner).peek());
+    await owner.feed.ingest(missingGrants(owner).peek());
+    await endLink(owner, id);
+    expect(await visit(w, link.url)).toBe(403);
   });
 
   it('is refused while the copy is out of reach, because the link would go on working', async () => {
