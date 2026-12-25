@@ -1276,7 +1276,8 @@ export interface AppLock {
 ```
 
 - `kind` is `key` where the browser gets a secret from the passkey. The cache key is then stored only under it. It is `screen` elsewhere: the app asks for the passkey, but the key stays in the browser, and the texts say that this is not encryption.
-- `lock()` puts the lock screen in place of the shell (`closing`), gives forms half a second to save, and loads the page again. While something would be lost (`held`), it waits and can be unlocked in place. A feature with such work prevents `beforeunload`; that is all it has to do.
+- `lock()` puts the lock screen in place of the shell (`closing`), gives forms half a second to save, and loads the page again. While something would be lost (`held`), it waits and can be unlocked in place. Such work prevents `beforeunload`; `whileWorking` in `core/unsaved.ts` does that for the time of a promise.
+- A form that keeps what is typed to itself says so with `useUnsaved` (`ui/useUnsaved.ts`). `FormDialog` does it by itself, except with `secret`, for a passphrase or a key: such a dialog closes. While there is something of that kind, `lock/setAside.ts` does not replace the shell but hides it, `inert` and with its dialogs closed, and brings all of it back after unlocking.
 - The lock screen shows nothing about the household or the person.
 - Tabs talk over the channel of the cache: `locked`, `lock-changed`, `touched` and `in-sight`. A touch in one tab counts for all.
 - Losing the passkey means `forget()`: everything on the device is wiped, as at a sign-out, and the household comes back from Drive.
