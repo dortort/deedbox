@@ -243,12 +243,26 @@ test('access is changed with the keyboard, and ends when its time is up', async 
   await page.keyboard.press('ArrowDown');
   await expect(dialog).toContainText('until they next open Deedbox');
   await page.keyboard.press('Tab');
+  const parts = dialog.getByRole('combobox', { name: 'What they can see' });
+  await page.keyboard.type('Last will');
+  await page.keyboard.press('Enter');
+  await expect(parts).toBeFocused();
+  await page.keyboard.type('Taxes 2026');
+  await page.keyboard.press('Enter');
+  await expect(parts).toBeFocused();
+  const chosen = dialog.getByRole('list', { name: 'Shared parts' });
+  await expect(chosen.getByRole('listitem')).toHaveCount(2);
+  await chosen.getByRole('button', { name: 'Leave out Last will' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(chosen.getByRole('button', { name: 'Leave out Taxes 2026' })).toBeFocused();
+  await parts.focus();
   await page.keyboard.type('Last will');
   await page.keyboard.press('Enter');
   await dialog.getByLabel('End date').fill('2027-03-01');
   await page.keyboard.press('Enter');
   await expect(page.getByText('The access of cleo is up to date.')).toBeVisible();
   expect(await reaches(google, cpa.user, 'Will.pdf')).toBe(true);
+  expect(await reaches(google, cpa.user, 'Wage statement.pdf')).toBe(true);
   expect(await reaches(google, cpa.user, 'Passport.pdf')).toBe(false);
 
   await advance(24 * 3_600_000);
@@ -257,6 +271,62 @@ test('access is changed with the keyboard, and ends when its time is up', async 
   await expect(app.heading).toHaveText('People');
   await expect(actions).toHaveCount(0);
   await expect.poll(() => reaches(google, cpa.user, 'Will.pdf')).toBe(false);
+});
+
+test('links and files of somebody who is removed are not lost @mobile', async ({
+  advance,
+  allowErrors,
+  app,
+  google,
+  me,
+  page,
+  person,
+  seed,
+}) => {
+  test.setTimeout(120_000);
+  // Google says so when somebody without an account asks for the copy.
+  allowErrors(/status of 40[34]/);
+  await seed(me, household);
+  await app.open('/people');
+  await app.signIn();
+  const dialog = page.getByRole('dialog');
+  const pat = await person('pat@example.com');
+  await page.getByRole('button', { name: 'Invite' }).click();
+  await dialog.getByLabel('Email address').fill(pat.user.email);
+  await dialog.getByRole('button', { name: 'Send invitation' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+
+  await pat.app.open(linkFor(google, pat.user.email));
+  await pat.app.signIn();
+  await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the invitation' }));
+  await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the documents' }));
+  await expect(pat.app.heading).toHaveText('Rivers household');
+  await pat.app.goto('/p/will');
+  await pat.page.getByRole('button', { name: 'Actions for Will.pdf' }).click();
+  await pat.page.getByRole('menuitem', { name: 'Share link' }).click();
+  const making = pat.page.getByRole('dialog');
+  await making.getByRole('radio', { name: /Anyone with the link/ }).check();
+  await making.getByRole('button', { name: 'Make link' }).click();
+  const url = (await making.getByText(/^https:\/\/drive/).textContent()) ?? '';
+  const visit = async () => (await google.handle(new Request(url))).status;
+  expect(await visit()).toBe(200);
+
+  await advance(31_000);
+  const actions = page.getByRole('button', { name: /^Actions for pat/ });
+  await actions.click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await expect(dialog).toContainText('1 share link that they made goes on working');
+  await app.axe();
+  await dialog.getByRole('button', { name: 'Remove' }).click();
+  await expect(actions).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Members' }).getByRole('list')).toBeFocused();
+  expect(await visit()).toBe(200);
+
+  // The message at the top still leads to the copy, and then the link ends.
+  await pick(page, page.getByRole('button', { name: 'Give access' }));
+  await expect.poll(visit).not.toBe(200);
+  await app.goto('/links');
+  await expect(page.getByRole('main')).toContainText('No active links');
 });
 
 test('a folder with limited access is flagged and can be accepted', async ({

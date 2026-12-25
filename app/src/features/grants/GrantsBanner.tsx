@@ -29,6 +29,12 @@ function Missing(p: { vault: OpenVault; ids: string[] }): VNode {
       const n = await request();
       if (n > 0) toast(tSharing('given', { n }));
       setNothing(n === 0);
+      // It ends the links of those who were removed, once their copies can be opened.
+      if (n > 0)
+        vault.app.jobs
+          .peek()
+          ?.request('links-expiry')
+          .catch(() => {});
       if (hasOutgrown(vault)) {
         const { id, driveId } = vault;
         const name = vault.model.item(id)?.name ?? '';

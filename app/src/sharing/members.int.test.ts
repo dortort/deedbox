@@ -299,8 +299,6 @@ describe('in My Drive', () => {
       await end();
       expect(await w.canOpen(eve(), made.copyFileId)).toBe(false);
       // The copy belongs to his account, and his app does not come back for it.
-      expect(linksOf(v)[0]?.[1].status).toBe('pendingDelete');
-      await expireLinks(v, new AbortController().signal);
       expect(linksOf(v)[0]?.[1].status).toBe('ended');
     });
 
@@ -316,6 +314,7 @@ describe('in My Drive', () => {
       await later.feed.ingest([made.copyFileId]);
       await expireLinks(later, new AbortController().signal);
       expect(await w.canOpen(eve(), made.copyFileId)).toBe(false);
+      expect(linksOf(later)[0]?.[1].status).toBe('ended');
     });
   });
 
