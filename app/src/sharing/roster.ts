@@ -33,7 +33,11 @@ const NOBODY: Member = {
   enforcedBy: null,
 };
 
-async function edit(v: OpenVault, change: (e: Editor, members: Members) => void): Promise<void> {
+/** For a change that `putMember` cannot make, such as one of several people at once. */
+export async function editRoster(
+  v: OpenVault,
+  change: (e: Editor, members: Members) => void,
+): Promise<void> {
   if (v.model.items('access').length === 0) await completeVault(v);
   const [file] = v.model.items('access');
   if (!file) throw new GoogleError('no-access', 404, 'the household has no roster here');
@@ -46,14 +50,14 @@ const put = (e: Editor, memberId: string, member: Member) =>
 /** Changes what the roster says about somebody, or adds them. */
 export function putMember(v: OpenVault, memberId: string, patch: Partial<Member>): Promise<void> {
   const invitedAt = new Date(v.app.clock.now() + v.app.http.serverOffset()).toISOString();
-  return edit(v, (e, members) =>
+  return editRoster(v, (e, members) =>
     put(e, memberId, { ...NOBODY, invitedAt, ...members[memberId], ...patch }),
   );
 }
 
 /** Takes somebody off the roster. What Drive lets them do is not touched. */
 export function dropMember(v: OpenVault, memberId: string): Promise<void> {
-  return edit(v, (e, members) => {
+  return editRoster(v, (e, members) => {
     if (members[memberId]) e.del(['members', memberId]);
   });
 }
@@ -63,7 +67,7 @@ export function dropMember(v: OpenVault, memberId: string): Promise<void> {
  * not at all. Under the new key they may have access already, which then stays as it is.
  */
 export function rekeyMember(v: OpenVault, from: string, to: string): Promise<void> {
-  return edit(v, (e, members) => {
+  return editRoster(v, (e, members) => {
     const member = members[from];
     if (!member || from === to) return;
     const { legacy } = member;
