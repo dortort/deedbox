@@ -4,11 +4,13 @@ import { isMissing } from '../../sync/converge.ts';
 import { findTagged } from '../../vault/find.ts';
 import type { Member } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { readTags } from '../../vault/tags.ts';
+import { endLink } from '../links.ts';
 import { missingGrants } from '../manifests.ts';
 import { canExpire } from '../permissions.ts';
+import { nowOf } from '../roster.ts';
 import type { Grant } from './plan.ts';
 
-import { nowOf } from '../roster.ts';
 const FOLDER = 'application/vnd.google-apps.folder';
 
 export type Enforcer = Member['enforcedBy'];
@@ -78,7 +80,13 @@ export async function sweep(
       return isLeft(item) && !(parent && isLeft(parent));
     });
     let ended = 0;
-    for (const { id } of left) if (await revoke(v, id, memberId)) ended += 1;
+    for (const { id, appProperties } of left) {
+      if (!(await revoke(v, id, memberId))) continue;
+      ended += 1;
+      const tags = readTags(appProperties);
+      // Nobody else can open it, so it would only be listed as if it still worked.
+      if (tags?.kind === 'linkcopy' && tags.id) await endLink(v, tags.id);
+    }
     if (ended === 0) return;
   }
 }

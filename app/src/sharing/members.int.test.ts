@@ -10,6 +10,7 @@ import { createVault, openVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { uploadTo } from '../vault/ops/files.ts';
 import { createPage } from '../vault/ops/pages.ts';
+import { createLink, linksOf } from './links.ts';
 import { listed } from './manifests.ts';
 import { changeMember, invite, removeMember } from './members.ts';
 import type { NewInvitation } from './members.ts';
@@ -181,6 +182,26 @@ describe('in My Drive', () => {
     await w.share(v.app, idOf('w2.pdf'), 'reader', bob);
     await removeMember(v, bob.permissionId);
     expect(await all(bob)).toEqual(NONE);
+  });
+
+  it('ends a link that was made for somebody, together with their access', async () => {
+    const link = (recipient: string) =>
+      createLink(v, {
+        fileId: idOf('w2.pdf'),
+        recipient,
+        lasts: 'month',
+        locked: false,
+        message: () => '',
+      });
+    const { id, link: made } = await link(bob.email);
+    const other = await link(w.person('cleo').email);
+    await invite(v, to(bob, partial(scope('page', 'will'))));
+    expect(await rights(bob, made.copyFileId)).toBe('view');
+    await removeMember(v, bob.permissionId);
+    expect(await all(bob)).toEqual(NONE);
+    expect(w.google.files.has(made.copyFileId)).toBe(false);
+    const states = Object.fromEntries(linksOf(v).map(([key, { status }]) => [key, status]));
+    expect(states).toEqual({ [id]: 'ended', [other.id]: 'active' });
   });
 
   it('leaves what somebody added, and names what still belongs to their account', async () => {
