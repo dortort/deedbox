@@ -74,15 +74,22 @@ const recordOf = (v: OpenVault, item: DriveItem) => {
   return { doc, pageId: doc?.id ?? readTags(item.appProperties)?.id ?? '' };
 };
 
-/** Each value of a record that must not be in plain text while locked fields are on. */
+/**
+ * Each value of a record that must not be in plain text while locked fields are on. Whoever can edit
+ * one record can put in it the ID and the sealed values of another. So sealed values count only in
+ * the document that is that record, or this device would open them for somebody who may not.
+ */
 function* secretsOf(v: OpenVault, item: DriveItem): Iterable<Part> {
   const { doc, pageId } = recordOf(v, item);
   if (!doc) return;
+  const isRecord = v.model.recordIds.value.get(pageId) === item.id;
   for (const [key, register] of Object.entries(doc.fields ?? {})) {
+    if (register.e && !isRecord) continue;
     if (!register.e && !isSensitive(doc.type?.v ?? '', key, register as Register)) continue;
     yield valuePart(['fields', key], pageId, key, register as Register);
   }
   for (const [id, register] of Object.entries(doc.accountNumbers ?? {})) {
+    if (register.e && !isRecord) continue;
     yield valuePart(['accountNumbers', id], pageId, numberKey(id), register);
   }
 }
