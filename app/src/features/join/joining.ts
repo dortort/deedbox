@@ -7,6 +7,7 @@ import { isMissing } from '../../sync/converge.ts';
 import { createFeed } from '../../sync/feed.ts';
 import { findTagged, getReachable } from '../../vault/find.ts';
 import type { ManifestDoc } from '../../vault/formats.ts';
+import { markReturned } from '../../vault/open.ts';
 import type { VaultRef } from '../../vault/open.ts';
 
 export interface Invitation {
@@ -84,6 +85,8 @@ export async function addPicked(
 
 /** Puts what is reachable on this device, so that the household opens with it. */
 export async function prepare(app: App, { ref, reachable }: Invitation): Promise<void> {
+  // First, or this device could remove it as one that the person has left.
+  await markReturned(app, ref.id);
   // The household of one person must not follow into the session of the next.
   const feed = createFeed({ ...app, cache: app.cache.pin() }, ref, signal(new Map()));
   try {

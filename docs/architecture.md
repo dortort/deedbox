@@ -708,6 +708,7 @@ export interface OpenVault {
 }
 export function findVaults(app: App): Promise<VaultRef[]>;    // tag query merged with prefs.json; `left` marks what this person has left
 export function markLeft(app: App, vaultId: string): Promise<void>;
+export function markReturned(app: App, vaultId: string): Promise<void>;
 export function leftVaults(prefs: PrefsDoc | undefined): string[];
 export function createVault(app: App, o: { name: string; parentId?: string; members?: Record<string, Member> }): Promise<VaultRef>; // members: people already in a shared drive
 export function openVault(app: App, ref: VaultRef): Promise<OpenVault>;
@@ -1150,7 +1151,7 @@ With the `drive` scope, `missingGrants` is always empty and `/join` opens the ho
 
 **Calendars of people who lost access.** Reminders live in each person's own calendar, so nobody else can remove them. At start, before any vault opens, the `calendar` feature checks each `prefs.calendars` entry. It does so again whenever a vault opens or closes. If the vault root is gone or this person's role is no longer full, a banner offers to delete that calendar. The dialogs for deleting a household and for removing or narrowing a member say that the other person's calendar mail stops when they next open Deedbox. Leave household calls `removeCalendar` before it drops the household from `prefs.json`, and stops when that fails.
 
-**Leaving.** Full and partial members leave from Settings. Drive goes on listing the household until the owner removes them, so `prefs.ui['left.<vaultId>']` marks it. `findVaults` returns it with `left: true`; the shell and the switcher do not offer it. Opening it on a device without a copy, as an invitation link does, removes the mark. The other devices of the person drop their copy at the next start, unless it is the household they opened last.
+**Leaving.** Full and partial members leave from Settings. Drive goes on listing the household until the owner removes them, so `prefs.ui['left.<vaultId>']` marks it. `findVaults` returns it with `left: true`; the shell and the switcher do not offer it. Following the invitation link again removes the mark (`markReturned`), and so does opening the household on a device without a copy. The other devices of the person drop their copy at the next start, unless it is the household they opened last.
 
 ## 11. Security
 

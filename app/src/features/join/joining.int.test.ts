@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
 import { seedVault } from '../../../test/seed.ts';
+import { sharedDrive } from '../../../test/sharedDrive.ts';
 import { world } from '../../../test/world.ts';
 import type { World } from '../../../test/world.ts';
 import { createManifest, missingGrants } from '../../sharing/manifests.ts';
-import { putMember } from '../../sharing/roster.ts';
+import { putMember, rosterOf } from '../../sharing/roster.ts';
 import type { Member, ScopeItem } from '../../vault/formats.ts';
-import { openVault } from '../../vault/open.ts';
+import { createVault, findVaults, markLeft, openVault } from '../../vault/open.ts';
+import { lookAtFolder, membersOf } from '../../vault/sharedDrive.ts';
 import { addPicked, lookAt, prepare } from './joining.ts';
 import type { Invitation, Look } from './joining.ts';
 
@@ -96,6 +98,53 @@ it('opens for a full member as such', async () => {
   expect(all.missing).toEqual([]);
   await prepare(app, all);
   expect((await openVault(app, all.ref)).role).toBe('full');
+});
+
+it('brings somebody back who has left, on a device that still has the household too', async () => {
+  const { w, bob, manifestId, owner } = await setup('full');
+  w.google.grant(bob, [manifestId]);
+  const phone = await w.app(bob);
+  const first = invited(await lookAt(phone, manifestId));
+  w.google.grant(bob, first.missing);
+  const invitation = await addPicked(phone, first, first.missing);
+  await prepare(phone, invitation);
+  phone.vault.value = await openVault(phone, invitation.ref);
+  await phone.vault.value.feed.poll();
+
+  await markLeft(await w.app(bob), owner.id);
+  expect(await findVaults(phone)).toMatchObject([{ id: owner.id, left: true }]);
+  await prepare(phone, invited(await lookAt(phone, manifestId)));
+  expect(await findVaults(phone)).toEqual([invitation.ref]);
+  expect(await findVaults(await w.app(bob))).toEqual([invitation.ref]);
+});
+
+it('opens a household in a shared drive to somebody who was in the drive already', async () => {
+  const w = world();
+  const [ann, bob] = [w.person('ann', { canCreateDrives: true }), w.person('bob')];
+  const drive = await sharedDrive(w.google, ann);
+  await drive.add(bob.email);
+  const annsApp = await w.app(ann);
+  const { others } = await lookAtFolder(annsApp, drive.folderId);
+  const members = membersOf(others ?? [], w.clock.now());
+  const ref = await createVault(annsApp, { name: 'Home', parentId: drive.folderId, members });
+  const owner = await openVault(annsApp, ref);
+  const member = rosterOf(owner)[bob.permissionId];
+  if (!member) throw new Error('not in the roster');
+  const manifestId = await createManifest(owner, bob.permissionId, member);
+
+  w.google.grant(bob, [manifestId]);
+  const app = await w.app(bob);
+  const first = invited(await lookAt(app, manifestId));
+  expect(first.ref).toEqual({ ...ref, role: 'full' });
+  expect(first.missing).toContain(ref.id);
+  w.google.grant(bob, first.missing);
+  const last = await addPicked(app, first, first.missing);
+  expect(last.missing).toEqual([]);
+  await prepare(app, last);
+  const v = await openVault(app, last.ref);
+  expect(v.role).toBe('full');
+  expect(v.driveId).toBe(drive.id);
+  expect(missingGrants(v).value).toEqual([]);
 });
 
 it('is only for the person it was made for', async () => {
