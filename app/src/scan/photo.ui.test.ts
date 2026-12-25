@@ -6,7 +6,7 @@ import { readDocument } from '../pipeline/read.ts';
 import { assemble } from './assemble.ts';
 import { distance, WHOLE } from './geometry.ts';
 import type { Quad } from './geometry.ts';
-import { findInPhoto, makePage } from './photo.ts';
+import { findInPhoto } from './photo.ts';
 import type { PagePicture } from './photo.ts';
 import { NotAPhoto } from './problem.ts';
 import { findCorners, pictureOf } from './scanner.ts';
@@ -22,6 +22,8 @@ const PHOTOS = [
   [certificateUrl, at([330, 330], [1190, 390], [1370, 1610], [150, 1500])],
 ] as const;
 const ROOM = { pixels: 400_000, bytes: 1e9 };
+// Pages are made in the worker, as in the app. On the thread of the page, Chromium packs a JPEG only
+// when it has nothing else to do, or after a second.
 const usual = { quad: PHOTOS[0][1], turns: 0, look: 'clean', ...ROOM } as const;
 
 it.each(PHOTOS)('finds the corners of the sheet in %s', async (url, real) => {
@@ -60,37 +62,39 @@ async function brightness({ jpeg }: PagePicture, x: number, y: number): Promise<
 
 it('straightens the page and takes the shadow off it', async () => {
   const photo = await load(firstUrl);
-  const page = await makePage(photo, usual);
+  const page = await pictureOf(photo, usual);
   expect(page.width / page.height).toBeCloseTo(1220 / 1492, 1);
   for (const [x, y] of [
     [0.02, 0.02],
     [0.98, 0.98],
   ] as const) {
     expect(await brightness(page, x, y)).toBeGreaterThan(235);
-    expect(await brightness(await makePage(photo, { ...usual, look: 'photo' }), x, y)).toBeLessThan(
-      235,
-    );
+    expect(
+      await brightness(await pictureOf(photo, { ...usual, look: 'photo' }), x, y),
+    ).toBeLessThan(235);
   }
 });
 
 it('turns the page', async () => {
   const photo = await load(firstUrl);
-  const upright = await makePage(photo, usual);
-  const lying = await makePage(photo, { ...usual, turns: 1 });
+  const upright = await pictureOf(photo, usual);
+  const lying = await pictureOf(photo, { ...usual, turns: 1 });
   expect([lying.width, lying.height]).toEqual([upright.height, upright.width]);
 });
 
 it('keeps to the room it is given', async () => {
   const photo = await load(firstUrl);
-  const small = await makePage(photo, { ...usual, pixels: 90_000 });
+  const small = await pictureOf(photo, { ...usual, pixels: 90_000 });
   expect(small.width * small.height).toBeLessThan(91_000);
-  const large = await makePage(photo, usual);
-  const packed = await makePage(photo, { ...usual, bytes: 15_000 });
+  const large = await pictureOf(photo, usual);
+  const packed = await pictureOf(photo, { ...usual, bytes: 15_000 });
   expect(large.jpeg.size).toBeGreaterThan(30_000);
   expect(packed.jpeg.size).toBeLessThanOrEqual(15_000);
   expect(packed.width).toBeLessThan(large.width);
   // Nothing fits into this, and a page that is still a page is better than none.
-  expect((await makePage(photo, { ...usual, pixels: 90_000, bytes: 1 })).width).toBeGreaterThan(50);
+  expect((await pictureOf(photo, { ...usual, pixels: 90_000, bytes: 1 })).width).toBeGreaterThan(
+    50,
+  );
 });
 
 it('makes one PDF of three photos that Deedbox can read', { timeout: 120_000 }, async () => {
