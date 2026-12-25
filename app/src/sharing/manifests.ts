@@ -5,10 +5,11 @@ import { GoogleError } from '../google/http.ts';
 import type { DocRef, Editor } from '../sync/docs.ts';
 import { live } from '../sync/registers.ts';
 import { householdFolder } from '../vault/bootstrap.ts';
-import type { ManifestDoc, Member, PageDoc } from '../vault/formats.ts';
+import type { ManifestDoc, Member, PageDoc, ShareLink } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { readTags, writeTags } from '../vault/tags.ts';
 import type { TagKind } from '../vault/tags.ts';
+import { linksOf, linkState } from './links.ts';
 import { grantWithExpiry } from './permissions.ts';
 import { nowOf, rosterOf } from './roster.ts';
 import { covers } from './scope.ts';
@@ -69,9 +70,24 @@ function listsOf(v: OpenVault, memberId: string | null): { item: DriveItem; doc:
 export const manifestsOf = (v: OpenVault, memberId: string | null): DriveItem[] =>
   listsOf(v, memberId).map(({ item }) => item);
 
-/** What is on any list that this person can see. */
+/** Links of others that still work, and that only whoever can open the copy can end. */
+function linksOfOthers(v: OpenVault): ShareLink[] {
+  const now = nowOf(v);
+  return linksOf(v).flatMap(([, link]) => {
+    const state = linkState(link, now);
+    const isOver = state === 'overdue' && link.enforcedBy === 'drive';
+    const isOpen = ['active', 'overdue', 'unfinished'].includes(state) && !isOver;
+    return isOpen && link.createdBy !== v.me ? [link] : [];
+  });
+}
+
+/** What this person should have access to: all that is on a list they can see, and open links. */
 export function listedIn(v: OpenVault): [string, Entry][] {
-  return manifests(v).flatMap(({ doc }) => listed(doc));
+  const copies = linksOfOthers(v).map(({ copyFileId }): [string, Entry] => [
+    copyFileId,
+    { kind: 'linkcopy', pageId: null },
+  ]);
+  return [...manifests(v).flatMap(({ doc }) => listed(doc)), ...copies];
 }
 
 /** What was taken out of a record, although its file may still wait for its owner to trash it. */
@@ -128,14 +144,12 @@ function missingIn(v: OpenVault): Missing {
   const seen = new Set<string>();
   const ids = computed(() => {
     const removed = removedIds(v);
-    const found = new Map<string, Entry>();
-    for (const { doc } of manifests(v)) {
-      for (const [id, entry] of listed(doc)) {
-        if (v.model.item(id)) seen.add(id);
-        else if (!seen.has(id) && !removed.has(id)) found.set(id, entry);
-      }
+    const found = new Set<string>();
+    for (const [id] of listedIn(v)) {
+      if (v.model.item(id)) seen.add(id);
+      else if (!seen.has(id) && !removed.has(id)) found.add(id);
     }
-    return v.app.config.has('drive') ? [] : [...found.keys()];
+    return v.app.config.has('drive') ? [] : [...found];
   });
   state = { seen, ids };
   known.set(v, state);
@@ -145,6 +159,17 @@ function missingIn(v: OpenVault): Missing {
 /** What this person could see but has not given Deedbox access to yet. */
 export function missingGrants(v: OpenVault): ReadonlySignal<string[]> {
   return missingIn(v).ids;
+}
+
+/** What only somebody else has shown Deedbox so far: files they have added, and copies of links. */
+export function missingOf(v: OpenVault, memberId: string): string[] {
+  const theirs = new Set([
+    ...listsOf(v, memberId).flatMap(({ doc }) => listed(doc).map(([id]) => id)),
+    ...linksOfOthers(v).flatMap((link) => (link.createdBy === memberId ? [link.copyFileId] : [])),
+  ]);
+  return missingGrants(v)
+    .peek()
+    .filter((id) => theirs.has(id));
 }
 
 /** Opens Google's file picker for these items and shows what was picked. */
@@ -253,17 +278,23 @@ export async function createManifest(
 
 /**
  * Ends the list of somebody whose access has ended. Only its owner can put it in the trash, so
- * anybody else empties it.
+ * anybody else empties it. What they have added and nobody here has picked yet stays listed until
+ * then: nothing else knows of it. Safe to repeat.
  */
 export async function endManifest(v: OpenVault, manifestId: string): Promise<void> {
   const item = v.model.item(manifestId);
   if (!item) return;
-  if (item.capabilities.canTrash) {
+  const missing = new Set(missingGrants(v).peek());
+  const isKept = ([id]: [string, Entry]) => missing.has(id);
+  const isNeeded = listed(v.docs.get<ManifestDoc>(manifestId)).some(isKept);
+  if (item.capabilities.canTrash && !isNeeded) {
     await v.feed.ingest([await v.app.drive.update(manifestId, { trashed: true })]);
   } else if (item.capabilities.canEdit) {
     await v.docs.edit<ManifestDoc>({ fileId: manifestId }, (e, current) => {
       if (current?.role.v) e.del(['role']);
-      for (const id of Object.keys(live(current?.items ?? {}))) e.del(['items', id]);
+      for (const id of Object.keys(live(current?.items ?? {}))) {
+        if (!missing.has(id)) e.del(['items', id]);
+      }
     });
   }
 }

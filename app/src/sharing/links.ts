@@ -16,7 +16,7 @@ import type { OpenVault } from '../vault/open.ts';
 import { noAccess } from '../vault/ops/record.ts';
 import { readTags, TAG, writeTags } from '../vault/tags.ts';
 import { grantWithExpiry } from './permissions.ts';
-import { nowOf } from './roster.ts';
+import { nowOf, rosterOf } from './roster.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -56,6 +56,13 @@ export function linkState(link: ShareLink, now: number): LinkState {
       if (link.permissionId !== '') return 'leftover';
       return now - Date.parse(link.createdAt) < MAKING_MS ? 'making' : 'unfinished';
   }
+}
+
+/** Links that somebody can still open. */
+export function openLinks(v: OpenVault): [string, ShareLink][] {
+  return linksOf(v).filter(
+    ([, link]) => !['ended', 'leftover'].includes(linkState(link, nowOf(v))),
+  );
 }
 
 const linksIn = (doc: LinksDoc | null | undefined): [string, ShareLink][] =>
@@ -270,6 +277,21 @@ const subjectOf = (v: OpenVault, fileId: string) => {
 const hasEnded = (v: OpenVault, linkId: string) =>
   linksOf(v).some(([id, { status }]) => id === linkId && status === 'ended');
 
+/**
+ * Ends the links that somebody has made, because they cannot do it themselves any more. Those whose
+ * copy is out of reach stay on the list, until whoever manages the household gives access to it.
+ */
+export async function endLinksOf(v: OpenVault, memberId: string): Promise<void> {
+  for (const [id, { createdBy }] of openLinks(v)) {
+    if (createdBy !== memberId) continue;
+    try {
+      await endLink(v, id);
+    } catch (error) {
+      if (!isMissing(error)) throw error;
+    }
+  }
+}
+
 /** Ends the access at once, then deletes the copy or leaves that to its owner. Safe to repeat. */
 export const endLink = (v: OpenVault, linkId: string): Promise<void> => close(v, linkId);
 
@@ -400,7 +422,12 @@ export async function expireLinks(v: OpenVault, signal: AbortSignal): Promise<vo
     for (const { id, link, is } of states) {
       if (is === 'overdue') await attempt(() => close(v, id, { expired: true }));
       const isOurs = is === 'leftover' && mayRemove(v, link);
-      if (is === 'unfinished' || isOurs) await attempt(() => close(v, id));
+      const isLeft = is === 'active' && hasGone(v, link);
+      if (is === 'unfinished' || isOurs || isLeft) await attempt(() => close(v, id));
+      else if (is === 'leftover' && hasGone(v, link)) {
+        // Nobody else can open the copy, and the app that was to delete it does not get here again.
+        await editLink(v, id, (current) => (current ? { ...current, status: 'ended' } : null));
+      }
     }
     await attempt(() => sweep(v));
     if (errors.length > 0) throw errors[0];
@@ -409,6 +436,13 @@ export async function expireLinks(v: OpenVault, signal: AbortSignal): Promise<vo
     if (first === undefined) return;
     await v.app.clock.sleep(Date.parse(first) + MAKING_MS - nowOf(v), signal);
   }
+}
+
+/** Whether it was made by somebody who does not manage the household any more. */
+function hasGone(v: OpenVault, { createdBy }: ShareLink): boolean {
+  const members = rosterOf(v);
+  const isManager = (id: string) => ['owner', 'full'].includes(members[id]?.role ?? '');
+  return isManager(v.me) && !isManager(createdBy);
 }
 
 function mayRemove(v: OpenVault, { copyFileId, createdBy }: ShareLink): boolean {
