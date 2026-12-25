@@ -39,7 +39,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `boot.ts` | Creates `App`, opens the cache, mounts the shell, starts sync and jobs | M0 |
 | `config.ts` | `config` | M0 |
 | `feature.ts`, `features.ts` | Registration contract; glob loader | M0 |
-| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `online.ts` (what the browser says about its connection), `spawnWorker.ts`, `reusable.ts` (keeps a tool that is slow to start, and ends it when idle), `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (M6) | M0 |
+| `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `online.ts` (what the browser says about its connection), `spawnWorker.ts`, `reusable.ts` (keeps a tool that is slow to start, and ends it when idle), `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (`onIdle(ms, fn)`: tells each time nobody has touched the page for that long, also after a sleep that held timers back; M6) | M0 |
 | `i18n/` | `t`, plural and Intl helpers, pseudo-locale | M0 |
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
