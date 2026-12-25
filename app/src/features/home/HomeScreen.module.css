@@ -77,6 +77,18 @@
   font-size: var(--text-sm);
 }
 
+.files {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fileName {
+  grid-row: 1 / 3;
+  align-self: center;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 @media (width < 480px) {
   /* In line with the heading above it. */
   .header > a {
@@ -93,8 +105,12 @@
     padding: var(--space-3);
   }
 
-  .icon {
+  .icon,
+  .fileName {
     grid-row: auto;
+  }
+
+  .icon {
     margin-bottom: var(--space-2);
   }
 }

@@ -2,7 +2,9 @@ import { registry } from '@deedbox/registry';
 import type { Category } from '@deedbox/registry';
 import { live } from '../../sync/registers.ts';
 import type { AccessDoc, PrefsDoc } from '../../vault/formats.ts';
+import type { VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
+import { seesCategory } from '../../vault/rights.ts';
 
 export interface Tile {
   category: Category;
@@ -11,14 +13,22 @@ export interface Tile {
 }
 
 /** A partial member sees the categories in which something is shared with them. */
-export function tilesOf({ model, role }: OpenVault): Tile[] {
-  const pages = [...model.pages.value.values()];
+export function tilesOf(v: OpenVault): Tile[] {
+  const pages = [...v.model.pages.value.values()];
   return registry.categories
-    .filter(({ id }) => role !== 'partial' || pages.some(({ category }) => category === id))
+    .filter(({ id }) => seesCategory(v, id))
     .map((category) => ({
       category,
       count: pages.filter((page) => page.category === category.id && !page.doc.archived.v).length,
     }));
+}
+
+/** Files that were shared one by one, whose record this person cannot open. */
+export function singleFiles({ model, role }: OpenVault): VaultFile[] {
+  if (role !== 'partial') return [];
+  return [...model.files.value.values()]
+    .filter(({ pageId }) => pageId === null || !model.pages.value.has(pageId))
+    .toSorted((a, b) => a.item.name.localeCompare(b.item.name));
 }
 
 export type StepId = 'record' | 'file' | 'twoStep' | 'install' | 'invite';

@@ -25,6 +25,7 @@ export default {
   record: 'Add your first record',
   recordGo: 'Add a record',
   recordHelp: 'Start with yourself, or with the policy or contract you look for most often.',
+  singleFiles: 'Files shared with you',
   startProgress: '{done} of {total} done',
   startTitle: 'Getting started',
   tabs: 'Household',
