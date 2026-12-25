@@ -342,11 +342,13 @@ describe('ending a link', () => {
     expect(await visit(w, link.url)).toBe(200);
   });
 
-  it('works for somebody who has become a member since', async () => {
+  it.each([false, true])('works for a new member, begun before: %s', async (isBegun) => {
     const { w, v } = await setup();
     const bob = w.person('bob');
-    const { id } = await make(v, { recipient: bob.email });
+    const { id, link } = await make(v, { recipient: bob.email });
     await w.share(v.app, v.id, 'writer', bob);
+    // Only the access as a member is left then, which nobody can take away here.
+    if (isBegun) await v.app.drive.permissions.delete(link.copyFileId, link.permissionId);
     await endLink(v, id);
     expect(linksOf(v)[0]?.[1].status).toBe('ended');
     expect(w.tree(LINKS)).toEqual([LINKS]);
