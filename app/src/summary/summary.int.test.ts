@@ -7,6 +7,7 @@ import type { PageSpec, SeedRole, VaultSpec } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { Json } from '../core/json.ts';
+import { putMember } from '../sharing/roster.ts';
 import { fieldLock } from '../vault/fieldLock.ts';
 import type { AccessDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
@@ -319,6 +320,27 @@ it.each<[string, (v: OpenVault) => Promise<unknown>]>([
   expect(await isCurrent(v)).toBe(true);
   await change(v);
   expect(await isCurrent(v)).toBe(false);
+});
+
+it('stays up to date when only the agreement about legacy access changes', async () => {
+  const v = await open();
+  const legacy = { waitMonths: 6, confirmedAt: null, kitPrintedAt: null };
+  await putMember(v, 'legacy:1', { name: 'Cleo', role: 'legacy', legacy });
+  await saveSummary(v, { sensitive: true });
+  const kitPrintedAt = '2027-01-01T00:00:00.000Z';
+  await putMember(v, 'legacy:1', { legacy: { ...legacy, kitPrintedAt } });
+  expect(await isCurrent(v)).toBe(true);
+  await putMember(v, 'legacy:1', { name: 'Cleo Rivers' });
+  expect(await isCurrent(v)).toBe(false);
+});
+
+it('does not say that a legacy contact can open the household', async () => {
+  const v = await open({ pages: [], inbox: [] });
+  await putMember(v, 'legacy:1', { name: 'Cleo', role: 'legacy' });
+  const { all } = await build(v);
+  expect(all).toContain('Cleo Legacy contact No access yet');
+  expect(all).toContain('A legacy contact cannot open it yet');
+  expect(all).not.toMatch(/No access yet No end date/);
 });
 
 it('stops in the middle, and then writes nothing', async () => {

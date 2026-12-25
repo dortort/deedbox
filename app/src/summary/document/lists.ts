@@ -62,12 +62,20 @@ function scopeName(h: Household, { kind, id }: ScopeItem): string {
   return file ? h.texts.ofFile(file).name(file.item.name) : t('hidden');
 }
 
-function seen(h: Household, { role, scope }: Member): string {
-  if (role === 'legacy') return '';
+const isWaiting = ({ role }: Member) => role === 'legacy';
+
+function seen(h: Household, member: Member): string {
+  const { role, scope } = member;
+  if (isWaiting(member)) return t('noAccessYet');
   if (role !== 'partial') return t('everything');
   return scope
     .map((item) => t(item.access === 'edit' ? 'mayEdit' : 'mayView', { name: scopeName(h, item) }))
     .join('\n');
+}
+
+function untilOf(member: Member): string {
+  if (isWaiting(member)) return '';
+  return member.expiresAt ? formatInstant(member.expiresAt) : t('noEnd');
 }
 
 export function accessBlocks(h: Household): PdfBlock[] {
@@ -77,6 +85,7 @@ export function accessBlocks(h: Household): PdfBlock[] {
   return [
     heading(t('access')),
     paragraph(t('accessHelp')),
+    ...(members.some(isWaiting) ? [paragraph(t('legacyHelp'))] : []),
     {
       kind: 'table',
       header: [t('name'), t('role'), t('sees'), t('until')],
@@ -84,7 +93,7 @@ export function accessBlocks(h: Household): PdfBlock[] {
         run([...new Set([member.name, member.email])].filter(Boolean).join('\n')),
         run(t(member.role)),
         run(seen(h, member)),
-        run(member.expiresAt ? formatInstant(member.expiresAt) : t('noEnd')),
+        run(untilOf(member)),
       ]),
     },
   ];

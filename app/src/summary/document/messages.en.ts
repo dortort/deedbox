@@ -27,6 +27,8 @@ export default {
   name: 'Name',
   access: 'Who has access',
   accessHelp: 'These people can open the household in Google Drive and in Deedbox.',
+  legacyHelp:
+    'A legacy contact cannot open it yet. The legacy kit says how they get the documents.',
   role: 'Access',
   sees: 'What they see',
   until: 'Until',
@@ -34,6 +36,7 @@ export default {
   full: 'Full',
   partial: 'Partial',
   legacy: 'Legacy contact',
+  noAccessYet: 'No access yet',
   everything: 'Everything',
   mayView: '{name} (can view)',
   mayEdit: '{name} (can edit)',
