@@ -4,7 +4,8 @@ import { FULL_BUILD, applyEnv, policyOptions } from './env.ts';
 afterEach(() => vi.unstubAllEnvs());
 
 function clear(): void {
-  for (const name of [...Object.keys(FULL_BUILD), 'VITE_VERSION']) vi.stubEnv(name, '');
+  for (const name of [...Object.keys(FULL_BUILD), 'VITE_EXTENSION_ID', 'VITE_VERSION'])
+    vi.stubEnv(name, '');
 }
 
 it('treats an unset repository variable, which arrives as an empty string, as the default', () => {
@@ -13,6 +14,7 @@ it('treats an unset repository variable, which arrives as an empty string, as th
   expect(process.env['VITE_CALENDAR']).toBe('on');
   expect(process.env['VITE_GMAIL_IMPORT']).toBe('off');
   expect(process.env['VITE_VERSION']).toMatch(/\w/);
+  expect(process.env['VITE_EXTENSION_ID']).toMatch(/^[a-p]{32}$/);
   expect(policyOptions()).toEqual({ gmailHost: null, aiEndpoint: null });
 });
 
