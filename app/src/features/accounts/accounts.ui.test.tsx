@@ -69,6 +69,15 @@ it('adds an account, whose number stays covered until it is asked for', async ()
   await expectAccessible();
 });
 
+it('says the service only where the name does not', async () => {
+  await saved();
+  await saveAccount(v, 'kent', 'a2', { name: 'Gas', serviceType: 'gas', notes: '', number: '' });
+  show();
+  await expect.element(page.getByText('Power', { exact: true })).toBeVisible();
+  await expect.element(page.getByRole('heading', { name: 'Gas' })).toBeVisible();
+  expect(page.getByText('gas', { exact: true }).query()).toBeNull();
+});
+
 it('edits an account and removes it', async () => {
   await saved();
   show();
