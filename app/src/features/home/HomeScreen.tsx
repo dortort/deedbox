@@ -13,21 +13,16 @@ import { Card } from '../../ui/Card.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
 import { Icon, iconName } from '../../ui/Icon.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
+import type { VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { GettingStarted } from './GettingStarted.tsx';
-import { tilesOf } from './overview.ts';
+import { singleFiles, tilesOf } from './overview.ts';
 import { t } from './strings.ts';
 import styles from './HomeScreen.module.css';
 
-function Categories(p: { vault: OpenVault }): VNode {
+function Categories(p: { vault: OpenVault }): VNode | null {
   const tiles = tilesOf(p.vault);
-  if (tiles.length === 0) {
-    return (
-      <EmptyState icon="lock">
-        <p>{t('nothingShared')}</p>
-      </EmptyState>
-    );
-  }
+  if (tiles.length === 0) return null;
   return (
     <section class={styles.categories} aria-label={t('categories')}>
       <ul class={styles.tiles}>
@@ -44,6 +39,43 @@ function Categories(p: { vault: OpenVault }): VNode {
         ))}
       </ul>
     </section>
+  );
+}
+
+function SingleFiles(p: { files: VaultFile[] }): VNode {
+  return (
+    <section class={styles.files} aria-labelledby="single-files">
+      <h2 id="single-files">{t('singleFiles')}</h2>
+      <ul class={styles.tiles}>
+        {p.files.map(({ id, item }) => (
+          <li key={id}>
+            <Link href={`/f/${encodeURIComponent(id)}`} class={styles.tile}>
+              <span class={styles.icon}>
+                <Icon name="file" />
+              </span>
+              <span class={styles.fileName}>{item.name}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What somebody who is no full member can open, which may be no more than one file. */
+function Shared(p: { vault: OpenVault }): VNode {
+  const { vault } = p;
+  const files = singleFiles(vault);
+  return (
+    <>
+      <Categories vault={vault} />
+      {files.length > 0 && <SingleFiles files={files} />}
+      {files.length === 0 && tilesOf(vault).length === 0 && (
+        <EmptyState icon="lock">
+          <p>{t('nothingShared')}</p>
+        </EmptyState>
+      )}
+    </>
   );
 }
 
@@ -95,7 +127,8 @@ export default function HomeScreen(p: { query: URLSearchParams }): VNode | null 
   const vault = useApp().vault.value;
   if (!vault) return null;
   const cards = panelsFor('home.card', { vault });
-  const folder = vault.role === 'partial' ? undefined : vault.model.item(vault.id)?.webViewLink;
+  const isPartial = vault.role === 'partial';
+  const folder = isPartial ? undefined : vault.model.item(vault.id)?.webViewLink;
   return (
     <div class={styles.home}>
       <header class={styles.header}>
@@ -115,8 +148,14 @@ export default function HomeScreen(p: { query: URLSearchParams }): VNode | null 
           ))}
         </div>
       )}
-      <Categories vault={vault} />
-      <HouseholdTabs vault={vault} chosen={p.query.get('tab')} />
+      {isPartial ? (
+        <Shared vault={vault} />
+      ) : (
+        <>
+          <Categories vault={vault} />
+          <HouseholdTabs vault={vault} chosen={p.query.get('tab')} />
+        </>
+      )}
     </div>
   );
 }

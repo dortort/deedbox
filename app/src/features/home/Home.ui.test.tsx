@@ -32,6 +32,7 @@ function setup(
   o: {
     role?: OpenVault['role'];
     pages?: object[];
+    files?: { id: string; name: string; pageId: string | null }[];
     prefs?: Partial<PrefsDoc>;
     load?: () => Promise<unknown>;
   } = {},
@@ -47,7 +48,10 @@ function setup(
   const model = {
     vault: signal(o.role === 'partial' ? null : { name: { v: 'Rivers household' } }),
     pages: signal(new Map((o.pages ?? []).map((one, i) => [String(i), one]))),
-    files: signal(new Map()),
+    files: signal(
+      new Map((o.files ?? []).map(({ id, name, pageId }) => [id, { id, pageId, item: { name } }])),
+    ),
+    items: () => [],
     item: () => ({ webViewLink: 'https://drive.google.com/drive/folders/v1' }),
     system: () => signal({ vaultName: { v: 'Rivers household' }, members: {} }),
   };
@@ -201,6 +205,33 @@ describe('for a partial member', () => {
     await expect.element(tiles).toHaveAccessibleName('Family 1 record');
     await expect.element(page.getByRole('link', { name: /Google Drive/ })).not.toBeInTheDocument();
     await expect.element(start).not.toBeInTheDocument();
+  });
+
+  it('has no tabs of the household', async () => {
+    registered.panels = [panel('home.tab', 'files', 'Files')];
+    setup({ role: 'partial', pages: [family] }).show();
+    await expect.element(page.getByRole('region', { name: 'Categories' })).toBeVisible();
+    await expect.element(page.getByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('leads to the files that were shared without their record', async () => {
+    const files = [
+      { id: 'policy', name: 'Policy.pdf', pageId: 'secret' },
+      { id: 'passport', name: 'Passport.pdf', pageId: '0' },
+    ];
+    setup({ role: 'partial', files }).show();
+    const list = page.getByRole('region', { name: 'Files shared with you' }).getByRole('link');
+    await expect.element(list.first()).toHaveAttribute('href', '#/f/passport');
+    await expect.element(list.nth(1)).toHaveAccessibleName('Policy.pdf');
+    await expect.element(page.getByText(/Nothing is shared/)).not.toBeInTheDocument();
+    await expectAccessible();
+  });
+
+  it('does not repeat the files of a record that is shared', async () => {
+    const files = [{ id: 'passport', name: 'Passport.pdf', pageId: '0' }];
+    setup({ role: 'partial', pages: [family], files }).show();
+    await expect.element(page.getByRole('link', { name: /Family/ })).toBeVisible();
+    await expect.element(page.getByText('Files shared with you')).not.toBeInTheDocument();
   });
 
   it('says so when nothing is shared', async () => {
