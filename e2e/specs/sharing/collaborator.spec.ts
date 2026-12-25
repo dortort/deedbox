@@ -141,6 +141,26 @@ test('an accountant works on the taxes only, until the access ends @mobile', asy
     }
   });
 
+  await test.step('every way in leads to the taxes, and none to the Inbox', async () => {
+    const scan = main.getByRole('link', { name: 'Start a scan' });
+    const fromDrive = main.getByRole('button', { name: 'Choose files in Google Drive' });
+    for (const query of ['', '?page=will']) {
+      await cpa.app.goto(`/add${query}`);
+      await expect(main.getByRole('combobox', { name: 'Choose a record' })).toBeVisible();
+      await expect(scan).toHaveCount(0);
+      await expect(fromDrive).toHaveCount(0);
+      await cpa.app.goto(`/scan${query}`);
+      await expect(main).toContainText('You cannot add documents here.');
+    }
+    await main.getByRole('link', { name: 'Choose a record' }).click();
+    await main.getByRole('combobox', { name: 'Choose a record' }).fill('Taxes');
+    await cpa.page.keyboard.press('Enter');
+    await expect(fromDrive).toBeVisible();
+    await scan.click();
+    await expect(cpa.app.heading).toHaveText('Scan with the camera');
+    await expect(main.getByRole('link', { name: 'Taxes 2026' })).toBeVisible();
+  });
+
   await test.step('losing the access closes the household and empties the device', async () => {
     await cpa.app.goto('/p/tax');
     await expect(cpa.app.heading).toHaveText('Taxes 2026');
