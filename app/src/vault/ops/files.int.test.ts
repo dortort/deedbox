@@ -95,8 +95,9 @@ async function everywhere(
   prepare: () => Promise<string>,
   run: (at: OpenVault, id: string) => Promise<unknown>,
   check: (id: string, fresh: OpenVault) => void,
+  moments: readonly boolean[] = [false, true],
 ): Promise<void> {
-  for (const answered of [false, true]) {
+  for (const answered of moments) {
     let whole = false;
     for (let n = 1; !whole; n++) {
       // The clock stands still, so the outbox of one device would grow with every attempt.
@@ -686,7 +687,11 @@ describe('folders', () => {
   });
 });
 
-describe('when it died at any one request, it can be repeated:', () => {
+// By themselves, because the household grows with every round.
+describe.each([
+  ['before Google had acted', [false]],
+  ['before the answer came', [true]],
+])('when it died at any one request, %s, it can be repeated:', (_, moments) => {
   let n = 0;
   const pet = () => createPage(v, { type: 'family.pet', title: `Rex ${(n += 1)}` });
   const inside = (path: string) => names(path).toSorted();
@@ -699,13 +704,14 @@ describe('when it died at any one request, it can be repeated:', () => {
         expect(fresh.model.folders.value.get(id)).toMatchObject({ pageId: bee, accountId: 'x' });
         expect(inside(`Family/Bee/Bank ${id}`)).toEqual(['']);
       },
+      moments,
     ),
   );
 
   it.each([
     ['a connection', { auto: false }],
     ['the end of a connection', null],
-  ])('editPage with %s', { timeout: SLOW }, (_, connection) =>
+  ])('editPage with %s', { timeout: SLOW }, (__, connection) =>
     everywhere(
       async () => {
         const id = await pet();
@@ -717,6 +723,7 @@ describe('when it died at any one request, it can be repeated:', () => {
         const register = fresh.model.pages.value.get(id)?.doc.connections[bee];
         expect([register?.v, register?.del ?? false]).toEqual([connection, connection === null]);
       },
+      moments,
     ),
   );
 
@@ -738,6 +745,7 @@ describe('when it died at any one request, it can be repeated:', () => {
           expect(tagged?.appProperties['vf.cat']).toBe('contacts');
         }
       },
+      moments,
     ),
   );
 
@@ -749,6 +757,7 @@ describe('when it died at any one request, it can be repeated:', () => {
         expect(fresh.model.pages.value.has(id)).toBe(false);
         expect(inside(`Family/Rex ${n}`)).toEqual([]);
       },
+      moments,
     ),
   );
 
@@ -765,6 +774,7 @@ describe('when it died at any one request, it can be repeated:', () => {
         expect(fresh.model.pages.value.get(id)?.title).toBe(`Rex ${n}`);
         expect(inside(`Family/Rex ${n}`)).toEqual(['', 'page.json']);
       },
+      moments,
     ),
   );
 
@@ -785,6 +795,7 @@ describe('when it died at any one request, it can be repeated:', () => {
           `new ${id}.pdf`,
         ]);
       },
+      moments,
     ),
   );
 
@@ -804,6 +815,7 @@ describe('when it died at any one request, it can be repeated:', () => {
         expect(fresh.model.pages.value.get(bee)?.doc.folders[id]).toMatchObject({ del: true });
         expect([entry(bee, filed, fresh), entry(home, filed, fresh)]).toEqual([null, null]);
       },
+      moments,
     );
   });
 });
