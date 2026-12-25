@@ -9,11 +9,13 @@ Every document you add is stored in the household's folder in Google Drive, unch
 
 ## Add files
 
-There are three ways:
+There are several ways:
 
 - Drag files or whole folders from your computer onto the page and let go. On a record they go into that record. On Home, Files and the Inbox they go into the Inbox.
 - Open **Add** and select **Choose files** or **Choose a folder**.
 - On a record, select **Add files**, or the plus sign beside a folder.
+- Under **Add**, copy files that are in your Google Drive already, for example [from a scanner](/docs/scanners/).
+- [Share files from other apps](/docs/adding-from-your-phone/) on your phone.
 
 For paper documents, [scan them with the camera](/docs/scanning/).
 
