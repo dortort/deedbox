@@ -128,6 +128,8 @@ export interface ShownAccount {
   choice: string | null;
   accounts: KnownAccount[];
   name: string;
+  /** What the bill is for, also when no account needs it. */
+  service: Field | null;
   rows: Row[];
   /** What the account has already. */
   same: FieldDef[];
@@ -281,12 +283,14 @@ function accountShown(
     return typeof said === 'string' && said.trim() ? said : null;
   };
   const wanted = saidOf(SERVICE) ?? title;
+  const serviceRow = rows.find(({ def }) => def.key === SERVICE);
   // Corrected, it may fit an account that it did not fit as it was read.
   const now = matchAccount(accounts, { number: saidOf(NUMBER), service: saidOf(SERVICE) });
   return {
     choice,
     accounts,
     name: draft.accountName ?? accountName(wanted, accounts),
+    service: serviceRow ? rowField(serviceRow) : (service ?? null),
     rows,
     same,
     keeps,
@@ -300,15 +304,15 @@ const isNumberOf = (account: KnownAccount, { value }: Field) =>
 /** What becomes of the choice. Undefined while something is missing. */
 function accountOf({ account }: Shown): AccountDecision | null | undefined {
   if (!account || account.choice === NONE) return null;
-  const { choice, isApart, name, rows } = account;
+  const { choice, isApart, name, rows, service } = account;
   if (choice === null || (choice === NEW && !name.trim())) return undefined;
-  const row = (key: string) => rows.find(({ def }) => def.key === key);
-  const [service, number] = [row(SERVICE), row(NUMBER)];
+  const isNeeded = rows.some(({ def }) => def.key === SERVICE);
+  const number = rows.find(({ def }) => def.key === NUMBER);
   return {
     id: choice === NEW ? null : choice,
     name: name.trim(),
-    serviceType: typeof service?.value === 'string' ? service.value.trim() : '',
-    number: number && number.value !== null ? fieldOf(number) : null,
+    serviceType: isNeeded && typeof service?.value === 'string' ? service.value.trim() : '',
+    number: number ? rowField(number) : null,
     isApart,
   };
 }
@@ -353,6 +357,8 @@ function fieldOf({ def, source, value }: Row): Field {
   return { key: def.key, value, from, page, quote, ...(def.sensitive && { sensitive: true }) };
 }
 
+const rowField = (row: Row) => (row.value === null ? null : fieldOf(row));
+
 /** What `accept` carries out. Null as long as a choice is missing. */
 export function decisionOf(
   file: VaultFile,
@@ -393,6 +399,7 @@ export function decisionOf(
       .map(({ id }) => id)
       .filter((id) => !without.connections.includes(id)),
     account,
+    service: shown.account?.service ?? null,
     company: without.company ? null : shown.company,
     leave: draft.forget && file.pageId !== null && file.pageId !== page?.id ? file.pageId : null,
   };

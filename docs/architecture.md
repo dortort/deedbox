@@ -556,7 +556,7 @@ export interface AcceptPlan {
   page: { id: string; create: { type: string; title: string; itemIds: PageItemIds } | null };
   dest: FileDest; name: string; docType: string | null; summary: string | null; keywords: string[];
   fields: Suggestion['fields']; reminders: Suggestion['reminders']; connections: string[];
-  account?: { id: string; create: { name: string; folderId: string; isApart?: true } | null; serviceType: string }; // its number is one of `fields`
+  account?: { id: string; create: { name: string; folderId: string; isApart?: true } | null; serviceType: string }; // its number is one of `fields`, and so is the service
   company?: { id: string; name: string; itemIds: PageItemIds };                // a contact to make and connect
   leave?: string;                                                              // the record that loses what this file had filled in
 }

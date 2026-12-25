@@ -254,6 +254,22 @@ describe('a bill', () => {
     ]);
   });
 
+  it('keeps what it is for, with or without an account, and never its number', async () => {
+    const extracted = (name: string) => fileNamed(name).entry?.extracted;
+    await accepted('may.pdf');
+    expect(extracted('may.pdf')).toEqual({ serviceType: 'Electricity' });
+    // The account has the service already.
+    await accepted('june.pdf');
+    expect(extracted('june.pdf')).toEqual({ serviceType: 'Electricity' });
+    await editExtraction(v, fileNamed('june.pdf').id, () => {});
+    await accepted('june.pdf', BILL.replace('Electricity', 'Gas'), (d) => ({
+      ...d,
+      account: NONE,
+    }));
+    expect(extracted('june.pdf')).toEqual({ serviceType: 'Gas' });
+    expect(pageOf().doc.fields).toEqual({});
+  });
+
   it('leaves another number of the account alone', async () => {
     await known('mill', { name: 'Mill Lane', serviceType: 'Power', notes: '', number: '1' });
     const choose = (draft: Draft) => ({ ...draft, account: 'mill' });
