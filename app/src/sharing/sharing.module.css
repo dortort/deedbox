@@ -1,0 +1,30 @@
+.help {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.help section {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.help ol {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-5);
+}
+
+/* A quiet button has no edge, so its text is what lines up. */
+.links {
+  display: grid;
+  margin-inline-start: calc(-1 * var(--space-4));
+  padding: 0;
+  list-style: none;
+}
+
+.switch {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}

@@ -35,7 +35,7 @@ const ORDER: Record<TagKind, number> = {
 };
 const KINDS = Object.keys(ORDER) as TagKind[];
 
-type Entry = { kind: string; pageId: string | null };
+export type Entry = { kind: string; pageId: string | null };
 type Contents = Map<string, Entry & { category?: string }>;
 
 /** The items that a manifest lists, the most needed ones first. */
@@ -52,6 +52,11 @@ const manifests = (v: OpenVault): { item: DriveItem; doc: ManifestDoc }[] =>
     const doc = v.docs.get<ManifestDoc>(item.id);
     return doc ? [{ item, doc }] : [];
   });
+
+/** What is on any list that this person can see. */
+export function listedIn(v: OpenVault): [string, Entry][] {
+  return manifests(v).flatMap(({ doc }) => listed(doc));
+}
 
 /** What was taken out of a record, although its file may still wait for its owner to trash it. */
 function removedIds(v: OpenVault): Set<string> {
@@ -178,6 +183,14 @@ function bringUpToDate(
       if (item ? isUncovered(id, item) : isGone(id, by)) e.del(['items', id]);
     }
   };
+}
+
+/**
+ * Where a member joins. The address they were invited with is in the part after `#`, which a browser
+ * sends to nobody, and lets Google suggest the right account.
+ */
+export function invitationPath(manifestId: string, email: string): string {
+  return `/join/${encodeURIComponent(manifestId)}?for=${encodeURIComponent(email)}`;
 }
 
 /** Makes the list of everything a member may see, which their app reads when they join. */
