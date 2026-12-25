@@ -7,9 +7,9 @@ import { driftOf } from '../../sharing/drift/state.ts';
 import { ownerOf } from '../../sharing/members/access.ts';
 import { isPending, joinUrlOf, manageUrl } from '../../sharing/members.ts';
 import { rosterOf } from '../../sharing/roster.ts';
+import { copy } from '../../shell/clipboard.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { Link, navigate } from '../../shell/router.ts';
-import { toast } from '../../shell/toasts.tsx';
 import { Avatar } from '../../ui/Avatar.tsx';
 import { Badge } from '../../ui/Badge.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
@@ -148,19 +148,19 @@ function Row(p: { vault: OpenVault; memberId: string; member: Member; canManage:
   );
   const isWaiting = isPending(memberId);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(joinUrlOf(manifestId ?? '', email));
-      toast(t('copied'));
-    } catch {
-      toast(t('copyFailed'));
-    }
-  };
+  const copyInvitation = () => void copy(joinUrlOf(manifestId ?? '', email));
   const props = { vault: v, memberId, member };
   const items: MenuItem[] = [
     ...(role === 'legacy' || !manifestId
       ? []
-      : [{ id: 'copy', label: t('copyInvitation'), icon: 'copy' as const, onSelect: copy }]),
+      : [
+          {
+            id: 'copy',
+            label: t('copyInvitation'),
+            icon: 'copy' as const,
+            onSelect: copyInvitation,
+          },
+        ]),
     ...(role === 'legacy' || isWaiting
       ? [
           {

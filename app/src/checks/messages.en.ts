@@ -15,7 +15,6 @@ export default {
   cleanUpFailed: 'Some test files could not be deleted. Try again.',
   confirmed: 'Works',
   copied: 'Report copied',
-  copyFailed: 'The report could not be copied. Your browser may be blocking the clipboard.',
   copyLink: 'Copy the link for the other person',
   copyReport: 'Copy report',
   dateAbout: 'Asks Drive a small question and looks for the time in the answer.',

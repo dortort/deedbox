@@ -10,7 +10,7 @@ import { t } from '../../checks/strings.ts';
 import { SignedIn } from '../../shell/SignedIn.tsx';
 import { toast } from '../../shell/toasts.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { copy } from './copy.ts';
+import { copy } from '../../shell/clipboard.ts';
 import { ProbeRow } from './ProbeRow.tsx';
 import styles from './Checks.module.css';
 
@@ -59,7 +59,7 @@ function List(p: { shared: string }): VNode {
         at: new Date(app.clock.now()).toISOString(),
         personal: personalWords(app),
       }),
-      t('copied'),
+      { done: t('copied') },
     );
   return (
     <div class={styles.screen}>
