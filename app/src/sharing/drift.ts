@@ -1,5 +1,4 @@
 import type { Permission } from '../google/drive.ts';
-import { GoogleError } from '../google/http.ts';
 import type { Member, ScopeItem } from '../vault/formats.ts';
 import type { TagKind } from '../vault/tags.ts';
 import type { OpenVault } from '../vault/open.ts';
@@ -11,7 +10,7 @@ import { stateOf } from './drift/state.ts';
 import type { Finding } from './drift/state.ts';
 import { endManifest, manifestsOf, reconcileManifests } from './manifests.ts';
 import { homeOf } from './members/plan.ts';
-import { isDenied, refreshAccess, revoke } from './members/access.ts';
+import { expectNoAccess, isDenied, refreshAccess, revoke } from './members/access.ts';
 import { isPending, isRefused, provide, removeMember } from './members.ts';
 import { nowOf, putMember, rekeyMember, rosterOf, sameEmail } from './roster.ts';
 
@@ -139,9 +138,7 @@ export async function endOutside(
   const isMembership = itemId === v.id && v.driveId !== null && who?.inherited !== false;
   await revoke(v, isMembership ? homeOf(v) : itemId, permissionId);
   await refreshAccess(v);
-  if (v.model.item(itemId)?.permissionIds?.includes(permissionId)) {
-    throw new GoogleError('no-access', 403, 'they have it from a folder around it');
-  }
+  expectNoAccess(v, itemId, permissionId);
   await checkDrift(v);
 }
 

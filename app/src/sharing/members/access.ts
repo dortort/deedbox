@@ -57,38 +57,94 @@ export async function refreshAccess(v: OpenVault): Promise<DriveItem[]> {
   return items;
 }
 
-/**
- * Ends what somebody was given on single items besides `keep`, by whomever. What they own stays
- * theirs, together with what is in their folders: Google lets nobody take that away.
- */
-export async function sweep(
+/** Somebody can open the household because of a folder that it is in, which is not Deedbox's. */
+const FROM_AROUND = 'they have it from a folder around it';
+
+export const isFromAround = (error: unknown): boolean =>
+  error instanceof GoogleError && error.reason === FROM_AROUND;
+
+/** For after everything that Deedbox can end has ended: rejects when somebody still has access. */
+export function expectNoAccess(v: OpenVault, itemId: string, permissionId: string): void {
+  if (v.model.item(itemId)?.permissionIds?.includes(permissionId)) {
+    throw new GoogleError('no-access', 403, FROM_AROUND);
+  }
+}
+
+/** One access on one item, with the item and the folders around it. */
+type IsLeft = (chain: readonly DriveItem[], permissionId: string) => boolean;
+
+/** The topmost items that somebody still has access to. What is in them may be open from there. */
+function leftIn(items: readonly DriveItem[], isLeft: IsLeft): [DriveItem, string][] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const itemOf = (id: string) => byId.get(id);
+  const isOpen = (item: DriveItem, id: string) =>
+    item.permissionIds?.includes(id) === true && isLeft(chainOf(itemOf, item), id);
+  return items.flatMap((item) => {
+    const parent = byId.get(item.parents?.[0] ?? '');
+    return (item.permissionIds ?? [])
+      .filter((id) => isOpen(item, id) && !(parent && isOpen(parent, id)))
+      .map((id): [DriveItem, string] => [item, id]);
+  });
+}
+
+/** What someone owns stays theirs, with what is in their folders: Google lets nobody take that. */
+const isOwnedBy = (chain: readonly DriveItem[], permissionId: string) =>
+  chain.some((one) => ownerOf(one) === permissionId);
+
+/** Takes away what is left, until there is nothing more that was given on an item itself. */
+async function endAll(
   v: OpenVault,
-  memberId: string,
-  keep: readonly string[] = [],
+  isLeft: IsLeft,
+  end: (item: DriveItem, permissionId: string) => Promise<boolean>,
 ): Promise<void> {
   for (;;) {
-    const items = await refreshAccess(v);
-    const byId = new Map(items.map((item) => [item.id, item]));
-    const isLeft = (item: DriveItem) =>
-      item.permissionIds?.includes(memberId) === true &&
-      !chainOf((id) => byId.get(id), item).some(
-        (one) => keep.includes(one.id) || ownerOf(one) === memberId,
-      );
-    // Only the topmost ones: what is in them may have it from there.
-    const left = items.filter((item) => {
-      const parent = byId.get(item.parents?.[0] ?? '');
-      return isLeft(item) && !(parent && isLeft(parent));
-    });
     let ended = 0;
-    for (const { id, appProperties } of left) {
-      if (!(await revoke(v, id, memberId))) continue;
+    for (const [item, permissionId] of leftIn(await refreshAccess(v), isLeft)) {
+      if (!(await end(item, permissionId))) continue;
       ended += 1;
-      const tags = readTags(appProperties);
+      const tags = readTags(item.appProperties);
       // Nobody else can open it, so it would only be listed as if it still worked.
       if (tags?.kind === 'linkcopy' && tags.id) await endLink(v, tags.id);
     }
     if (ended === 0) return;
   }
+}
+
+/** Ends what somebody was given on single items besides `keep`, by whomever. */
+export function sweep(v: OpenVault, memberId: string, keep: readonly string[] = []): Promise<void> {
+  const isLeft: IsLeft = (chain, id) =>
+    id === memberId && !isOwnedBy(chain, id) && !chain.some((one) => keep.includes(one.id));
+  return endAll(v, isLeft, (item, id) => revoke(v, item.id, id));
+}
+
+const isOfOthers =
+  (v: OpenVault): IsLeft =>
+  (chain, id) =>
+    // In a shared drive Google tells whether an item was shared by itself.
+    id !== v.me && !isOwnedBy(chain, id) && chain[0]?.hasAugmentedPermissions !== false;
+
+/** Whether anybody else can open any of these, whom the roster may not even know. */
+export const isOpenToOthers = (v: OpenVault, items: readonly DriveItem[]): boolean =>
+  leftIn(items, isOfOthers(v)).length > 0;
+
+/**
+ * Ends every access that others have, also what was given in Google Drive itself. An item of
+ * somebody else is theirs to share.
+ */
+export async function endAllOthers(v: OpenVault): Promise<void> {
+  const isLeft = isOfOthers(v);
+  await endAll(v, isLeft, async (item, id) => {
+    try {
+      return await revoke(v, item.id, id);
+    } catch (error) {
+      if (item.ownedByMe || !isDenied(error)) throw error;
+      return false;
+    }
+  });
+  const root = v.model.item(v.id);
+  // The members of a shared drive are for its managers to remove.
+  if (!root || v.driveId !== null) return;
+  for (const [{ id }, permissionId] of leftIn([root], isLeft)) expectNoAccess(v, id, permissionId);
 }
 
 /** Changes the role and the end of a permission that is there. Returns who ends it. */

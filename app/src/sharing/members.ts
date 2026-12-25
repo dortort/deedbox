@@ -12,6 +12,7 @@ import {
   reconcileManifests,
 } from './manifests.ts';
 import {
+  expectNoAccess,
   isDenied,
   ownerOf,
   refreshAccess,
@@ -246,6 +247,8 @@ export async function changeMember(v: OpenVault, memberId: string, to: Access): 
   if (remove.length > 0 && next.role === 'partial') {
     const keep = plan.map(({ itemId }) => itemId);
     await sweep(v, memberId, keep);
+    // The list must not say that they see a part while they see everything.
+    if (member.role === 'full') expectNoAccess(v, v.id, memberId);
   }
 
   const until = { expiresAt: next.expiresAt, before: member.enforcedBy };
@@ -300,6 +303,7 @@ async function endAccess(v: OpenVault, memberId: string, member: Member): Promis
   );
   for (const { itemId } of grants) if (itemId !== homeOf(v)) await revoke(v, itemId, memberId);
   await sweep(v, memberId);
+  expectNoAccess(v, v.id, memberId);
   for (const { id } of manifestsOf(v, memberId)) await endManifest(v, id);
   await strike(v, memberId, member);
 }
