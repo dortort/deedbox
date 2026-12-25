@@ -13,6 +13,7 @@ import { moveFile, trashFile, uploadTo } from '../vault/ops/files.ts';
 import { createPage, trashPage } from '../vault/ops/pages.ts';
 import {
   createManifest,
+  invitationPath,
   listed,
   missingGrants,
   reconcileManifests,
@@ -370,4 +371,11 @@ it('asks for nothing when Deedbox may see the whole Drive', async () => {
   const v = await openVault(app, { ...ref, role: 'partial' });
   expect(v.model.system('manifest').value).not.toBeNull();
   expect(missingGrants(v).value).toEqual([]);
+});
+
+it('makes a link that says who was invited', () => {
+  const path = invitationPath('m1', 'ann+home@example.com');
+  const url = new URL(path, 'https://deedbox.example');
+  expect(url.pathname).toBe('/join/m1');
+  expect(url.searchParams.get('for')).toBe('ann+home@example.com');
 });
