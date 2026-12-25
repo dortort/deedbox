@@ -23,6 +23,7 @@ Open a document to see it next to what was found:
 
 - **Document** is the type, the name and a summary. If several types fit, you choose one of up to three, or something else.
 - **Place** is the record and the folder. Choose a record you have, or make a new one.
+- **Service account** is there for a bill or statement from a company. The bill goes into the folder of that [account](/docs/accounts/), which can be a new one.
 - **Details** are the values that go into the record. The page beside each value takes you to where it was found. In a PDF with text, the words are marked. Deedbox says so when a date can be read in two ways or a number looks wrong.
 - **Reminders** come from the dates, for example the renewal of a policy. If you correct the date, the reminder follows.
 - **Connections** link the record to people and other records that the document names. A company that is new to you can be added to your contacts.
@@ -51,7 +52,7 @@ If the same document is in a record, the Inbox says **Already filed in** with th
 
 Tick documents, up to 100 at a time:
 
-- **File as suggested** files those with one clear suggestion. Documents that need a decision stay in the Inbox. This has no undo, but you can move or delete each document in its record.
+- **File as suggested** files those with one clear suggestion. Documents that need a decision stay in the Inbox, such as a bill that could belong to two accounts. This has no undo, but you can move or delete each document in its record.
 - **Move…** puts them into a record as they are, without taking details from them. **Undo** brings them back.
 - **Delete** moves them to the trash of Google Drive. **Undo** brings them back.
 

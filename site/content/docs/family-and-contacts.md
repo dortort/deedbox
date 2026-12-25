@@ -2,7 +2,7 @@
 title: Family and contacts
 section: guides
 order: 400
-summary: Keep people and companies, connect them to other records, import address books and file bills by account.
+summary: Keep people and companies, connect them to other records and import address books.
 ---
 
 Family members and contacts are records like any other. Each has details, notes and a folder in your Drive.
@@ -49,12 +49,7 @@ The **Connections** section of a record lists the records that belong with it, s
 
 ## Service accounts and bills
 
-On the record of a company, **Service accounts** keeps each contract you have with it: a name, the service, the account number and notes. Each account has a folder for its bills.
-
-- The account number is covered until you select the eye.
-- **Add bill** puts a new file into the folder of that account.
-- **Move files here** takes files that are already on the record.
-- Removing an account removes its number and notes. The folder and the bills stay on the record.
+The record of a company can hold the accounts you have with it, each with its number and its bills. See [Service accounts and bills](/docs/accounts/).
 
 ## Share a contact
 
