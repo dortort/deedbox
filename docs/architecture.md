@@ -442,6 +442,8 @@ export interface VaultDoc {
   onboarding: Record<string, Register<string>>;   // readiness question -> answer
   dismissed: Record<string, Register<true>>;      // suggestion IDs
   locks?: Register<LocksConfig>;                  // section 11
+  sealing?: Record<string, Register<string>>;     // file ID -> since when its older revisions have to go
+  unlocked?: Record<string, Register<string>>;    // member ID -> key ID they last unlocked with
 }
 ```
 
@@ -587,7 +589,7 @@ export interface ActivityEvent {
 }
 ```
 
-Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `inbox.accept` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `member.legacy` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. Not shown: `record.save`, when an edit was uploaded more than a minute after it was made, or when a device has derived a reminder, so that the history does not take the upload for a change made in Drive. Never stored, but derived for the screens: `outside.add` `outside.change` (not `drive.`, which `check-dist` takes for a scope). `inbox.accept` is written last and on top of the events of its steps: it names the file, the record, the items `created` for the record and the company, and in `data` the keys of the fields, the reminders, the connections and the `tier` of the suggestion. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. An event that several devices may finish and report gets a derived `id`, and readers count it once. So does one about a reminder that comes from a date, with whoever has set the date as `by`. `member.legacy` has a `step` in `data`: `name`, `confirm`, `kit` or `remove`. The feature that owns an operation supplies its describer.
+Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `inbox.accept` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `member.legacy` `link.create` `link.end` `summary.save` `vault.export` `vault.settings` `vault.lock` (`data.step`: `on`, `off`, `passphrase` or `key`). Private log only: `view`. Not shown: `record.save`, when an edit was uploaded more than a minute after it was made, or when a device has derived a reminder, so that the history does not take the upload for a change made in Drive. Never stored, but derived for the screens: `outside.add` `outside.change` (not `drive.`, which `check-dist` takes for a scope). `inbox.accept` is written last and on top of the events of its steps: it names the file, the record, the items `created` for the record and the company, and in `data` the keys of the fields, the reminders, the connections and the `tier` of the suggestion. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. An event that several devices may finish and report gets a derived `id`, and readers count it once. So does one about a reminder that comes from a date, with whoever has set the date as `by`. `member.legacy` has a `step` in `data`: `name`, `confirm`, `kit` or `remove`. The feature that owns an operation supplies its describer.
 
 `activity/merge.ts` derives a `outside.add` or `outside.change` from `createdTime`, `modifiedTime` and `lastModifyingUser` of a record or file when no event of the same person about it lies within two minutes. For a person with a log it waits five minutes, because their event may still be on its way. A partial member has no log, so all their changes show up like this. Google keeps only the last change of an item, so there is at most one for each.
 
@@ -743,7 +745,7 @@ export interface Model {
   item(id: string): DriveItem | undefined;
   items(kind: TagKind): readonly DriveItem[];   // everything of one kind that is where it belongs
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>; // 'manifest' is this person's own
-  locked: ReadonlySignal<boolean>;              // vault.json has locks, the own manifest says so, or neither can be read
+  locked: ReadonlySignal<boolean>;              // vault.json has locks that are not off, the own manifest says so, or neither can be read
 }
 export interface Page { id: string; doc: PageDoc; type: PageType | null; category: string; title: string; recordId: string; folderId: string | null; can: Capabilities; modifiedAt: string }
 export interface VaultFile { id: string; item: DriveItem; pageId: string | null; folderId: string | null; entry: FileEntry | null; status: 'inbox' | 'filed'; can: Capabilities }
@@ -824,7 +826,7 @@ export interface PageEditor {
 
 A reminder written with `from` takes the time and author of that register, unless the reminder that is there is newer: then it is written with the time of now, like any other. Two devices that derive a reminder from the same date therefore write the same register, and an edit that somebody made offline after the date changed still wins.
 
-`vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature; screens that need a sealed value call it. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. `openSealed(page): Promise<boolean>` waits until every sealed value of a record is open, and is false when one stays locked; whoever looks for copies of the values in a text must call it first. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
+`vault/fieldLock.ts` exports `fieldLock: Signal<FieldLock | null>`, `readField(page, key): { state: 'value'; v } | { state: 'locked' } | { state: 'empty' }` and `readAccountNumber(page, accountId)` with the same result. `FieldLock` is `{ kid, seal(scopeId, key, value: Json): Promise<Sealed>, open(scopeId, key, sealed): Promise<Json> }`, and `open` also accepts keys listed in `previous`; opened values are kept in memory so `readField` is synchronous. All readers must use these two. Account numbers are sealed with the key `account/<accountId>/number`. `requestUnlock: Signal<(() => Promise<boolean>) | null>` is set by the locked-fields feature while a household with keys is open and the person is a full member; screens that need a sealed value call it, and calls at the same time share one dialog. It gives the focus back to the place of the control that called it. The key is dropped after 10 minutes without use, when the household is closed, and when another device has made a new key. If `model.locked` is true and `fieldLock` is null, writing a sensitive value rejects with `LockedFields`. `openSealed(page): Promise<boolean>` waits until every sealed value of a record is open, and is false when one stays locked; whoever looks for copies of the values in a text must call it first. Partial members never have the key, so their sensitive fields are read-only while locked fields are on.
 
 `vault/history.ts` reads earlier versions of a page record (decision 0017):
 
@@ -871,7 +873,7 @@ export function createJobs(v: OpenVault, defs: JobDef[]): Jobs;
 | `score` | open, change | | M4 |
 | `offline` | open, change | | M2 |
 | `connections-repair` (also merges folders that two devices made for one slot; the emptied one goes when it is 8 days old, because an upload into it can last that long) | open | | M2 |
-| `seal` (records with unsealed sensitive values) | open, change | `grants` | M6 |
+| `seal` (seals what is stored in plain text or under an older key, puts it back after turning off, and deletes the older revisions; without the key only the last) | open, change | `grants` | M6 |
 
 ### Search
 
@@ -1170,7 +1172,7 @@ accessNow(v): Promise<VaultRef | null>;                    // what Drive says
 renameHousehold(v, name): Promise<void>;
 ```
 
-`reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`. A device removes an entry only when it has seen the item itself and it is gone or no longer covered, because an item that a person has not picked looks the same to them as one that is gone. A partial member adds what they create to their own manifest, from which the owner's device learns of it.
+`reconcileManifests` also sets `locked` in every manifest from `vault.json.locks`, unless they are `off`. A device removes an entry only when it has seen the item itself and it is gone or no longer covered, because an item that a person has not picked looks the same to them as one that is gone. A partial member adds what they create to their own manifest, from which the owner's device learns of it.
 
 `createLink` lists a link as `pendingDelete` without a `permissionId`, waits until that is saved, and only then shares the copy. So a copy that somebody outside can open is always on the list. An entry that is still like this after ten minutes was interrupted, and the job ends it. A copy that was never listed is not shared, and its creator's device deletes it after a day. `endLink` deletes the permission first. A copy that a member can neither delete nor put into the trash stays `pendingDelete` for the job of its owner. It deletes or unshares only an item that carries the tag of this link, whatever ID the list has. Only its creator may take a copy that is not found for one that is gone; for others it can just be out of reach, and `endLink` rejects. `name` is empty for a file that `isNeverSent` names, and such a file needs a passphrase.
 
@@ -1283,19 +1285,28 @@ export interface AppLock {
 | Purpose | Derivation | Stored |
 |---|---|---|
 | Cache key | random AES-256-GCM | non-extractable in `session`, with a copy wrapped by another non-extractable key for App lock to take; or wrapped by HKDF-SHA-256 of the PRF output, info `deedbox/cache/v1` |
-| Field key | random, wrapped twice | `vault.json` `locks` |
+| Field key | random, wrapped by PBKDF2-HMAC-SHA-256 of the passphrase (600,000) and by HKDF-SHA-256 of the recovery code, info `deedbox/recovery/v1` | `vault.json` `locks` |
 | Share file | PBKDF2-HMAC-SHA-256, 600,000, fresh salt | nowhere |
 
 ```ts
 export interface LocksConfig { v: 1; kid: string;
   pass: { iter: number; salt: string; iv: string; wrapped: string };
   recovery: { salt: string; iv: string; wrapped: string };
-  previous?: Record<string, { iv: string; wrapped: string; retiredAt: string }> }  // key ID -> older field key, wrapped under the current one
+  previous?: Record<string, { iv: string; wrapped: string; retiredAt: string }>;   // key ID -> older field key, wrapped under the current one
+  off?: true }                                  // turned off; the keys stay for what is still sealed
 ```
 
 A new field key is used only after `docs.settled` has confirmed `vault.json`, so two people who set one up at once end with one key. An older key stays in `previous` for good, because a device that was offline for any length of time can still send a value sealed with it. A register sealed under a previous key is readable and the `seal` job reseals it.
 
 Turning locked fields on must leave no plaintext in the vault: page records, account numbers, extraction files, and the saved Family summary, which is regenerated with locked values printed as "Locked". The older revisions of every file rewritten are deleted. The `seal` job does the same for each record it seals later. Setup says that ZIPs and PDFs already downloaded are not affected.
+
+- The recovery code is 160 random bits in the signs of `core/dbx.ts`, eight groups of four, and a ninth group that is their checksum.
+- The plaintext of a value is its canonical JSON, filled with spaces to a multiple of 64 bytes.
+- A resealed register keeps its author and gets a time 1 ms later. It wins over the plain one, and any later edit wins over it.
+- `vault.json.sealing` names each file whose older revisions still have to go, with the time of the mark. It is written before the first file is, so an interrupted run is finished by any device of a full member. Revisions are deleted only two rechecks after the mark, when every device that was at work has seen it.
+- Turning off sets `off` and puts the values back. The keys stay, because a value sealed on a device that was offline may still come.
+- `vault.json.unlocked` has the key ID that each member last unlocked with. When one of them is no longer a full member and that key is still in use, the app suggests a new one.
+- `vault/fieldLockState.ts` has what every screen asks (`locksOf`, `isKnownOutside`). `fieldLockKeys.ts`, `fieldLockSetup.ts` and `seal.ts` are loaded only by a household that uses them.
 
 `core/crypto.ts` provides `randomBytes`, `deriveKey(passphrase, salt, iterations)`, `hkdfKey`, `seal(key, bytes, aad?)`, `open(key, sealed, aad?)`, `wrapKey`, `unwrapKey`, `b64url`. Passphrases are NFC-normalised. The `.dbx` format is in decision 0020 and implemented once, in `app/src/core/dbx.ts`, imported by the app and `/unlock/`:
 
