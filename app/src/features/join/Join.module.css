@@ -1,0 +1,85 @@
+.screen {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 40rem;
+}
+
+.intro {
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.current {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--outline);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.current .mark,
+.done .mark {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.step h2 {
+  align-self: center;
+}
+
+.later h2 {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.body {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--space-4);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (width < 480px) {
+  .step {
+    padding: var(--space-4);
+  }
+
+  .body .buttons > * {
+    flex: 1 1 100%;
+  }
+}
