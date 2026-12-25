@@ -108,6 +108,12 @@ const TO_PAY_INTO =
   /\b(?:sort ?code|iban|bic|swift|routing|bank (?:details|account|name|transfer)|beneficiary|payee|bacs)\b/i;
 const BESIDE = 80;
 
+/** Bills print one beside the number, which would make another number of it each month. */
+const AMOUNT =
+  /(?<=\s)(?:[A-Z]{3})?(?:\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,3}(?:\.\d{3})+,\d{2}|\d+[.,]\d{2})(?![./-]?\d)/;
+/** Of an amount, which a comma can end the value in the middle of. */
+const LONGEST_REST = 20;
+
 const FEWEST_SIGNS = 5;
 const MOST_SIGNS = 34;
 
@@ -118,8 +124,11 @@ export function accountNumberOn(text: string, dates: readonly number[]): Place |
       const end = index + match.length;
       if (TO_PAY_INTO.test(text.slice(Math.max(0, index - BESIDE), end + BESIDE))) continue;
       const start = end - (groups?.['value'] ?? '').length;
+      const amount = text.slice(start - 1, end + LONGEST_REST).search(AMOUNT);
       const date = dates.find((at) => at >= start && at < end) ?? end;
-      const value = text.slice(start, date).trim();
+      const value = text
+        .slice(start, amount < 0 ? date : Math.min(date, start - 1 + amount))
+        .trim();
       const signs = bare(value).length;
       if (signs < FEWEST_SIGNS || signs > MOST_SIGNS) continue;
       return { value: value.replaceAll(/\s+/g, ' '), start: index, end: start + value.length };
