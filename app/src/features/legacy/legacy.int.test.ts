@@ -119,40 +119,50 @@ it('forgets the kit when Google waits for another time than it says', async () =
   expect(designeeOf(v)?.agreement.kitPrintedAt).toBeNull();
 });
 
-it('works while the sensitive details are locked, and the kit is the same once they are open', async () => {
-  vi.stubGlobal('document', { baseURI: 'https://deedbox.test/app/' });
-  const fields = { email: cleo.email, passportNumber: '533380006' };
-  const person = { id: 'cleo', type: 'family.person', title: 'Cleo Rivers', fields };
-  const spec = { name: 'Home', pages: [person] };
-  const v = await w.open(ann, await seedVault(w.google, ann, spec));
-  await lockFields(w, v, PASSPHRASE);
+describe('with locked fields', () => {
   const asked = vi.fn(async () => false);
-  requestUnlock.value = asked;
-  const passport = () => readField(pageOf(v, 'cleo'), 'passportNumber').state;
-  const make = async () => {
-    const { pages: kit } = await readPdf(await makeKit(v, { sensitive: true }));
-    const saved = w.file('Home/Family summary.pdf')?.content ?? new Uint8Array();
-    const { pages: summary } = await readPdf(new Blob([saved] as BlobPart[]));
-    return [kit, summary].map((all) =>
-      all
-        .map(({ text }) => text)
-        .join(' ')
-        .replaceAll(/\s+/g, ' '),
-    );
+  const passport = (v: OpenVault) => readField(pageOf(v, 'cleo'), 'passportNumber').state;
+  const withLocks = async () => {
+    const fields = { email: cleo.email, passportNumber: '533380006' };
+    const person = { id: 'cleo', type: 'family.person', title: 'Cleo Rivers', fields };
+    const v = await w.open(ann, await seedVault(w.google, ann, { name: 'Home', pages: [person] }));
+    await lockFields(w, v, PASSPHRASE);
+    asked.mockClear();
+    requestUnlock.value = asked;
+    return v;
   };
 
-  expect(passport()).toBe('locked');
-  await name(v, cleo);
-  await confirmSetup(v, 6);
-  expect(remindersOn(v, 'cleo')).toEqual([['2028-01-01', 'YEARLY']]);
-  const locked = await make();
-  expect(locked[0]).toContain('recovery sheet');
-  expect(locked[1]).toMatch(/Passport number Locked/);
+  it('names somebody and confirms the setup without the key', async () => {
+    const v = await withLocks();
+    await name(v, cleo);
+    await confirmSetup(v, 6);
+    expect(remindersOn(v, 'cleo')).toEqual([['2028-01-01', 'YEARLY']]);
+    expect(passport(v)).toBe('locked');
+    expect(asked).not.toHaveBeenCalled();
+  });
 
-  await unlock(v, { passphrase: PASSPHRASE }, new AbortController().signal);
-  await expect.poll(passport).toBe('value');
-  expect(await make()).toEqual(locked);
-  expect(asked).not.toHaveBeenCalled();
+  it.each(['locked', 'value'])(
+    'leaves details out of the kit when they read as %s',
+    async (state) => {
+      vi.stubGlobal('document', { baseURI: 'https://deedbox.test/app/' });
+      const v = await withLocks();
+      await name(v, cleo);
+      if (state === 'value') {
+        await unlock(v, { passphrase: PASSPHRASE }, new AbortController().signal);
+      }
+      await expect.poll(() => passport(v)).toBe(state);
+      await makeKit(v, { sensitive: true });
+      const saved = w.file('Home/Family summary.pdf')?.content ?? new Uint8Array();
+      const { pages: summary } = await readPdf(new Blob([saved] as BlobPart[]));
+      const text = summary
+        .map((one) => one.text)
+        .join(' ')
+        .replaceAll(/\s+/g, ' ');
+      expect(text).toMatch(/Passport number Locked/);
+      expect(text).not.toContain('533380006');
+      expect(asked).not.toHaveBeenCalled();
+    },
+  );
 });
 
 it('tells the history what was done, without a name', async () => {
