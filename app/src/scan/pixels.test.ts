@@ -9,15 +9,17 @@ const level = ({ data, width }: Pixels, x: number, y: number) => data[(y * width
 const quad = (...at: [number, number][]) => at.map(([x, y]) => ({ x, y })) as unknown as Quad;
 
 describe('straightening a page', () => {
-  const size = { width: 300, height: 400 };
+  const size = { width: 210, height: 280 };
   const real = quad([0.2, 0.16], [0.82, 0.1], [0.88, 0.82], [0.1, 0.9]);
   const points = mapQuad(real, ({ x, y }) => ({ x: x * size.width, y: y * size.height }));
 
   it('puts each mark within one point of its place', () => {
-    const [width, height] = [210, 297];
+    const [width, height] = [147, 208];
     const marks = [0.15, 0.4, 0.62, 0.9].flatMap((y) => [0.12, 0.5, 0.86].map((x) => ({ x, y })));
     const sheet = (x: number, y: number) =>
-      marks.some((mark) => Math.hypot((x - mark.x) * width, (y - mark.y) * height) < 5) ? 0 : 255;
+      marks.some((mark) => ((x - mark.x) * width) ** 2 + ((y - mark.y) * height) ** 2 < 25)
+        ? 0
+        : 255;
     const page = straighten(
       photoOf({ ...size, table: () => 0, quad: real, sheet }),
       points,
