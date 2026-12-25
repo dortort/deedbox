@@ -73,4 +73,11 @@ test('bills from the Inbox find their service account @mobile', async ({
   for (const name of ['May bill.txt', 'June bill.txt']) {
     expect(files.find((file) => file.name === name)?.parents).toEqual([folder?.id]);
   }
+
+  // By what it is for, which its name does not say.
+  await app.open('/files');
+  await page.getByLabel('Search names, summaries and details').fill('electricity');
+  for (const name of ['May bill.txt', 'June bill.txt']) {
+    await expect(page.getByRole('link', { name })).toBeVisible();
+  }
 });
