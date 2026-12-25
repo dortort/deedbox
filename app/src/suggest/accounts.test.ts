@@ -40,6 +40,10 @@ describe('the number of an account', () => {
   });
 });
 
+it('is looked for in a long run of digits without delay', () => {
+  expect(numberOn(`Account 1 ${'1'.repeat(100_000)}é`)).toBeNull();
+});
+
 it.each([
   ['Fast Fiber  Internet 500 Mbps and home phone', 'Internet'],
   ['Electricity used 240 kWh. Electricity charge 61.20', 'Electricity'],
