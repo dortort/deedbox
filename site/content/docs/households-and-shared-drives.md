@@ -26,7 +26,7 @@ If you are not the owner, you can leave. If you are, you can only [delete the ho
 
 The household disappears from your list and from this device. Your other devices remove it the next time you start Deedbox there, except a device where you used this household last. The others keep everything, also what you have added.
 
-Leaving does not end your access in Google Drive. Tell the owner, who can remove you. Until then you can come back with the link in your invitation.
+Leaving does not end your access in Google Drive. Tell the owner, who can remove you. Until then you can come back with [the link in your invitation](/docs/joining-a-household/).
 
 ## My Drive or a shared drive?
 
