@@ -1,0 +1,43 @@
+---
+title: Add documents from your phone
+section: guides
+order: 310
+summary: Share files from other apps with Deedbox on Android, bring them over through Google Drive on an iPhone, and photograph paper.
+---
+
+Letters, tickets and policies often arrive on your phone. You can add them to your household from there.
+
+## Android: share with Deedbox
+
+First [install Deedbox](/docs/install-and-offline/) from Chrome and open it once. Then:
+
+1. Open the document or photo in the other app and choose **Share**.
+2. Choose **Deedbox**. If it is not in the list, look under **More**.
+3. Deedbox shows the files. Untick what you do not want, then select **Add files**.
+
+The files go to the [Inbox](/docs/inbox/), where Deedbox suggests a place for them. If you can edit only some records of a household, you choose one of these records instead.
+
+You can share up to 100 MB at once. Deedbox marks files that your household has already, and leaves out [kinds of files it does not take](/docs/files/#what-you-can-add).
+
+### If you are signed out or offline
+
+The files wait on your phone until you have signed in or have a connection. If you leave Deedbox before you have added them, a banner leads back to them. After a day Deedbox deletes them from your phone. Signing out deletes them too. The other app keeps its own copy.
+
+Add only files that you have shared yourself. If Deedbox shows files that you do not know, select **Do not add them**.
+
+## iPhone and iPad: go through Google Drive
+
+Apple does not let web apps receive shared files. Google Drive's own app can take them:
+
+1. Install the Google Drive app and sign in with the account that you use for Deedbox.
+2. In the other app, tap **Share** and choose the entry of Google Drive. Save the document in any folder.
+3. In Deedbox, open **Add** and select **Choose files in Google Drive**.
+4. Tick the documents and select **Select**.
+
+Deedbox copies them into your household. The original stays where you saved it, and you can delete it there.
+
+For a file on the iPhone itself, there is a shorter way: open **Add**, select **Choose files** and pick it from your photos or from the Files app.
+
+## Paper
+
+Open **Add**, select **Choose files** and take a photo when your phone offers the camera. For several pages, the scanner in the Google Drive app makes one PDF out of them. [Add documents from a scanner](/docs/scanners/) says how to bring it into Deedbox.
