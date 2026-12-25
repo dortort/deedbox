@@ -31,18 +31,18 @@ export function billsFolderOf(v: OpenVault, pageId: string, account: Account): V
 
 /**
  * Whether this device sees every bill of an account. What somebody else has added and this person
- * has not picked is in the record all the same.
+ * has not picked is in the record all the same. Of their own files, one that is not here is gone.
  */
 export function seesBillsOf(v: OpenVault, { doc }: Page, { folderId, id }: Account): boolean {
   const { files, folders } = v.model;
   const made = Object.entries(live(doc.folders)).filter(
     ([key, { v: entry }]) => key === folderId || entry?.accountId === id,
   );
-  const own = Object.entries(live(doc.files)).filter(
-    ([, { v: entry }]) => entry?.linkedFrom === undefined,
+  const others = Object.entries(live(doc.files)).filter(
+    ([, { v: entry }]) => entry?.linkedFrom === undefined && entry?.addedBy !== v.me,
   );
   return (
-    made.every(([key]) => folders.value.has(key)) && own.every(([key]) => files.value.has(key))
+    made.every(([key]) => folders.value.has(key)) && others.every(([key]) => files.value.has(key))
   );
 }
 

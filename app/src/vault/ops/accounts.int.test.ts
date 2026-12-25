@@ -21,6 +21,7 @@ import {
   moveBills,
   removeAccount,
   saveAccount,
+  seesBillsOf,
 } from './accounts.ts';
 
 const ID = 'account-1';
@@ -171,6 +172,19 @@ describe('bills', () => {
     expect(new Set([first, second, third]).size).toBe(3);
     expect(filesIn(v, third).map(({ id }) => id)).toEqual([may]);
     await expect(ensureBillsFolder(v, kent, 'gone')).rejects.toMatchObject({ kind: 'no-access' });
+  });
+
+  it('are all in view, also when somebody has put one in the trash in Google Drive', async () => {
+    const may = await upload('May.pdf');
+    const [account] = accountsOf(pageOf());
+    const isSeen = () => account && seesBillsOf(v, pageOf(), account);
+    expect(isSeen()).toBe(true);
+    await v.app.drive.update(may, { trashed: true });
+    await v.feed.poll();
+    expect(v.model.files.value.has(may)).toBe(false);
+    expect(isSeen()).toBe(true);
+    await editPage(v, kent, (e) => e.file('unpicked', { addedBy: 'bob' }));
+    expect(isSeen()).toBe(false);
   });
 
   it('stay when the account is removed', async () => {

@@ -805,7 +805,7 @@ accountsOf(page): Account[];  billsFolderOf(v, pageId, account): VaultFolder | n
 saveAccount(v, pageId, accountId, { name, serviceType, notes, number? }): Promise<void>;  removeAccount(v, pageId, accountId): Promise<void>;
 ensureBillsFolder(v, pageId, accountId): Promise<string>;                  // made again when it is gone or cannot be seen, so only when a person asks for it
 reachBillsFolder(v, pageId, accountId): Promise<string | null>;            // null when there may be one that this person has not picked
-seesBillsOf(v, page, account): boolean;                                    // false while a document of the record is out of reach
+seesBillsOf(v, page, account): boolean;                                    // false while a document that somebody else has added is out of reach
 moveBills(v, pageId, accountId, fileIds: string[]): Promise<void>;
 // vault/ops/connections.ts
 connect(v, a, b, o?: { auto?: boolean; label?: string }): Promise<void>;  disconnect(v, a, b): Promise<void>;
