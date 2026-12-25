@@ -9,7 +9,8 @@ import { createVault, openVault } from '../vault/open.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { renameFile, trashFile } from '../vault/ops/files.ts';
 import { prefsOf } from '../vault/privateStore.ts';
-import { importMail, progress } from './import.ts';
+import { importMail } from './import.ts';
+import { progress } from './progress.ts';
 import { accountsOf, aliasOf, changeSuffix, removeAccount, saveRules } from './rules.ts';
 import type { Rules } from './rules.ts';
 

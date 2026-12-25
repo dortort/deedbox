@@ -1,4 +1,6 @@
 import { signal } from '@preact/signals';
+import { progress } from '../../gmail/progress.ts';
+import type { Progress } from '../../gmail/progress.ts';
 import { accountsOf } from '../../gmail/rules.ts';
 import type { GmailAccount } from '../../gmail/rules.ts';
 import { gmailToken } from '../../google/gmailSessions.ts';
@@ -15,6 +17,9 @@ export const isOffered = (vault: OpenVault | null): vault is OpenVault =>
 /** Households whose card the person has put away in this tab. */
 export const putAway = /* @__PURE__ */ signal<readonly string[]>([]);
 
+/** What somebody has begun on the card, which stays until that is done. */
+export const begun = /* @__PURE__ */ signal<{ vaultId: string; email: string } | null>(null);
+
 /** The accounts that nothing is imported from until somebody clicks. */
 export function dueAccounts({ app, id }: OpenVault): GmailAccount[] {
   return accountsOf(prefsOf(app).value.value, id).filter(({ email, run, settings }) => {
@@ -28,5 +33,11 @@ export function dueAccounts({ app, id }: OpenVault): GmailAccount[] {
 export const canImport = ({ app, editable }: OpenVault): boolean =>
   editable.value && app.auth.state.value.status === 'active';
 
+/** What this tab is importing into this household. */
+export const importingInto = ({ id }: OpenVault): Progress | null =>
+  progress.value?.vaultId === id ? progress.value : null;
+
 export const isDue = (vault: OpenVault): boolean =>
-  canImport(vault) && !putAway.value.includes(vault.id) && dueAccounts(vault).length > 0;
+  begun.value?.vaultId === vault.id ||
+  importingInto(vault) !== null ||
+  (canImport(vault) && !putAway.value.includes(vault.id) && dueAccounts(vault).length > 0);

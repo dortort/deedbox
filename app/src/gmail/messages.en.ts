@@ -18,8 +18,12 @@ export default {
   addressTestBody: 'Attach any PDF and send this email. Then import from Gmail in Deedbox.',
   addressTestSubject: 'Test for Deedbox',
   addressTitle: 'Email-in address',
+  cardDone: 'Import from {email}: {result}',
   cardDocuments: 'Deedbox can look for new documents in your mail.',
+  cardInbox: 'Go to the Inbox',
   cardNotNow: 'Not now',
+  cardRunning: 'You can go on with something else. The documents arrive in the Inbox.',
+  cardSettings: 'Settings',
   connect: 'Connect a Gmail account',
   connectAnother: 'Connect another account',
   disclosureData:

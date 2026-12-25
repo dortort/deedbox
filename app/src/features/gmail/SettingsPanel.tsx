@@ -35,7 +35,7 @@ function Panel({ vault }: { vault: OpenVault }): VNode {
     const settings = accountsOf(prefsOf(app).value.peek(), id).find(
       (known) => known.email === email,
     )?.settings;
-    if (await openDialog(rulesDialog, { vault, email, settings })) startImport(vault, email);
+    if (await openDialog(rulesDialog, { vault, email, settings })) void startImport(vault, email);
   };
   return (
     <div class={styles.panel}>

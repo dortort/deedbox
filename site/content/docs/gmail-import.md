@@ -45,7 +45,7 @@ If you change the rules, Deedbox looks through the whole time again. It does not
 
 Deedbox has no server, so it can look for mail only while you have it open. Google also ends the access to your mailbox after an hour, or when you close or reload Deedbox. The next import therefore begins with a click: on **Import from** and your address on Home, or on **Reconnect and import** in **Settings**. Deedbox never opens Google's window by itself.
 
-The first import can take several minutes. You can go on working. If you close Deedbox or the connection breaks, the next import goes on where this one ended.
+The first import can take several minutes. You can go on working. Home shows how far it is, and then what came of it. If you close Deedbox or the connection breaks, the next import goes on where this one ended.
 
 Under **What it found**, **Settings** lists up to 50 mails of the last import and what came of each file:
 

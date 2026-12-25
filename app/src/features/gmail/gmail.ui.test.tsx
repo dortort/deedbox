@@ -5,13 +5,14 @@ import { expectAccessible, mount } from '../../../test/ui.tsx';
 import { AppContext } from '../../app.ts';
 import type { App } from '../../app.ts';
 import { SignInError } from '../../core/errors.ts';
-import type { Progress } from '../../gmail/import.ts';
+import { progress } from '../../gmail/progress.ts';
 import { closeDialogs, DialogHost } from '../../shell/dialogs.tsx';
+import { ToastHost } from '../../shell/toasts.tsx';
 import type { Editor } from '../../sync/docs.ts';
 import type { GmailRun, GmailSettings, PrefsDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import HomeCard from './HomeCard.tsx';
-import { putAway } from './offered.ts';
+import { isDue, putAway } from './offered.ts';
 import SettingsPanel from './SettingsPanel.tsx';
 
 const EMAIL = 'sam@gmail.com';
@@ -19,22 +20,19 @@ const mocks = vi.hoisted(() => ({
   connect: vi.fn<(app: unknown, email?: string) => Promise<string>>(),
   importMail: vi.fn(async () => {}),
 }));
-const { mailboxes, progress } = vi.hoisted(() => ({
+const { mailboxes } = vi.hoisted(() => ({
   mailboxes: { current: null as unknown as { value: readonly string[] } },
-  progress: { current: null as unknown as { value: unknown } },
 }));
 vi.mock('../../google/gmailSessions.ts', () => {
   mailboxes.current = signal<readonly string[]>([]);
   return {
     connectGmail: mocks.connect,
+    endGmailSession: () => (mailboxes.current.value = []),
     gmailToken: (_: unknown, email: string) =>
       mailboxes.current.value.includes(email) ? 'token' : null,
   };
 });
-vi.mock('../../gmail/import.ts', () => {
-  progress.current = signal<Progress | null>(null);
-  return { importMail: mocks.importMail, progress: progress.current };
-});
+vi.mock('../../gmail/import.ts', () => ({ importMail: mocks.importMail }));
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -48,7 +46,7 @@ beforeEach(() => {
 afterEach(() => {
   closeDialogs();
   mailboxes.current.value = [];
-  progress.current.value = null;
+  progress.value = null;
   putAway.value = [];
   vi.restoreAllMocks();
   mocks.connect.mockReset();
@@ -119,7 +117,8 @@ function household(settings?: GmailSettings, run?: GmailRun) {
     model: { files: signal(new Map([['f1', {}]])) },
   } as unknown as OpenVault;
   (app.vault as { value: OpenVault | null }).value = vault;
-  return { app, state, vault, settings: () => doc.value.gmail?.[key]?.v };
+  const finish = (next: GmailRun) => change(['gmailRuns', key], next);
+  return { app, state, vault, finish, settings: () => doc.value.gmail?.[key]?.v };
 }
 
 const show = (app: App, content: preact.ComponentChild) =>
@@ -127,6 +126,7 @@ const show = (app: App, content: preact.ComponentChild) =>
     <AppContext.Provider value={app}>
       {content}
       <DialogHost />
+      <ToastHost />
     </AppContext.Provider>,
   );
 const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -184,7 +184,7 @@ it('keeps nothing when the rules are cancelled, and says why connecting failed',
 it('shows how the last import went and what came of each mail', async () => {
   const { app, vault } = household(SETTINGS, RUN);
   show(app, <SettingsPanel vault={vault} />);
-  const status = page.getByRole('status');
+  const status = page.getByRole('region', { name: EMAIL }).getByRole('status');
   await expect.element(status).toHaveTextContent('Last import: 2 hours ago. 1 document was added.');
   await expect
     .element(page.getByText('Mail from 1 sender on your list, of the last year.'))
@@ -196,9 +196,9 @@ it('shows how the last import went and what came of each mail', async () => {
   await expect.element(page.getByText('Not a real PDF')).toBeVisible();
   await expectAccessible();
 
-  progress.current.value = { vaultId: 'v1', email: EMAIL, done: 3, total: 9 };
+  progress.value = { vaultId: 'v1', email: EMAIL, done: 3, total: 9 };
   await expect.element(page.getByRole('progressbar')).toHaveAttribute('value', '3');
-  progress.current.value = { vaultId: 'other', email: EMAIL, done: 3, total: 9 };
+  progress.value = { vaultId: 'other', email: EMAIL, done: 3, total: 9 };
   await expect.element(status).toHaveTextContent('Last import: 2 hours ago. 1 document was added.');
 });
 
@@ -282,4 +282,44 @@ it('the card on Home imports with a click or goes away', async () => {
   expect(mocks.importMail).toHaveBeenCalledTimes(1);
   await userEvent.click(button('Not now'));
   expect(putAway.value).toEqual(['v1']);
+});
+
+/** As the screen shows it, only while it is due. */
+const Card = ({ vault }: { vault: OpenVault }) =>
+  isDue(vault) ? <HomeCard vault={vault} /> : <p>No card</p>;
+
+it.each<[string, Partial<GmailRun>, RegExp, string[]]>([
+  ['that nothing came', { mails: [] }, /: There were no new documents\.$/, []],
+  ['what came', {}, /: 1 document was added\.$/, ['Go to the Inbox']],
+  [
+    'why it stopped',
+    { stopped: 'offline', left: 3, mails: [] },
+    /: The connection was lost during the last import\. 3 mails are left\.$/,
+    ['Settings'],
+  ],
+])('the card stays while it imports, and Home then says %s', async (_, change, result, next) => {
+  const { app, finish, vault } = household(SETTINGS);
+  let end = () => {};
+  mocks.importMail.mockImplementationOnce(() => new Promise((resolve) => (end = resolve)));
+  show(app, <Card vault={vault} />);
+  const pressed = button(`Import from ${EMAIL}`);
+  await userEvent.click(pressed);
+  progress.value = { vaultId: 'v1', email: EMAIL, done: 0, total: null };
+  await expect.element(page.getByText(`Looking for mail in ${EMAIL}`)).toBeVisible();
+  await expect.element(pressed).toHaveFocus();
+  progress.value = { vaultId: 'v1', email: EMAIL, done: 3, total: 9 };
+  await expect.element(page.getByRole('progressbar')).toHaveAttribute('value', '3');
+  await expect.element(button('Not now')).not.toBeInTheDocument();
+  await expectAccessible();
+
+  finish({ ...RUN, ...change });
+  progress.value = null;
+  end();
+  await expect.element(page.getByText('No card')).toBeVisible();
+  const told = page.getByText(result);
+  await expect.element(told).toBeVisible();
+  const leads = page
+    .elementLocator(told.element().parentElement!)
+    .getByRole('button', { name: /^(Go to the Inbox|Settings)$/ });
+  expect(leads.elements().map((one) => one.textContent)).toEqual(next);
 });

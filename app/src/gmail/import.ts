@@ -1,5 +1,3 @@
-import { signal } from '@preact/signals';
-import type { ReadonlySignal } from '@preact/signals';
 import type { Bytes } from '../core/crypto.ts';
 import { b64url } from '../core/crypto.ts';
 import { createGmail } from '../google/gmail.ts';
@@ -14,6 +12,7 @@ import { findDuplicate, uploadTo } from '../vault/ops/files.ts';
 import { prefsOf } from '../vault/privateStore.ts';
 import { headerOf, isWanted } from './match.ts';
 import { isPdf, nameOf, pdfParts } from './parts.ts';
+import { progress } from './progress.ts';
 import { searchFor } from './query.ts';
 import { accountsOf, aliasOf, periodOf, saveRun } from './rules.ts';
 import type { GmailAccount } from './rules.ts';
@@ -25,18 +24,6 @@ const AT_ONCE = 4;
 const SAVE_EVERY = 10;
 /** As many mails are kept to be shown. */
 const SHOWN = 50;
-
-export interface Progress {
-  vaultId: string;
-  email: string;
-  done: number;
-  /** Null until Gmail has said how many there are. */
-  total: number | null;
-}
-
-const current = signal<Progress | null>(null);
-/** What this tab is importing. */
-export const progress: ReadonlySignal<Progress | null> = current;
 
 const messageTag = (id: string, { partId }: { partId: string }) => `${id}:${partId}`;
 
@@ -165,7 +152,7 @@ async function importAccount(
   const seenTo = last?.version === version ? last.seenTo : null;
   const run: GmailRun = { version, seenTo, at: '', left: 0, stopped: null, mails: [] };
   const show = (done: number, total: number | null) => {
-    current.value = { vaultId: v.id, email, done, total };
+    progress.value = { vaultId: v.id, email, done, total };
   };
   const save = (stopped: GmailRun['stopped'] = null) => {
     const at = new Date(app.clock.now()).toISOString();
@@ -200,7 +187,7 @@ async function importAccount(
     await save(reason);
   } finally {
     ended.abort();
-    current.value = null;
+    progress.value = null;
   }
 }
 
