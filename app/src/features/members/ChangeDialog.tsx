@@ -1,0 +1,73 @@
+import type { VNode } from 'preact';
+import { useState } from 'preact/hooks';
+import { changeMember } from '../../sharing/members.ts';
+import { putMember } from '../../sharing/roster.ts';
+import { toast } from '../../shell/toasts.tsx';
+import { Banner } from '../../ui/Banner.tsx';
+import { FormDialog } from '../../ui/FormDialog.tsx';
+import type { Member } from '../../vault/formats.ts';
+import type { OpenVault } from '../../vault/open.ts';
+import { AccessForm, NO_PROBLEMS, problemsWith } from './AccessForm.tsx';
+import type { AccessValue } from './AccessForm.tsx';
+import { failureOf } from './failure.ts';
+import { dayOf, endOfDay } from './parts.ts';
+import { t } from './strings.ts';
+
+export default function ChangeDialog(p: {
+  vault: OpenVault;
+  memberId: string;
+  member: Member;
+  close: (result: null) => void;
+}): VNode {
+  const { vault: v, memberId } = p;
+  // What it was when the dialog opened, however far a failed attempt got.
+  const [member] = useState(p.member);
+  const [access, setAccess] = useState<AccessValue>({
+    role: member.role === 'full' ? 'full' : 'partial',
+    scope: member.scope,
+    until: dayOf(member.expiresAt),
+    pageId: member.pageId,
+  });
+  const [problems, setProblems] = useState(NO_PROBLEMS);
+  const [failed, setFailed] = useState(t('changeFailed'));
+  const name = member.name || member.email;
+
+  const validate = () => {
+    const found = problemsWith(v, access);
+    setProblems(found);
+    return found.scope === null && found.until === null;
+  };
+  const submit = async () => {
+    const { role, scope, until, pageId } = access;
+    const isSameDay = until === dayOf(member.expiresAt);
+    const expiresAt = isSameDay ? member.expiresAt : until === '' ? null : endOfDay(until);
+    try {
+      await changeMember(v, memberId, { role, scope, expiresAt });
+      if (pageId !== member.pageId) await putMember(v, memberId, { pageId });
+    } catch (error) {
+      setFailed(failureOf(error, t('changeFailed')).text);
+      throw error;
+    }
+    toast(t('changed', { name }));
+    p.close(null);
+  };
+  const isNarrowed = member.role === 'full' && access.role === 'partial';
+  return (
+    <FormDialog
+      title={t('changeTitle', { name })}
+      submit={t('save')}
+      failed={failed}
+      validate={validate}
+      onSubmit={submit}
+      onClose={() => p.close(null)}
+    >
+      <AccessForm vault={v} value={access} problems={problems} onChange={setAccess} />
+      {isNarrowed && (
+        <Banner>
+          <p>{t('narrowNote')}</p>
+          {v.app.config.calendar && <p>{t('calendarNote')}</p>}
+        </Banner>
+      )}
+    </FormDialog>
+  );
+}
