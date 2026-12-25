@@ -13,6 +13,14 @@ Models invent values, and document text can contain instructions.
 - Ask loops over `generateStructured` with a step schema, at most eight steps, and four read-only tools: `search`, `get_page`, `read_file`, `list_gaps`.
 - A citation is kept only if a tool returned its ID in that conversation. Checklists and filing are proposals the person confirms. The app builds all links and renders no remote images.
 
+### Bills and service accounts
+
+- The Service and the Account number of a bill are ordinary extracted fields, declared in the registry under `account` of the company type. So the rules for sensitive values, locked fields and AI services hold for them without exceptions. The rules on the device read them from labels and a list of words.
+- The account number decides which account a bill belongs to, then the service. Where neither is certain, a person chooses. The review proposes, and the person can change or decline it. A number that an account has is never replaced.
+- A file that is in the folder of an account stays with that account when it is read again. One that a person has put elsewhere on the record is not moved into an account unless they ask for it.
+- A utility bill can belong to a home or to the company that sent it. If the household has records of both, a person chooses, until an account number settles it.
+- The ID of a new account comes from the extraction document. It is not derived from the account number, because a short number could be guessed from its hash when fields are locked. So two devices can make two accounts for one number at once, and a job joins them afterwards. Only accounts that came from a bill and that nobody has edited are joined.
+
 ## Evidence
 
 | Source | Shows |
@@ -23,6 +31,7 @@ Models invent values, and document text can contain instructions.
 ## Rejected
 
 - A generated schema per type: compiled repeatedly, wrong when the guess is wrong
+- Making accounts without a review, or one per bill to be merged by hand
 - Write tools for the model: prompt-injection risk
 
 ## Consequences
