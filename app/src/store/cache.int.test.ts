@@ -153,7 +153,11 @@ it('stores no content in the clear', async () => {
   const dump = JSON.stringify(seen, show);
   expect(dump).toContain('"md5":"m"');
   expect(dump).not.toContain('secret');
-  expect(await db.get('session', 'key')).toMatchObject({ key: { extractable: false } });
+  expect(dump).not.toContain('ann@example.com');
+  expect(await db.get('session', 'key')).toMatchObject({
+    key: { extractable: false },
+    copy: { by: { extractable: false } },
+  });
 });
 
 it('under another key everything reads as absent, and the cursor goes too', async () => {

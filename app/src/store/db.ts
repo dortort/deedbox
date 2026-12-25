@@ -1,7 +1,7 @@
 import { openDB } from 'idb';
 import type { DBSchema, IDBPDatabase } from 'idb';
-import type { BlobMeta, Draft, Session } from './cache.ts';
-import type { KeyRecord } from './cacheKey.ts';
+import type { BlobMeta, Draft } from './cache.ts';
+import type { KeyRecord, LockRecord } from './cacheKey.ts';
 
 /** AES-256-GCM under the cache key. */
 export interface SealedRecord {
@@ -10,7 +10,7 @@ export interface SealedRecord {
 }
 
 interface CacheSchema extends DBSchema {
-  session: { key: 'last' | 'key'; value: Session | KeyRecord };
+  session: { key: 'last' | 'key' | 'lock'; value: SealedRecord | KeyRecord | LockRecord };
   items: { key: [vaultId: string, itemId: string]; value: SealedRecord };
   blobs: { key: string; value: BlobMeta & SealedRecord; indexes: { vaultId: string } };
   drafts: {
