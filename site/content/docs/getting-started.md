@@ -21,7 +21,7 @@ If nothing happens when you choose the button, your browser may have blocked Goo
 
 Choose a name, for example your family name, and then **Create household**. Deedbox makes a folder with that name in your Google Drive. Nobody else can see it.
 
-Were you invited to somebody else's household? Do not create one. Open the link in the invitation instead.
+Were you invited to somebody else's household? Do not create one. Open the link in the invitation instead. See [Joining a household](/docs/joining-a-household/).
 
 ## Add a first record
 

@@ -28,6 +28,10 @@ You can close the page at any time. Open the same link again, on any device, and
 
 You can also choose **Open the household now** and work with what you have picked so far. A notice at the top reminds you of the rest.
 
+## Your own household and this one
+
+A household you join does not replace your own. **Switch household** in the menu with your name lists both. You can also leave again. See [Households and shared drives](/docs/households-and-shared-drives/).
+
 ## When somebody adds a document
 
 When another member adds something, Deedbox says "1 item needs access" at the top. Choose **Give access**, tick it in Google's window and choose **Select**. The owner of the household sees the same notice for what you add.
