@@ -295,17 +295,21 @@ async function ensureDocuments(v: OpenVault, members: Record<string, Member>): P
   await Promise.all(missing.map(make));
 }
 
+/** Makes the activity files that these people do not have yet. */
+export async function ensureLogs(v: OpenVault, memberIds: readonly string[]): Promise<void> {
+  await v.feed.ingest(await findTagged(v, { kind: 'activity' }));
+  const logs = new Set(v.model.items('activity').map(({ name }) => name));
+  const missing = memberIds.map(activityName).filter((name) => !logs.has(name));
+  const ids = missing.length > 0 ? await v.app.drive.ids(missing.length) : [];
+  await Promise.all(missing.map((name, i) => makeDocument(v, activityItem(v, name, ids[i]), '')));
+}
+
 /**
  * The roster may have been made by a device that did not know these people. No invitation makes
  * their activity files, so that is done here.
  */
 async function ensureMembers(v: OpenVault, members: Record<string, Member>): Promise<void> {
-  await v.feed.ingest(await findTagged(v, { kind: 'activity' }));
-  const logs = new Set(v.model.items('activity').map(({ name }) => name));
-  const names = Object.keys(members).map(activityName);
-  const missing = names.filter((name) => !logs.has(name));
-  const ids = missing.length > 0 ? await v.app.drive.ids(missing.length) : [];
-  await Promise.all(missing.map((name, i) => makeDocument(v, activityItem(v, name, ids[i]), '')));
+  await ensureLogs(v, Object.keys(members));
   const access = v.model.items('access')[0]?.id ?? '';
   await saveDoc(v, { fileId: access }, (e) => {
     const known = v.docs.get<AccessDoc>(access)?.members ?? {};
