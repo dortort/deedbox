@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDevice } from '../../test/device.ts';
 import type { Device, DeviceOptions } from '../../test/device.ts';
 import type { Json } from '../core/json.ts';
-import { testClock, testLocks } from '../core/testing.ts';
+import { deferred, testClock, testLocks } from '../core/testing.ts';
 import type { NewItem } from '../google/drive.ts';
 import { createDocs } from './docs.ts';
 import { createFeed } from './feed.ts';
@@ -280,11 +280,13 @@ describe('log', () => {
   it('keeps what another device adds while the older half is archived', async () => {
     const laptop = await tab(ann);
     let isArchiving = false;
+    const held = deferred();
     const phone = await tab(ann, {
       async before(r) {
         if (!isArchiving || r.method !== 'POST') return;
         isArchiving = false;
         await createLog(laptop, options).append(event('late'));
+        held.resolve();
         await clock.sleep(11_000);
       },
     });
@@ -295,6 +297,7 @@ describe('log', () => {
     await phone.cache.apply(vault, { put: [], remove: [], events });
     isArchiving = true;
     const flushed = createLog(phone, options).flush();
+    await held.promise;
     await clock.advance(12_000);
     await flushed;
     const read = (file?: { content?: Uint8Array | null }) =>
