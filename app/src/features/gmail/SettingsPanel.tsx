@@ -11,9 +11,10 @@ import { prefsOf } from '../../vault/privateStore.ts';
 import { AccountSection } from './AccountSection.tsx';
 import styles from './gmail.module.css';
 import { rulesDialog, startImport, useConnect } from './importing.ts';
+import { canImport } from './offered.ts';
 
 function Panel({ vault }: { vault: OpenVault }): VNode {
-  const { app, editable, id } = vault;
+  const { app, id } = vault;
   const [isLoaded, setLoaded] = useState(false);
   useEffect(() => {
     // Another device may have added an account or imported from one.
@@ -59,7 +60,7 @@ function Panel({ vault }: { vault: OpenVault }): VNode {
           <Button
             variant={accounts.length === 0 ? 'primary' : 'secondary'}
             busy={busy}
-            disabled={!editable.value}
+            disabled={!canImport(vault)}
             onClick={() => void add()}
           >
             {accounts.length === 0 ? t('connect') : t('connectAnother')}

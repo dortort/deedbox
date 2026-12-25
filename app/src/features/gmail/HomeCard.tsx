@@ -18,12 +18,7 @@ export default function HomeCard({ vault }: SlotProps['home.card']): VNode {
       {problem && <p role="alert">{problem}</p>}
       <div class={styles.buttons}>
         {dueAccounts(vault).map(({ email }) => (
-          <Button
-            key={email}
-            busy={busy}
-            disabled={!vault.editable.value}
-            onClick={() => void go(email)}
-          >
+          <Button key={email} busy={busy} onClick={() => void go(email)}>
             {t('importNamed', { email })}
           </Button>
         ))}

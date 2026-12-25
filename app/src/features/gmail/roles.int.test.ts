@@ -73,6 +73,8 @@ it.each<[SeedRole, boolean]>([
   w.google.expireTokens(mailbox);
   expect(shown()).toEqual(settings);
   await w.clock.advance(61 * 60_000);
+  expect(shown()).toEqual(settings);
+  await app.auth.signIn('ann@example.com');
   expect(shown()).toEqual(['settings.section', 'home.card']);
 });
 
