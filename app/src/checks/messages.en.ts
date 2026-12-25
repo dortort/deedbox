@@ -26,6 +26,21 @@ export default {
   },
   dateTitle: 'Google’s clock',
   decision: 'Decision {number}',
+  driveChangesAbout:
+    'Asks you to pick a folder in a shared drive, puts a small file into it and looks for it in the list of changes of the drive. Clean up moves the file to the trash.',
+  driveChangesMissing: 'Google lists the changes of the shared drive, but not the new file.',
+  driveChangesRefused:
+    'Google does not tell Deedbox what changes in the shared drive. Deedbox looks through the files instead.',
+  driveChangesSeen: 'Google lists the new file among the changes of the shared drive.',
+  driveChangesTitle: 'Changes in a shared drive',
+  driveMembersAbout:
+    'Asks you to pick a folder in a shared drive, then makes this address a Content manager of the whole drive, without a message. Clean up removes it again. Use a test drive.',
+  driveMembersHidden: 'Google does not tell Deedbox who is in the shared drive.',
+  driveMembersKnown: 'This address is in the shared drive already. Use another one.',
+  driveMembersManager: 'The address became a Content manager of the shared drive.',
+  driveMembersOther: 'The address has another role in the shared drive than Deedbox asked for.',
+  driveMembersRefused: 'Google did not let Deedbox add this address to the shared drive.',
+  driveMembersTitle: 'Members of a shared drive',
   drivesAbout: 'Asks Drive whether this account may create shared drives.',
   drivesMissing: 'Google did not say whether this account may create shared drives.',
   drivesNo: 'Google says that this account may not create shared drives.',
@@ -81,6 +96,7 @@ export default {
   mailWaiting:
     'The calendar is ready. The first email should arrive in about a minute, the second around the start of tomorrow.',
   no: 'No',
+  notInDrive: 'That folder is not in a shared drive.',
   notRun: 'Not run',
   nothingPicked: 'Nothing was picked.',
   openLink: 'Continue in Google Drive',
