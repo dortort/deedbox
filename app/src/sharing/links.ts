@@ -312,9 +312,10 @@ async function unshare(v: OpenVault, copy: DriveItem, permissionId: string): Pro
   const [folderId = ''] = copy.parents ?? [];
   const [here, above] = await Promise.all([
     permissions.list(copy.id),
-    folderId ? permissions.list(folderId) : [],
+    // Somebody else's folder can be out of reach although the copy in it is not.
+    folderId ? unlessMissing(permissions.list(folderId)) : null,
   ]);
-  const inherited = new Set(above.map(({ id }) => id));
+  const inherited = new Set(above?.map(({ id }) => id));
   const given = here.filter(({ id }) => id === permissionId || !inherited.has(id));
   for (const { id, role } of given) {
     if (role === 'owner') continue;
