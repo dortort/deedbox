@@ -40,6 +40,17 @@ const NOBODY: Member = {
   enforcedBy: null,
 };
 
+/** Without a connection or a token the change waits on this device, like any other. */
+async function refresh({ app, feed }: OpenVault, fileId: string): Promise<void> {
+  const signedIn = app.auth.state.peek();
+  if (signedIn.status !== 'active' || signedIn.expiresAt <= app.clock.now()) return;
+  try {
+    await feed.ingest([fileId]);
+  } catch (error) {
+    if (!(error instanceof GoogleError && error.kind === 'offline')) throw error;
+  }
+}
+
 /** For a change that `putMember` cannot make, such as one of several people at once. */
 export async function editRoster(
   v: OpenVault,
@@ -48,6 +59,8 @@ export async function editRoster(
   if (v.model.items('access').length === 0) await completeVault(v);
   const [file] = v.model.items('access');
   if (!file) throw new GoogleError('no-access', 404, 'the household has no roster here');
+  // One person is one register, so writing what this device last saw would undo another's change.
+  await refresh(v, file.id);
   await v.docs.edit<AccessDoc>({ fileId: file.id }, (e, current) => change(e, membersOf(current)));
 }
 
@@ -60,6 +73,14 @@ export function putMember(v: OpenVault, memberId: string, patch: Partial<Member>
   return editRoster(v, (e, members) =>
     put(e, memberId, { ...NOBODY, invitedAt, ...members[memberId], ...patch }),
   );
+}
+
+/** Like `putMember`, but nothing happens when another device has just taken them off the roster. */
+export function patchMember(v: OpenVault, memberId: string, patch: Partial<Member>): Promise<void> {
+  return editRoster(v, (e, members) => {
+    const member = members[memberId];
+    if (member) put(e, memberId, { ...member, ...patch });
+  });
 }
 
 /** Takes somebody off the roster. What Drive lets them do is not touched. */
