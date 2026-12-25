@@ -11,7 +11,7 @@ import type { VaultRef } from '../open.ts';
 import { createVault } from '../open.ts';
 import type { OpenVault } from '../open.ts';
 import { trashFolder, uploadTo } from './files.ts';
-import { createPage } from './pages.ts';
+import { createPage, editPage } from './pages.ts';
 import {
   accountsOf,
   billsFolderOf,
@@ -69,6 +69,20 @@ describe('saveAccount', () => {
     expect(pageOf().doc.accountNumbers[ID]?.sensitive).toBe(true);
     expect(inside()).toEqual(['', 'Electricity', 'page.json']);
     expect(billsFolderOf(v, kent, account)).toMatchObject({ accountId: ID, name: 'Electricity' });
+  });
+
+  it('forgets which bill the account was made from once somebody edits it', async () => {
+    const [folderId = ''] = await v.app.drive.ids(1);
+    const made = { ...ENTRY, folderId, from: 'may' };
+    await editPage(v, kent, (e) => e.account(ID, made));
+    // The folder is made with the first bill, and somebody else may have trashed it.
+    await ensureBillsFolder(v, kent, ID);
+    await trashFolder(v, folderId);
+    await ensureBillsFolder(v, kent, ID);
+    expect(accountIn(pageOf()).folderId).not.toBe(folderId);
+    expect(accountIn(pageOf()).from).toBe('may');
+    await saveAccount(v, kent, ID, { ...ENTRY, notes: 'Paperless' });
+    expect(accountIn(pageOf())).not.toHaveProperty('from');
   });
 
   it('keeps the number that was not changed, and clears one that was emptied', async () => {

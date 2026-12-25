@@ -91,8 +91,8 @@ export async function ensureBillsFolder(
       }
     }
     const [folderId = ''] = await v.app.drive.ids(1);
-    const { name, notes, serviceType } = account;
-    const entry = { name, notes, serviceType, folderId };
+    const { from, name, notes, serviceType } = account;
+    const entry = { name, notes, serviceType, folderId, ...(from && { from }) };
     await editPage(v, pageId, (e) => e.account(accountId, entry));
     return make(folderId);
   });
