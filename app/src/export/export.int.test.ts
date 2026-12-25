@@ -20,6 +20,7 @@ import { createFolder, linkFile, uploadTo } from '../vault/ops/files.ts';
 import { editPage } from '../vault/ops/pages.ts';
 import type { AccessDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { prefsOf } from '../vault/privateStore.ts';
 import { readTags } from '../vault/tags.ts';
 import { exportHousehold } from './export.ts';
 import type { ExportOptions, ExportProgress } from './export.ts';
@@ -614,6 +615,11 @@ describe('an export ends as a whole', () => {
 
   async function untilOneIsOnItsWay(signal?: AbortSignal) {
     const v = await open();
+    // Opening goes on to read the preferences by itself, and that is no request of the export.
+    await vi.waitFor(
+      () => expect(prefsOf(v.app).value.value?.vaults?.[v.id]).toBeDefined(),
+      30_000,
+    );
     const slow = fileId(v, 'home', 'Policy.pdf');
     let isAsked = false;
     w.google.delay((r) => isDownload(slow)(r) && (isAsked = true), 1_000_000);
