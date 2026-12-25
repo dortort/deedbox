@@ -10,8 +10,9 @@ import { createVault, openVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { uploadTo } from '../vault/ops/files.ts';
 import { createPage } from '../vault/ops/pages.ts';
-import { createLink, linksOf } from './links.ts';
-import { listed } from './manifests.ts';
+import { checkDrift, endExpired } from './drift.ts';
+import { createLink, expireLinks, linksOf } from './links.ts';
+import { listed, missingGrants, missingOf, reconcileManifests } from './manifests.ts';
 import { changeMember, invite, removeMember } from './members.ts';
 import type { NewInvitation } from './members.ts';
 import { putMember, rosterOf } from './roster.ts';
@@ -222,6 +223,99 @@ describe('in My Drive', () => {
     expect(await all(bob)).toEqual(NONE);
     expect(await rights(bob, 'by-bob.pdf')).toBe('edit');
     expect(await rights(ann, 'by-bob.pdf')).toBe('edit');
+  });
+
+  const PARTS = {
+    full: { role: 'full' as const, scope: [], expiresAt: null },
+    partial: until(partial(scope('page', 'will', 'edit'))),
+  };
+  /** Bob on a device of his own, with what this person has not heard of yet. */
+  async function bobAt(role: 'full' | 'partial', o: Partial<NewInvitation> = {}) {
+    await invite(v, to(bob, { ...PARTS[role], ...o }));
+    await w.pickAll(bob);
+    return w.open(bob, { ...ref, role });
+  }
+  const upload = async (theirs: OpenVault) => {
+    const file = new File(['x'], 'by-bob.pdf', { type: 'application/pdf' });
+    const dest = { to: 'page', pageId: 'will' } as const;
+    const id = await uploadTo(theirs, dest, file, { source: 'upload' });
+    await reconcileManifests(theirs);
+    await theirs.docs.flush();
+    return id;
+  };
+
+  it.each([
+    ['full', 'removed'],
+    ['full', 'over'],
+    ['partial', 'removed'],
+    ['partial', 'over'],
+  ] as const)('still leads to what they added and nobody has picked: %s, %s', async (role, how) => {
+    const expiresAt = how === 'over' ? new Date(w.clock.now() + MINUTE).toISOString() : null;
+    const theirs = await bobAt(role, { expiresAt });
+    const fileId = await upload(theirs);
+    await v.feed.poll();
+    expect(missingOf(v, bob.permissionId)).toEqual([fileId]);
+    await w.clock.advance(2 * MINUTE);
+    if (how === 'over') await endExpired(v);
+    else await removeMember(v, bob.permissionId);
+    await v.docs.flush();
+    expect(await rights(bob, 'will.pdf')).toBe('none');
+
+    const later = await w.open(ann, ref);
+    expect(missingGrants(later).peek()).toEqual([fileId]);
+    // Neither of these forgets it.
+    await reconcileManifests(later);
+    await checkDrift(later);
+    expect(missingGrants(await w.open(ann, ref)).peek()).toEqual([fileId]);
+
+    w.google.grant(ann, [fileId]);
+    await later.feed.ingest([fileId]);
+    expect(later.model.files.peek().get(fileId)?.pageId).toBe('will');
+    await checkDrift(later);
+    expect(w.tree(`${HOME}/_system/access`)).toEqual([`${HOME}/_system/access`]);
+    expect(missingGrants(await w.open(ann, ref)).peek()).toEqual([]);
+  });
+
+  describe.each(['removed', 'narrowed'])('the links of somebody who was %s', (how) => {
+    const link = (by: OpenVault) =>
+      createLink(by, {
+        fileId: idOf('w2.pdf'),
+        recipient: null,
+        lasts: 'month',
+        locked: false,
+        message: () => '',
+      });
+    const end = () =>
+      how === 'removed'
+        ? removeMember(v, bob.permissionId)
+        : changeMember(v, bob.permissionId, PARTS.partial);
+    const eve = () => w.person('eve');
+
+    it('end with their access', async () => {
+      const { link: made } = await link(await bobAt('full'));
+      w.google.grant(ann, [made.copyFileId]);
+      await v.feed.poll();
+      await end();
+      expect(await w.canOpen(eve(), made.copyFileId)).toBe(false);
+      // The copy belongs to his account, and his app does not come back for it.
+      expect(linksOf(v)[0]?.[1].status).toBe('pendingDelete');
+      await expireLinks(v, new AbortController().signal);
+      expect(linksOf(v)[0]?.[1].status).toBe('ended');
+    });
+
+    it('stay on the list while nobody here can reach them, and end after that', async () => {
+      const { link: made } = await link(await bobAt('full'));
+      await v.feed.poll();
+      await end();
+      await v.docs.flush();
+      expect(await w.canOpen(eve(), made.copyFileId)).toBe(true);
+      const later = await w.open(ann, ref);
+      expect(missingGrants(later).peek()).toContain(made.copyFileId);
+      w.google.grant(ann, [made.copyFileId]);
+      await later.feed.ingest([made.copyFileId]);
+      await expireLinks(later, new AbortController().signal);
+      expect(await w.canOpen(eve(), made.copyFileId)).toBe(false);
+    });
   });
 
   it('sets, moves and drops the end, and says who enforces it', async () => {

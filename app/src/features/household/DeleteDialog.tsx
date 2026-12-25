@@ -4,12 +4,12 @@ import {
   CalendarStays,
   deleteHousehold,
   linksOutOfReach,
-  openLinks,
   ownedByOthers,
   peopleIn,
 } from '../../household/delete.ts';
 import type { DeleteStep } from '../../household/delete.ts';
 import { allowCalendar } from '../../reminders/calendar.ts';
+import { openLinks } from '../../sharing/links.ts';
 import { householdName } from '../../shell/households.ts';
 import type { Households } from '../../shell/households.ts';
 import { navigate } from '../../shell/router.ts';

@@ -6,10 +6,10 @@ import {
   CalendarStays,
   deleteHousehold,
   linksOutOfReach,
-  openLinks,
   ownedByOthers,
   peopleIn,
 } from '../../household/delete.ts';
+import { openLinks } from '../../sharing/links.ts';
 import type { Households } from '../../shell/households.ts';
 import type { Member, ShareLink } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -19,9 +19,12 @@ vi.mock(import('../../household/delete.ts'), async (actual) => ({
   ...(await actual()),
   deleteHousehold: vi.fn(),
   linksOutOfReach: vi.fn(),
-  openLinks: vi.fn(),
   ownedByOthers: vi.fn(),
   peopleIn: vi.fn(),
+}));
+vi.mock(import('../../sharing/links.ts'), async (actual) => ({
+  ...(await actual()),
+  openLinks: vi.fn(),
 }));
 
 beforeEach(() => {

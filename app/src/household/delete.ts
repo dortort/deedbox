@@ -1,9 +1,9 @@
 import type { App } from '../app.ts';
 import { householdsWithCalendar, removeCalendar } from '../reminders/calendar.ts';
-import { endLink, linksOf, linkState } from '../sharing/links.ts';
+import { endLink, openLinks } from '../sharing/links.ts';
 import { isPending, removeMember } from '../sharing/members.ts';
 import { isDenied, ownerOf } from '../sharing/members/access.ts';
-import { nowOf, rosterOf } from '../sharing/roster.ts';
+import { rosterOf } from '../sharing/roster.ts';
 import { isMissing } from '../sync/converge.ts';
 import type { Member, ShareLink } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
@@ -18,13 +18,6 @@ export type DeleteStep = 'links' | 'people' | 'calendar' | 'trash' | 'forget';
 /** Nothing could find the calendar once the household is gone, so it has to go first. */
 export class CalendarStays extends Error {
   override name = 'CalendarStays';
-}
-
-/** Links that somebody can still open. */
-export function openLinks(v: OpenVault): [string, ShareLink][] {
-  return linksOf(v).filter(
-    ([, link]) => !['ended', 'leftover'].includes(linkState(link, nowOf(v))),
-  );
 }
 
 /** The links of others whose copy this person cannot reach. Only who made one can end it. */

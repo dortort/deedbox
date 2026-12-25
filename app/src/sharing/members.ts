@@ -3,6 +3,7 @@ import { appAddress } from '../summary/document/address.ts';
 import { ensureLogs } from '../vault/bootstrap.ts';
 import type { Member } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { endLinksOf } from './links.ts';
 import {
   createManifest,
   endManifest,
@@ -239,6 +240,8 @@ export async function changeMember(v: OpenVault, memberId: string, to: Access): 
   const had: Known[] = [...recorded, ...planGrants(v, member)].filter(({ itemId }) => has(itemId));
   const { remove, change, add } = diffGrants(had, plan);
 
+  // Somebody who sees a part has no list of links with which they could end theirs.
+  if (member.role === 'full' && next.role === 'partial') await endLinksOf(v, memberId);
   for (const itemId of remove) await revoke(v, itemId, memberId);
   if (remove.length > 0 && next.role === 'partial') {
     const keep = plan.map(({ itemId }) => itemId);
@@ -288,6 +291,7 @@ export async function changeMember(v: OpenVault, memberId: string, to: Access): 
 }
 
 async function endAccess(v: OpenVault, memberId: string, member: Member): Promise<void> {
+  await endLinksOf(v, memberId);
   await revoke(v, homeOf(v), memberId);
   const { manifestId } = member;
   // The one to the list goes last: until then their app can still tell what happened.
