@@ -10,6 +10,7 @@ A link must be revocable without touching the original. Trashing a file does not
 
 - `files.copy` into `_system/links/<linkId>/`, with the permission on the copy: a named reader (with notification), or anyone with the link, not discoverable.
 - Revoke and expiry share one idempotent `endLink()`: delete the permission first, then `files.delete` the copy if allowed, else mark it `pendingDelete` for its owner.
+- When somebody is removed or loses full access, the links they have made end too. A copy that nobody else can open yet stays on the list of what needs access, and its link ends once access is given.
 - Named recipient is the default. A named link is refused for someone who already has access.
 - A passphrase link uploads a `.dbx` envelope: `DBX1`, salt, iterations, IV, AES-256-GCM with the 36-byte header as additional data; name and type inside. Cap 50 MB. The passphrase is generated, shown once and never stored.
 - Recipients open it at `/unlock/`, a static page with `connect-src 'none'` and no sign-in. Output is a download, never rendered.
