@@ -117,6 +117,7 @@ export default {
   replaceBody:
     'The new file takes the place of the old one and is read again. What you have entered in the record stays, and you choose what to change. Google Drive keeps the old scan for 30 days under Manage versions.',
   replaceConfirm: 'Replace',
+  replaceWithCamera: 'Scan with the camera',
   replaced: 'The scan is replaced.',
   replacing: 'Uploading the new scan…',
   review: 'Review',

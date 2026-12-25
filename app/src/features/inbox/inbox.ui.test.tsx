@@ -406,6 +406,18 @@ it('puts a new scan in the place of an old one', async () => {
   expect(vi.mocked(replaceScan).mock.calls[0]?.[2].name).toBe('Sharp.pdf');
 });
 
+it('leads to the camera for a new scan', async () => {
+  const at = household();
+  show(at, null);
+  const file = at.v.model.files.value.get('filed');
+  if (!file) throw new Error('no file');
+  void openDialog(() => import('./ReplaceDialog.tsx'), { vault: at.v, file });
+  await userEvent.click(button('Scan with the camera'));
+  expect(route.value.path).toBe('/scan');
+  expect(route.value.query.get('replace')).toBe('filed');
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+});
+
 it('turns suggestions off in Settings', async () => {
   const at = household();
   show(at, <SettingsPanel />);

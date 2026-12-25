@@ -5,6 +5,7 @@ import { formatBytes } from '../../i18n/format.ts';
 import { navigate } from '../../shell/router.ts';
 import { toast } from '../../shell/toasts.tsx';
 import { Banner } from '../../ui/Banner.tsx';
+import { Button } from '../../ui/Button.tsx';
 import { Dropzone } from '../../ui/Dropzone.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import { Progress } from '../../ui/Progress.tsx';
@@ -59,6 +60,17 @@ export default function ReplaceDialog(p: {
       <Dropzone label={t('chooseFile')} accept={ACCEPT} onFiles={choose}>
         {scan && <p>{t('chosenFile', { name: scan.name, size: formatBytes(scan.size) })}</p>}
       </Dropzone>
+      <p>
+        <Button
+          icon="camera"
+          onClick={() => {
+            close(null);
+            navigate(`/scan?${new URLSearchParams({ replace: file.id })}`);
+          }}
+        >
+          {t('replaceWithCamera')}
+        </Button>
+      </p>
       {problem && <Banner tone="danger">{problem}</Banner>}
       {sent !== null && <Progress label={t('replacing')} value={sent} max={scan?.size ?? 1} />}
     </FormDialog>
