@@ -338,7 +338,7 @@ test('keeps a form that is not saved yet out of sight until somebody unlocks @mo
   await expect(page.getByText('Your passkey opens what Deedbox keeps')).toBeVisible();
 });
 
-test('finishes a copy from Google Drive and a new scan before it closes', async ({
+test('finishes a copy from Google Drive, a new scan and an import before it closes', async ({
   advance,
   app,
   google,
@@ -393,4 +393,22 @@ test('finishes a copy from Google Drive and a new scan before it closes', async 
   await expect(closed).toBeVisible({ timeout: 20_000 });
   await unlock(page).click();
   await expect(app.heading).toHaveText('Read again: Passport.pdf');
+
+  await app.google(page.getByRole('button', { name: 'Reconnect' }));
+  await app.goto('/contacts/import');
+  const names = Array.from({ length: 6 }, (_, i) => `Contact ${i + 1}`);
+  const cards = names.map((name) => `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nEND:VCARD\n`);
+  await page.getByLabel('Choose vCard files').setInputFiles({
+    name: 'contacts.vcf',
+    mimeType: 'text/vcard',
+    buffer: Buffer.from(cards.join('')),
+  });
+  // Three at a time, so that half of them have not begun when it locks.
+  google.delay((r) => r.method === 'POST' && r.url.includes('/files'), 1000);
+  await page.getByRole('button', { name: 'Import 6 contacts' }).click();
+  await lockNow(me);
+  await expect(held).toBeVisible();
+  await expect(closed).toBeVisible({ timeout: 20_000 });
+  const folders = [...google.files.values()].map(({ name }) => name);
+  expect(names.filter((name) => !folders.includes(name))).toEqual([]);
 });
