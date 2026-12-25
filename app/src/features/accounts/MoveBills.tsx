@@ -5,8 +5,8 @@ import { FormDialog } from '../../ui/FormDialog.tsx';
 import { Banner } from '../../ui/Banner.tsx';
 import type { Page } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
-import { looseFiles, moveBills } from './accounts.ts';
-import type { Account } from './accounts.ts';
+import { looseFiles, moveBills } from '../../vault/ops/accounts.ts';
+import type { Account } from '../../vault/ops/accounts.ts';
 import { t } from './strings.ts';
 
 export default function MoveBills(p: {

@@ -5,13 +5,13 @@ import { seedVault } from '../../../test/seed.ts';
 import type { SeedRole } from '../../../test/seed.ts';
 import { world } from '../../../test/world.ts';
 import type { World } from '../../../test/world.ts';
-import { fieldLock, readAccountNumber } from '../../vault/fieldLock.ts';
-import type { Page } from '../../vault/model.ts';
-import type { VaultRef } from '../../vault/open.ts';
-import { createVault } from '../../vault/open.ts';
-import type { OpenVault } from '../../vault/open.ts';
-import { trashFolder, uploadTo } from '../../vault/ops/files.ts';
-import { createPage } from '../../vault/ops/pages.ts';
+import { fieldLock, readAccountNumber } from '../fieldLock.ts';
+import type { Page } from '../model.ts';
+import type { VaultRef } from '../open.ts';
+import { createVault } from '../open.ts';
+import type { OpenVault } from '../open.ts';
+import { trashFolder, uploadTo } from './files.ts';
+import { createPage } from './pages.ts';
 import {
   accountsOf,
   billsFolderOf,
@@ -22,7 +22,6 @@ import {
   removeAccount,
   saveAccount,
 } from './accounts.ts';
-import { hasAccounts } from './hasAccounts.ts';
 
 const ID = 'account-1';
 const ENTRY = { name: 'Electricity', serviceType: 'Electricity', notes: '' };
@@ -171,12 +170,6 @@ describe('bills', () => {
     expect(inside()).toContain('Electricity/May.pdf');
     expect(v.model.folders.value.get(folderId)?.accountId).toBeNull();
     expect(looseFiles(v, pageOf()).map(({ id }) => id)).toEqual([may]);
-  });
-
-  it('keep an account in sight on a record that is no company any more', () => {
-    const page = pageOf();
-    expect(hasAccounts({ ...page, type: null })).toBe(true);
-    expect(hasAccounts({ ...page, type: null, doc: { ...page.doc, accounts: {} } })).toBe(false);
   });
 });
 

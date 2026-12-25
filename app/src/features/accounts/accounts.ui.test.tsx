@@ -8,7 +8,7 @@ import { ToastHost } from '../../shell/toasts.tsx';
 import { Card } from '../../ui/Card.tsx';
 import { fieldLock, readAccountNumber, requestUnlock } from '../../vault/fieldLock.ts';
 import { createPage } from '../../vault/ops/pages.ts';
-import { accountsOf, saveAccount } from './accounts.ts';
+import { accountsOf, saveAccount } from '../../vault/ops/accounts.ts';
 import AccountsPanel from './AccountsPanel.tsx';
 
 let v: Awaited<ReturnType<typeof memoryVault>>;

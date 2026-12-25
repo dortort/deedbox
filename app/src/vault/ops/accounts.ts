@@ -1,11 +1,11 @@
 import { GoogleError } from '../../google/http.ts';
 import { isMissing } from '../../sync/converge.ts';
 import { live } from '../../sync/registers.ts';
-import type { ServiceAccount } from '../../vault/formats.ts';
-import type { Page, VaultFile, VaultFolder } from '../../vault/model.ts';
-import type { OpenVault } from '../../vault/open.ts';
-import { createFolder, moveFile, renameFolder } from '../../vault/ops/files.ts';
-import { editPage } from '../../vault/ops/pages.ts';
+import type { ServiceAccount } from '../formats.ts';
+import type { Page, VaultFile, VaultFolder } from '../model.ts';
+import type { OpenVault } from '../open.ts';
+import { createFolder, moveFile, renameFolder } from './files.ts';
+import { editPage } from './pages.ts';
 
 export interface Account extends ServiceAccount {
   id: string;
