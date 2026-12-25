@@ -338,9 +338,9 @@ test('keeps a form that is not saved yet out of sight until somebody unlocks @mo
   await expect(page.getByText('Your passkey opens what Deedbox keeps')).toBeVisible();
 });
 
-test('finishes a copy from Google Drive, a new scan and an import before it closes', async ({
-  advance,
+test('finishes a new scan, a copy from Google Drive and an import before it closes', async ({
   app,
+  context,
   google,
   load,
   me,
@@ -361,22 +361,16 @@ test('finishes a copy from Google Drive, a new scan and an import before it clos
   const copies = () =>
     [...google.files.values()].filter(({ appProperties }) => appProperties?.['vf.src'] === 'drive');
   await fitReader(page, { secret: true });
+  // Open already, so it can lock while a dialog covers the menu here.
+  await app.goto('/settings');
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(section(other)).toBeVisible();
   await turnOn(me);
   await expect(section(page).getByText('App lock is on.')).toBeVisible();
   const held = page.getByText('Something is still being saved, sent or exported.');
   const closed = page.getByText('Your passkey opens what Deedbox keeps');
 
-  google.delay((r) => r.url.includes('/copy'), 2000);
-  await app.goto('/add');
-  const open = page.getByRole('button', { name: 'Choose files in Google Drive' });
-  await pick(page, open, (name) => name.includes('Scan '));
-  await lockNow(me);
-  await expect(held).toBeVisible();
-  await expect(closed).toBeVisible({ timeout: 20_000 });
-  expect(copies()).toHaveLength(2);
-
-  await unlock(page).click();
-  await app.google(page.getByRole('button', { name: 'Reconnect' }));
   await app.goto('/files');
   await page.getByRole('button', { name: 'Actions for Passport.txt' }).click();
   await page.getByRole('menuitem', { name: 'Replace scan…' }).click();
@@ -388,12 +382,24 @@ test('finishes a copy from Google Drive, a new scan and an import before it clos
   });
   google.delay((r) => r.method === 'PATCH' && r.url.includes('/upload/'), 3000);
   await dialog.getByRole('button', { name: 'Replace' }).click();
-  await advance(6 * MINUTE);
+  // Putting the clock forward instead would run out the time that the upload has.
+  await section(other).getByRole('button', { name: 'Lock now' }).click();
   await expect(locked(page)).toBeVisible();
   await expect(closed).toBeVisible({ timeout: 20_000 });
   await unlock(page).click();
   await expect(app.heading).toHaveText('Read again: Passport.pdf');
 
+  await app.google(page.getByRole('button', { name: 'Reconnect' }));
+  google.delay((r) => r.url.includes('/copy'), 2000);
+  await app.goto('/add');
+  const open = page.getByRole('button', { name: 'Choose files in Google Drive' });
+  await pick(page, open, (name) => name.includes('Scan '));
+  await lockNow(me);
+  await expect(held).toBeVisible();
+  await expect(closed).toBeVisible({ timeout: 20_000 });
+  expect(copies()).toHaveLength(2);
+
+  await unlock(page).click();
   await app.google(page.getByRole('button', { name: 'Reconnect' }));
   await app.goto('/contacts/import');
   const names = Array.from({ length: 6 }, (_, i) => `Contact ${i + 1}`);
