@@ -40,7 +40,7 @@ After an hour Google ends your session. You can keep reading. **Reconnect** star
 
 **Settings** shows under **On this device** how many documents are kept and how much space they take. After you have saved something, Deedbox asks your browser not to delete this data by itself. Firefox shows you a question; other browsers decide on their own. If yours has not agreed, use **Ask the browser to keep it**.
 
-The copies on your device are encrypted, but anybody who can use your unlocked browser can open them as you can. Signing out removes them, and with them the pages of a [scan](/docs/scanning/) that you have not finished.
+The copies on your device are encrypted, but anybody who can use your unlocked browser can open them as you can, unless you turn on [App lock](/docs/app-lock/). Signing out removes them, and with them the pages of a [scan](/docs/scanning/) that you have not finished.
 
 ## Updates
 
