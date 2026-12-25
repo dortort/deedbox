@@ -89,7 +89,7 @@ function setup(o: { members?: Record<string, Member>; driveId?: string; canShare
         capabilities: can,
         appProperties: writeTags({ vault: VAULT, ...tags }),
         ...rest,
-      } as DriveItem,
+      },
       ...(doc && { doc: doc as never }),
     });
   put(VAULT, { kind: 'vault' }, { capabilities: { ...can, canShare: o.canShare ?? true } });

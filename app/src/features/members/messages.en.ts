@@ -3,9 +3,9 @@ import type { Messages } from '../../i18n/messages.ts';
 export default {
   accept: 'Accept',
   accepted: 'Accepted.',
-  acceptFull: 'Accept lists them here with full access.',
-  acceptOnly: 'Accept leaves it as it is and stops mentioning it.',
-  acceptPartial: 'Accept lists them here with access to this part.',
+  acceptFull: '“Accept” lists them here with full access.',
+  acceptOnly: '“Accept” leaves it as it is and stops mentioning it.',
+  acceptPartial: '“Accept” lists them here with access to this part.',
   access: 'Access',
   accessTo: 'Access to {name}',
   add1: 'Open the shared drive in Google Drive and choose “Manage members”.',
