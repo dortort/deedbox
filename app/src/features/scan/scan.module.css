@@ -1,5 +1,6 @@
 .screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   max-width: 46rem;
 }
@@ -49,6 +50,7 @@
 
 .pages {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -103,6 +105,21 @@
 
 .sending:focus {
   outline: none;
+}
+
+@media (width < 480px) {
+  .row {
+    gap: var(--space-2);
+  }
+
+  .thumb {
+    width: 4.5rem;
+    height: 6rem;
+  }
+
+  .thumb img {
+    max-height: 5.375rem;
+  }
 }
 
 /* Room for the handles of corners that lie on the border of the photo. */
@@ -177,6 +194,7 @@
   border-radius: var(--radius-full);
   background-color: #000000;
   background-repeat: no-repeat;
+  background-origin: border-box;
   box-shadow: var(--shadow);
   pointer-events: none;
 }
