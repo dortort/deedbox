@@ -196,6 +196,22 @@ describe('delete household', () => {
     expect(await app.cache.cursor(id)).toBeNull();
   });
 
+  it('takes the import from Gmail along, and leaves that of other households', async () => {
+    const { app, id } = await home();
+    const saved = app.private.doc<PrefsDoc>('prefs.json');
+    await saved.edit((e) => {
+      for (const map of ['gmail', 'gmailRuns']) {
+        e.set([map, `${id}/sam@example.com`], { version: '1' });
+        e.set([map, 'other/sam@example.com'], { version: '1' });
+      }
+    });
+    await forgetHousehold(app, id);
+    for (const map of ['gmail', 'gmailRuns'] as const) {
+      const live = Object.entries(saved.value.value?.[map] ?? {}).filter(([, entry]) => entry.v);
+      expect(live.map(([key]) => key)).toEqual(['other/sam@example.com']);
+    }
+  });
+
   it('a second household and its cache stay', async () => {
     const { app, v } = await home();
     const other = await seedVault(w.google, sam, { name: 'Lake house' });

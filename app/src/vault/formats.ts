@@ -221,14 +221,45 @@ export interface PrefsDoc {
   recents?: Record<string, Register<{ vaultId: string; kind: 'page' | 'file' }>>;
   ui?: Record<string, Register>;
   calendars?: Record<string, Register<string>>;
+  /** By household and Gmail account, `<vault ID>/<address>`, because rules differ between homes. */
   gmail?: Record<string, Register<GmailSettings>>;
+  /** The same keys. Apart, so that an import on one device never undoes new rules from another. */
+  gmailRuns?: Record<string, Register<GmailRun>>;
 }
 
 export interface GmailSettings {
   lookBack:
     { mode: 'years'; years: 1 | 2 } | { mode: 'range'; from: string; to: string } | { mode: 'new' };
   list: { mode: 'allow' | 'block'; senders: string[] };
-  suffix: string | null;
-  seenTo: string | null;
+  /** What follows the plus sign in the email-in address. */
+  suffix: string;
+  /** Where 'new' begins. */
   since: string;
+  /** Another one with each change that calls for a second look at older mail. */
+  version: string;
+}
+
+/** How far the last import came, and what it found. */
+export interface GmailRun {
+  /** The rules it followed. With others, `seenTo` says nothing. */
+  version: string;
+  seenTo: { id: string; at: number } | null;
+  at: string;
+  /** Mails it did not get to. */
+  left: number;
+  /** Why it stopped before the end, if it could tell. */
+  stopped: 'expired' | 'refused' | 'offline' | 'busy' | 'full' | 'failed' | null;
+  mails: GmailMail[];
+}
+
+export interface GmailMail {
+  id: string;
+  from: string;
+  subject: string;
+  at: string;
+  files: {
+    name: string;
+    outcome: 'added' | 'known' | 'not-pdf' | 'unreadable';
+    fileId?: string;
+  }[];
 }
