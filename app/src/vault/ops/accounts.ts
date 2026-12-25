@@ -1,4 +1,3 @@
-import { GoogleError } from '../../google/http.ts';
 import { isMissing } from '../../sync/converge.ts';
 import { live } from '../../sync/registers.ts';
 import type { ServiceAccount } from '../formats.ts';
@@ -6,6 +5,7 @@ import type { Page, VaultFile, VaultFolder } from '../model.ts';
 import type { OpenVault } from '../open.ts';
 import { createFolder, moveFile, renameFolder } from './files.ts';
 import { editPage } from './pages.ts';
+import { noAccess, pageOf } from './record.ts';
 
 export interface Account extends ServiceAccount {
   id: string;
@@ -15,12 +15,6 @@ export function accountsOf(page: Page): Account[] {
   return Object.entries(live(page.doc.accounts))
     .flatMap(([id, { v }]) => (v ? [{ id, ...v }] : []))
     .toSorted((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
-}
-
-function pageOf(v: OpenVault, pageId: string): Page {
-  const page = v.model.pages.peek().get(pageId);
-  if (!page) throw new GoogleError('no-access', 404, 'page not found');
-  return page;
 }
 
 /** Two devices can each have made one, so the folder may know the account and not the reverse. */
@@ -77,7 +71,7 @@ export async function ensureBillsFolder(
 ): Promise<string> {
   const made = await v.app.locks.run(`account:${accountId}`, async () => {
     const account = accountsOf(pageOf(v, pageId)).find(({ id }) => id === accountId);
-    if (!account) throw new GoogleError('no-access', 404, 'account not found');
+    if (!account) throw noAccess('account not found');
     const known = billsFolderOf(v, pageId, account);
     if (known) return known.id;
 
