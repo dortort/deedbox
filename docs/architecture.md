@@ -133,7 +133,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, Share links 920. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -554,6 +554,8 @@ The ID of a record that an accept makes is derived from the ID of the extraction
 
 A member key is the `permissionId`. A legacy designee without a permission has the key `legacy:<uuid>`. When that person is later invited, the old key gets a tombstone and the same `Member`, with its `legacy` block, is written under the new one.
 
+Whoever has a `legacy` block is the designee, with or without access of their own. Only the owner names one, and there is one at a time; of two that were named at once, the longest known counts. Somebody who is in the roster already gets the block under their own key. Whoever changes a `Member` must keep the block, and whoever removes a member ends the arrangement with them.
+
 An overdue link (`status: 'active'`, `expiresAt` past) is shown in red.
 
 ### Activity (`application/x-ndjson`)
@@ -569,7 +571,7 @@ export interface ActivityEvent {
 }
 ```
 
-Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `inbox.accept` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. Not shown: `record.save`, when an edit was uploaded more than a minute after it was made, or when a device has derived a reminder, so that the history does not take the upload for a change made in Drive. Never stored, but derived for the screens: `outside.add` `outside.change` (not `drive.`, which `check-dist` takes for a scope). `inbox.accept` is written last and on top of the events of its steps: it names the file, the record, the items `created` for the record and the company, and in `data` the keys of the fields, the reminders, the connections and the `tier` of the suggestion. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. An event that several devices may finish and report gets a derived `id`, and readers count it once. So does one about a reminder that comes from a date, with whoever has set the date as `by`. The feature that owns an operation supplies its describer.
+Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.restore` `page.trash` `connection.add` `connection.remove` `folder.create` `file.upload` `file.file` `file.move` `file.rename` `file.trash` `inbox.accept` `reminder.create` `reminder.done` `reminder.remove` `letter.save` `member.invite` `member.change` `member.remove` `member.legacy` `link.create` `link.end` `summary.save` `vault.export` `vault.settings`. Private log only: `view`. Not shown: `record.save`, when an edit was uploaded more than a minute after it was made, or when a device has derived a reminder, so that the history does not take the upload for a change made in Drive. Never stored, but derived for the screens: `outside.add` `outside.change` (not `drive.`, which `check-dist` takes for a scope). `inbox.accept` is written last and on top of the events of its steps: it names the file, the record, the items `created` for the record and the company, and in `data` the keys of the fields, the reminders, the connections and the `tier` of the suggestion. `OpenVault.log` stamps each event at least 1 ms after the one before it and stores them one at a time, so the events of one tab keep the order in which they happened. An event that several devices may finish and report gets a derived `id`, and readers count it once. So does one about a reminder that comes from a date, with whoever has set the date as `by`. `member.legacy` has a `step` in `data`: `name`, `confirm`, `kit` or `remove`. The feature that owns an operation supplies its describer.
 
 `activity/merge.ts` derives a `outside.add` or `outside.change` from `createdTime`, `modifiedTime` and `lastModifyingUser` of a record or file when no event of the same person about it lies within two minutes. For a person with a log it waits five minutes, because their event may still be on its way. A partial member has no log, so all their changes show up like this. Google keeps only the last change of an item, so there is at most one for each.
 
@@ -991,7 +993,7 @@ export function savedSummary(v: OpenVault): VaultFile | null;          // state.
 
 `buildSummary` prints what this device can open. `saveSummary` always prints the sensitive values of a household with locked fields as "Locked", also while they are unlocked, because no plaintext of them may be in the vault. Without `sensitive`, copies in other texts go through the covers of `ask/cover.ts`.
 
-There is one saved summary: the oldest file with `vf.src` `summary` directly in the vault root. Saving again replaces its content, then sets `vf.hash`, the digest of the household's name, order, members, record documents and file list. A summary is out of date when `hashOf(sourceOf(v))` differs from the tag. A test in Node stubs `document` with a `baseURI`, because the links lead back to the address of the app.
+There is one saved summary: the oldest file with `vf.src` `summary` directly in the vault root. Saving again replaces its content, then sets `vf.hash`, the digest of the household's name, order, members without their `legacy` block, record documents and file list. A summary is out of date when `hashOf(sourceOf(v))` differs from the tag. A test in Node stubs `document` with a `baseURI`, because the links lead back to the address of the app.
 
 ### Export
 
@@ -1113,7 +1115,7 @@ placesOf(entries, ids): Place[];                           // links to the items
 canExpire(p, o: { isFolder: boolean; expiresAt: string; now: number }): boolean;    explainRefusal(error): string | null;
 grantWithExpiry(drive, itemId, p: NewPermission, expiresAt: string | null, now?: number): Promise<{ permission: Permission; enforcedBy: 'drive' | 'app' | null; emailFailed: boolean }>;
 // app/src/sharing/roster.ts
-putMember(v, memberId, patch: Partial<Member>): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;  rosterOf(v): Record<string, Member>;  dropMember(v, memberId): Promise<void>;
+putMember(v, memberId, patch: Partial<Member>): Promise<void>;  editRoster(v, change: (e: Editor, members) => void): Promise<void>;  rekeyMember(v, from: string, to: string): Promise<void>;  rosterOf(v): Record<string, Member>;  dropMember(v, memberId): Promise<void>;
 // app/src/sharing/members.ts
 invite(v, i: { email: string; role: 'full' | 'partial'; scope: ScopeItem[]; expiresAt: string | null; pageId: string | null }): Promise<{ joinUrl: string; emailFailed: boolean; manageUrl: string | null }>;
 changeMember(v, memberId, to: Pick<Member, 'role' | 'scope' | 'expiresAt'>): Promise<void>;  removeMember(v, memberId): Promise<{ stillOwns: string[] }>;
@@ -1172,6 +1174,18 @@ With the `drive` scope, `missingGrants` is always empty and `/join` opens the ho
 **Calendars of people who lost access.** Reminders live in each person's own calendar, so nobody else can remove them. At start, before any vault opens, the `calendar` feature checks each `prefs.calendars` entry. It does so again whenever a vault opens or closes. If the vault root is gone or this person's role is no longer full, a banner offers to delete that calendar. The dialogs for deleting a household and for removing or narrowing a member say that the other person's calendar mail stops when they next open Deedbox. Leave household calls `removeCalendar` before it drops the household from `prefs.json`, and stops when that fails.
 
 **Leaving.** Full and partial members leave from Settings. Drive goes on listing the household until the owner removes them, so `prefs.ui['left.<vaultId>']` marks it. `findVaults` returns it with `left: true`; the shell and the switcher do not offer it. Following the invitation link again removes the mark (`markReturned`), and so does opening the household on a device without a copy. The other devices of the person drop their copy at the next start, unless it is the household they opened last.
+
+### Legacy access
+
+```ts
+// app/src/legacy/designee.ts
+designeeOf(v): Designee | null;  hasAccess(designee): boolean;  reviewIsDue(v): boolean;  // from 12 months after `confirmedAt`
+nameDesignee(v, { name, email, pageId }): Promise<void>;  removeDesignee(v): Promise<void>;  agree(v, change): Promise<void>;
+// app/src/legacy/kit.ts
+makeKit(v, o: { sensitive: boolean; onProgress? }, signal?): Promise<Blob>;               // saves the Family summary first
+```
+
+Naming somebody changes the roster only: no permission, no invitation, no mail. Another address starts the arrangement anew, and another name or another wait makes the kit out of date (`kitPrintedAt` is null again). The kit is a download and is never saved to the household. When the designee has a record, each confirmation sets a yearly reminder on it, with an ID derived from the vault ID.
 
 ## 11. Security
 
