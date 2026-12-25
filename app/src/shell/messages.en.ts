@@ -1,13 +1,34 @@
 import type { Messages } from '../i18n/messages.ts';
 
 export default {
+  accessAnyone: 'Anyone with the link',
+  accessDomain: 'Everyone at {name}',
+  accessDrive:
+    'These people are in the shared drive. They will see everything in the household, passwords and account numbers too.',
+  accessFolder:
+    'These people can open the folder. They will see everything in the household, passwords and account numbers too.',
+  accessGroup: 'Everyone in the group {name}',
+  accessNobody: 'Only you have access at the moment.',
+  accessReads: 'Can only view',
+  accessReadsHelp:
+    'Somebody who can only view cannot add or change anything. You can make them a Content manager in Google Drive.',
+  accessSeveral:
+    'Deedbox cannot tell who is in a group or has a link, so they do not appear among the members of the household.',
+  accessTitle: 'Who can see it',
+  accessUnknown:
+    'Google does not tell Deedbox who has access. Look at the members in Google Drive before you go on. All of them will see everything in the household, passwords and account numbers too.',
   account: 'Account: {name}',
   addsMenu: 'Add Deedbox to Drive’s “New” and “Open with” menus',
   addsMenuWhy: 'So you can open your records from Google Drive.',
+  agreeAccess: 'Everyone with access may have full access to this household',
+  agreeNeeded: 'Confirm the points above first.',
+  agreeOnly: 'This shared drive is used only for Deedbox',
+  agreeOnlyHelp: 'Whoever joins the drive for something else could read your records.',
   back: 'Back',
   bootFailed: 'Deedbox could not start',
   bootFailedHelp:
     'Your browser may be blocking storage for this site, for example in a private window. Your documents in Google Drive are not affected.',
+  chooseFolder: 'Choose a folder',
   chooseHousehold: 'Choose a household',
   chooseHouseholdHelp: 'You have access to more than one.',
   continueWithGoogle: 'Continue with Google',
@@ -16,20 +37,30 @@ export default {
   createFailed: 'The household could not be created. Check your connection and try again.',
   createHelp:
     'Deedbox makes a folder with this name in your Google Drive and keeps everything inside it. Nobody else can see it until you invite them.',
+  createHelpDrive: 'Deedbox makes a folder with this name inside the folder you choose.',
   createHelpFolder:
     'Deedbox makes a folder with this name inside the folder you chose in Google Drive. Everyone who can open that folder can see it.',
   createTitle: 'Create your household',
   creating: 'Creating folders in your Google Drive',
   defaultName: '{name} household',
-  driveFull: 'Your Google Drive is full. Make room there or get more storage, and then try again.',
   didNotWork: 'That did not work. Try again.',
   documentTitle: '{title} · Deedbox',
+  driveFull: 'Your Google Drive is full. Make room there or get more storage, and then try again.',
   expired: 'Google has ended this session. You can keep reading. New changes wait on this device.',
   expiresSoon: 'Your Google session ends in a few minutes.',
   fileAccess: 'See and change files that Deedbox makes or you pick for it',
   fileAccessFull: 'See, change and delete all files in your Google Drive',
   fileAccessFullWhy: 'This copy of Deedbox was set up to work with your whole Drive.',
   fileAccessWhy: 'It cannot see anything else in your Drive.',
+  folderFailed: 'Deedbox could not open that folder. Try again.',
+  folderInMyDrive:
+    'That folder is not in a shared drive. Choose one that is, or keep the household in My Drive.',
+  folderIsHousehold:
+    'That folder already belongs to a household. Choose another one. To join that household, ask its owner for an invitation.',
+  folderNeeded: 'Choose a folder first.',
+  folderReadOnly:
+    'You can only view that folder. Ask a manager of the drive to make you a Content manager, or choose another one.',
+  folderTrashed: 'That folder is in the trash. Choose another one.',
   framed: 'Deedbox does not run inside another page.',
   framedOpen: 'Open Deedbox in its own tab',
   goHome: 'Go to Home',
@@ -43,6 +74,7 @@ export default {
   loadFailedHelp: 'Check your connection and reload the page.',
   loading: 'Loading',
   lookAgain: 'Look again',
+  lookingAtFolder: 'Looking at who can open the folder',
   mainNavigation: 'Main',
   missing: 'Household not found',
   missingHelp:
@@ -59,6 +91,8 @@ export default {
   openFailedHelp: 'Your documents are safe in Google Drive. Try again in a moment.',
   openFailedOffline: 'You are offline, and this household is not on this device yet.',
   opening: 'Opening your household',
+  openSharedDrives: 'Open shared drives',
+  otherFolder: 'Choose another folder',
   permissionsTitle: 'Google will ask you to let Deedbox:',
   popupBlocked:
     'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
@@ -73,8 +107,13 @@ export default {
   scopeMissing: 'Deedbox needs every permission on the list. Try again and leave all boxes ticked.',
   screenFailed: 'Something went wrong on this screen',
   screenFailedHelp: 'Your documents are safe in Google Drive. Reload the page to carry on.',
+  sharedDriveFull:
+    'This shared drive is full. Google limits how many files it can hold. Use another one, or keep the household in My Drive.',
+  sharedDriveRefused:
+    'Google did not allow this in the shared drive. Your organization may restrict apps, or you may no longer be a Content manager. Ask its administrator, or keep the household in My Drive.',
   signInCancelled: 'The Google window was closed before you finished.',
   signInFailed: 'Google did not complete the sign-in. Try again.',
+  signingIn: 'Waiting for Google',
   signInIntro:
     'Records and documents for your household, kept in your own Google Drive. There is no Deedbox server: this page talks to Google directly.',
   signInTitle: 'Your household’s records, in your own Drive',
@@ -86,12 +125,26 @@ export default {
       '{n} changes have not reached Google Drive yet. Signing out removes them from this device for good.',
   },
   signOutTitle: 'Sign out with unsaved changes?',
-  signingIn: 'Waiting for Google',
   skip: 'Skip to content',
+  stepDrive: 'Make a shared drive',
+  stepDriveHelp:
+    'In Google Drive, select New and give the drive a name. Then make a folder in it. If you have both already, go on.',
+  stepFolder: 'Choose the folder',
+  stepFolderHelp: 'Choose a folder in the shared drive. Deedbox can only see what you choose.',
+  stepFolderJoined:
+    'Choose a folder in a shared drive that you are a Content manager or Manager of. Deedbox can only see what you choose.',
   tryAgain: 'Try again',
   updateReady: 'A new version of Deedbox is ready.',
+  useMine: 'Keep it in My Drive instead',
   useOtherAccount: 'Use another account',
+  useOthersDrive: 'Use a shared drive someone else made',
   welcomeBack: 'Welcome back, {name}',
   welcomeBackHelp: 'Reconnect to Google to open your household.',
+  where: 'Where to keep it',
+  whereDrive: 'In a shared drive',
+  whereDriveHelp:
+    'The drive belongs to nobody in particular, so the records stay when somebody leaves. Everyone in it sees everything.',
+  whereMine: 'In My Drive',
+  whereMineHelp: 'The records belong to you. You decide who sees what.',
   wrongAccount: 'You chose another Google account. This household is open for {email}.',
 } as const satisfies Messages;
