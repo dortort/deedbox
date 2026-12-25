@@ -9,8 +9,10 @@ Status: accepted, 2026-12-24. Verification: **confirmed by documentation**.
 ## Decision
 
 - `VITE_GMAIL_IMPORT` defaults to `off`. The feature, scope string and CSP host are then absent from the bundle, and CI asserts that.
-- Query: `has:attachment filename:pdf after:<epoch seconds>` plus an OR group of senders and the plus-address. Wildcard domains are sent coarsely and matched exactly in the browser. Domain blocks apply only in the browser.
-- Identity is `messageId:partId`, then the checksum. Each Gmail account has its own token client. Concurrency 4, resumable.
+- Query: `has:attachment filename:pdf after:<epoch seconds>` plus an OR group of senders and the plus-address. Domains and Gmail addresses are sent coarsely and matched exactly in the browser. A list too long for a query is left out of it. Blocks apply only in the browser, because the coarse query would also drop mail that the list does not name.
+- Identity is `messageId:partId`, then the checksum. Each Gmail account has its own token client. Mails are read four at a time and filed one by one, from the oldest, so one cursor says what is done. The cursor belongs to a version of the rules: other rules start again, and the identities keep that from adding anything twice.
+- Files in the trash count as imported. Once Drive has deleted them for good, new rules can bring them back.
+- Rules, results and cursor belong to one person, one household and one account. Tokens live in the memory of one tab for an hour, and only a click opens Google's window.
 - Without the flag, email-in and scanners use Drive import through Picker.
 
 ## Evidence

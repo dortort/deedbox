@@ -41,7 +41,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `feature.ts`, `features.ts` | Registration contract; glob loader | M0 |
 | `core/` | `dates.ts`, `ids.ts`, `json.ts` (canonical JSON), `crypto.ts`, `locks.ts`, `limit.ts`, `errors.ts`, `online.ts` (what the browser says about its connection), `spawnWorker.ts`, `reusable.ts` (keeps a tool that is slow to start, and ends it when idle), `testing.ts` (test clock and locks); `dbx.ts` (M5), `idle.ts` (`onIdle(ms, fn)`: tells each time nobody has touched the page for that long, also after a sleep that held timers back; M6) | M0 |
 | `i18n/` | `t`, plural and Intl helpers, pseudo-locale | M0 |
-| `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts` (M6) | M0 |
+| `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts`, `gmailSessions.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
 | `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (the types of documents that a record has, and the expected ones it lacks), `rights.ts` (`canAddTo(v, category)`; `openPages(v)`, the records a person can add files to), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
@@ -61,6 +61,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `cover.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
 | `activity/` | `merge.ts` (derived entries, grouping), `reader.ts` (logs and their archives), `household.ts`, `views.ts` (private view history), `visits.ts` (follows what is opened), `names.ts` (the names an entry may show, none from Passwords) | M4 |
 | `reminders/` | `auto.ts` rules (M3), `schedule.ts` due dates, `open.ts` what a record still reminds of, `autoJob.ts` automatic reminders, Calendar mirror | M3, M4 |
+| `gmail/` | `match.ts` whose mail is wanted, `query.ts`, `parts.ts` PDFs of a mail, `rules.ts` accounts and email-in addresses, `import.ts`; the screens are `features/gmail/` | M6 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
 | `scan/` | `scanner.ts` (the worker that finds a page in a photo and straightens it), `assemble.ts` (one PDF of the pages), `draft.ts` (the pages of a household's unfinished scan) | M6 |
@@ -134,7 +135,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`. A partial member has no tabs; Home lists the files that were shared without their record instead.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Ways to add files (`add.source`): Import from Google Drive 300, Import contacts 900. Banners: Offline and Household gone 100, Calendar left 200, Access requests 300, Changed access 400, Files from another app 500, Uploads 900. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, Import from Gmail 420, On this device 500, Install 600, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Ways to add files (`add.source`): Import from Google Drive 300, Import contacts 900. Banners: Offline and Household gone 100, Calendar left 200, Access requests 300, Changed access 400, Files from another app 500, Uploads 900. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -253,7 +254,7 @@ export interface Auth {
 }
 ```
 
-`gis.ts` loads `https://accounts.google.com/gsi/client` once with `loadGis()` and exposes `requestToken({ scope, prompt, hint }): Promise<TokenResult>` and `revokeToken(token)`. `TokenResult` is `{ token, expiresIn, scopes }`. A sign-in that fails rejects with `SignInError`, whose `kind` is `popup-blocked`, `cancelled`, `scope-missing` or `failed`. Gmail accounts use it directly with their own client and `include_granted_scopes: false`. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise, or when the app-data files could not be deleted, the screen says it could not confirm and links to `myaccount.google.com/permissions`.
+`gis.ts` loads `https://accounts.google.com/gsi/client` once with `loadGis()` and exposes `requestToken({ scope, prompt, hint, only }): Promise<TokenResult>` and `revokeToken(token)`. `TokenResult` is `{ token, expiresIn, scopes }`. A sign-in that fails rejects with `SignInError`, whose `kind` is `popup-blocked`, `cancelled`, `scope-missing` or `failed`. Gmail accounts use it directly with their own client and `only: true`, which sends `include_granted_scopes: false`. `gmailSessions.ts` keeps their tokens by address, in the memory of the tab, and forgets them on a sign-out. Nothing renews them by itself. A renewal that returns another account is rejected with `AccountMismatch`. The library reports a successful revoke even when the request was blocked, so `disconnect` then calls `about.get` with the old token, at most three times over ten seconds. Only a 401 counts as revoked; otherwise, or when the app-data files could not be deleted, the screen says it could not confirm and links to `myaccount.google.com/permissions`.
 
 `drive.install` may be refused; the other two scopes may not. A sign-out holds for every tab of the browser, and `disconnect` and a sign-in with another account begin with one. Three things make sure that nothing of the person remains, whatever is under way:
 
@@ -585,7 +586,7 @@ Types: `page.create` `page.update` `page.type` `page.move` `page.archive` `page.
 
 | File | Shape |
 |---|---|
-| `prefs.json` | `{ schema, kind:'prefs', vaults: { [vaultId]: Register<{ name, role, lastOpenedAt }> }, recents: { [id]: Register<{ vaultId, kind:'page'\|'file' }> }, ui: { [key]: Register<Json> }, calendars: { [vaultId]: Register<string> }, gmail: { [email]: Register<GmailSettings> } }` |
+| `prefs.json` | `{ schema, kind:'prefs', vaults: { [vaultId]: Register<{ name, role, lastOpenedAt }> }, recents: { [id]: Register<{ vaultId, kind:'page'\|'file' }> }, ui: { [key]: Register<Json> }, calendars: { [vaultId]: Register<string> }, gmail: { [vaultId/email]: Register<GmailSettings> }, gmailRuns: { [vaultId/email]: Register<GmailRun> } }` |
 | `views.jsonl` | Activity format, type `view`, with the ID of the page or file but no title, and the household in `data.vault` |
 | `chat-<id>.json` | `{ schema, kind:'chat', vaultId: Register<string>, title: Register<string>, turns: { [key]: Register<{ role, text, citations: { kind:'page'\|'file', id, page }[], files: string[], checklist: { title, items, pageId? }\|null }> } }` |
 | `ai.json` | `{ schema, kind:'ai', provider: Register<string>, model: Register<string>, key: Register<string> }` |
@@ -1479,7 +1480,9 @@ export interface OutboxEntry { fileId: string; patch: Json; create?: NewItem; up
 export interface BlobMeta { vaultId: string; md5: string; size: number; usedAt: string; critical: boolean }
 export interface Locks { run<T>(name: string, fn: () => Promise<T>, o?: { ifAvailable?: boolean }): Promise<T | undefined> }
 export interface Found { kind: 'date' | 'iban' | 'vin' | 'mrz' | 'swift' | 'sortcode'; value: string; start: number; end: number; warning?: string }
-export interface GmailSettings { lookBack: { mode: 'years'; years: 1 | 2 } | { mode: 'range'; from: string; to: string } | { mode: 'new' }; list: { mode: 'allow' | 'block'; senders: string[] }; suffix: string | null; seenTo: string | null; since: string }
+export interface GmailSettings { lookBack: { mode: 'years'; years: 1 | 2 } | { mode: 'range'; from: string; to: string } | { mode: 'new' }; list: { mode: 'allow' | 'block'; senders: string[] }; suffix: string; since: string; version: string }
+export interface GmailRun { version: string; seenTo: { id: string; at: number } | null; at: string; left: number; stopped: 'expired' | 'refused' | 'offline' | 'busy' | 'full' | 'failed' | null; mails: GmailMail[] }
+export interface GmailMail { id: string; from: string; subject: string; at: string; files: { name: string; outcome: 'added' | 'known' | 'not-pdf' | 'unreadable'; fileId?: string }[] }
 ```
 
 | Module | Types above that it exports | Factory |
@@ -1496,7 +1499,7 @@ export interface GmailSettings { lookBack: { mode: 'years'; years: 1 | 2 } | { m
 | `vault/open.ts` | `VaultRef` | `openVault(app, ref)` |
 | `vault/model.ts` | `VaultFolder` | `createModel(items, vaultId, me)` |
 | `vault/privateStore.ts` | | `createPrivateStore(deps)` |
-| `vault/formats.ts` | `GmailSettings` | |
+| `vault/formats.ts` | `GmailSettings`, `GmailRun`, `GmailMail` | |
 | `registry/validators.ts` | `Found` | |
 
 `FakeUser` is `{ email, permissionId, workspace, canCreateDrives }`. Types not listed here are private to the module that exports them.
