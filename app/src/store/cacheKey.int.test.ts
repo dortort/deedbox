@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { randomBytes } from '../core/crypto.ts';
 import type { DriveItem } from '../google/drive.ts';
 import { openCache } from './cache.ts';
@@ -104,4 +104,40 @@ it('remembers when to lock, and forgets it with the sign-out', async () => {
   await cache.wipe();
   expect(await cache.lock.get()).toBeNull();
   await expect(cache.lock.turnOn(choices, null)).rejects.toMatchObject(SIGNED_OUT);
+});
+
+/** Runs while App lock wraps the key, which is between reading the records and writing them. */
+function meanwhile(run: () => Promise<unknown>): void {
+  const wrapKey = crypto.subtle.wrapKey.bind(crypto.subtle);
+  vi.spyOn(crypto.subtle, 'wrapKey').mockImplementationOnce(async (...given) => {
+    await run();
+    return wrapKey(...given);
+  });
+}
+
+it('changes nothing when another tab signs out or locks while the key is wrapped', async () => {
+  const name = freshName();
+  const secret = randomBytes(32);
+  const one = await filled(name);
+  const two = await openCache(name);
+
+  meanwhile(async () => {
+    await two.wipe();
+    await two.session.start({ account: { ...ANN, memberId: 'bob' }, vaultId: null });
+  });
+  await expect(one.lock.turnOn(choices, randomBytes(32))).rejects.toMatchObject(SIGNED_OUT);
+  expect(await stored(name)).toHaveProperty('key');
+  expect(await two.lock.get()).toBeNull();
+
+  meanwhile(() => two.lock.turnOn(choices, secret));
+  const other = { ...choices, credential: 'another' };
+  await expect(one.lock.turnOn(other, randomBytes(32))).rejects.toMatchObject(SIGNED_OUT);
+  expect(await one.lock.get()).toMatchObject({ credential: 'passkey' });
+
+  // Two tabs turn it off at once, and the first one has made another record already.
+  meanwhile(() => two.lock.turnOff(secret));
+  await expect(one.lock.turnOff(secret)).rejects.toMatchObject(SIGNED_OUT);
+  expect(await (await openCache(name)).session.get()).toMatchObject({
+    account: { memberId: 'bob' },
+  });
 });
