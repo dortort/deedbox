@@ -69,8 +69,13 @@ function show({ app }: Pick<ReturnType<typeof household>, 'app'>, address = '/sc
   );
 }
 
-const photo = async (url: string, name = 'IMG_1.jpg') =>
-  new File([await (await fetch(url)).blob()], name, { type: 'image/jpeg' });
+/** Smaller than from a phone, because how a page is made has its own tests. */
+async function photo(url: string, name = 'IMG_1.jpg'): Promise<File> {
+  const full = await createImageBitmap(await (await fetch(url)).blob());
+  const canvas = new OffscreenCanvas(full.width / 3, full.height / 3);
+  canvas.getContext('2d')?.drawImage(full, 0, 0, canvas.width, canvas.height);
+  return new File([await canvas.convertToBlob({ type: 'image/jpeg' })], name);
+}
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 const thumbs = () => [...document.querySelectorAll('[data-page]')];
 const library = () => page.getByLabelText(/^Choose (more )?photos$/);

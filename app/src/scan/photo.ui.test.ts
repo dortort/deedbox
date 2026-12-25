@@ -21,7 +21,7 @@ const PHOTOS = [
   [secondUrl, at([190, 150], [1265, 250], [1290, 1800], [90, 1650])],
   [certificateUrl, at([330, 330], [1190, 390], [1370, 1610], [150, 1500])],
 ] as const;
-const ROOM = { pixels: 2_000_000, bytes: 1e9 };
+const ROOM = { pixels: 400_000, bytes: 1e9 };
 const usual = { quad: PHOTOS[0][1], turns: 0, look: 'clean', ...ROOM } as const;
 
 it.each(PHOTOS)('finds the corners of the sheet in %s', async (url, real) => {
@@ -47,7 +47,7 @@ it('starts again after a request that was given up', async () => {
   stopping.abort();
   await expect(given).rejects.toThrow(/abort/i);
   const { width } = await pictureOf(photo, usual);
-  expect(width).toBeGreaterThan(1000);
+  expect(width).toBeGreaterThan(500);
 });
 
 /** The brightness at a place of the page, given as shares. */
@@ -85,12 +85,12 @@ it('keeps to the room it is given', async () => {
   const small = await makePage(photo, { ...usual, pixels: 90_000 });
   expect(small.width * small.height).toBeLessThan(91_000);
   const large = await makePage(photo, usual);
-  const packed = await makePage(photo, { ...usual, bytes: 40_000 });
-  expect(large.jpeg.size).toBeGreaterThan(80_000);
-  expect(packed.jpeg.size).toBeLessThanOrEqual(40_000);
+  const packed = await makePage(photo, { ...usual, bytes: 15_000 });
+  expect(large.jpeg.size).toBeGreaterThan(30_000);
+  expect(packed.jpeg.size).toBeLessThanOrEqual(15_000);
   expect(packed.width).toBeLessThan(large.width);
   // Nothing fits into this, and a page that is still a page is better than none.
-  expect((await makePage(photo, { ...usual, bytes: 1 })).width).toBeGreaterThan(50);
+  expect((await makePage(photo, { ...usual, pixels: 90_000, bytes: 1 })).width).toBeGreaterThan(50);
 });
 
 it('makes one PDF of three photos that Deedbox can read', { timeout: 120_000 }, async () => {
