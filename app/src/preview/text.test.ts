@@ -59,14 +59,34 @@ describe('readingOrder', () => {
   });
 
   it('comes to an end on a page of thousands of scattered letters', () => {
+    // Counted, because a clock also measures how busy the machine is. It takes 3 million looks, and
+    // would take over 100 million if the search for columns did not give up.
+    const most = 4_000_000;
+    let looks = 0;
     // As a chart or a map has them. Always the same, without looking like a grid.
-    const boxes = Array.from({ length: 16_000 }, (_, i) =>
-      box('x', (i * 7919) % 60_000, (i * 104_729) % 80_000, { item: i }),
-    );
-    const start = performance.now();
-    expect(readingOrder(boxes).flat()).toHaveLength(16_000);
-    expect(findQuote(boxes, 'xxx')).toHaveLength(3);
-    expect(performance.now() - start).toBeLessThan(3000);
+    class Letter implements TextBox {
+      item: number;
+      text = 'x';
+      left: number;
+      top: number;
+      bottom: number;
+      turns = 0;
+      isRightToLeft = false;
+      constructor(i: number) {
+        this.item = i;
+        this.left = (i * 7919) % 60_000;
+        this.top = (i % 100) * 20;
+        this.bottom = this.top + HEIGHT;
+      }
+      get right() {
+        looks += 1;
+        if (looks > most) throw new Error('the letters are looked at too often');
+        return this.left + 5;
+      }
+    }
+    const boxes = Array.from({ length: 8000 }, (_, i) => new Letter(i));
+    // A quote of the whole page goes through the reading order, and has a part for each letter.
+    expect(findQuote(boxes, 'x'.repeat(8000))).toHaveLength(8000);
   });
 
   it('reads a line of Hebrew from the right', () => {
