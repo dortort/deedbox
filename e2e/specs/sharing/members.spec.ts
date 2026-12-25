@@ -312,6 +312,10 @@ test('links and files of somebody who is removed are not lost @mobile', async ({
   expect(await visit()).toBe(200);
 
   await advance(31_000);
+  // The question counts the links when it opens, so this device has to know of it by then.
+  await app.goto('/links');
+  await expect(page.getByRole('main')).toContainText('Will.pdf');
+  await app.goto('/people');
   const actions = page.getByRole('button', { name: /^Actions for pat/ });
   await actions.click();
   await page.getByRole('menuitem', { name: 'Remove' }).click();
