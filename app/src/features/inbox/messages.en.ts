@@ -8,6 +8,7 @@ export default {
   acceptFailed: 'This could not be filed. Check your connection and try again.',
   accepted: '{name} is in {record}.',
   acceptedMany: { one: '{n} document filed.', other: '{n} documents filed.' },
+  acceptLocked: 'Unlock the locked details to file what you typed there.',
   acceptOne: 'File {name} as suggested',
   add: 'Add documents',
   addCompany: 'Add {name} to your contacts and connect it',
@@ -76,7 +77,9 @@ export default {
   keepLocked: 'Keep the value of the record, which is locked',
   keepSecret: 'Keep the value of the record',
   leftOut:
-    '{fields} left out, because the locked fields were locked when Deedbox read the document. Unlock them and read it again.',
+    '{fields}: left out, because your sensitive details were locked when Deedbox read the document. Unlock them and read it again.',
+  leftOutOpen:
+    '{fields}: left out, because your sensitive details were locked when Deedbox read the document. Read it again to fill this in.',
   missing: 'This document is not in the Inbox',
   missingHelp: 'It may have been filed or deleted.',
   move: 'Move',
@@ -124,6 +127,9 @@ export default {
   reviewOne: 'Review: {name}',
   reviewFiled: 'Read again: {name}',
   save: 'Save',
+  sealed: '{fields}: found in the document, but locked. Unlock to check and file this.',
+  sealedForGood:
+    '{fields}: found in the document, but locked with a key that this device does not have. Read it again.',
   selectAll: 'Select all',
   selectFirst: 'Select the first {n}',
   selectOne: 'Select {name}',
@@ -145,6 +151,7 @@ export default {
     'You turned filing suggestions off, so nobody has read this document. Choose where it belongs, or read it once.',
   tooLarge: 'This file is too large.',
   undo: 'Undo',
+  unlock: 'Unlock',
   undoFailed: 'This could not be undone completely. Look for the documents in Google Drive.',
   typeOther: 'Something else',
   unreadBroken: 'Could not be read',
