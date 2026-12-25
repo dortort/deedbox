@@ -1,7 +1,7 @@
 import { computed, effect, untracked } from '@preact/signals';
 import { h, render } from 'preact';
 import { createApp } from './app.ts';
-import type { App } from './app.ts';
+import type { App, Locks } from './app.ts';
 import { config } from './config.ts';
 import { createLocks } from './core/locks.ts';
 import { followConnection } from './core/online.ts';
@@ -9,7 +9,12 @@ import { features, startFeatures } from './features.ts';
 import { loadGis, requestToken, revokeToken } from './google/gis.ts';
 import { createPicker } from './google/picker.ts';
 import { xhrPut } from './google/upload.ts';
+import { appLock, openAppLock } from './lock/appLock.ts';
+import type { AppLock } from './lock/appLock.ts';
+import { LockScreen } from './lock/LockScreen.tsx';
+import { browserPasskeys } from './lock/passkeys.ts';
 import { browserClock } from './shell/clock.ts';
+import { closeDialogs } from './shell/dialogs.tsx';
 import { googleLibrary, loadGoogle } from './shell/google.ts';
 import { createHouseholds } from './shell/households.ts';
 import { pollWhileVisible } from './shell/polling.ts';
@@ -18,6 +23,7 @@ import { startRouter } from './shell/router.ts';
 import { Shell } from './shell/Shell.tsx';
 import { watchForUpdates } from './shell/updates.ts';
 import { openCache } from './store/cache.ts';
+import type { Cache } from './store/cache.ts';
 
 /** Features run from boot on, and start afresh when the person signs out. */
 function keepFeaturesRunning(app: App): void {
@@ -36,13 +42,42 @@ function keepFeaturesRunning(app: App): void {
   });
 }
 
+/** Every feature already asks the browser to warn somebody who would lose something by leaving. */
+function isBusy(): boolean {
+  return !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+}
+
+/** Resolves once this tab may read what is stored. */
+async function passLock(root: Element, cache: Cache, locks: Locks): Promise<AppLock> {
+  const passkeys = browserPasskeys(navigator.credentials, location.hostname);
+  const lock = await openAppLock({ cache, passkeys, isBusy, reload: () => location.reload() });
+  if (lock.state.peek() === 'open') return lock;
+  void import('./export/place.ts')
+    .then(({ clearCopies }) => clearCopies({ locks }))
+    .catch(() => {});
+  showLock(root, cache, lock);
+  await new Promise<void>((resolve) => {
+    effect(() => {
+      if (lock.state.value === 'open') resolve();
+    });
+  });
+  return lock;
+}
+
+function showLock(root: Element, cache: Cache, lock: AppLock): void {
+  render(h(LockScreen, { lock, incomingCount: () => cache.incomingCount() }), root);
+}
+
 export async function boot(root: Element): Promise<void> {
   const cache = await openCache();
+  const locks = createLocks(navigator.locks);
+  const lock = await passLock(root, cache, locks);
+  appLock.value = lock;
   const session = await cache.session.get();
   const app = createApp({
     config,
     clock: browserClock,
-    locks: createLocks(navigator.locks),
+    locks,
     cache,
     fetch: globalThis.fetch.bind(globalThis),
     put: xhrPut,
@@ -58,7 +93,19 @@ export async function boot(root: Element): Promise<void> {
   pollWhileVisible(app);
   const households = createHouseholds(app);
   keepFeaturesRunning(app);
-  render(h(Shell, { app, households }), root);
+  let isCovered = lock.record.peek() !== null;
+  const isOpen = computed(() => lock.state.value === 'open');
+  const cover = () => {
+    isCovered = true;
+    closeDialogs();
+    showLock(root, cache, lock);
+  };
+  effect(() => {
+    const show = isOpen.value
+      ? () => render(h(Shell, { app, households, ...(isCovered && { after: 'locked' }) }), root)
+      : cover;
+    untracked(show);
+  });
 
   void loadGoogle();
   addEventListener('online', () => {
