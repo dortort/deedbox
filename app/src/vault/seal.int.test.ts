@@ -27,6 +27,7 @@ import {
   sealValue,
 } from './fieldLock.ts';
 import { newCode } from './fieldLockCode.ts';
+import { newLocks, openKeys } from './fieldLockKeys.ts';
 import type { Secret } from './fieldLockKeys.ts';
 import {
   changeKey,
@@ -496,6 +497,143 @@ describe('values of others', () => {
 });
 
 describe('what cannot be undone', () => {
+  const markOf = (id: string) => vaultDoc().sealing?.[id];
+  /** As a device writes that has not heard of the lock. */
+  const plainly = (id: string, key: string, value: string, at = v) =>
+    at.docs.edit({ fileId: page(id, at).recordId }, (e) =>
+      e.set(['fields', key], value, { sensitive: true }),
+    );
+
+  it('deletes old versions only when what others were saving has arrived', async () => {
+    await setUp('partial-edit');
+    const partial = await w.open(bob, { ...ref, role: 'partial' });
+    const early: string[] = [];
+    let count = 0;
+    v = await openAs(ann, {
+      before({ method, url }) {
+        if (method !== 'DELETE' || !url.includes('/revisions/')) return;
+        count += 1;
+        const [, id = ''] = /files\/([^/]+)\/revisions/.exec(url) ?? [];
+        const markedAt = Date.parse(markOf(id)?.v ?? '');
+        if (!(w.clock.now() - markedAt >= 2 * MINUTE)) early.push(id);
+      },
+    });
+    await start();
+    const work = seal();
+    await vi.waitFor(() => expect(stored('home', 'policyNumber').e).toBeDefined(), 20_000);
+    await editPage(partial, 'home', (e) => e.field('policyNumber', 'LATE-424242'));
+    await editPage(partial, 'home', (e) => e.notes('Changed later'));
+    await work;
+    await v.feed.poll();
+    await seal();
+    expect(count).toBeGreaterThan(0);
+    expect(early).toEqual([]);
+    expect(await leaks(v, [...SECRETS, 'LATE-424242'])).toEqual([]);
+  });
+
+  it('keeps what somebody writes just before a value is sealed', async () => {
+    await setUp();
+    await start();
+    await seal();
+    // The clock of a device was wrong, so that the sealed value would come after the newer one.
+    await v.docs.edit({ fileId: page('sam').recordId }, (e) =>
+      e.adopt(['fields', 'passportNumber'], {
+        v: '533380006',
+        sensitive: true,
+        t: '2099-01-01T00:00:00.000Z',
+        by: 'zzz',
+      }),
+    );
+    let isWritten = false;
+    const flush = v.docs.flush.bind(v.docs);
+    vi.spyOn(v.docs, 'flush').mockImplementationOnce(async () => {
+      isWritten = true;
+      await plainly('sam', 'passportNumber', '999111000');
+      await flush();
+    });
+    await seal();
+    expect(isWritten).toBe(true);
+    await seal();
+    expect(await read('sam', 'passportNumber')).toEqual({ state: 'value', v: '999111000' });
+    expect(await leaks(v, ['999111000'])).toEqual([]);
+  });
+
+  it('makes the saved summary again only when every record is sealed', async () => {
+    await setUp();
+    await inTime(saveSummary(v, { sensitive: true }));
+    await start();
+    const { recordId } = page('home');
+    const summaryId = savedSummary(v)?.id ?? '';
+    const work = sealVault(v, stopping.signal);
+    await vi.waitFor(() => expect(outstanding(v)).toEqual([]), 20_000);
+    await plainly('home', 'policyNumber', 'LATE-424242');
+    await inTime(work);
+    expect(Object.keys(uncleaned(v)).toSorted()).toEqual([recordId, summaryId].toSorted());
+    await seal();
+    expect(uncleaned(v)).toEqual({});
+    expect(await leaks(v, [...SECRETS, 'LATE-424242'])).toEqual([]);
+  });
+
+  it('takes a second summary away', async () => {
+    await setUp();
+    await inTime(saveSummary(v, { sensitive: true }));
+    const first = savedSummary(v)?.id ?? '';
+    const content = w.google.files.get(first)?.content ?? new Uint8Array();
+    const { appProperties, name, mimeType } = w.google.files.get(first) ?? {};
+    await w.clock.advance(MINUTE);
+    const boundary = 'part';
+    const metadata = JSON.stringify({ name, mimeType, appProperties, parents: [v.id] });
+    const made = await w.google.fetchFor(ann, ['drive'])(
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body: new Blob([
+          `--${boundary}\r\nContent-Type: application/json\r\n\r\n${metadata}\r\n`,
+          `--${boundary}\r\nContent-Type: application/pdf\r\n\r\n`,
+          new Uint8Array(content),
+          `\r\n--${boundary}--`,
+        ]),
+      },
+    );
+    const { id: second } = (await made.json()) as { id: string };
+    await v.feed.poll();
+    expect(savedSummary(v)?.id).toBe(first);
+    await start();
+    await seal();
+    expect(w.google.files.get(second)?.trashed).toBe(true);
+    expect(w.google.files.get(first)?.trashed).toBe(false);
+    expect(uncleaned(v)).toEqual({});
+  });
+
+  it('uses a new key only once Google Drive has kept it', async () => {
+    await setUp('full');
+    const bobs = await openAs(bob);
+    const theirs = await newLocks(
+      { passphrase: other, code: await newCode() },
+      null,
+      '2027-01-01T00:00:00.000Z',
+    );
+    let end: unknown = null;
+    const turning = turnOn(v, { passphrase, code }, stopping.signal);
+    turning.then(
+      () => (end = 'on'),
+      (error: unknown) => (end = error),
+    );
+    await vi.waitFor(() => expect(locksOf(vaultDoc())).not.toBeNull(), 20_000);
+    // More than enough to open the key, if nobody waited for Drive.
+    await openKeys(locksOf(vaultDoc()) as LocksConfig, { passphrase });
+    await settle(20);
+    expect([end, fieldLock.value]).toEqual([null, null]);
+    // It had read the file before, and writes it now.
+    await bobs.docs.edit({ fileId: lockDoc(bobs).fileId }, (e) =>
+      e.adopt(['locks'], { v: theirs, t: '2099-01-01T00:00:00.000Z', by: bobs.me }),
+    );
+    await expect(inTime(turning)).rejects.toMatchObject({ problem: 'overtaken' });
+    expect(fieldLock.value).toBeNull();
+    expect(stored('sam', 'passportNumber').v).toBe('533380006');
+  });
+
   it('leaves the mark that another device has set meanwhile', async () => {
     await setUp('full');
     await start();
