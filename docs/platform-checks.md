@@ -21,7 +21,7 @@ For the second person, run `share` as A with the address of B, copy the link, an
 
 ## Checklist
 
-A name in `code` is a probe. The probes marked "later" arrive with the feature they test.
+A name in `code` is a probe.
 
 | Decision | Question | Probe or manual step | A | B | W |
 |---|---|---|---|---|---|
@@ -51,6 +51,7 @@ A name in `code` is a probe. The probes marked "later" arrive with the feature t
 | [0018](decisions/0018-cache-encryption-and-app-lock.md) | Does the app lock open with the phone's own unlock, and does the cache stay unreadable? | Manual: iPhone and Android phone, turn the lock on, close the app, open it again, then cancel the unlock once | | | |
 | [0020](decisions/0020-share-links.md) | What does a signed-out visitor see for a `.dbx` file? | Manual: open a share link's Drive page in a private window, on a computer and on a phone | | | |
 | [0022](decisions/0022-legacy-access.md) | How is the download of Inactive Account Manager laid out, and which waits can be chosen? | Manual: myaccount.google.com/inactive for the waits. For the layout, a Takeout export of the household folder | | | |
+| [0023](decisions/0023-gmail-import-gating.md) | Does Gmail find mail to an address with a plus, and how many mails can be read before it asks to wait? | Manual: on a copy that you host with `VITE_GMAIL_IMPORT` on, connect A, send mail with a PDF to the email-in address, and import two years | | | |
 | [0024](decisions/0024-extension-without-oauth.md) | Does the extension still find attachments in Gmail, and follow the download? | Manual: file a PDF and a photo from a message in Gmail | | | |
 | [0032](decisions/0032-mobile-scan.md) | Does edge detection find a document in real photos? | Manual: ten photos on each phone, of blank forms on light and dark tables, and note how many needed the corners moved | | | |
 | [0033](decisions/0033-service-worker.md) | Does Android offer Deedbox in its share menu, and do shared files arrive? | Manual: install Deedbox on an Android phone, share two PDFs at once from another app while signed out, then sign in | | | |

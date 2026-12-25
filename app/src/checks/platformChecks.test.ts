@@ -24,7 +24,7 @@ it('names a step for every check that a decision leaves open', () => {
 
 it('has a row for every probe, at its decision, and no probe that is missing', () => {
   const named = rows.flatMap(({ decision, step }) =>
-    [...step.matchAll(/`([a-z-]+)`(?! \(later\))/g)].map(([, id]) => `${decision} ${id}`),
+    [...step.matchAll(/`([a-z-]+)`/g)].map(([, id]) => `${decision} ${id}`),
   );
   expect(new Set(named)).toEqual(new Set(allProbes.map(({ id, decision }) => `${decision} ${id}`)));
 });
