@@ -2,7 +2,7 @@ import type { App } from '../../app.ts';
 import type { DriveItem } from '../../google/drive.ts';
 import type { Households } from '../../shell/households.ts';
 import type { Launch } from '../../shell/launch.ts';
-import { isMissing } from '../../sync/converge.ts';
+import { getReachable } from '../../vault/find.ts';
 import type { ManifestDoc } from '../../vault/formats.ts';
 import { findVaults } from '../../vault/open.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -24,19 +24,6 @@ export function hasOutgrown(v: OpenVault): boolean {
   const manifest = v.model.system<ManifestDoc>('manifest').peek();
   const canManage = v.model.items('vaultdoc')[0]?.capabilities.canEdit === true;
   return v.role === 'partial' && manifest?.role.v === 'full' && canManage;
-}
-
-async function reachable(app: App, ids: string[]): Promise<DriveItem[]> {
-  const fetch = async (id: string) => {
-    try {
-      const item = await app.drive.get(id);
-      return item.trashed ? [] : [item];
-    } catch (error) {
-      if (isMissing(error)) return [];
-      throw error;
-    }
-  };
-  return (await Promise.all(ids.map(fetch))).flat();
 }
 
 /** The screen for one file or one record, or Home for several. */
@@ -61,7 +48,7 @@ export async function openLaunched(
   if (Object.keys(resourceKeys).length > 0) {
     app.drive.setResourceKeys(new Map(Object.entries(resourceKeys)));
   }
-  const items = await reachable(app, ids);
+  const items = await getReachable(app.drive, ids);
   if (items.length === 0) return { kind: 'out-of-reach' };
 
   const current = app.vault.peek()?.id;
