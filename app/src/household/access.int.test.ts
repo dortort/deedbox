@@ -97,8 +97,9 @@ describe('a household that somebody has open', () => {
     await removeMember(v, bob.permissionId);
     await poll(app);
     await expect.poll(() => households.phase.value.kind).toBe('missing');
+    // The screen says so before anything is forgotten.
+    await expect.poll(async () => (await app.cache.session.get())?.vaultId).toBeNull();
     expect(await app.cache.cursor(ref.id)).not.toBeNull();
-    expect((await app.cache.session.get())?.vaultId).toBeNull();
   });
 
   it('is not given up while Google cannot be asked', async () => {
