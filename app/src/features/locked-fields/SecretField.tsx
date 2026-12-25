@@ -2,7 +2,7 @@ import type { VNode } from 'preact';
 import { TextInput } from '../../ui/TextInput.tsx';
 import { t } from './strings.ts';
 
-/** The passphrase that is in use, or the code of the sheet that belongs to it. */
+/** A passphrase that was chosen before, or the code of the sheet that belongs to it. */
 export function SecretField(p: {
   kind: 'passphrase' | 'code';
   label?: string;
@@ -17,7 +17,7 @@ export function SecretField(p: {
     return (
       <TextInput
         {...common}
-        label={t('code')}
+        label={p.label ?? t('code')}
         help={t('codeHelp')}
         autocomplete="off"
         autocapitalize="characters"

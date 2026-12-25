@@ -66,12 +66,7 @@ function Off({ vault }: { vault: OpenVault }): VNode {
   const isDone = outstanding(vault).length === 0;
   const again = async () => {
     if (!(await ask(vault))) return;
-    await attempt(() =>
-      begin(vault, async (_, onWritten) => {
-        await turnOnAgain(vault);
-        onWritten();
-      }),
-    );
+    await attempt(() => begin(vault, (signal, onWritten) => turnOnAgain(vault, signal, onWritten)));
   };
   return (
     <>

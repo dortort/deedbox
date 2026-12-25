@@ -5,18 +5,26 @@ import { seedVault } from '../../../test/seed.ts';
 import type { SeedRole, VaultSpec } from '../../../test/seed.ts';
 import { world } from '../../../test/world.ts';
 import type { World } from '../../../test/world.ts';
+import type { Json } from '../../core/json.ts';
 import { settle } from '../../core/testing.ts';
 import { panelsFor } from '../../features.ts';
 import type { SlotProps } from '../../feature.ts';
 import { createJobs } from '../../jobs/runner.ts';
 import { fieldLock, requestUnlock } from '../../vault/fieldLock.ts';
 import { newCode } from '../../vault/fieldLockCode.ts';
-import { changeKey, changePassphrase, turnOn, unlock } from '../../vault/fieldLockSetup.ts';
-import type { PageDoc } from '../../vault/formats.ts';
+import {
+  changeKey,
+  changePassphrase,
+  turnOff,
+  turnOn,
+  unlock,
+} from '../../vault/fieldLockSetup.ts';
+import { locksOf } from '../../vault/fieldLockState.ts';
+import type { LocksConfig, PageDoc } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { outstanding, sealVault, uncleaned } from '../../vault/seal.ts';
 import feature from './feature.ts';
-import { begin, isOvertaken, work } from './work.ts';
+import { begin, beginPassphrase, overtaken, work } from './work.ts';
 
 // Each of them derives keys from passphrases.
 vi.setConfig({ testTimeout: 60_000 });
@@ -108,7 +116,7 @@ it('keeps the key when only the passphrase is new, and drops it with a new key',
   await inTime(on(v));
   const lock = fieldLock.peek();
   const other = 'lantern beside the old mill';
-  await inTime(changePassphrase(v, { passphrase }, other));
+  await inTime(changePassphrase(v, { passphrase }, other, never));
   expect(fieldLock.peek()).toBe(lock);
   // The key was in use here before, so nobody has to wait until Drive has confirmed it.
   fieldLock.value = null;
@@ -121,12 +129,23 @@ it('keeps the key when only the passphrase is new, and drops it with a new key',
   expect(fieldLock.peek()?.kid).not.toBe(lock?.kid);
 });
 
+it('drops the key when somebody else turns the locked fields on again', async () => {
+  await start();
+  await inTime(on(v));
+  await turnOff(v);
+  expect(fieldLock.peek()).not.toBeNull();
+  const [file] = v.model.items('vaultdoc');
+  const { off: _, ...config } = locksOf(v.model.vault.peek()) as LocksConfig;
+  await v.docs.edit({ fileId: file?.id ?? '' }, (e) => e.set(['locks'], config as unknown as Json));
+  expect(fieldLock.peek()).toBeNull();
+});
+
 it('says that somebody else has won only once this person has a sheet for nothing', async () => {
   await start();
   await inTime(on(v));
   const refused = begin(v, (stop, onWritten) => turnOn(v, { passphrase, code }, stop, onWritten));
   await expect(refused).rejects.toMatchObject({ problem: 'overtaken' });
-  expect(isOvertaken.value).toBe(false);
+  expect(overtaken.value).toBeNull();
 
   const { LocksError } = await import('../../vault/fieldLockState.ts');
   await begin(v, async (_, onWritten) => {
@@ -134,8 +153,14 @@ it('says that somebody else has won only once this person has a sheet for nothin
     throw new LocksError('overtaken');
   });
   await settle();
-  expect(isOvertaken.value).toBe(true);
+  expect(overtaken.value).toBe('locks');
   expect(work.value).toBeNull();
+  await beginPassphrase(async (_, onWritten) => {
+    onWritten();
+    throw new LocksError('overtaken');
+  });
+  await settle();
+  expect(overtaken.value).toBe('passphrase');
 });
 
 it('the job deletes the old versions that another device had to leave', async () => {

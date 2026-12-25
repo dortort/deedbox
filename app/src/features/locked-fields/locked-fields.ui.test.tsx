@@ -22,7 +22,7 @@ import feature from './feature.ts';
 import NoticeBanner from './NoticeBanner.tsx';
 import OfferCard from './OfferCard.tsx';
 import Section from './Section.tsx';
-import { isOvertaken, work } from './work.ts';
+import { overtaken, work } from './work.ts';
 
 vi.mock('../../pdf/render.ts', () => ({ renderPdf: vi.fn() }));
 vi.mock('../../preview/print.ts', () => ({ printBlob: vi.fn() }));
@@ -315,8 +315,52 @@ describe('changing', () => {
     expect(isLocking(v.model.vault.peek())).toBe(false);
     await expect.element(button('Set up from the start')).toBeVisible();
     await button('Turn on again').click();
-    await expect.element(text(/^Unlocked in this tab/)).toBeVisible();
+    await expect.element(text(/^Checking with Google Drive/)).toBeVisible();
     expect(isLocking(v.model.vault.peek())).toBe(true);
+    await advance(120_000);
+    await expect.element(text(/^Unlocked in this tab/)).toBeVisible();
+  });
+
+  it('setting up anew asks for what was in use before, or says what is lost without it', async () => {
+    const code = await turnedOn({ off: true });
+    const { kid } = locks() ?? {};
+    start();
+    const anew = async () => {
+      await choose(SECOND);
+      await button('Continue').click();
+      await button('Download the sheet').click();
+      await vi.waitFor(() => expect(saveBlob).toHaveBeenCalled());
+      await button('Continue').click();
+      await expect.element(text(/^Take the sheet/)).toBeVisible();
+      await checkSheet();
+      await button('Turn on').click();
+      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+    };
+    await button('Set up from the start').click();
+    await button('Continue').click();
+    await expect.element(text('This is not the passphrase.')).toBeVisible();
+    await field('Old passphrase').fill(SECOND);
+    await button('Continue').click();
+    await expect.element(text('This is not the passphrase.')).toBeVisible();
+    const isLost = page.getByLabelText(/^I have neither/);
+    await isLost.click();
+    await expect.element(text(/^Then such details stay locked for good/)).toBeVisible();
+    await expect.element(field('Old passphrase')).not.toBeInTheDocument();
+    await expectAccessible();
+    await isLost.click();
+    await button('Use the recovery sheet').click();
+    await field('Old recovery code').fill(code);
+    await button('Continue').click();
+    await anew();
+    expect(Object.keys(locks()?.previous ?? {})).toEqual([kid]);
+
+    await turnedOn({ off: true });
+    await button('Set up from the start').click();
+    await isLost.click();
+    await button('Continue').click();
+    await anew();
+    expect(locks()?.off).toBeUndefined();
+    expect(locks()?.previous).toBeUndefined();
   });
 });
 
@@ -362,8 +406,10 @@ describe('what it says elsewhere', () => {
 
   it('says that somebody else’s passphrase counts', async () => {
     start();
-    isOvertaken.value = true;
-    await expect.element(text(/their change counts/)).toBeVisible();
+    overtaken.value = 'passphrase';
+    await expect.element(text(/The passphrase you have just chosen does not work/)).toBeVisible();
+    overtaken.value = 'locks';
+    await expect.element(text(/your recovery sheet do not work/)).toBeVisible();
     await userEvent.click(button('Dismiss').first());
     await expect.element(text(/their change counts/)).not.toBeInTheDocument();
   });

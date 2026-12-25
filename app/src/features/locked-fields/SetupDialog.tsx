@@ -7,10 +7,12 @@ import { attempt } from '../../shell/attempt.ts';
 import { appAddress } from '../../summary/document/address.ts';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { FormDialog } from '../../ui/FormDialog.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
 import { GROUPS, isGroup, newCode } from '../../vault/fieldLockCode.ts';
 import { openKeys } from '../../vault/fieldLockKeys.ts';
+import type { Secret } from '../../vault/fieldLockKeys.ts';
 import { locksOf } from '../../vault/fieldLockState.ts';
 import { changeKey, turnOn } from '../../vault/fieldLockSetup.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -34,7 +36,10 @@ const POINTS = [
   'whatLoss',
 ] as const;
 
-/** Makes the first key, or one that takes the place of the key of now. */
+/**
+ * Makes the first key, or one that takes the place of the key of now, or of one that was in use
+ * before somebody turned locked fields off.
+ */
 export default function SetupDialog(p: {
   vault: OpenVault;
   isNewKey: boolean;
@@ -42,7 +47,11 @@ export default function SetupDialog(p: {
 }): VNode {
   const { isNewKey, vault } = p;
   const [step, setStep] = useState<Step>('about');
+  const [isAnew] = useState(() => !isNewKey && locksOf(vault.model.vault.peek()) !== null);
+  const [kind, setKind] = useState<'passphrase' | 'code'>('passphrase');
   const [current, setCurrent] = useState('');
+  /** Neither the passphrase nor the sheet of before is there any more. */
+  const [isLost, setLost] = useState(false);
   const [value, setValue] = useState({ passphrase: '', again: '' });
   const [code, setCode] = useState<string | null>(null);
   const [isKept, setKept] = useState(false);
@@ -68,13 +77,15 @@ export default function SetupDialog(p: {
     setTried(false);
     setStep(next);
   };
-  const secret = { passphrase: current };
+  const secret: Secret = kind === 'code' ? { code: current } : { passphrase: current };
+  const needsCurrent = isNewKey || (isAnew && !isLost);
+  const currentMissing = kind === 'code' ? t('codeLength') : t('passphraseWrong');
 
   const isReady = (): boolean => {
     setTried(true);
     switch (step) {
       case 'about':
-        return !isNewKey || current !== '';
+        return !needsCurrent || current !== '';
       case 'passphrase':
         return isUsable(value) && code !== null;
       case 'sheet':
@@ -86,7 +97,7 @@ export default function SetupDialog(p: {
 
   const onward = async () => {
     if (step === 'about') {
-      if (isNewKey) await checkCurrent();
+      if (needsCurrent) await checkCurrent();
       go('passphrase');
     } else if (step === 'passphrase') go('sheet');
     else if (step === 'sheet') go('check');
@@ -110,7 +121,7 @@ export default function SetupDialog(p: {
       await begin(vault, (signal, onWritten) =>
         isNewKey
           ? changeKey(vault, secret, secrets, signal, onWritten)
-          : turnOn(vault, secrets, signal, onWritten),
+          : turnOn(vault, secrets, signal, onWritten, isAnew ? (isLost ? 'lost' : secret) : null),
       );
     } catch (error) {
       setProblem(problemOf(error, secret, t(isNewKey ? 'keyFailed' : 'setUpFailed')));
@@ -168,6 +179,38 @@ export default function SetupDialog(p: {
                 <li key={point}>{t(point)}</li>
               ))}
             </ul>
+          )}
+          {isAnew && (
+            <div class={styles.stack}>
+              <p>{t('oldBody')}</p>
+              {isLost ? (
+                <Banner tone="warn">{t('oldLostBody')}</Banner>
+              ) : (
+                <>
+                  <SecretField
+                    key={kind}
+                    kind={kind}
+                    label={t(kind === 'code' ? 'oldCode' : 'oldPassphrase')}
+                    value={current}
+                    error={isTried && current === '' ? currentMissing : null}
+                    onChange={setCurrent}
+                  />
+                  <div>
+                    <Button
+                      variant="quiet"
+                      onClick={() => {
+                        setKind(kind === 'code' ? 'passphrase' : 'code');
+                        setCurrent('');
+                        setTried(false);
+                      }}
+                    >
+                      {t(kind === 'code' ? 'usePassphrase' : 'useSheet')}
+                    </Button>
+                  </div>
+                </>
+              )}
+              <Checkbox label={t('oldLost')} checked={isLost} onChange={setLost} />
+            </div>
           )}
         </>
       )}

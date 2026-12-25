@@ -69,11 +69,12 @@ async function noteUnlocked(v: OpenVault, kid: string): Promise<void> {
 /** What is sealed with a key that somebody else's then replaces could never be read again. */
 async function useOnceConfirmed(v: OpenVault, keys: FieldKeys, signal: AbortSignal): Promise<void> {
   const fileId = vaultDocOf(v);
-  // Whoever has used this key before knows that it counts, and only its passphrase is new.
+  // Whoever has used this key before knows that it counts, and only its passphrase is new. Not so
+  // when it was turned on again, which marks the files that have to be sealed.
   const isKnown = v.model.vault.peek()?.unlocked?.[v.me]?.v === keys.kid;
-  const waiting = isKnown ? [] : await v.app.cache.outbox(v.id);
-  const isUnconfirmed = waiting.some(
-    ({ fileId: id, patch }) => id === fileId && 'locks' in (patch as object),
+  const isUnconfirmed = (await v.app.cache.outbox(v.id)).some(
+    ({ fileId: id, patch }) =>
+      id === fileId && 'locks' in (patch as object) && (!isKnown || 'sealing' in (patch as object)),
   );
   if (isUnconfirmed) await untilAborted(v.docs.settled(fileId), signal);
   signal.throwIfAborted();
@@ -89,20 +90,27 @@ function markSecrets(v: OpenVault, e: Editor): void {
 
 /**
  * Resolves with the key in use, which takes about a minute. `sealVault` does the rest. Until then
- * nothing sensitive can be written.
+ * nothing sensitive can be written. A household that had locked fields before needs `old`, because
+ * records in the trash and devices without a connection can still have values under the old key.
+ * After `'lost'` nobody can ever read those.
  */
 export async function turnOn(
   v: OpenVault,
   secrets: NewSecrets,
   signal: AbortSignal,
   onWritten: () => void = () => {},
+  old: Secret | 'lost' | null = null,
 ): Promise<void> {
   const config = await change(
     v,
     'on',
-    (before) => {
-      if (before && !before.off) throw new LocksError('overtaken');
-      return newLocks(secrets, null, timestamp(v));
+    async (before) => {
+      const now = timestamp(v);
+      if (!before) return newLocks(secrets, null, now);
+      if (!before.off || !old) throw new LocksError('overtaken');
+      if (old === 'lost') return newLocks(secrets, null, now);
+      const retired = await openKeys(before, old, { extractable: true });
+      return newLocks(secrets, retired, now, before.previous);
     },
     (e) => markSecrets(v, e),
   );
@@ -110,19 +118,37 @@ export async function turnOn(
   await useOnceConfirmed(v, await openKeys(config, secrets), signal);
 }
 
-/** With the keys that are still there from the last time. */
-export async function turnOnAgain(v: OpenVault): Promise<void> {
-  if (fieldLock.peek()?.kid !== present(v).kid) throw new LocksError('wrong');
-  await change(
-    v,
-    'on',
-    async () => {
-      const { off, ...config } = present(v);
-      if (!off) throw new LocksError('overtaken');
-      return config;
-    },
-    (e) => markSecrets(v, e),
-  );
+/** With the keys that are still there from the last time. They rest until Drive has confirmed it. */
+export async function turnOnAgain(
+  v: OpenVault,
+  signal: AbortSignal,
+  onWritten: () => void = () => {},
+): Promise<void> {
+  const lock = fieldLock.peek();
+  if (!lock || lock.kid !== present(v).kid) throw new LocksError('wrong');
+  fieldLock.value = null;
+  try {
+    await change(
+      v,
+      'on',
+      async () => {
+        const { off, ...config } = present(v);
+        if (!off || config.kid !== lock.kid) throw new LocksError('overtaken');
+        return config;
+      },
+      (e) => markSecrets(v, e),
+    );
+  } catch (error) {
+    if (!signal.aborted) fieldLock.value = lock;
+    throw error;
+  }
+  onWritten();
+  await untilAborted(v.docs.settled(vaultDocOf(v)), signal);
+  signal.throwIfAborted();
+  const now = locksOf(v.model.vault.peek());
+  if (now?.kid !== lock.kid || now.off) throw new LocksError('overtaken');
+  fieldLock.value = lock;
+  await noteUnlocked(v, lock.kid);
 }
 
 /** For when somebody who knew the passphrase must not read what comes. */
@@ -142,15 +168,25 @@ export async function changeKey(
   await useOnceConfirmed(v, await openKeys(config, secrets), signal);
 }
 
+/** Resolves once it is known that the new one counts. `onWritten` tells when it opens the key here. */
 export async function changePassphrase(
   v: OpenVault,
   current: Secret,
   passphrase: string,
+  signal: AbortSignal,
+  onWritten: () => void = () => {},
 ): Promise<void> {
-  await change(v, 'passphrase', async (before) => {
+  const { pass } = await change(v, 'passphrase', async (before) => {
     if (!before) throw new LocksError('overtaken');
     return withPassphrase(before, current, passphrase);
   });
+  onWritten();
+  await untilAborted(v.docs.settled(vaultDocOf(v)), signal);
+  signal.throwIfAborted();
+  const vault = v.model.vault.peek();
+  const isKept = canonicalJson(locksOf(vault)?.pass ?? null) === canonicalJson(pass);
+  // This person may have changed it once more.
+  if (!isKept && vault?.locks?.by !== v.me) throw new LocksError('overtaken');
 }
 
 /** The keys stay, because a device without a connection can still send a value sealed with them. */

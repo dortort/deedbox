@@ -1304,7 +1304,9 @@ Turning locked fields on must leave no plaintext in the vault: page records, acc
 - The plaintext of a value is its canonical JSON, filled with spaces to a multiple of 64 bytes.
 - A resealed register keeps its author and gets a time 1 ms later. It wins over the plain one, and any later edit wins over it.
 - `vault.json.sealing` names each file whose older revisions still have to go, with the time of the mark. It is written before the first file is, so an interrupted run is finished by any device of a full member. Revisions are deleted only two rechecks after the mark, when every device that was at work has seen it.
-- Turning off sets `off` and puts the values back. The keys stay, because a value sealed on a device that was offline may still come.
+- A sealed value is opened to be stored again only in the document that `model.recordIds` names for its record. Whoever can edit another record could otherwise put it there and have it opened.
+- Turning off sets `off` and puts the values back, except in records in the trash. The keys stay, because such a record can come back, and a value sealed on a device that was offline may still come. So setting up anew takes the old key into `previous`. It drops it only when the person says that both the passphrase and the sheet are lost.
+- Turning on again uses the key only after `docs.settled` too, and every open tab gives it up until then. Whoever loses against a change of somebody else hears of it, also about a passphrase.
 - `vault.json.unlocked` has the key ID that each member last unlocked with. When one of them is no longer a full member and that key is still in use, the app suggests a new one.
 - `vault/fieldLockState.ts` has what every screen asks (`locksOf`, `isKnownOutside`). `fieldLockKeys.ts`, `fieldLockSetup.ts` and `seal.ts` are loaded only by a household that uses them.
 

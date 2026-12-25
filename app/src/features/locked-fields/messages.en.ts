@@ -1,3 +1,5 @@
+import type { Messages } from '../../i18n/messages.ts';
+
 export default {
   adviceNames:
     'It has a name of your household in it. Somebody who knows you could guess that. Add words that have nothing to do with you.',
@@ -53,10 +55,19 @@ export default {
   offBody:
     'Passwords, account numbers and other sensitive details are then stored readable in Google Drive again, for everybody who can open the record.',
   offTitle: 'Turn locked fields off?',
+  oldBody:
+    'A record in the trash, or a device that was offline, may still have details that were locked before. To keep them readable, Deedbox needs the old passphrase or the old recovery sheet.',
+  oldCode: 'Old recovery code',
+  oldLost: 'I have neither the old passphrase nor the old sheet',
+  oldLostBody:
+    'Then such details stay locked for good. When you restore a record from the trash, or when a device that was offline sends its changes, nobody can open the details that were locked before.',
+  oldPassphrase: 'Old passphrase',
   outside:
     'Somebody who could unlock your sensitive details is no longer a full member. Make a new key, so that they cannot read what you add from now on.',
   overtaken:
     'Somebody else in your household has changed the locked fields at the same time, and their change counts. Your passphrase and your recovery sheet do not work. Ask for theirs.',
+  overtakenPassphrase:
+    'Somebody else in your household has changed the locked fields at the same time, and their change counts. The passphrase you have just chosen does not work. Ask for the one that does.',
   paperBody:
     'This sheet opens the locked fields of the household “{household}” in Deedbox without the passphrase. Whoever has it and can open the household in Google Drive can read all passwords and account numbers in it.',
   paperCode: 'Recovery code',
@@ -94,7 +105,6 @@ export default {
     'The recovery sheet has a code that opens the locked fields without the passphrase. Print it or download it now, because it is not shown again. Keep it where you keep important papers, not in this household.',
   sheetFailed: 'The sheet could not be made. Try again.',
   sheetFile: 'Deedbox recovery sheet.pdf',
-  sheetTitle: 'Recovery sheet',
   show: 'Show what I type',
   stillOpen: {
     one: '{n} document has sensitive details that are not locked yet. Unlock to have them locked.',
@@ -125,4 +135,4 @@ export default {
   whatVersions:
     'The earlier versions of your records are deleted, because they have the details in them. A saved Family summary is made again without them.',
   wide: 'You can go on working. If you close Deedbox, this goes on when you next unlock.',
-} as const;
+} as const satisfies Messages;
