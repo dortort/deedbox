@@ -17,9 +17,42 @@ export function deferred<T = void>() {
   return { promise, resolve, reject };
 }
 
+/** Looked up once, because a test may replace the timers. Browsers have none. */
+const { setImmediate } = globalThis as { setImmediate?: (done: () => void) => void };
+
+/** What Web Crypto has not answered yet, for its threads may wait for long on a busy machine. */
+const unanswered = new Set<Promise<unknown>>();
+if (setImmediate) {
+  const subtle = crypto.subtle as unknown as Record<
+    string,
+    (...args: unknown[]) => Promise<unknown>
+  >;
+  for (const name in subtle) {
+    const run = subtle[name]?.bind(subtle);
+    if (!run) continue;
+    subtle[name] = (...args) => {
+      const answer = run(...args);
+      const end = () => unanswered.delete(answer);
+      unanswered.add(answer);
+      answer.then(end, end);
+      return answer;
+    };
+  }
+}
+
+/** IndexedDB takes many macrotasks for one answer. In Node a timer would add waiting to each. */
+async function turn(): Promise<void> {
+  if (!setImmediate) return new Promise((resolve) => setTimeout(resolve, 0));
+  for (let i = 0; i < 20; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+}
+
 /** Real macrotasks, because Web Crypto and IndexedDB do not settle within microtasks. */
 export async function settle(turns = 40): Promise<void> {
-  for (let i = 0; i < turns; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  for (let quiet = 0; quiet < turns; quiet++) {
+    if (unanswered.size > 0) quiet = 0;
+    await Promise.allSettled(unanswered);
+    await turn();
+  }
 }
 
 export function testClock(start = Date.UTC(2027, 0, 1), idle = settle): TestClock {

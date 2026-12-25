@@ -388,9 +388,8 @@ describe('a download', () => {
     const progress: ExportProgress[] = [];
     const { zip, missing } = start(v, { onProgress: (p) => progress.push(p) });
     const reading = bytesOf(zip);
-    await vi.waitFor(() => expect(ranges).toHaveLength(1), 30_000);
-    await w.clock.advance(60_000);
-    const files = await unpack(await reading);
+    const advancing = setInterval(() => void w.clock.advance(1000), 50);
+    const files = await unpack(await reading).finally(() => clearInterval(advancing));
     expect(files.get('Insurance/Home flood/Policy.pdf')?.equals(content)).toBe(true);
     expect(ranges).toEqual([null, 'bytes=30000-', 'bytes=30000-']);
     expect(missing).toEqual([]);
