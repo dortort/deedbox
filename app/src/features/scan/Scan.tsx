@@ -89,19 +89,25 @@ function Scanner(p: { vault: OpenVault; target: Target; scan: ScanDraft }): VNod
   const retakenRef = useRef<string | null>(null);
   const addRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLDivElement>(null);
-  const take = async (photos: File[], retaken: string | null = null) => {
+  // Somebody can take the next photo while the last one is looked at. They keep their order.
+  const turnRef = useRef<Promise<unknown>>(Promise.resolve());
+  const take = (photos: File[], retaken: string | null = null) => {
     if (photos.length === 0) return;
-    setRefused([]);
-    setAdding(photos.length);
-    const before = scan.pages.peek().length;
-    await attempt(async () => {
-      // An empty scan is for the place where it is begun.
-      if (before === 0) await scan.choose({ target: key });
-      setRefused(await addPhotos(scan, photos, retaken));
-    });
-    setAdding(0);
-    const n = scan.pages.peek().length;
-    if (n > before) setSaid(t('added', { n }));
+    if (adding === 0) setRefused([]);
+    setAdding((n) => n + photos.length);
+    const add = async () => {
+      const before = scan.pages.peek().length;
+      await attempt(async () => {
+        // An empty scan is for the place where it is begun.
+        if (before === 0) await scan.choose({ target: key });
+        const others = await addPhotos(scan, photos, retaken);
+        setRefused((some) => [...some, ...others]);
+      });
+      setAdding((n) => n - photos.length);
+      const n = scan.pages.peek().length;
+      if (n > before) setSaid(t('added', { n }));
+    };
+    turnRef.current = turnRef.current.then(add);
   };
 
   // The button that was pressed goes with the pages, or with the form while it is being saved.
@@ -164,7 +170,7 @@ function Scanner(p: { vault: OpenVault; target: Target; scan: ScanDraft }): VNod
       {!isElsewhere && (
         <div ref={addRef} class={`${styles.zone} ${pages.length > 0 ? styles.more : ''}`}>
           {adding > 0 && <Progress label={t('finding', { n: adding })} />}
-          <Sources hasPages={pages.length > 0} isBusy={adding > 0} onPhotos={take} />
+          <Sources hasPages={pages.length > 0} onPhotos={take} />
         </div>
       )}
       <input
@@ -177,7 +183,7 @@ function Scanner(p: { vault: OpenVault; target: Target; scan: ScanDraft }): VNod
         onChange={(event) => {
           const photos = [...(event.currentTarget.files ?? [])];
           event.currentTarget.value = '';
-          void take(photos, retakenRef.current);
+          take(photos, retakenRef.current);
         }}
       />
       <span class="visually-hidden" role="status">
@@ -189,7 +195,12 @@ function Scanner(p: { vault: OpenVault; target: Target; scan: ScanDraft }): VNod
           <StickyFooter>
             <div ref={saveRef}>
               {vault.editable.value ? (
-                <Button variant="primary" icon="upload" busy={adding > 0} onClick={save}>
+                <Button
+                  variant="primary"
+                  icon="upload"
+                  busy={adding > 0 || now !== null}
+                  onClick={save}
+                >
                   {'dest' in target
                     ? t('save', { place: placeOf(vault, target.dest) })
                     : t('saveNew')}
@@ -244,11 +255,7 @@ function DeleteAll({ scan, onDone }: { scan: ScanDraft; onDone: () => void }): V
 /** Only phones and tablets open a camera. Elsewhere it would be the same choice twice. */
 const hasCamera = () => matchMedia('(any-pointer: coarse)').matches;
 
-function Sources(p: {
-  hasPages: boolean;
-  isBusy: boolean;
-  onPhotos: (photos: File[]) => Promise<void>;
-}): VNode {
+function Sources(p: { hasPages: boolean; onPhotos: (photos: File[]) => void }): VNode {
   const id = useId();
   const isPhone = hasCamera();
   const main = isPhone ? 'camera' : 'library';
@@ -260,12 +267,11 @@ function Sources(p: {
         class="visually-hidden"
         accept="image/*"
         {...(kind === 'camera' ? { capture: 'environment' } : { multiple: true })}
-        disabled={p.isBusy}
         onChange={(event) => {
           const photos = [...(event.currentTarget.files ?? [])];
           // Choosing the same photo again must count as a change.
           event.currentTarget.value = '';
-          void p.onPhotos(photos);
+          p.onPhotos(photos);
         }}
       />
       <label
