@@ -109,7 +109,9 @@ export interface Shown {
   rows: Row[];
   /** Fields that the record has with the same value. */
   same: FieldDef[];
-  /** Fields whose value was not kept, or that this device cannot open now. */
+  /** Fields whose value is kept, and that this device cannot open now. */
+  sealed: FieldDef[];
+  /** Fields whose value was not kept, because it could not be sealed when it was read. */
   leftOut: FieldDef[];
   /** Details that can still be added. */
   others: FieldDef[];
@@ -130,12 +132,14 @@ export function shownFor(
   const defOf = (key: string) => type?.fields.find((def) => def.key === key);
   const rows: Row[] = [];
   const same: FieldDef[] = [];
+  const sealed: FieldDef[] = [];
   const leftOut: FieldDef[] = [];
   for (const field of fieldsFor(type, fields)) {
     const def = defOf(field.key);
     if (!def) continue;
     const comparison = compareWith(page, field);
-    if (field.e || field.warning === LEFT_OUT) leftOut.push(def);
+    if (field.e) sealed.push(def);
+    else if (field.warning === LEFT_OUT) leftOut.push(def);
     else if (comparison.state === 'same') same.push(def);
     else {
       const { [field.key]: typed } = draft.values;
@@ -168,6 +172,7 @@ export function shownFor(
     newTitle: draft.newTitle ?? (s ? recordTitle({ ...s, pageType: draft.type }) : ''),
     rows,
     same,
+    sealed,
     leftOut,
     others,
     reminders: remindersFor(

@@ -1,11 +1,12 @@
 import type { FieldDef } from '@deedbox/registry';
 import type { ComponentChildren, VNode } from 'preact';
 import { useId, useRef, useState } from 'preact/hooks';
+import { LockedFields } from '../../core/errors.ts';
 import { accept, filledBy } from '../../inbox/accept.ts';
 import type { ReadState } from '../../inbox/extraction.ts';
 import { readAgain } from '../../inbox/read.ts';
 import { offeredRecords, replacedBy } from '../../inbox/plan.ts';
-import type { Field } from '../../inbox/plan.ts';
+import type { Decision, Field } from '../../inbox/plan.ts';
 import {
   decisionOf,
   NEW,
@@ -35,6 +36,7 @@ import { Select } from '../../ui/Select.tsx';
 import { StickyFooter } from '../../ui/StickyFooter.tsx';
 import { TextArea } from '../../ui/TextArea.tsx';
 import { TextInput } from '../../ui/TextInput.tsx';
+import { fieldLock, requestUnlock } from '../../vault/fieldLock.ts';
 import type { VaultFile } from '../../vault/model.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { findDuplicateOf } from '../../vault/ops/files.ts';
@@ -94,6 +96,30 @@ export function ReviewForm(p: {
     await run();
     setWork(null);
   };
+  /** False when the person has to look again, or did not unlock what is to be locked. */
+  const mayWrite = async ({ fields: chosen }: Decision): Promise<boolean> => {
+    const isSecret = chosen.some(({ sensitive }) => sensitive);
+    if (!isSecret || !vault.model.locked.peek() || fieldLock.peek()) return true;
+    const isOpen = (await requestUnlock.peek()?.()) ?? false;
+    // Unlocking also shows what nobody has looked at yet.
+    return isOpen && shown.sealed.length === 0;
+  };
+  const carryOut = async (decided: Decision) => {
+    try {
+      const pageId = await accept(vault, file.id, decided);
+      if (pageId === null) return navigate('/inbox');
+      const record = recordName(vault, pageId);
+      const name = vault.model.files.peek().get(file.id)?.item.name ?? file.item.name;
+      const href = `/p/${pageId}`;
+      toast(t('accepted', { name, record }), {
+        action: { label: t('open'), run: () => navigate(href) },
+      });
+      navigate(onKeep ? href : '/inbox');
+    } catch (problem) {
+      if (!(problem instanceof LockedFields)) throw problem;
+      toast(t('acceptLocked'));
+    }
+  };
   const submit = () => {
     if (!decision || isWrong) {
       setChecked(true);
@@ -105,20 +131,12 @@ export function ReviewForm(p: {
       );
       return;
     }
-    p.onAccepting(true);
-    void during('accept', () =>
-      attempt(async () => {
-        const pageId = await accept(vault, file.id, decision);
-        if (pageId === null) return navigate('/inbox');
-        const record = recordName(vault, pageId);
-        const name = vault.model.files.peek().get(file.id)?.item.name ?? file.item.name;
-        const href = `/p/${pageId}`;
-        toast(t('accepted', { name, record }), {
-          action: { label: t('open'), run: () => navigate(href) },
-        });
-        navigate(onKeep ? href : '/inbox');
-      }, t('acceptFailed')).finally(() => p.onAccepting(false)),
-    );
+    void during('accept', async () => {
+      if (!(await mayWrite(decision))) return;
+      p.onAccepting(true);
+      await attempt(() => carryOut(decision), t('acceptFailed'));
+      p.onAccepting(false);
+    });
   };
   const readOnceMore = () =>
     during('read', async () => {
@@ -128,6 +146,18 @@ export function ReviewForm(p: {
     during('delete', async () => {
       if (await deleteFiles(vault, [file])) navigate('/inbox');
     });
+
+  const againButton = (
+    <Button
+      variant="quiet"
+      icon="refresh"
+      busy={work === 'read'}
+      disabled={!mayChange}
+      onClick={() => void readOnceMore()}
+    >
+      {t('readAgain')}
+    </Button>
+  );
 
   return (
     <form
@@ -153,17 +183,7 @@ export function ReviewForm(p: {
         suggestion={suggestion}
         change={change}
         setDraft={edit}
-        actions={
-          <Button
-            variant="quiet"
-            icon="refresh"
-            busy={work === 'read'}
-            disabled={!mayChange}
-            onClick={() => void readOnceMore()}
-          >
-            {t('readAgain')}
-          </Button>
-        }
+        actions={againButton}
       />
       <Where
         vault={vault}
@@ -178,6 +198,7 @@ export function ReviewForm(p: {
         draft={draft}
         shown={shown}
         isChecked={isChecked}
+        againButton={againButton}
         change={change}
         onQuote={onQuote}
         onProblem={(key, isBad) => {
@@ -371,12 +392,14 @@ function Details(p: {
   draft: Draft;
   shown: Shown;
   isChecked: boolean;
+  againButton: VNode;
   change: Change;
   onQuote: (quote: Quote) => void;
   onProblem: (key: string, isWrong: boolean) => void;
 }): VNode | null {
-  const { change, draft, shown } = p;
-  const { leftOut, others, rows, same, type } = shown;
+  const { againButton, change, draft, shown } = p;
+  const { leftOut, others, rows, same, sealed, type } = shown;
+  const isLocked = fieldLock.value === null;
   const missing = undecided(draft, shown);
   const differing = rows.filter(({ comparison: { state } }) => state !== 'new');
   if (!type) return null;
@@ -417,8 +440,15 @@ function Details(p: {
           />
         ))}
         {same.length > 0 && <p class={styles.note}>{t('alreadyThere', { fields: names(same) })}</p>}
+        {sealed.length > 0 && (
+          <Banner tone="warn" action={isLocked ? <UnlockButton /> : againButton}>
+            {t(isLocked ? 'sealed' : 'sealedForGood', { fields: names(sealed) })}
+          </Banner>
+        )}
         {leftOut.length > 0 && (
-          <Banner tone="warn">{t('leftOut', { fields: names(leftOut) })}</Banner>
+          <Banner tone="warn" action={isLocked ? <UnlockButton /> : againButton}>
+            {t(isLocked ? 'leftOut' : 'leftOutOpen', { fields: names(leftOut) })}
+          </Banner>
         )}
         {others.length > 0 && (
           <Combobox
@@ -432,6 +462,17 @@ function Details(p: {
         )}
       </div>
     </Card>
+  );
+}
+
+function UnlockButton(): VNode | null {
+  const unlock = requestUnlock.value;
+  return (
+    unlock && (
+      <Button icon="lock" onClick={() => void unlock()}>
+        {t('unlock')}
+      </Button>
+    )
   );
 }
 

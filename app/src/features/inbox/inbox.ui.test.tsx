@@ -10,12 +10,16 @@ import { accept } from '../../inbox/accept.ts';
 import type { Extraction } from '../../inbox/extraction.ts';
 import { dropExtractions } from '../../inbox/extraction.ts';
 import { readAgain } from '../../inbox/read.ts';
+import { LEFT_OUT } from '../../inbox/plan.ts';
 import { replaceScan } from '../../inbox/replace.ts';
 import { field, suggestion } from '../../inbox/testing.ts';
 import type { Suggestion } from '../../pipeline/types.ts';
 import { closeDialogs, DialogHost, openDialog } from '../../shell/dialogs.tsx';
 import { route, startRouter } from '../../shell/router.ts';
 import { ToastHost } from '../../shell/toasts.tsx';
+import { LockedFields } from '../../core/errors.ts';
+import { fieldLock, requestUnlock } from '../../vault/fieldLock.ts';
+import type { FieldLock } from '../../vault/fieldLock.ts';
 import type { ExtractionDoc } from '../../vault/formats.ts';
 import { findDuplicateOf, moveFile, trashFile } from '../../vault/ops/files.ts';
 import { filesVault } from '../../vault/ops/files.testing.ts';
@@ -107,6 +111,8 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
+  fieldLock.value = null;
+  requestUnlock.value = null;
   closeDialogs();
   stopRouter();
 });
@@ -375,6 +381,104 @@ describe('the review', () => {
     read('policy', CAR, { error: 'ai:rate' });
     review('policy');
     await expect.element(page.getByText(/^The AI service could not read/)).toBeVisible();
+  });
+
+  describe('in a household that locks its sensitive details', () => {
+    const SEALED = { k: 'k1', n: 'n', c: 'HM-7731902' };
+    const key: FieldLock = {
+      kid: 'k1',
+      seal: async () => SEALED,
+      open: async (_scope, _key, sealed) => ({ value: sealed.c, quote: null }),
+    };
+    const unlocked = async () => {
+      fieldLock.value = key;
+      return true;
+    };
+    const reviewLocked = () => {
+      const at = household();
+      Object.assign(at.v, { model: { ...at.v.model, locked: signal(true) } });
+      show(at, <Review params={{ fileId: 'policy' }} />);
+    };
+    const withField = (...of: Parameters<typeof field>) => ({ ...CAR, fields: [field(...of)] });
+    const number = page.getByLabelText('Policy number', { exact: true });
+    const accepted = () => vi.mocked(accept).mock.calls.map(([, , decision]) => decision.fields);
+
+    it('unlocks what was found, to check and file it', async () => {
+      requestUnlock.value = unlocked;
+      read('policy', withField('policyNumber', null, { sensitive: true, e: SEALED }));
+      reviewLocked();
+      await expect.element(page.getByText(/^Policy number: found in the document/)).toBeVisible();
+      await expectAccessible();
+      await userEvent.click(button('Unlock'));
+      await userEvent.click(button('Show Policy number'));
+      await expect.element(page.getByText('HM-7731902')).toBeVisible();
+      await expect.element(page.getByText(/found in the document/)).not.toBeInTheDocument();
+      await userEvent.click(button('File'));
+      await expect
+        .poll(accepted)
+        .toMatchObject([[{ key: 'policyNumber', value: 'HM-7731902', sensitive: true }]]);
+    });
+
+    it('reads again what is sealed with a key that is gone', async () => {
+      fieldLock.value = { ...key, open: () => Promise.reject(new Error('gone')) };
+      read('policy', withField('policyNumber', null, { sensitive: true, e: SEALED }));
+      reviewLocked();
+      const banner = page.getByRole('status').filter({ hasText: 'a key that this device' });
+      await userEvent.click(banner.getByRole('button', { name: 'Read again' }));
+      expect(readAgain).toHaveBeenCalledTimes(1);
+    });
+
+    it('unlocks and then reads again what was left out', async () => {
+      requestUnlock.value = unlocked;
+      read('policy', withField('policyNumber', null, { sensitive: true, warning: LEFT_OUT }));
+      reviewLocked();
+      const banner = page.getByRole('status').filter({ hasText: 'Policy number: left out' });
+      await expect.element(banner).toBeVisible();
+      await expectAccessible();
+      await userEvent.click(banner.getByRole('button', { name: 'Unlock' }));
+      await userEvent.click(banner.getByRole('button', { name: 'Read again' }));
+      expect(readAgain).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks to unlock before it files what somebody typed, and keeps that otherwise', async () => {
+      const unlock = vi.fn(async () => false);
+      requestUnlock.value = unlock;
+      read('policy', { ...CAR, fields: [] });
+      reviewLocked();
+      await pick('Add another detail', 'Policy number');
+      await userEvent.fill(number, 'HM-1');
+      await userEvent.click(button('File'));
+      expect(unlock).toHaveBeenCalledTimes(1);
+      await expect.element(button('File')).toBeEnabled();
+      await expect.element(number).toHaveValue('HM-1');
+      expect(accept).not.toHaveBeenCalled();
+
+      // The key can go between the question and the writing.
+      vi.mocked(accept).mockRejectedValueOnce(new LockedFields());
+      unlock.mockImplementation(unlocked);
+      await userEvent.click(button('File'));
+      await expect
+        .element(page.getByText('Unlock the locked details to file what you typed there.'))
+        .toBeVisible();
+      await expect.element(number).toHaveValue('HM-1');
+      await userEvent.click(button('File'));
+      await expect.poll(accepted).toHaveLength(2);
+      expect(accepted()[1]).toMatchObject([{ key: 'policyNumber', value: 'HM-1' }]);
+    });
+
+    it('does not file what unlocking shows for the first time', async () => {
+      requestUnlock.value = unlocked;
+      read('policy', withField('policyNumber', null, { sensitive: true, e: SEALED }));
+      reviewLocked();
+      await pick('Add another detail', 'Policy number');
+      await userEvent.fill(number, 'HM-1');
+      await userEvent.click(button('File'));
+      await expect.element(button('Page 1 for Policy number')).toBeVisible();
+      expect(accept).not.toHaveBeenCalled();
+      await expect.element(number).toHaveValue('HM-1');
+      await userEvent.click(button('File'));
+      await expect.poll(accepted).toMatchObject([[{ key: 'policyNumber', value: 'HM-1' }]]);
+    });
   });
 
   it('leaves a filed document as it is when nothing is to change', async () => {
