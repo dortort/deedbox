@@ -1,11 +1,16 @@
 import { signal } from '@preact/signals';
+import { render } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { memoryVault } from '../../../test/memoryVault.ts';
 import { expectAccessible, mount } from '../../../test/ui.tsx';
 import { AppContext } from '../../app.ts';
 import type { App } from '../../app.ts';
+import { deferred } from '../../core/testing.ts';
+import { wouldLose } from '../../core/unsaved.ts';
 import type { ActionTargets } from '../../feature.ts';
+import { appLock } from '../../lock/appLock.ts';
+import type { AppLock, LockState } from '../../lock/appLock.ts';
 import { closeDialogs, DialogHost } from '../../shell/dialogs.tsx';
 import { ToastHost } from '../../shell/toasts.tsx';
 import { Card } from '../../ui/Card.tsx';
@@ -41,14 +46,19 @@ const act = (actionId: string, id: string) => {
 beforeEach(async () => {
   v = await memoryVault();
 });
-afterEach(closeDialogs);
+afterEach(() => {
+  closeDialogs();
+  appLock.value = null;
+});
 
+let leaveImport = () => {};
 function showImport(): void {
-  mount(
+  const root = mount(
     <AppContext.Provider value={{ vault: signal(v) } as unknown as App}>
       <ImportScreen />
     </AppContext.Provider>,
   );
+  leaveImport = () => render(null, root);
 }
 
 const choose = (...bodies: string[]) => {
@@ -115,9 +125,9 @@ it('says how many failed and imports them with another try', async () => {
   warn.mockRestore();
 });
 
-it('stops in the middle and goes on from there', async () => {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
+/** An import of six that waits for Google until it is released. */
+async function startImport(): Promise<() => void> {
+  const { promise: held, resolve: release } = deferred();
   const ids = v.app.drive.ids.bind(v.app.drive);
   vi.spyOn(v.app.drive, 'ids').mockImplementation(async (count) => {
     await held;
@@ -127,6 +137,11 @@ it('stops in the middle and goes on from there', async () => {
   await choose(...'ABCDEF'.split('').map((name) => `FN:${name}`));
   await userEvent.click(button('Import 6 contacts'));
   await expect.element(page.getByRole('progressbar')).toBeVisible();
+  return release;
+}
+
+it('stops in the middle and goes on from there', async () => {
+  const release = await startImport();
   await expect.element(step()).toHaveFocus();
   await expectAccessible();
   await userEvent.click(button('Stop'));
@@ -135,6 +150,21 @@ it('stops in the middle and goes on from there', async () => {
   await userEvent.click(button('Continue'));
   await expect.element(page.getByText('6 contacts imported')).toBeVisible();
   expect(titles()).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+});
+
+it.each<[string, LockState, string[]]>([
+  ['stops when somebody leaves the screen', 'open', ['A', 'B', 'C']],
+  ['finishes when the app locks, and keeps the page until then', 'closing', 'ABCDEF'.split('')],
+])('%s', async (_, state, expected) => {
+  const lockState = signal<LockState>('open');
+  appLock.value = { state: lockState } as unknown as AppLock;
+  const release = await startImport();
+  expect(wouldLose.value).toBe(true);
+  lockState.value = state;
+  leaveImport();
+  release();
+  await expect.poll(() => wouldLose.value).toBe(false);
+  expect(titles()).toEqual(expected);
 });
 
 it('does not offer an import that could only fail', async () => {
