@@ -3,7 +3,7 @@ import { seedVault } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 
 import type { AccessDoc, Member } from '../vault/formats.ts';
-import { dropMember, putMember, rekeyMember, rosterOf } from './roster.ts';
+import { dropMember, editRoster, putMember, rekeyMember, rosterOf } from './roster.ts';
 
 const ROSTER = 'Moss household/_system/access.json';
 const legacy = { waitMonths: 6, confirmedAt: null, kitPrintedAt: null };
@@ -71,6 +71,18 @@ describe('dropMember', () => {
     await dropMember(v, 'bob');
     expect(await roster()).toEqual(before);
   });
+});
+
+it('editRoster changes several people at once', async () => {
+  const { v, roster } = await setup();
+  await putMember(v, 'bob', { name: 'Bob' });
+  await editRoster(v, (e, members) => {
+    expect(Object.keys(members).toSorted()).toEqual([v.me, 'bob'].toSorted());
+    e.del(['members', 'bob']);
+    e.set(['members', 'cleo'], { name: 'Cleo' });
+  });
+  expect(Object.keys(rosterOf(v)).toSorted()).toEqual([v.me, 'cleo'].toSorted());
+  expect((await roster())['bob']).toMatchObject({ v: null, del: true });
 });
 
 describe('rekeyMember', () => {
