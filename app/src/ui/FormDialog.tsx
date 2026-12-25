@@ -46,6 +46,12 @@ export function FormDialog(p: {
     }
   }, [refusals]);
 
+  const failedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // It comes after the last field, which may be out of sight.
+    if (state === 'failed') failedRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [state]);
+
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (state === 'saving') return;
@@ -88,7 +94,11 @@ export function FormDialog(p: {
         onSubmit={(event) => void submit(event)}
       >
         {p.children}
-        {state === 'failed' && <Banner tone="danger">{p.failed}</Banner>}
+        {state === 'failed' && (
+          <div ref={failedRef}>
+            <Banner tone="danger">{p.failed}</Banner>
+          </div>
+        )}
       </form>
     </Dialog>
   );
