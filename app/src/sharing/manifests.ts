@@ -193,7 +193,10 @@ export function invitationPath(manifestId: string, email: string): string {
   return `/join/${encodeURIComponent(manifestId)}?for=${encodeURIComponent(email)}`;
 }
 
-/** Makes the list of everything a member may see, which their app reads when they join. */
+/**
+ * Makes the list of everything a member may see, which their app reads when they join. With a
+ * `manifestId` it gets that ID, so that an invitation can lead to it before it is there.
+ */
 export async function createManifest(
   v: OpenVault,
   memberId: string,
@@ -201,7 +204,7 @@ export async function createManifest(
 ): Promise<string> {
   const { app } = v;
   const before = manifests(v).find(({ doc }) => doc.memberId === memberId)?.item.id;
-  const fileId = before ?? (await app.drive.ids(1))[0] ?? '';
+  const fileId = before ?? member.manifestId ?? (await app.drive.ids(1))[0] ?? '';
   const ref: DocRef = {
     fileId,
     create: {
