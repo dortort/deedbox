@@ -1,8 +1,11 @@
+import type { App } from '../../app.ts';
 import { defineFeature } from '../../feature.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { navigate } from '../../shell/router.ts';
 import { activity } from './activity.ts';
 import { t } from './strings.ts';
+
+let app: App | null = null;
 
 export default defineFeature({
   id: 'links',
@@ -15,6 +18,7 @@ export default defineFeature({
       id: 'links',
       title: () => t('command'),
       keywords: t('commandWords'),
+      when: () => (app?.vault.value?.role ?? 'partial') !== 'partial',
       run: () => navigate('/links'),
     },
   ],
@@ -39,4 +43,10 @@ export default defineFeature({
     },
   ],
   activity,
+  start(current) {
+    app = current;
+    return () => {
+      app = null;
+    };
+  },
 });

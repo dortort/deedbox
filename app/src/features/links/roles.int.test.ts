@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import { expect, it } from 'vitest';
 import { seedVault } from '../../../test/seed.ts';
 import type { SeedRole } from '../../../test/seed.ts';
@@ -7,6 +8,7 @@ import type { GoogleError } from '../../google/http.ts';
 import { createJobs } from '../../jobs/runner.ts';
 import { createLink, linksOf, linkState } from '../../sharing/links.ts';
 import { navFor } from '../../shell/Frame.tsx';
+import type { OpenVault } from '../../vault/open.ts';
 import feature from './feature.ts';
 
 it.each<[SeedRole, boolean]>([
@@ -21,9 +23,13 @@ it.each<[SeedRole, boolean]>([
   ];
   const v = await w.open(ann, await seedVault(w.google, ann, { name: 'Rivers', pages }, { as }));
 
-  const { jobs = [], nav = [], routes = [] } = feature;
+  const { commands = [], jobs = [], nav = [], routes = [], start } = feature;
   expect(routes.map(({ path, needs }) => [path, needs])).toEqual([['/links', 'full']]);
   expect(navFor(v, nav, routes).map(({ id }) => id)).toEqual(isFull ? ['links'] : []);
+  const stop = start?.({ ...v.app, vault: signal<OpenVault | null>(v) });
+  const shown = commands.filter(({ when }) => when?.('') ?? true).map(({ id }) => id);
+  expect(shown).toEqual(isFull ? ['links'] : []);
+  stop?.();
   const [file] = v.model.files.value.values();
   const page = v.model.pages.value.get('home') ?? null;
   if (!file) throw new Error('There is no file');
