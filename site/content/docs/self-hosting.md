@@ -49,7 +49,12 @@ None of these values is a secret. Everyone who opens the app can see them.
 |---|---|
 | `VITE_DRIVE_SCOPE` | `drive.file` by default. `drive` lets the app see the whole Drive, so nobody has to pick files for it. Google reviews apps that ask everyone for this. |
 | `VITE_CALENDAR` | `on` offers Calendar reminders |
+| `VITE_GMAIL_IMPORT` | `on` offers to import PDFs from Gmail. It is off by default, because Google reviews apps that ask everyone to read their mail. See below. |
 | `VITE_AI_ENDPOINT` | One more address of an AI service, for example on your own network |
+
+### Import from Gmail
+
+With `VITE_GMAIL_IMPORT=on`, turn on the **Gmail API** in your project and add the permission `https://www.googleapis.com/auth/gmail.readonly` to the consent screen. Choose **External** as the audience there, because everybody imports from an account of their own. Until Google has reviewed your project, it warns people when they connect an account and lets at most 100 of them do so. For one family, that is enough. The guide and the privacy page of your build then describe the import.
 
 [The architecture](https://github.com/dortort/deedbox/blob/main/docs/architecture.md#configuration) lists the others.
 
