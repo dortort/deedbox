@@ -5,10 +5,10 @@ import type { Account } from '../google/auth.ts';
 import type { DriveItem, NewItem } from '../google/drive.ts';
 import { signedOut } from '../google/http.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
-import { cacheKey, newKey } from './cacheKey.ts';
-import type { KeyRecord } from './cacheKey.ts';
+import { createKeys, newKey } from './cacheKey.ts';
+import type { CacheLock, KeyRecord } from './cacheKey.ts';
 import { openDb, openIncoming } from './db.ts';
-import type { Db, SealedRecord } from './db.ts';
+import type { SealedRecord } from './db.ts';
 
 export interface Session {
   account: Account;
@@ -57,6 +57,8 @@ export interface Cache {
     /** At a sign-in. It joins the one of another tab. */
     start(s: Session): Promise<void>;
   };
+  /** App lock, on this device. */
+  lock: CacheLock;
   /**
    * The same cache for the present sign-in only. Whatever outlives that one can then neither read
    * nor write what belongs to the next.
@@ -138,12 +140,6 @@ async function readable<T>(opening: Promise<T>): Promise<T[]> {
   }
 }
 
-async function writeKey(db: Db, id: string | null): Promise<CryptoKey> {
-  const key = await cacheKey(db, id);
-  if (!key) throw signedOut();
-  return key;
-}
-
 /** Inside the transaction that writes, because the key was read before it. */
 async function check(
   tx: { objectStore(name: 'session'): { get(key: 'key'): Promise<unknown> } },
@@ -159,13 +155,20 @@ const inVault = (vaultId: string) => IDBKeyRange.bound([vaultId], [vaultId, []])
 export async function openCache(name = 'deedbox'): Promise<Cache> {
   const db = await openDb(name);
   const incoming = await openIncoming(name);
+  const cacheKeys = createKeys(db);
   let current = ((await db.get('session', 'key')) as KeyRecord | undefined)?.id ?? null;
   return handle(() => current);
+
+  async function writeKey(id: string | null): Promise<CryptoKey> {
+    const key = await cacheKeys.of(id);
+    if (!key) throw signedOut();
+    return key;
+  }
 
   /** `idOf` names the sign-in that a call belongs to, at the time it is made. */
   function handle(idOf: () => string | null): Cache {
     async function queued<T extends object>(store: 'outbox' | 'events', vaultId?: string) {
-      const key = await cacheKey(db, idOf());
+      const key = await cacheKeys.of(idOf());
       if (!key) return [];
       const found: Promise<(T & { key: number })[]>[] = [];
       const tx = db.transaction(store);
@@ -180,24 +183,44 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
       name,
 
       session: {
-        get: async () => ((await db.get('session', 'last')) as Session | undefined) ?? null,
+        async get() {
+          const { store } = db.transaction('session');
+          const [record, last] = await Promise.all([store.get('key'), store.get('last')]);
+          const key = record && cacheKeys.read(record as KeyRecord);
+          return key && last ? openJson<Session>(key, last as SealedRecord) : null;
+        },
         async set(session) {
           const id = idOf();
+          const sealed = await sealJson(await writeKey(id), session);
           const tx = db.transaction('session', 'readwrite');
           await check(tx, id);
-          await tx.store.put(session, 'last');
+          await tx.store.put(sealed, 'last');
           await tx.done;
         },
         async start(session) {
-          const made = await newKey();
-          const tx = db.transaction('session', 'readwrite');
-          const known = (await tx.store.get('key')) as KeyRecord | undefined;
-          if (!known) void tx.store.put(made, 'key');
-          void tx.store.put(session, 'last');
-          await tx.done;
-          current = (known ?? made).id;
+          for (;;) {
+            const known = (await db.get('session', 'key')) as KeyRecord | undefined;
+            const record = known ?? (await newKey());
+            const key = cacheKeys.read(record);
+            // Another tab has turned App lock on since this one signed out.
+            if (!key) throw signedOut();
+            const sealed = await sealJson(key, session);
+            const tx = db.transaction('session', 'readwrite');
+            const now = (await tx.store.get('key')) as KeyRecord | undefined;
+            const isCurrent = now?.id === known?.id;
+            if (isCurrent) {
+              if (!known) void tx.store.put(record, 'key');
+              void tx.store.put(sealed, 'last');
+            }
+            await tx.done;
+            if (!isCurrent) continue;
+            current = record.id;
+            return;
+          }
         },
       },
+
+      lock: cacheKeys.lock,
 
       pin() {
         const id = idOf();
@@ -205,7 +228,7 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
       },
 
       async loadVault(vaultId) {
-        const key = await cacheKey(db, idOf());
+        const key = await cacheKeys.of(idOf());
         if (!key) return [];
         const records = await db.getAll('items', inVault(vaultId));
         const opened = await Promise.all(
@@ -219,13 +242,13 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
       },
 
       async cursor(vaultId) {
-        const key = await cacheKey(db, idOf());
+        const key = await cacheKeys.of(idOf());
         return (key && (await db.get('cursors', vaultId))) ?? null;
       },
 
       async apply(vaultId, { put, remove, cursor, rebuiltAt, outbox, events = [] }) {
         const id = idOf();
-        const key = await writeKey(db, id);
+        const key = await writeKey(id);
         const sealedItems = await Promise.all(
           put.map(async (entry) => [entry.item.id, await sealJson(key, entry)] as const),
         );
@@ -277,14 +300,14 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
       },
 
       async blob(fileId) {
-        const key = await cacheKey(db, idOf());
+        const key = await cacheKeys.of(idOf());
         const record = await db.get('blobs', fileId);
         if (!key || !record) return null;
         return (await readable(openFile(key, record)))[0] ?? null;
       },
       async sealBlob(fileId, blob, meta) {
         const id = idOf();
-        const sealed = await sealFile(await writeKey(db, id), blob);
+        const sealed = await sealFile(await writeKey(id), blob);
         const tx = db.transaction(['session', 'blobs'], 'readwrite');
         await check(tx, id);
         await tx.objectStore('blobs').put({ ...meta, ...sealed }, fileId);
@@ -302,7 +325,7 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
 
       putDraft,
       async drafts(kind) {
-        const key = await cacheKey(db, idOf());
+        const key = await cacheKeys.of(idOf());
         if (!key) return [];
         const records = (await db.getAll('drafts')).filter((record) => record.kind === kind);
         const opened = records.map(async ({ head, parts }) => ({
@@ -345,7 +368,7 @@ export async function openCache(name = 'deedbox'): Promise<Cache> {
 
     async function putDraft({ parts, ...head }: Draft): Promise<void> {
       const id = idOf();
-      const key = await writeKey(db, id);
+      const key = await writeKey(id);
       const sealed = {
         kind: head.kind,
         head: await sealJson(key, head),
