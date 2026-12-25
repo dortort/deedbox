@@ -27,7 +27,11 @@ import type { FileDest } from './files.ts';
 import { changeType, createPage, editPage, restorePage, trashPage } from './pages.ts';
 
 const MINUTE = 60_000;
-const SLOW = 30_000;
+/**
+ * A test that breaks an operation at each of its requests opens the household up to 120 times. The
+ * one that interrupts an accept has the same limit.
+ */
+const SLOW = 5 * MINUTE;
 const INBOX: FileDest = { to: 'inbox' };
 
 let w: World;
@@ -92,6 +96,8 @@ async function everywhere(
   for (const answered of [false, true]) {
     let whole = false;
     for (let n = 1; !whole; n++) {
+      // The clock stands still, so the outbox of one device would grow with every attempt.
+      v = await w.open(ann, ref);
       const id = await prepare();
       await saved();
       const line = w.dying(n, answered);
