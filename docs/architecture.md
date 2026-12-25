@@ -650,7 +650,7 @@ export interface Cache {
   incomingCount(): Promise<number>; adoptIncoming(): Promise<void>;   // moves held files into drafts of kind 'shared'
   wipe(vaultId?: string): Promise<void>;
 }
-export interface Draft { id: string; kind: 'scan' | 'shared'; createdAt: string; meta: Json; parts: Blob[] }
+export interface Draft { id: string; kind: 'scan' | 'shared'; vaultId?: string; createdAt: string; meta: Json; parts: Blob[] }
 export interface CachedItem { item: DriveItem; doc?: Json }
 export interface Session { account: Account; vaultId: string | null } // the key and lock records stay inside store/
 export function openCache(name?: string): Promise<Cache>;             // default 'deedbox'; shared files are in `<name>-incoming`
