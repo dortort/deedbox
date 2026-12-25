@@ -18,6 +18,12 @@ const { v } = filesVault({
       entry: {
         docType: 'insurance.policy',
         summary: 'Cover for the café building',
+        keywords: ['Thatched roof'],
+        extracted: {
+          insurer: 'Harbour Mutual',
+          renewalDate: '2028-03-11',
+          policyNumber: 'HM-7731902',
+        },
         addedAt: '2027-03-02T10:00:00.000Z',
       },
       item: { size: '900' },
@@ -67,6 +73,10 @@ describe('the filters', () => {
     ['what is filed', { status: 'filed' }, ['bill', 'policy', 'passport']],
     ['a word of the name, in any case', { text: 'POLICY' }, ['bill', 'policy']],
     ['a word of the summary, without its accent', { text: 'cafe' }, ['policy']],
+    ['a keyword', { text: 'thatched' }, ['policy']],
+    ['a value that was read from it', { text: 'harbour' }, ['policy']],
+    ['a date that was read from it', { text: 'march 2028' }, ['policy']],
+    ['nothing by a value that is hidden', { text: '7731902' }, []],
     ['words of both, in any order', { text: ' building  policy' }, ['policy']],
     ['words that no file has together', { text: 'cafe passport' }, []],
     ['two filters at once', { category: 'insurance', uploader: 'ann' }, ['policy']],

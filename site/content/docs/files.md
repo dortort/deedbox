@@ -57,7 +57,9 @@ A file you put into a folder that Deedbox suggests, for example for the policy d
 
 ## Find a file
 
-**Files** lists every document you can see. Search the names and summaries, sort the list, or filter it by category, document type, person and status. The list can also be shown as cards, and Deedbox remembers which one you prefer.
+**Files** lists every document you can see. Search their names, summaries and keywords, and the details that Deedbox has read from them, such as an insurer or a date. Sort the list, or filter it by category, document type, person and status. The list can also be shown as cards, and Deedbox remembers which one you prefer.
+
+Details that Deedbox hides, such as policy numbers, are [never searched](/docs/search/).
 
 Tick several files to move, download or delete them together. Several files are downloaded as one ZIP archive, up to 500 MB at once. To get everything, [export your household](/docs/export/).
 
