@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../test/ui.tsx';
+import { AppContext } from '../app.ts';
 import type { App } from '../app.ts';
 import { readConfig } from '../config.ts';
 import { AccountMismatch, SignInError } from '../core/errors.ts';
@@ -15,6 +16,7 @@ import type { Households, Phase } from './households.ts';
 import { navigate, startRouter } from './router.ts';
 import { Shell } from './Shell.tsx';
 import { SignedIn } from './SignedIn.tsx';
+import { SignIn } from './SignIn.tsx';
 
 const registered = vi.hoisted(() => ({
   routes: [] as RouteDef[],
@@ -177,6 +179,21 @@ describe('sign in', () => {
     await expect.element(page.getByRole('alert')).toMatchTextContent(/open for ann@example.com/);
     await userEvent.click(button('Use another account'));
     expect(auth.signIn).toHaveBeenCalledOnce();
+  });
+
+  it('says what a link is for, and suggests the address it was sent to', async () => {
+    const { auth, app } = setup({ auth: { status: 'signed-out' } });
+    const invited = { title: 'Join a household', intro: 'Two steps.', email: 'bo@example.com' };
+    mount(
+      <AppContext.Provider value={app}>
+        <SignIn account={null} invited={invited} />
+      </AppContext.Provider>,
+    );
+    await expect.element(heading('Join a household')).toBeVisible();
+    await expect.element(page.getByText('Two steps.')).toBeVisible();
+    await expect.element(page.getByText('Google will ask you to let Deedbox:')).toBeVisible();
+    await userEvent.click(button('Continue with Google'));
+    expect(auth.signIn).toHaveBeenCalledWith('bo@example.com');
   });
 });
 
