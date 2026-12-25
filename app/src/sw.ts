@@ -100,11 +100,11 @@ async function withShares<T>(use: (shares: IDBObjectStore) => Promise<T>): Promi
   const db = await done(opening);
   try {
     const tx = db.transaction('files', 'readwrite');
-    const stored = new Promise<void>((resolve, reject) => {
+    const written = new Promise<void>((resolve, reject) => {
       tx.addEventListener('complete', () => resolve());
       tx.addEventListener('abort', () => reject(tx.error ?? new Error('failed')));
     });
-    const [result] = await Promise.all([use(tx.objectStore('files')), stored]);
+    const [result] = await Promise.all([use(tx.objectStore('files')), written]);
     return result;
   } finally {
     db.close();
