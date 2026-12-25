@@ -7,6 +7,7 @@ import { navigate } from '../../shell/router.ts';
 import { focusHeading } from '../../shell/Screen.tsx';
 import { SignedIn } from '../../shell/SignedIn.tsx';
 import { SignIn } from '../../shell/SignIn.tsx';
+import { sameEmail } from '../../sharing/address.ts';
 import { placesOf } from '../../sharing/places.ts';
 import { SwitchAccount } from '../../sharing/SwitchAccount.tsx';
 import { Banner } from '../../ui/Banner.tsx';
@@ -268,8 +269,6 @@ function Steps(p: { manifestId: string; email: string; invitedAs: string | undef
   );
 }
 
-const isSame = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
 export default function Join(p: { params: Record<string, string>; query: URLSearchParams }): VNode {
   const app = useApp();
   const invitedAs = p.query.get('for') ?? undefined;
@@ -281,7 +280,7 @@ export default function Join(p: { params: Record<string, string>; query: URLSear
     return <SignIn account={null} invited={{ title: t('title'), intro, email: invitedAs }} />;
   }
   const { email, memberId } = state.account;
-  if (invitedAs !== undefined && !isSame(invitedAs, email) && acceptedAs !== memberId) {
+  if (invitedAs !== undefined && !sameEmail(invitedAs, email) && acceptedAs !== memberId) {
     return (
       <Notice title={t('otherAddress', { email: invitedAs })}>
         <p>{t('otherAddressHelp', { email })}</p>

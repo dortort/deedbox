@@ -1,4 +1,5 @@
 import type { VNode } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { today } from '../../core/dates.ts';
 import type { ScopeItem } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
@@ -25,6 +26,9 @@ export interface AccessProblems {
 }
 
 export const NO_PROBLEMS: AccessProblems = { scope: null, until: null };
+
+export const hasProblem = ({ scope, until }: AccessProblems): boolean =>
+  scope !== null || until !== null;
 
 export function problemsWith(v: OpenVault, a: AccessValue): AccessProblems {
   return {
@@ -103,11 +107,19 @@ function ScopeChooser(p: {
     { value: 'view', label: t('view') },
     { value: 'edit', label: t('edit') },
   ];
+  const ref = useRef<HTMLDivElement>(null);
+  /** The place of the part that was just left out, whose button had the focus. */
+  const gapRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (gapRef.current === null) return;
+    const rows = [...(ref.current?.querySelectorAll('li') ?? [])];
+    const next = rows[Math.min(gapRef.current, rows.length - 1)]?.querySelector('button');
+    (next ?? ref.current?.querySelector('input'))?.focus();
+    gapRef.current = null;
+  }, [scope]);
   return (
-    <div class={styles.scope}>
+    <div class={styles.scope} ref={ref}>
       <Combobox
-        // A new one after each choice, or it would keep showing the last.
-        key={scope.length}
         label={t('scope')}
         help={t('scopeHelp')}
         error={p.error}
@@ -120,7 +132,7 @@ function ScopeChooser(p: {
       />
       {scope.length > 0 && (
         <ul class={styles.parts} aria-label={t('chosen')}>
-          {scope.map((part) => {
+          {scope.map((part, i) => {
             const name = partName(v, part) ?? t('goneThing');
             const others = scope.filter((other) => other !== part);
             return (
@@ -143,7 +155,10 @@ function ScopeChooser(p: {
                 <IconButton
                   icon="close"
                   label={t('leaveOut', { name })}
-                  onClick={() => p.onChange(others)}
+                  onClick={() => {
+                    gapRef.current = i;
+                    p.onChange(others);
+                  }}
                 />
               </li>
             );

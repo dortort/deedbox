@@ -4,6 +4,7 @@ import type { TagKind } from '../vault/tags.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { dismiss } from '../vault/ops/dismiss.ts';
 import { readTags } from '../vault/tags.ts';
+import { sameEmail } from './address.ts';
 import { classify } from './drift/classify.ts';
 import type { Mismatch } from './drift/classify.ts';
 import { stateOf } from './drift/state.ts';
@@ -12,7 +13,7 @@ import { endManifest, manifestsOf, reconcileManifests } from './manifests.ts';
 import { homeOf } from './members/plan.ts';
 import { expectNoAccess, isDenied, refreshAccess, revoke } from './members/access.ts';
 import { isPending, isRefused, provide, removeMember } from './members.ts';
-import { nowOf, patchMember, putMember, rekeyMember, rosterOf, sameEmail } from './roster.ts';
+import { nowOf, patchMember, putMember, rekeyMember, rosterOf } from './roster.ts';
 
 const allItems = ({ model }: OpenVault) => KINDS.flatMap((kind) => model.items(kind));
 

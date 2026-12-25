@@ -15,9 +15,6 @@ function membersOf(doc: AccessDoc | null | undefined): Members {
   );
 }
 
-export const sameEmail = (a: string, b: string): boolean =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
-
 /** By Google's clock, which decides when access ends. */
 export const nowOf = ({ app }: Pick<OpenVault, 'app'>): number =>
   app.clock.now() + app.http.serverOffset();

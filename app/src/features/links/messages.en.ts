@@ -21,8 +21,6 @@ export default {
   closeTitle: 'Close without copying the passphrase?',
   command: 'Go to Share links',
   commandWords: 'share send guest link revoke',
-  copied: 'Copied',
-  copyFailed: 'Your browser did not allow copying. Select the text and copy it yourself.',
   copyLink: 'Copy link',
   copyPassphrase: 'Copy passphrase',
   createdBy: 'Made by {name} {when}',
@@ -35,7 +33,6 @@ export default {
     'Google could not send its email to {email}. Send the link yourself. If they have no Google Account, make a link for anyone instead.',
   emailHelp: 'They need a Google Account with this address. Google sends them an email.',
   emailLink: 'Write an email',
-  emailMissing: 'Enter an email address, like ann@example.com.',
   empty: 'No active links',
   emptyText:
     'Choose Share link in the menu of a document to send a copy to somebody outside the household.',
@@ -103,5 +100,4 @@ export default {
   untilHelp: 'You can end it earlier in Share links.',
   week: '1 week',
   who: 'Who can open it',
-  you: 'you',
 } as const satisfies Messages;

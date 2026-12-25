@@ -3,6 +3,7 @@ import { appAddress } from '../summary/document/address.ts';
 import { ensureLogs } from '../vault/bootstrap.ts';
 import type { Member } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
+import { sameEmail } from './address.ts';
 import { endLinksOf } from './links.ts';
 import {
   createManifest,
@@ -26,15 +27,7 @@ import { diffGrants, homeOf, planGrants } from './members/plan.ts';
 import type { Grant, Known } from './members/plan.ts';
 import { t } from './members/invitation/strings.ts';
 import { grantWithExpiry } from './permissions.ts';
-import {
-  dropMember,
-  nowOf,
-  patchMember,
-  putMember,
-  rekeyMember,
-  rosterOf,
-  sameEmail,
-} from './roster.ts';
+import { dropMember, nowOf, patchMember, putMember, rekeyMember, rosterOf } from './roster.ts';
 
 export type Access = Pick<Member, 'role' | 'scope' | 'expiresAt'>;
 

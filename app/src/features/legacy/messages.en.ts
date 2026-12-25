@@ -51,7 +51,6 @@ export default {
   personNameNeeded: 'Enter a name',
   email: 'Email address',
   emailHelp: 'Use the same address in Google’s settings.',
-  emailNeeded: 'Enter an email address, such as name@example.com',
   emailOwn: 'This is your own address. Name somebody else.',
   save: 'Save',
 
