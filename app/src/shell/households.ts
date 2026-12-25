@@ -4,11 +4,13 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { App } from '../app.ts';
 import { GoogleError } from '../google/http.ts';
+import { accessNow, seemsLost } from '../household/access.ts';
 import type { CachedItem } from '../store/cache.ts';
 import type { ManifestDoc, Member } from '../vault/formats.ts';
 import { createVault, findVaults, openVault } from '../vault/open.ts';
 import type { OpenVault, VaultRef } from '../vault/open.ts';
 import { launch } from './launch.ts';
+import { navigate } from './router.ts';
 
 export type Phase =
   | { kind: 'closed' }
@@ -165,6 +167,45 @@ export function createHouseholds(
     }
   };
 
+  /** Closes a household that others have closed to this person, or opens what is left of it. */
+  const follow = async (v: OpenVault, name: string) => {
+    const now = await accessNow(v);
+    if (app.vault.peek() !== v || now?.role === v.role) return;
+    const current = begin('opening');
+    close();
+    navigate('/', { replace: true });
+    const show = (others: VaultRef[]) => {
+      if (current()) phase.value = { kind: 'missing', name: name || null, vaults: others };
+    };
+    if (!now) show([]);
+    try {
+      const { forgetHousehold } = await import('../household/delete.ts');
+      await forgetHousehold(app, v.id, { keepUnsent: true });
+      if (!now) show((await vaults.findVaults(app)).filter((ref) => !ref.left && ref.id !== v.id));
+      else if (current()) await open(now);
+    } catch (error) {
+      if (now && current()) fail(error);
+      else console.warn(error);
+    }
+  };
+
+  const stopWatching = effect(() => {
+    const v = app.vault.value;
+    if (!v) return undefined;
+    // The household no longer says what it is called once it is out of reach.
+    const name = untracked(() => householdName(v));
+    let checked = false;
+    return effect(() => {
+      // Without a connection it is asked again after the next poll that works.
+      if (checked || !seemsLost(v) || v.feed.status.value !== 'idle') return;
+      checked = true;
+      follow(v, name).catch((error: unknown) => {
+        checked = false;
+        console.warn(error);
+      });
+    });
+  });
+
   const stopFollowing = effect(() => {
     const id = memberId.value;
     untracked(() => {
@@ -230,6 +271,7 @@ export function createHouseholds(
     },
     stop() {
       stopFollowing();
+      stopWatching();
       attempt += 1;
       close();
     },

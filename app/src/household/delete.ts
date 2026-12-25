@@ -113,14 +113,19 @@ export async function deleteHousehold(
 }
 
 /** Closes it and removes it from this person's list and this device. Drive keeps what it has. */
-export async function forgetHousehold(app: App, id: string): Promise<void> {
+export async function forgetHousehold(
+  app: App,
+  id: string,
+  o: { keepUnsent?: boolean } = {},
+): Promise<void> {
   const open = app.vault.peek();
   if (open?.id === id) {
     // First, so that no job or poll writes to the cache after it was emptied.
     open.feed.stop();
     app.vault.value = null;
   }
-  await app.cache.wipe(id);
+  const isKept = o.keepUnsent === true && (await app.cache.outbox(id)).length > 0;
+  if (!isKept) await app.cache.wipe(id);
   const session = await app.cache.session.get();
   if (session?.vaultId === id) await app.cache.session.set({ ...session, vaultId: null });
   // Last, because the entry is what a later start goes by when this stops halfway.
