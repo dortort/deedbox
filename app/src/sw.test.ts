@@ -1,4 +1,6 @@
+import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openIncoming } from './store/db.ts';
 
 // Not a literal, because the worker compiles against other globals than this test.
 const WORKER: string = './sw.ts';
@@ -40,6 +42,7 @@ beforeEach(async () => {
     skipWaiting,
     addEventListener: (type: string, listener: Listener) => (listeners[type] = listener),
   });
+  await (await openIncoming('deedbox')).clear('files');
   vi.stubGlobal(
     'Request',
     class {
@@ -71,7 +74,7 @@ async function dispatch(type: string, event: object = {}): Promise<unknown> {
 
 async function get(url: string, o: { mode?: string; method?: string } = {}) {
   const request = { url: new URL(url, ORIGIN).href, method: 'GET', mode: 'cors', ...o };
-  const response = await dispatch('fetch', { request });
+  const response = await dispatch('fetch', { request, waitUntil: () => {} });
   return response instanceof Response ? response.text() : 'not handled';
 }
 
@@ -147,4 +150,69 @@ it('keeps every screen and the document viewer when told to, but not text recogn
   requests = [];
   expect(await get('/app/assets/PageScreen-1.js')).toBe('/app/assets/PageScreen-1.js');
   expect(requests).toEqual([]);
+});
+
+const pdf = (name: string, size = 3) =>
+  new File([new Uint8Array(size)], name, { type: 'application/pdf' });
+
+/** What the browser sends when somebody shares files to the installed app. */
+async function share(...parts: (File | string)[]): Promise<string> {
+  const form = new FormData();
+  for (const part of parts) form.append('files', part);
+  const url = `${ORIGIN}/app/share`;
+  const request = { url, method: 'POST', mode: 'navigate', formData: async () => form };
+  const response = (await dispatch('fetch', { request })) as Response;
+  expect(response.status).toBe(303);
+  return response.headers.get('location') ?? '';
+}
+const held = async () => (await openIncoming('deedbox')).getAll('files');
+
+it('keeps shared files until the app takes them over, and opens the app', async () => {
+  const location = await share(pdf('Policy.pdf'), pdf('', 5), pdf('Empty.pdf', 0), 'no file');
+  const [first, ...others] = await held();
+  expect(others).toEqual([]);
+  expect(first).toMatchObject({ kind: 'shared', meta: { names: ['Policy.pdf', ''] } });
+  expect(first?.parts.map(({ size, type }) => [size, type])).toEqual([
+    [3, 'application/pdf'],
+    [5, 'application/pdf'],
+  ]);
+  expect(location).toBe(`${ORIGIN}/app/#/inbox/shared/${first?.id}`);
+});
+
+it.each<[string, () => Promise<string>]>([
+  ['too-large', () => share(pdf('Film.pdf', 60 * 1024 ** 2), pdf('Film 2.pdf', 60 * 1024 ** 2))],
+  ['too-large', () => share(...Array.from({ length: 101 }, (_, i) => pdf(`${i}.pdf`)))],
+  ['empty', () => share('only words')],
+])('keeps nothing of a share that is %s', async (word, sharing) => {
+  expect(await sharing()).toBe(`${ORIGIN}/app/#/inbox/shared/${word}`);
+  expect(await held()).toEqual([]);
+});
+
+it('says so when the browser cannot keep shared files', async () => {
+  vi.stubGlobal('indexedDB', {
+    open: () => {
+      throw new Error('no room');
+    },
+  });
+  expect(await share(pdf('Policy.pdf'))).toBe(`${ORIGIN}/app/#/inbox/shared/failed`);
+});
+
+it('drops shared files that nobody came for in a day, whenever the app is opened', async () => {
+  const db = await openIncoming('deedbox');
+  const hours = (n: number) => new Date(Date.now() - n * 3_600_000).toISOString();
+  for (const [id, ago] of [
+    ['a', 25],
+    ['b', 23],
+    ['c', 48],
+  ] as const) {
+    await db.put('files', { id, kind: 'shared', createdAt: hours(ago), meta: {}, parts: [] });
+  }
+  const pending: Promise<unknown>[] = [];
+  listeners['fetch']?.({
+    request: { url: `${ORIGIN}/app/`, method: 'GET', mode: 'navigate' },
+    respondWith: () => {},
+    waitUntil: (promise: Promise<unknown>) => pending.push(promise),
+  });
+  await Promise.all(pending);
+  expect((await held()).map(({ id }) => id)).toEqual(['b']);
 });

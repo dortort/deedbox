@@ -11,6 +11,13 @@ declare const FILES_ON_USE: Files;
 const PAGE = '/app/';
 const CACHE = 'deedbox-files';
 
+/** The address the manifest gives for shared files. There is no page behind it. */
+const SHARE = '/app/share';
+/** They are sealed in memory once the app has its key, so a phone has to have room for them twice. */
+const MOST_SHARED_BYTES = 100 * 1024 ** 2;
+const MOST_SHARED_FILES = 100;
+const KEPT_MS = 24 * 60 * 60_000;
+
 const files = new Map([...SHELL_FILES, ...FILES_ON_USE]);
 
 // The hash in the key lets a waiting version fill the cache without touching the running one, and
@@ -77,6 +84,66 @@ async function serve(url: string, integrity: string, request: Request): Promise<
   return stored(url, integrity);
 }
 
+function done<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.addEventListener('success', () => resolve(request.result));
+    request.addEventListener('error', () => reject(request.error ?? new Error('failed')));
+  });
+}
+
+/** The database of `openIncoming` in store/db.ts, which a worker of any version must agree on. */
+async function withShares<T>(use: (shares: IDBObjectStore) => Promise<T>): Promise<T> {
+  const opening = indexedDB.open('deedbox-incoming', 1);
+  opening.addEventListener('upgradeneeded', () =>
+    opening.result.createObjectStore('files', { keyPath: 'id' }),
+  );
+  const db = await done(opening);
+  try {
+    const tx = db.transaction('files', 'readwrite');
+    const stored = new Promise<void>((resolve, reject) => {
+      tx.addEventListener('complete', () => resolve());
+      tx.addEventListener('abort', () => reject(tx.error ?? new Error('failed')));
+    });
+    const [result] = await Promise.all([use(tx.objectStore('files')), stored]);
+    return result;
+  } finally {
+    db.close();
+  }
+}
+
+/** Gives the ID under which the app finds them, or a word for why they were not kept. */
+async function keepShared(request: Request): Promise<string> {
+  const form = await request.formData();
+  const parts = form
+    .getAll('files')
+    .filter((part): part is File => part instanceof File && part.size > 0);
+  const size = parts.reduce((sum, part) => sum + part.size, 0);
+  if (size > MOST_SHARED_BYTES || parts.length > MOST_SHARED_FILES) return 'too-large';
+  if (parts.length === 0) return 'empty';
+  const id = crypto.randomUUID();
+  const meta = { names: parts.map(({ name }) => name) };
+  const createdAt = new Date().toISOString();
+  await withShares((shares) => done(shares.add({ id, kind: 'shared', createdAt, meta, parts })));
+  return id;
+}
+
+async function takeShared(request: Request): Promise<Response> {
+  const id = await keepShared(request).catch(() => 'failed');
+  return Response.redirect(`${self.location.origin}${PAGE}#/inbox/shared/${id}`, 303);
+}
+
+/** They wait unencrypted while nobody is signed in, and nobody may ever come for them. */
+async function dropOldShares(): Promise<void> {
+  const oldest = new Date(Date.now() - KEPT_MS).toISOString();
+  await withShares(async (shares) => {
+    const request = shares.openCursor();
+    for (let cursor = await done(request); cursor; cursor = await done(request)) {
+      if ((cursor.value as { createdAt: string }).createdAt < oldest) cursor.delete();
+      cursor.continue();
+    }
+  });
+}
+
 self.addEventListener('install', (event) => event.waitUntil(install()));
 self.addEventListener('activate', (event) => event.waitUntil(removeOldFiles()));
 
@@ -89,7 +156,10 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
-  if (request.method !== 'GET' || origin !== self.location.origin) return;
+  if (origin !== self.location.origin) return;
+  if (request.method === 'POST' && pathname === SHARE) event.respondWith(takeShared(request));
+  if (request.method !== 'GET') return;
+  if (request.mode === 'navigate') event.waitUntil(dropOldShares().catch(() => {}));
   const url = request.mode === 'navigate' && !files.has(pathname) ? PAGE : pathname;
   const integrity = files.get(url);
   if (integrity) event.respondWith(serve(url, integrity, request));
