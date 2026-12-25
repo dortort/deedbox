@@ -3,7 +3,7 @@ import { seedVault } from '../../test/seed.ts';
 import { world } from '../../test/world.ts';
 
 import type { AccessDoc, Member } from '../vault/formats.ts';
-import { putMember, rekeyMember, rosterOf } from './roster.ts';
+import { dropMember, putMember, rekeyMember, rosterOf } from './roster.ts';
 
 const ROSTER = 'Moss household/_system/access.json';
 const legacy = { waitMonths: 6, confirmedAt: null, kitPrintedAt: null };
@@ -55,6 +55,21 @@ describe('putMember', () => {
     const v = await w.open(bob, ref);
     expect(rosterOf(v)).toEqual({});
     await expect(putMember(v, 'x', {})).rejects.toMatchObject({ kind: 'no-access' });
+  });
+});
+
+describe('dropMember', () => {
+  it('takes one person off the roster, once', async () => {
+    const { w, v, roster } = await setup();
+    await putMember(v, 'bob', { name: 'Bob' });
+    await putMember(v, 'cleo', { name: 'Cleo' });
+    await dropMember(v, 'bob');
+    const before = await roster();
+    expect(before['bob']).toMatchObject({ v: null, del: true });
+    expect(Object.keys(rosterOf(v)).toSorted()).toEqual([v.me, 'cleo'].toSorted());
+    await w.clock.advance(5000);
+    await dropMember(v, 'bob');
+    expect(await roster()).toEqual(before);
   });
 });
 

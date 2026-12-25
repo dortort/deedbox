@@ -51,6 +51,13 @@ export function putMember(v: OpenVault, memberId: string, patch: Partial<Member>
   );
 }
 
+/** Takes somebody off the roster. What Drive lets them do is not touched. */
+export function dropMember(v: OpenVault, memberId: string): Promise<void> {
+  return edit(v, (e, members) => {
+    if (members[memberId]) e.del(['members', memberId]);
+  });
+}
+
 /**
  * Moves somebody to the key Drive knows them by. In one edit, so that they are never there twice or
  * not at all. Under the new key they may have access already, which then stays as it is.
