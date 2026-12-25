@@ -51,6 +51,15 @@ it('keeps every digit of an amount and the decimals of its currency', () => {
   expect(formatMoney({ amount: '1500', currency: 'JPY' })).toBe('¥1,500');
 });
 
+it.each([
+  ['EURO', '1,234.75 EURO'],
+  ['€', '1,234.75 €'],
+  ['', '1,234.75'],
+  [undefined, '1,234.75'],
+])('shows an amount with the stored currency %j, which Intl does not take', (currency, text) => {
+  expect(formatMoney({ amount: '1234.75', currency: currency as string })).toBe(text);
+});
+
 it('formats numbers with options', () => {
   expect(formatNumber(1234.5)).toBe('1,234.5');
   expect(formatNumber(0.25, { style: 'percent' })).toBe('25%');
