@@ -12,6 +12,7 @@ import { createPage } from '../vault/ops/pages.ts';
 import { accept, acceptedAs, checkDrift, endExpired, endOutside } from './drift.ts';
 import { driftOf } from './drift/state.ts';
 import type { Finding } from './drift/state.ts';
+import { createLink } from './links.ts';
 import { changeMember, invite, removeMember } from './members.ts';
 import type { NewInvitation } from './members.ts';
 import { putMember, rosterOf } from './roster.ts';
@@ -150,6 +151,28 @@ describe('in My Drive', () => {
     expect(await check(v)).toEqual([]);
     await removeMember(v, cleo.permissionId);
     expect(await reaches(cleo, ref.id)).toBe(false);
+  });
+
+  it('goes on with a designee whom somebody let in by hand', async () => {
+    const legacy = { waitMonths: 6, confirmedAt: null, kitPrintedAt: null };
+    const named = { name: 'Bobby', email: 'Bob@example.com', role: 'legacy' as const, legacy };
+    await putMember(v, 'legacy:1', { ...named, pageId: 'trust' });
+    expect(await check(v)).toEqual([]);
+    await shareInDrive(ann, ref.id, { type: 'user', role: 'writer', emailAddress: bob.email });
+    await accept(v, await one(v));
+    expect(Object.keys(rosterOf(v)).toSorted()).toEqual(
+      [ann.permissionId, bob.permissionId].toSorted(),
+    );
+    expect(rosterOf(v)[bob.permissionId]).toMatchObject({ role: 'full', legacy, pageId: 'trust' });
+    expect(await check(v)).toEqual([]);
+  });
+
+  it('does not take share links for access that nobody knows of', async () => {
+    const fileId = [...v.model.files.peek().keys()][0] ?? '';
+    const link = { fileId, lasts: 'day', locked: false, message: () => '' } as const;
+    await createLink(v, { ...link, recipient: null });
+    await createLink(v, { ...link, recipient: bob.email });
+    expect(await check(v)).toEqual([]);
   });
 
   it('accepts a link for anybody without making it a person', async () => {
