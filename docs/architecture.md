@@ -44,6 +44,7 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `google/` | `script.ts`, `gis.ts`, `auth.ts`, `http.ts`, `drive.ts`, `upload.ts`, `picker.ts`; `calendar.ts` (M2), `gmail.ts`, `gmailSessions.ts` (M6) | M0 |
 | `store/` | `db.ts`, `cacheKey.ts`, `cache.ts` | M0 |
 | `sync/` | `registers.ts`, `converge.ts` (the save loop of documents and logs), `items.ts`, `wake.ts`, `docs.ts`, `feed.ts`, `log.ts`, `migrate.ts`, `testing.ts` (Drive and cache in memory) | M0 |
+| `lock/` | `appLock.ts`, `passkeys.ts`, `LockScreen.tsx` | M6 |
 | `vault/` | `formats.ts`, `tags.ts`, `bootstrap.ts`, `open.ts`, `model.ts`, `history.ts` (M2), `content.ts`, `privateStore.ts`, `fieldLock.ts`, `missing.ts` (the types of documents that a record has, and the expected ones it lacks), `rights.ts` (`canAddTo(v, category)`; `openPages(v)`, the records a person can add files to), `ops/{pages,files,connections}.ts`; `ops/{connectionsMatch,connectionsRepair,dismiss}.ts` (M2) | M0 |
 | `jobs/` | `runner.ts` | M0 |
 | `ui/` | `tokens.css`, base components | M0 |
@@ -135,7 +136,7 @@ export type ActionDef = { [T in keyof ActionTargets]: {
 
 Home puts each 'home.card' panel in a card with the panel's title as its heading, and each 'home.tab' panel under a tab with its title. A panel renders its content only. The chosen tab is in the address, as `/?tab=<panel ID>`. A partial member has no tabs; Home lists the files that were shared without their record instead.
 
-Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, Import from Gmail 420, On this device 500, Install 600, Browser extension 650, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Install 800. Ways to add files (`add.source`): Import from Google Drive 300, Import contacts 900. Banners: Offline and Household gone 100, Calendar left 200, Access requests 300, Changed access 400, Files from another app 500, Uploads 900. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
+Order values: multiples of 100. Home tabs: Inbox 100, Files 200, Reminders 300, Activity 400. Settings sections: Household 100, Export 150, Appearance 200, Calendar reminders 300, Reading documents with AI 350, Filing suggestions 400, Import from Gmail 420, On this device 500, App lock 550, Install 600, Browser extension 650, Account 700, About 800, Delete household 900, Leave household 950 (everybody but the owner). The screen draws the card and heading of each section. Page sections: Details 100, Letter 150, Connections 200, Files 300, Suggested documents 350, Notes 400, Reminders 500, Recent activity 600, Accounts 250. Navigation: Home 100, Search 200, Ask 300, Files 500, Reminders 600, Readiness score 700, Family summary 800, People 900, Share links 920, Legacy access 990. The categories stand there as `category-<id>`, from 1000 on in the order of the registry, with Settings after them at 9000. Account actions: Switch household 100, Lock 700, Install 800. Ways to add files (`add.source`): Import from Google Drive 300, Import contacts 900. Banners: Offline and Household gone 100, Calendar left 200, Access requests 300, Changed access 400, Files from another app 500, Uploads 900. Page actions: Rename 100, Change type 200, History 300, Archive or Restore 800, Delete 900. File actions: Share link 250, between Print 200 and Rename 300.
 
 The record screen puts each `page.section` panel into a card with its `title()`, so the panel renders only what goes below that heading. A panel whose card would be empty says so with `when`.
 
@@ -611,7 +612,7 @@ IndexedDB `deedbox`, one per origin, is wiped when a different account signs in:
 
 | Store | Key | Value |
 |---|---|---|
-| `session` | fixed | last account, last vault ID, cache-key record, app-lock record |
+| `session` | `last`, `key`, `lock` | sealed last account and last vault ID, cache-key record, app-lock record |
 | `items` | `[vaultId, itemId]` | sealed `{ item: DriveItem, doc?: Json }` |
 | `blobs` | `fileId` | sealed bytes, plus plain `vaultId, md5, size, usedAt, critical` |
 | `drafts` | `id` | sealed scan pages and shared files not yet uploaded; never evicted |
@@ -623,15 +624,16 @@ Sealed means `{ iv, c }`, AES-256-GCM under the cache key.
 
 Cache Storage holds `deedbox-files` (the app itself) and, once somebody has downloaded the WebGPU model, `webllm/model`, `webllm/config` and `webllm/wasm`. The model holds nothing personal, so only its `remove()` deletes it.
 
-The key record is `{ id, key }`. Only `session.start` makes one, at a sign-in on a clean device, and only `wipe()` removes it. Every write checks the `id` in its own transaction and is rejected with `signedOut()` when the sign-in it belongs to is over; reads are then empty. A cache handle follows the present sign-in. `pin()` gives one that never follows into the next: an open vault (`v.app.cache`) and the private documents of a person use such a handle.
+The key record is `{ id, key, copy }`, or `{ id, locked }` while App lock encrypts (section 11). Only `session.start` makes one, at a sign-in on a clean device, and only `wipe()` removes it. Every write checks the `id` in its own transaction and is rejected with `signedOut()` when the sign-in it belongs to is over; reads are then empty. A cache handle follows the present sign-in. `pin()` gives one that never follows into the next: an open vault (`v.app.cache`) and the private documents of a person use such a handle.
 
-The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a fixed version, 1, and a single store, `files`, with key path `id` and a `Draft` of kind `shared` as its value (`openIncoming` in `store/db.ts`). So an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as somebody is signed in and the cache key is available; until then the files stay where they are. The app-lock screen says how many files are waiting. `wipe()` without a vault clears both databases.
+The service worker has no key, so it writes shared files as plain blobs to a second database, `deedbox-incoming`. That one has a fixed version, 1, and a single store, `files`, with key path `id` and a `Draft` of kind `shared` as its value (`openIncoming` in `store/db.ts`). So an old worker can never block an upgrade of the main database. Boot calls `adoptIncoming()` as soon as somebody is signed in and the cache key is available; until then the files stay where they are. The app-lock screen says how many files are waiting, and `boot.ts` goes on only when it is unlocked. `wipe()` without a vault clears both databases.
 
 ```ts
 // store/cache.ts
 export interface Cache {
   name: string;                                                       // of the database, and of the BroadcastChannel between its tabs
   session: { get(): Promise<Session | null>; set(s: Session): Promise<void>; start(s: Session): Promise<void> };
+  lock: CacheLock;                                                    // App lock, section 11
   pin(): Cache;                                                       // the same cache, for the present sign-in only
   loadVault(vaultId: string): Promise<CachedItem[]>;                  // decrypted
   cursor(vaultId: string): Promise<{ token: string; rebuiltAt: string } | null>;
@@ -1250,11 +1252,37 @@ frame-src https://accounts.google.com/gsi/ https://docs.google.com
 - Site pages: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`. `/unlock/` has `connect-src 'none'`.
 - Allowed console reports: the two blocked inline styles of Google Identity Services and Picker.
 
+### App lock
+
+```ts
+// store/cacheKey.ts
+export interface LockRecord { credential: string; salt: string; kind: 'key' | 'screen'; minutes: number; away: boolean }
+export interface CacheLock {
+  get(): Promise<LockRecord | null>; isOpen(): Promise<boolean>;      // whether this tab can read the cache
+  turnOn(record: Omit<LockRecord, 'kind'>, secret: Bytes | null): Promise<LockRecord>;
+  open(secret: Bytes): Promise<void>; turnOff(secret: Bytes | null): Promise<void>;
+  change(choices: Pick<LockRecord, 'minutes' | 'away'>): Promise<LockRecord | null>;
+}
+// lock/appLock.ts
+export const appLock: Signal<AppLock | null>;                         // set by boot.ts before anything is read
+export interface AppLock {
+  record: ReadonlySignal<LockRecord | null>;                          // null while it is off
+  state: ReadonlySignal<'locked' | 'open' | 'closing' | 'held'>;
+  passkeys: Passkeys; turnOn(passkey, secret); change(choices); turnOff(); lock(); unlock(); forget(); watch(): () => void; reset();
+}
+```
+
+- `kind` is `key` where the browser gets a secret from the passkey. The cache key is then stored only under it. It is `screen` elsewhere: the app asks for the passkey, but the key stays in the browser, and the texts say that this is not encryption.
+- `lock()` puts the lock screen in place of the shell (`closing`), gives forms half a second to save, and loads the page again. While something would be lost (`held`), it waits and can be unlocked in place. A feature with such work prevents `beforeunload`; that is all it has to do.
+- The lock screen shows nothing about the household or the person.
+- Tabs talk over the channel of the cache: `locked`, `lock-changed`, `touched` and `in-sight`. A touch in one tab counts for all.
+- Losing the passkey means `forget()`: everything on the device is wiped, as at a sign-out, and the household comes back from Drive.
+
 ### Keys and envelopes
 
 | Purpose | Derivation | Stored |
 |---|---|---|
-| Cache key | random AES-256-GCM | non-extractable in `session`, or wrapped by HKDF-SHA-256 of the PRF output, info `deedbox/cache/v1` |
+| Cache key | random AES-256-GCM | non-extractable in `session`, with a copy wrapped by another non-extractable key for App lock to take; or wrapped by HKDF-SHA-256 of the PRF output, info `deedbox/cache/v1` |
 | Field key | random, wrapped twice | `vault.json` `locks` |
 | Share file | PBKDF2-HMAC-SHA-256, 600,000, fresh salt | nowhere |
 
