@@ -43,8 +43,8 @@ export interface ScanDraft {
 
 /** How a page or the choices are stored. Each page is a draft of its own, so that only it is written again. */
 type Meta =
-  | { vault: string; page: { position: number; quad: Quad; turns: number; found: boolean } }
-  | { vault: string; choices: ScanChoices };
+  | { page: { position: number; quad: Quad; turns: number; found: boolean } }
+  | { choices: ScanChoices };
 
 const START: ScanChoices = { name: '', look: 'clean', target: '' };
 
@@ -76,9 +76,9 @@ async function load({ app, id: vault }: OpenVault): Promise<ScanDraft> {
   /** What each page is stored with, of which only the order counts. */
   const positions = new Map<string, number>();
   const found: ScanPage[] = [];
-  for (const { id, meta: json, parts } of await cache.drafts('scan')) {
+  for (const { id, vaultId, meta: json, parts } of await cache.drafts('scan')) {
+    if (vaultId !== vault) continue;
     const meta = json as unknown as Meta;
-    if (meta.vault !== vault) continue;
     if ('choices' in meta) choices.value = meta.choices;
     else if (parts[0]) {
       const { position, ...page } = meta.page;
@@ -96,6 +96,7 @@ async function load({ app, id: vault }: OpenVault): Promise<ScanDraft> {
       cache.putDraft({
         id,
         kind: 'scan',
+        vaultId: vault,
         createdAt: new Date(clock.now()).toISOString(),
         meta: meta as unknown as Json,
         parts,
@@ -115,7 +116,7 @@ async function load({ app, id: vault }: OpenVault): Promise<ScanDraft> {
       last = isInOrder ? positionOf(page) : last + 1;
       if (isInOrder && before.has(page)) continue;
       positions.set(id, last);
-      const meta = { vault, page: { position: last, quad, turns, found: isFound } };
+      const meta = { page: { position: last, quad, turns, found: isFound } };
       writes.push(put(id, meta, [photo]));
     }
     await Promise.all(writes);
@@ -142,7 +143,7 @@ async function load({ app, id: vault }: OpenVault): Promise<ScanDraft> {
     },
     async choose(patch) {
       choices.value = { ...choices.peek(), ...patch };
-      await put(choicesId, { vault, choices: choices.peek() }, []);
+      await put(choicesId, { choices: choices.peek() }, []);
     },
     async clear() {
       const ids = pages.peek().map((page) => page.id);
