@@ -21,10 +21,24 @@ export function world() {
   const isWithin = (file: FakeFile | undefined, top: string): boolean =>
     file !== undefined &&
     (file.id === top || isWithin(google.files.get(file.parents[0] ?? ''), top));
+  /** Whether Google lets somebody open an item, whatever Deedbox believes. */
+  const canOpen = async (user: FakeUser, id: string): Promise<boolean> => {
+    const url = `https://www.googleapis.com/drive/v3/files/${id}?supportsAllDrives=true`;
+    return (await google.fetchFor(user, ['drive'])(url)).ok;
+  };
   return {
     clock,
     google,
     person,
+    canOpen,
+    /** Gives this person's Deedbox everything they can open, as the Picker does at the end of joining. */
+    async pickAll(user: FakeUser): Promise<string[]> {
+      const items = [...google.files.values()].filter(({ space }) => space === 'drive');
+      const open = await Promise.all(items.map(({ id }) => canOpen(user, id)));
+      const ids = items.filter((_, i) => open[i]).map(({ id }) => id);
+      google.grant(user, ids);
+      return ids;
+    },
     app: (user: FakeUser, o: Partial<DeviceOptions> = {}): Promise<App> =>
       openApp(google, user, { clock, ...o }),
     /** Opens the household on a device of its own, as it stands on Drive. */
