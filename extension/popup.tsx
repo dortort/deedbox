@@ -23,6 +23,7 @@ interface Notice {
 }
 
 const queue = openQueue();
+const ATTACHMENTS = 'attachments';
 
 async function openApp(path: string): Promise<void> {
   await chrome.tabs.create({ url: `${APP_ORIGIN}/app/#${path}` });
@@ -137,7 +138,7 @@ function Popup(): VNode {
           <Button icon="camera" busy={busy} onClick={() => void start(screenshot)}>
             {t('takeScreenshot')}
           </Button>
-          <Button icon="file" busy={busy} onClick={() => void start(attachments)}>
+          <Button id={ATTACHMENTS} icon="file" busy={busy} onClick={() => void start(attachments)}>
             {t('takeAttachments')}
           </Button>
           <Button icon="upload" onClick={() => void openApp('/add')}>
@@ -151,7 +152,14 @@ function Popup(): VNode {
               {notice.tone === 'ok' && <Icon name="check" />}
               <p>{notice.text}</p>
               {notice.asks && (
-                <Button variant="primary" onClick={() => void start(allowAndRetry)}>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    // This button goes with the notice.
+                    document.getElementById(ATTACHMENTS)?.focus();
+                    void start(allowAndRetry);
+                  }}
+                >
                   {t('allow')}
                 </Button>
               )}
