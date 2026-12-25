@@ -27,16 +27,16 @@ Add only files that you have shared yourself. If Deedbox shows files that you do
 
 ## iPhone and iPad: go through Google Drive
 
-Apple does not let web apps receive shared files. Google Drive's own app can take them:
+Apple does not let web apps receive shared files. Google Drive's own app can take them. This way is **only for PDFs and photos**:
 
 1. Install the Google Drive app and sign in with the account that you use for Deedbox.
 2. In the other app, tap **Share** and choose the entry of Google Drive. Save the document in any folder.
 3. In Deedbox, open **Add** and select **Choose files in Google Drive**.
-4. Tick the documents and select **Select**.
+4. Tick the documents and select **Select**. Google lists only PDFs and photos here.
 
 Deedbox copies them into your household. The original stays where you saved it, and you can delete it there.
 
-For a file on the iPhone itself, there is a shorter way: open **Add**, select **Choose files** and pick it from your photos or from the Files app.
+For other kinds of files, such as Word or Excel, and for everything that is on the iPhone itself, there is another way: save the file in the Files app, open **Add**, select **Choose files** and pick it there. Photos can come straight from your photo library.
 
 ## Paper
 
