@@ -14,7 +14,7 @@ export default {
 
   reviewTitle: 'Check your legacy access',
   review:
-    'It is a year since you checked this. Is {name} still the right person? Does Google still have the right address and mobile number? If so, confirm it for another year.',
+    'It is a year since you checked this. Is {name} still the right person? Does Google still have the right address and mobile number, and is the time right? If so, confirm it for another year.',
   reviewShared:
     'It is a year since you checked this. Is {name} still the right person, and can they still open the household? If so, confirm it for another year.',
   reviewCard: 'It is a year since you checked that {name} would get your documents.',
@@ -46,7 +46,8 @@ export default {
   dialogOther:
     'If you name somebody else, also remove {name} in Google’s Inactive Account Manager. Otherwise both get the download.',
   person: 'Their record',
-  personHelp: 'With a record, Deedbox adds a yearly reminder to it once the setup is done.',
+  personHelp:
+    'With a record, Deedbox adds a yearly reminder to it once the setup is done. Everybody who can see the record sees the reminder, which does not say what it is about.',
   personName: 'Name',
   personNameNeeded: 'Enter a name',
   email: 'Email address',
@@ -131,7 +132,7 @@ export default {
   knowSharedLocked:
     'Locked fields can only be read with the passphrase or the recovery sheet. Put the sheet with the kit.',
 
-  reminder: 'Check that legacy access is still right',
+  reminder: 'Yearly look at your arrangements',
   didName: 'named a legacy contact',
   didRemove: 'removed the legacy contact',
   didConfirm: 'confirmed the setup of legacy access',
