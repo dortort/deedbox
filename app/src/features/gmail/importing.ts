@@ -12,7 +12,7 @@ import type { OpenVault } from '../../vault/open.ts';
 export const rulesDialog = () => import('./RulesDialog.tsx');
 
 /** Goes on when the person leaves the screen, until the household is closed. */
-export function startImport(v: OpenVault, email: string): void {
+export async function startImport(v: OpenVault, email: string): Promise<void> {
   const closed = new AbortController();
   const unwatch = v.app.vault.subscribe((open) => {
     if (open !== v) closed.abort();
@@ -26,7 +26,7 @@ export function startImport(v: OpenVault, email: string): void {
       unwatch();
     }
   };
-  void attempt(run, t('stoppedFailed'));
+  await attempt(run, t('stoppedFailed'));
 }
 
 function explain(error: unknown, email: string | undefined): string {

@@ -1,10 +1,10 @@
 import type { VNode } from 'preact';
-import { progress } from '../../gmail/import.ts';
+import { progress } from '../../gmail/progress.ts';
 import { aliasOf, changeSuffix, removeAccount } from '../../gmail/rules.ts';
 import type { GmailAccount } from '../../gmail/rules.ts';
 import { t } from '../../gmail/strings.ts';
 import { gmailToken } from '../../google/gmailSessions.ts';
-import { formatDate, formatInstant, formatRelative } from '../../i18n/format.ts';
+import { formatDate, formatInstant } from '../../i18n/format.ts';
 import { today } from '../../core/dates.ts';
 import { saveBlob } from '../../preview/download.ts';
 import { attempt } from '../../shell/attempt.ts';
@@ -16,13 +16,14 @@ import { Badge } from '../../ui/Badge.tsx';
 import type { Tone } from '../../ui/Badge.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Icon } from '../../ui/Icon.tsx';
-import { Progress } from '../../ui/Progress.tsx';
 import { writeCard } from '../../vcard/write.ts';
-import type { GmailMail, GmailRun, GmailSettings } from '../../vault/formats.ts';
+import type { GmailMail, GmailSettings } from '../../vault/formats.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import styles from './gmail.module.css';
 import { rulesDialog, startImport, useConnect } from './importing.ts';
 import { canImport } from './offered.ts';
+import { Running } from './Running.tsx';
+import { runOf, statusText } from './status.ts';
 
 const PERMISSIONS = 'https://myaccount.google.com/permissions';
 
@@ -48,39 +49,6 @@ function rulesText({ list, lookBack, since }: GmailSettings): string {
     case 'new':
       return t('summaryNew', { who, from: formatDate(today(Date.parse(since))) });
   }
-}
-
-function stoppedText(stopped: NonNullable<GmailRun['stopped']>): string {
-  switch (stopped) {
-    case 'expired':
-      return t('stoppedExpired');
-    case 'refused':
-      return t('notConfigured');
-    case 'offline':
-      return t('stoppedOffline');
-    case 'busy':
-      return t('stoppedBusy');
-    case 'full':
-      return t('stoppedFull');
-    case 'failed':
-      return t('stoppedFailed');
-  }
-}
-
-/** The run to talk about. One that followed other rules says nothing about these. */
-const runOf = ({ run, settings }: GmailAccount): GmailRun | null =>
-  run?.version === settings.version ? run : null;
-
-function statusText(run: GmailRun | null, now: number): string {
-  if (!run) return t('notImported');
-  const left = run.left > 0 ? [t('leftOver', { n: run.left })] : [];
-  if (run.stopped) return [stoppedText(run.stopped), ...left].join(' ');
-  if (run.left > 0) return [t('stoppedEarly'), ...left].join(' ');
-  const added = run.mails.flatMap(({ files }) => files).filter((f) => f.outcome === 'added').length;
-  return [
-    t('resultFinished', { time: formatRelative(run.at, now) }),
-    added > 0 ? t('resultFiles', { n: added }) : t('resultNothing'),
-  ].join(' ');
 }
 
 const OUTCOMES: Record<GmailMail['files'][number]['outcome'], { tone: Tone; text: () => string }> =
@@ -197,11 +165,11 @@ export function AccountSection(p: {
   const isOpen = gmailToken(app, email) !== null;
 
   const go = async () => {
-    if ((await connect(email)) !== null) startImport(vault, email);
+    if ((await connect(email)) !== null) void startImport(vault, email);
   };
   const change = async () => {
     // It runs only while the mailbox is open. Otherwise the button for it is there.
-    if (await openDialog(rulesDialog, { vault, email, settings })) startImport(vault, email);
+    if (await openDialog(rulesDialog, { vault, email, settings })) void startImport(vault, email);
   };
   const remove = async () => {
     const isSure = await confirm({
@@ -228,14 +196,7 @@ export function AccountSection(p: {
       <h3>{email}</h3>
       <p>{rulesText(settings)}</p>
       <div>
-        {running && running.total === null && <Progress label={t('searching', { email })} />}
-        {running && running.total !== null && (
-          <Progress
-            label={t('progress', { email, done: running.done, total: running.total })}
-            value={running.done}
-            max={Math.max(running.total, 1)}
-          />
-        )}
+        {running && <Running of={running} />}
         {/* Always there, or a screen reader would not say how the import went. */}
         <p role="status">{!running && statusText(run, app.clock.now())}</p>
       </div>

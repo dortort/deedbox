@@ -91,8 +91,9 @@ test('Import from Gmail, with a rule and the email-in address @selfhosted', asyn
   await expect(card).toBeVisible();
   expect(inbox()).toHaveLength(2);
   await app.google(card.getByRole('button', { name: `Import from ${MAILBOX}` }), { as: MAILBOX });
-  await expect.poll(inbox).toContain('late-bill.pdf');
+  await expect(page.getByText(`Import from ${MAILBOX}: 1 document was added.`)).toBeVisible();
+  expect(inbox()).toContain('late-bill.pdf');
   await expect(card).toBeHidden();
-  await app.goto('/inbox');
+  await page.getByRole('button', { name: 'Go to the Inbox' }).click();
   await expect(page.getByRole('main')).toContainText('scan');
 });
