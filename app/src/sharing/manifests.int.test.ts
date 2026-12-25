@@ -13,8 +13,10 @@ import { moveFile, trashFile, uploadTo } from '../vault/ops/files.ts';
 import { createPage, trashPage } from '../vault/ops/pages.ts';
 import {
   createManifest,
+  endManifest,
   invitationPath,
   listed,
+  manifestsOf,
   missingGrants,
   reconcileManifests,
   requestGrants,
@@ -95,6 +97,12 @@ const upload = (v: OpenVault, pageId: string, name: string) =>
     source: 'upload',
   });
 
+function entryOf(v: OpenVault, { permissionId }: FakeUser): Member {
+  const member = rosterOf(v)[permissionId];
+  if (!member) throw new Error('not on the roster');
+  return member;
+}
+
 describe('createManifest', () => {
   it('lists what the member may see and lets only them write it', async () => {
     const { w, bob, owner, invite, manifestOf, names } = await setup();
@@ -133,7 +141,7 @@ describe('createManifest', () => {
     const { bob, owner } = await setup();
     const [manifestId = ''] = await owner.app.drive.ids(1);
     await putMember(owner, bob.permissionId, { email: bob.email, role: 'full', manifestId });
-    const member = rosterOf(owner)[bob.permissionId] as Member;
+    const member = entryOf(owner, bob);
     expect(await createManifest(owner, bob.permissionId, member)).toBe(manifestId);
     expect((await owner.app.drive.get(manifestId)).name).toBe(`${bob.permissionId}.json`);
   });
@@ -144,6 +152,38 @@ describe('createManifest', () => {
     expect(await invite(bob, partial(page('pat')))).toBe(first);
     expect(names(bob)).toEqual(['Pat', 'page.json', 'passport.pdf']);
     expect(w.tree(ACCESS).filter((path) => path.endsWith('.json'))).toHaveLength(1);
+  });
+});
+
+describe('endManifest', () => {
+  it('trashes the list for its owner, and empties it for anybody else', async () => {
+    const { w, ann, bob, owner, invite, join, manifestOf } = await setup();
+    const cleo = w.person('cleo');
+    const forBob = await invite(bob, { role: 'full', scope: [] });
+    const forCleo = await invite(cleo, partial(page('will')));
+    const everything = [...w.google.files.values()].filter(({ space }) => space === 'drive');
+    w.google.grant(
+      bob,
+      everything.map(({ id }) => id),
+    );
+    const theirs = await join(bob, forBob, 'full');
+    await endManifest(theirs, forCleo);
+    await theirs.docs.flush();
+    expect(listed(manifestOf(cleo))).toEqual([]);
+    expect(manifestOf(cleo).role).toMatchObject({ v: null, del: true });
+    expect(manifestsOf(theirs, null).map(({ id }) => id)).toEqual([forCleo]);
+
+    // Somebody who is invited again gets a list of their own.
+    const member = entryOf(theirs, cleo);
+    const next = await createManifest(theirs, cleo.permissionId, { ...member, manifestId: null });
+    expect(next).not.toBe(forCleo);
+
+    await owner.feed.poll();
+    await endManifest(owner, forCleo);
+    expect(w.google.files.get(forCleo)?.trashed).toBe(true);
+    expect(manifestsOf(owner, null)).toEqual([]);
+    expect(manifestsOf(owner, bob.permissionId).map(({ id }) => id)).toEqual([forBob]);
+    expect(w.google.files.get(forBob)?.owner).toBe(ann.permissionId);
   });
 });
 
