@@ -135,6 +135,8 @@ it.each([
   ['failed', 'Deedbox could not keep the files'],
   ['empty', 'There are no files here any more'],
   ['unknown', 'There are no files here any more'],
+  ['__proto__', 'There are no files here any more'],
+  ['toString', 'There are no files here any more'],
 ])('says why there is nothing: %s', async (id, title) => {
   show(id);
   await expect.element(page.getByRole('heading', { name: title })).toBeVisible();

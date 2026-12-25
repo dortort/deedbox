@@ -23,10 +23,10 @@ import { t } from './strings.ts';
 import styles from './intake.module.css';
 
 /** In place of an ID, the service worker says why it kept nothing. */
-const REFUSED: Record<string, () => { title: string; help: string }> = {
-  'too-large': () => ({ title: t('tooLarge'), help: t('tooLargeHelp') }),
-  failed: () => ({ title: t('failed'), help: t('failedHelp') }),
-};
+const REFUSED: ReadonlyMap<string, () => { title: string; help: string }> = new Map([
+  ['too-large', () => ({ title: t('tooLarge'), help: t('tooLargeHelp') })],
+  ['failed', () => ({ title: t('failed'), help: t('failedHelp') })],
+]);
 
 export default function Shared({ params }: { params: Record<string, string> }): VNode {
   const app = useApp();
@@ -45,7 +45,7 @@ export default function Shared({ params }: { params: Record<string, string> }): 
 
   const share = shares.value.find((one) => one.id === id);
   const body = () => {
-    const refused = REFUSED[id]?.();
+    const refused = REFUSED.get(id)?.();
     if (refused) return <Nothing {...refused} />;
     if (vault && share && !adding.value.has(id)) {
       return <Review key={id} vault={vault} share={share} />;
