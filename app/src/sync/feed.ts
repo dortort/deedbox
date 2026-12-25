@@ -2,11 +2,11 @@ import { signal } from '@preact/signals';
 import type { ReadonlySignal } from '@preact/signals';
 import type { Json } from '../core/json.ts';
 import type { Change, DriveItem } from '../google/drive.ts';
-import { GoogleError } from '../google/http.ts';
 import type { CachedItem, OutboxEntry } from '../store/cache.ts';
 import { PAGE_MIME } from '../vault/formats.ts';
 import type { PageDoc } from '../vault/formats.ts';
 import type { VaultRef } from '../vault/open.ts';
+import { isRefusal } from '../vault/sharedDrive.ts';
 import { readTags, recordTags, TAG, writeTags } from '../vault/tags.ts';
 import type { TagKind } from '../vault/tags.ts';
 import { isMissing, isPassing, revision } from './converge.ts';
@@ -30,6 +30,16 @@ export interface Feed {
 }
 
 const REBUILD_AFTER = 7 * 86_400_000;
+
+/**
+ * In a shared drive whose changes Google does not tell, the feed lists what was modified last. That
+ * shows neither what was moved nor what is gone, so everything is listed again after a while.
+ */
+const RELIST_AFTER = 10 * 60_000;
+/** In place of a cursor of Drive. The time of the newest item follows. */
+const LISTED = 'listed:';
+/** A listing can be behind, so each one looks back over what the one before it has covered. */
+const OVERLAP = 5 * 60_000;
 
 /** The kinds of item whose content the app reads into the model. */
 const DOCUMENTS = new Set<string | undefined>([
@@ -79,6 +89,8 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
     }
   }
 
+  const tagged = `appProperties has { key='${TAG.vault}' and value='${ref.id}' }`;
+  const inDrive = driveId === undefined ? {} : { driveId };
   const belongs = (item: DriveItem) => item.appProperties?.[TAG.vault] === ref.id;
 
   /** Null when the item went away in the meantime. */
@@ -163,14 +175,12 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
   async function rebuildNow(): Promise<void> {
     const before = [...items.value.keys()];
     // The token first, so that what changes during the listing is replayed.
-    const start = await drive.startPageToken(driveId);
+    const start = await unlessRefused(driveId, () => drive.startPageToken(driveId));
     const found = new Map<string, DriveItem>();
-    const tagged = `appProperties has { key='${TAG.vault}' and value='${ref.id}' }`;
-    for await (const item of drive.list(tagged, driveId ? { driveId } : {})) {
-      found.set(item.id, item);
-    }
-    const { latest, cursor } = await replay(start);
-    for (const { fileId, removed, file } of latest.values()) {
+    for await (const item of drive.list(tagged, inDrive)) found.set(item.id, item);
+    const replayed = start === null ? null : await unlessRefused(driveId, () => replay(start));
+    const cursor = replayed?.cursor ?? LISTED + newestOf(found.values());
+    for (const { fileId, removed, file } of replayed?.latest.values() ?? []) {
       if (file && belongs(file) && !file.trashed && !removed) found.set(fileId, file);
       else found.delete(fileId);
     }
@@ -181,14 +191,31 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
     await commit(put, remove, { cursor, rebuiltAt: new Date(clock.now()).toISOString() });
   }
 
+  async function pollListing(since: string): Promise<void> {
+    const from = new Date(Date.parse(since) - OVERLAP).toISOString();
+    const query = `${tagged} and modifiedTime > '${from}'`;
+    const recent: DriveItem[] = [];
+    for await (const item of drive.list(query, { ...inDrive, orderBy: 'modifiedTime' })) {
+      recent.push(item);
+    }
+    const newest = newestOf(recent);
+    const { put, gone } = await read(recent);
+    await commit(put, gone, newest > since ? { cursor: LISTED + newest } : {});
+  }
+
   async function pollNow(): Promise<void> {
     const at = await cache.cursor(ref.id);
-    if (!at || clock.now() - Date.parse(at.rebuiltAt) > REBUILD_AFTER) return rebuildNow();
+    if (!at) return rebuildNow();
+    const isListed = at.token.startsWith(LISTED);
+    const age = clock.now() - Date.parse(at.rebuiltAt);
+    if (age > (isListed ? RELIST_AFTER : REBUILD_AFTER)) return rebuildNow();
+    if (isListed) return pollListing(at.token.slice(LISTED.length));
     let changes;
     try {
       changes = await replay(at.token);
     } catch (error) {
-      if (error instanceof GoogleError && refusesCursor(error)) return rebuildNow();
+      // Drive no longer takes the cursor, as opposed to a request that did not get through.
+      if (isRefusal(error)) return rebuildNow();
       throw error;
     }
     const found: DriveItem[] = [];
@@ -279,7 +306,21 @@ export function createFeed(d: SyncDeps, ref: VaultRef, items: Items): Feed {
   };
 }
 
-/** A cursor that Drive no longer takes, as opposed to a request that did not get through. */
-function refusesCursor({ kind }: GoogleError): boolean {
-  return kind === 'invalid' || kind === 'no-access' || kind === 'policy';
+function newestOf(items: Iterable<DriveItem>): string {
+  let newest = new Date(0).toISOString();
+  for (const { modifiedTime } of items) if (modifiedTime > newest) newest = modifiedTime;
+  return newest;
+}
+
+/** Null when Google does not tell this app what changes in a shared drive. */
+export async function unlessRefused<T>(
+  driveId: string | null | undefined,
+  ask: () => Promise<T>,
+): Promise<T | null> {
+  try {
+    return await ask();
+  } catch (error) {
+    if (driveId && isRefusal(error)) return null;
+    throw error;
+  }
 }

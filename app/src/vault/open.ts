@@ -9,7 +9,7 @@ import { GoogleError } from '../google/http.ts';
 import { isMissing } from '../sync/converge.ts';
 import { createDocs } from '../sync/docs.ts';
 import type { Docs, Items } from '../sync/docs.ts';
-import { createFeed } from '../sync/feed.ts';
+import { createFeed, unlessRefused } from '../sync/feed.ts';
 import type { Feed } from '../sync/feed.ts';
 import { showCached } from '../sync/items.ts';
 import { createLog } from '../sync/log.ts';
@@ -122,7 +122,8 @@ export async function createVault(
   const parent = o.parentId === undefined ? null : await app.drive.get(o.parentId);
   const driveId = parent?.driveId ?? null;
   // Taken first, so that the new household opens from the cache and the first poll finds the rest.
-  const cursor = await app.drive.startPageToken(driveId ?? undefined);
+  // Without it, that poll lists everything once.
+  const cursor = await unlessRefused(driveId, () => app.drive.startPageToken(driveId ?? undefined));
   const [id = '', doc = ''] = await app.drive.ids(2);
   if (o.members) await keepMembers(app, id, o.members);
   const root = await app.drive.createFolder({
@@ -132,7 +133,8 @@ export async function createVault(
     appProperties: writeTags({ kind: 'vault', vault: id, doc }),
   });
   const rebuiltAt = new Date(app.clock.now()).toISOString();
-  await app.cache.apply(id, { put: [{ item: root }], remove: [], cursor, rebuiltAt });
+  const at = cursor !== null && { cursor, rebuiltAt };
+  await app.cache.apply(id, { put: [{ item: root }], remove: [], ...at });
   const ref: VaultRef = { id, name: o.name, driveId, role: 'owner' };
   const v = await assemble(app, ref);
   try {

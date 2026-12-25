@@ -50,6 +50,14 @@ function folderSpecs(): FolderSpec[] {
 const DOCUMENTS = ['access', 'links', 'score'] as const;
 const KINDS = [...DOCUMENTS, 'activity'] as const;
 
+const activityItem = (v: OpenVault, name: string, id = ''): NewItem => ({
+  id,
+  name,
+  mimeType: 'application/x-ndjson',
+  parents: [registerOf(v, 'system.activity')?.v ?? ''],
+  appProperties: writeTags({ kind: 'activity', vault: v.id }),
+});
+
 function activityName(memberId: string): string {
   return `${memberId}.jsonl`;
 }
@@ -265,28 +273,39 @@ async function ensureDocuments(v: OpenVault, members: Record<string, Member>): P
     const isLog = kind === 'activity';
     const isFounder = registerOf(v, 'inbox')?.by === v.me;
     const known = isLog && !isFounder ? undefined : vault?.documents?.[kind];
+    const id = known ?? fresh[i] ?? '';
+    if (isLog) return makeDocument(v, activityItem(v, activityName(v.me), id), '');
     const create = {
-      id: known ?? fresh[i] ?? '',
-      name: isLog ? activityName(v.me) : `${kind}.json`,
-      mimeType: isLog ? 'application/x-ndjson' : 'application/json',
-      parents: [registerOf(v, isLog ? 'system.activity' : 'system')?.v ?? ''],
+      id,
+      name: `${kind}.json`,
+      mimeType: 'application/json',
+      parents: [registerOf(v, 'system')?.v ?? ''],
       appProperties: writeTags({ kind, vault: v.id }),
     };
     const t = new Date(now(v)).toISOString();
     const everyone = Object.entries({ ...members, [v.me]: owner(v) });
-    const roster = everyone.map(([id, member]) => [id, { v: member, t, by: v.me }]);
+    const roster = everyone.map(([memberId, member]) => [memberId, { v: member, t, by: v.me }]);
     const doc = {
       schema: CURRENT_SCHEMA,
       kind,
       ...(kind === 'access' && { members: Object.fromEntries(roster) }),
     };
-    await makeDocument(v, create, isLog ? '' : JSON.stringify(doc));
+    await makeDocument(v, create, JSON.stringify(doc));
   };
   await Promise.all(missing.map(make));
 }
 
-/** The roster may have been made by a device that did not know these people. */
+/**
+ * The roster may have been made by a device that did not know these people. No invitation makes
+ * their activity files, so that is done here.
+ */
 async function ensureMembers(v: OpenVault, members: Record<string, Member>): Promise<void> {
+  await v.feed.ingest(await findTagged(v, { kind: 'activity' }));
+  const logs = new Set(v.model.items('activity').map(({ name }) => name));
+  const names = Object.keys(members).map(activityName);
+  const missing = names.filter((name) => !logs.has(name));
+  const ids = missing.length > 0 ? await v.app.drive.ids(missing.length) : [];
+  await Promise.all(missing.map((name, i) => makeDocument(v, activityItem(v, name, ids[i]), '')));
   const access = v.model.items('access')[0]?.id ?? '';
   await saveDoc(v, { fileId: access }, (e) => {
     const known = v.docs.get<AccessDoc>(access)?.members ?? {};

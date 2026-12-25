@@ -441,6 +441,67 @@ it('follows the log of the shared drive for its members only', async () => {
   expect(asked).toEqual(['drive', 'drive', 'drive', undefined, undefined, undefined]);
 });
 
+describe('where Google does not tell what changes in the shared drive', () => {
+  const at = (minute: number) => ({ modifiedTime: `2027-01-01T00:${minute}:00.000Z` });
+
+  function refused() {
+    const s = setup({
+      ref: { driveId: 'drive' },
+      hook(step) {
+        if (step === 'startPageToken') throw new GoogleError('policy', 403, 'refused');
+      },
+    });
+    const real = { ...s.device.drive };
+    const asked: object[] = [];
+    s.device.drive.list = (q, o) => (
+      asked.push({ since: /> '([^']*)'/.exec(q)?.[1], ...o }),
+      real.list(q, o)
+    );
+    return { ...s, asked };
+  }
+
+  it('lists what was modified last, from a little before the newest it knows', async () => {
+    const s = refused();
+    s.drive.put('a', page('Car'), { ...tags('record'), ...at(10) });
+    await s.feed.poll();
+    expect(s.seen()).toEqual(['a']);
+    s.drive.put('a', page('Van'), { ...tags('record'), ...at(20) });
+    s.drive.put('b', page('Boat'), { ...tags('record'), ...at(21) });
+    await s.feed.poll();
+    expect(s.title('a')).toBe('Van');
+    expect(s.seen()).toEqual(['a', 'b']);
+    await s.feed.poll();
+    const inDrive = { driveId: 'drive', orderBy: 'modifiedTime' };
+    expect(s.asked).toEqual([
+      { since: undefined, driveId: 'drive' },
+      { since: '2027-01-01T00:05:00.000Z', ...inDrive },
+      { since: '2027-01-01T00:16:00.000Z', ...inDrive },
+    ]);
+    expect(s.feed.status.value).toBe('idle');
+  });
+
+  it('lists everything after ten minutes, and so notices what is gone', async () => {
+    const s = refused();
+    s.drive.put('a', page('Car'), { ...tags('record'), ...at(10) });
+    await s.feed.poll();
+    s.drive.remove('a');
+    await s.feed.poll();
+    expect(s.seen()).toEqual(['a']);
+    await s.device.clock.advance(11 * 60_000);
+    await s.feed.poll();
+    expect(s.seen()).toEqual([]);
+  });
+
+  it('does not do so for a refusal in My Drive', async () => {
+    const s = setup({
+      hook(step) {
+        if (step === 'startPageToken') throw new GoogleError('policy', 403, 'refused');
+      },
+    });
+    await expect(s.feed.rebuild()).rejects.toMatchObject({ kind: 'policy' });
+  });
+});
+
 it('after stop nothing more is written', async () => {
   const s = setup({
     hook(step) {

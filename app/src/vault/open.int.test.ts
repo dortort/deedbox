@@ -2,6 +2,7 @@ import type { FakeUser } from '@deedbox/fake-google';
 import { registry } from '@deedbox/registry';
 import type { Category } from '@deedbox/registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sharedDrive } from '../../test/sharedDrive.ts';
 import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import type { App } from '../app.ts';
@@ -60,8 +61,9 @@ const folderIds = (at = w) => {
 };
 
 /** Every folder that vault.json names exists, and nothing exists twice. */
-function expectWhole(at = w): void {
-  expect(layout(at)).toEqual(LAYOUT);
+function expectWhole(at = w, others = 0): void {
+  const more = Array.from({ length: others }, () => 'Home/_system/activity/ANN.jsonl');
+  expect(layout(at)).toEqual([...LAYOUT, ...more].toSorted());
   const ids = Object.values(folderIds(at));
   expect(ids).toHaveLength(registry.categories.length + 6);
   expect(ids.filter((id) => !at.google.files.has(id ?? ''))).toEqual([]);
@@ -129,21 +131,10 @@ describe('createVault', () => {
   });
 
   it('starts in a folder of a shared drive, with the people who are in it', async () => {
-    const boss = w.person('boss', { workspace: true, canCreateDrives: true });
-    const all = w.google.fetchFor(boss, ['drive']);
-    const api = 'https://www.googleapis.com/drive/v3';
-    const headers = { 'content-type': 'application/json' };
-    const post = async (path: string, body: object) => {
-      const init = { method: 'POST', headers, body: JSON.stringify(body) };
-      return (await (await all(`${api}/${path}`, init)).json()) as { id: string };
-    };
-    const drive = await post('drives?requestId=1', { name: 'Rivers' });
-    const member = { type: 'user', role: 'fileOrganizer', emailAddress: bob.email };
-    await post(`files/${drive.id}/permissions?supportsAllDrives=true`, member);
-    const mimeType = 'application/vnd.google-apps.folder';
-    const folder = { name: 'Papers', mimeType, parents: [drive.id] };
-    const { id: parentId } = await post('files?supportsAllDrives=true', folder);
-    w.google.grant(boss, [parentId]);
+    const boss = w.person('boss', { canCreateDrives: true });
+    const drive = await sharedDrive(w.google, boss);
+    await drive.add(bob.email);
+    const parentId = drive.folderId;
 
     const app = await w.app(boss);
     const members = { [bob.permissionId]: { email: bob.email, role: 'full' } as Member };
@@ -155,6 +146,9 @@ describe('createVault', () => {
       [boss.permissionId]: { v: { role: 'owner' } },
       [bob.permissionId]: { v: { role: 'full' } },
     });
+    const logs = w.tree('Papers/Home/_system/activity').slice(1).toSorted();
+    const people = [boss.permissionId, bob.permissionId].toSorted();
+    expect(logs).toEqual(people.map((id) => `Papers/Home/_system/activity/${id}.jsonl`));
     expect((await w.open(boss, ref)).role).toBe('owner');
 
     const ids = [...w.google.files.values()].filter(({ driveId }) => driveId === drive.id);
@@ -172,6 +166,7 @@ describe('createVault', () => {
 
 describe('an interrupted creation', () => {
   const members = { bob: { email: 'bob@example.com', role: 'full' } as Member };
+  const isBobs = (path: string) => path.endsWith('/bob.jsonl');
   const roster = (at: World) =>
     Object.keys(at.json<AccessDoc>('Home/_system/access.json').members).toSorted();
 
@@ -198,14 +193,15 @@ describe('an interrupted creation', () => {
     expect(v.role).toBe('owner');
     await completeVault(v);
     await v.docs.flush();
-    expectWhole(at);
+    expectWhole(at, at.tree().filter(isBobs).length);
     await v.feed.rebuild();
     expect(v.model.vault.value?.folders['taxes']?.v).toBe(at.file('Home/Taxes')?.id);
     // Only the browser that began knows who else belongs to it. It adds them when it is back.
     const first = await at.app(user, { name });
     await completeVault(await openVault(first, await onlyVault(first)));
     expect(roster(at)).toEqual([user.permissionId, 'bob'].toSorted());
-    expectWhole(at);
+    expect(at.tree().filter(isBobs)).toHaveLength(1);
+    expectWhole(at, 1);
     return created;
   }
 
