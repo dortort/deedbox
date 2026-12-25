@@ -333,10 +333,8 @@ describe('changing', () => {
     await confirmed();
   });
 
-  it('setting up anew asks for what was in use before, or says what is lost without it', async () => {
-    const code = await turnedOn({ off: true });
-    const { kid } = locks() ?? {};
-    start();
+  describe('setting up anew', () => {
+    const isLost = page.getByLabelText(/^I have neither/);
     const anew = async () => {
       await choose(SECOND);
       await button('Continue').click();
@@ -348,31 +346,40 @@ describe('changing', () => {
       await button('Turn on').click();
       await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
     };
-    await button('Set up from the start').click();
-    await button('Continue').click();
-    await expect.element(text('This is not the passphrase.')).toBeVisible();
-    await field('Old passphrase').fill(SECOND);
-    await button('Continue').click();
-    await expect.element(text('This is not the passphrase.')).toBeVisible();
-    const isLost = page.getByLabelText(/^I have neither/);
-    await isLost.click();
-    await expect.element(text(/^Then such details stay locked for good/)).toBeVisible();
-    await expect.element(field('Old passphrase')).not.toBeInTheDocument();
-    await expectAccessible();
-    await isLost.click();
-    await button('Use the recovery sheet').click();
-    await field('Old recovery code').fill(code);
-    await button('Continue').click();
-    await anew();
-    expect(Object.keys(locks()?.previous ?? {})).toEqual([kid]);
 
-    await turnedOn({ off: true });
-    await button('Set up from the start').click();
-    await isLost.click();
-    await button('Continue').click();
-    await anew();
-    expect(locks()?.off).toBeUndefined();
-    expect(locks()?.previous).toBeUndefined();
+    it('asks for what was in use before', async () => {
+      const code = await turnedOn({ off: true });
+      const { kid } = locks() ?? {};
+      start();
+      await button('Set up from the start').click();
+      await button('Continue').click();
+      await expect.element(text('This is not the passphrase.')).toBeVisible();
+      await field('Old passphrase').fill(SECOND);
+      await button('Continue').click();
+      await expect.element(text('This is not the passphrase.')).toBeVisible();
+      await button('Use the recovery sheet').click();
+      await field('Old recovery code').fill(code);
+      await button('Continue').click();
+      await anew();
+      expect(Object.keys(locks()?.previous ?? {})).toEqual([kid]);
+    });
+
+    it('says what is lost without it', async () => {
+      await turnedOn({ off: true });
+      start();
+      await button('Set up from the start').click();
+      await isLost.click();
+      await expect.element(text(/^Then such details stay locked for good/)).toBeVisible();
+      await expect.element(field('Old passphrase')).not.toBeInTheDocument();
+      await expectAccessible();
+      await isLost.click();
+      await expect.element(field('Old passphrase')).toBeVisible();
+      await isLost.click();
+      await button('Continue').click();
+      await anew();
+      expect(locks()?.off).toBeUndefined();
+      expect(locks()?.previous).toBeUndefined();
+    });
   });
 });
 
