@@ -5,10 +5,11 @@ import { world } from '../../test/world.ts';
 import type { World } from '../../test/world.ts';
 import { openDbx } from '../core/dbx.ts';
 import { settle, testClock } from '../core/testing.ts';
+import { GoogleError } from '../google/http.ts';
 import type { ActivityEvent, LinksDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { createLink, endLink, expireLinks, linksOf } from './links.ts';
-import type { NewLink } from './links.ts';
+import type { MadeLink, NewLink } from './links.ts';
 import { missingGrants, reconcileManifests } from './manifests.ts';
 import { provide } from './members.ts';
 
@@ -453,6 +454,82 @@ describe('the job', () => {
     expect(await visit(w, first.link.url)).toBe(404);
     await expire(v);
     expect(await visit(w, second.link.url)).toBe(404);
+  });
+});
+
+describe('what another device or Google does in between', () => {
+  const isRemoval = (r: Request) => r.method === 'DELETE' && r.url.includes('/permissions/');
+
+  it('keeps a link active whose permission could not be taken away', async () => {
+    const { w, v } = await setup();
+    const { id, link } = await make(v);
+    w.google.fail(isRemoval, new Response('{}', { status: 500 }), 20);
+    const work = endLink(v, id).catch((error: unknown) => error);
+    await w.clock.advance(5 * MINUTE);
+    expect(await work).toBeInstanceOf(GoogleError);
+    await v.docs.flush();
+    expect(statusOf(w, id)).toBe('active');
+    expect(await visit(w, link.url)).toBe(200);
+  });
+
+  it('gives nobody access to a link that another device has ended while it was made', async () => {
+    const { w, ann, ref } = await setup();
+    const other = await w.open(ann, ref);
+    const ended: string[] = [];
+    const v = await w.open(ann, ref, {
+      async before(r) {
+        if (r.method !== 'POST' || !r.url.includes('/permissions') || ended.length > 0) return;
+        ended.push(r.url);
+        await other.feed.ingest(other.model.items('links').map(({ id }) => id));
+        const [[id, link] = ['']] = linksOf(other);
+        const [doc] = other.model.items('links');
+        await other.docs.edit({ fileId: doc?.id ?? '' }, (e) =>
+          e.set(['links', id], { ...link, status: 'ended' }),
+        );
+        await other.docs.flush();
+      },
+    });
+    await expect(make(v)).rejects.toMatchObject({ kind: 'offline' });
+    const copyId = ended[0]?.split('/files/')[1]?.split('/')[0] ?? '';
+    expect(await visit(w, `https://drive.google.com/file/d/${copyId}/view`)).not.toBe(200);
+    expect(Object.values(w.json<LinksDoc>(`${LINKS}.json`).links)[0]?.v?.status).toBe('ended');
+  });
+
+  /** A link whose creation waits at a request until it is let go on. */
+  async function held(at: (r: Request) => boolean) {
+    const { w, ann, ref } = await setup();
+    let goOn = () => {};
+    const gate = new Promise<void>((resolve) => (goOn = resolve));
+    let making: Promise<MadeLink> | undefined;
+    await new Promise<void>((reached) => {
+      const before = async (r: Request) => {
+        if (making === undefined || !at(r)) return;
+        reached();
+        await gate;
+      };
+      void w.open(ann, ref, { before }).then((v) => (making = make(v)));
+    });
+    const other = await w.open(ann, ref);
+    return { w, other, finish: () => (goOn(), making) };
+  }
+
+  it('leaves what a link has made so far', async () => {
+    const { w, other, finish } = await held((r) => r.url.includes('/copy'));
+    expect(other.model.items('linkcopy')).toHaveLength(1);
+    await expire(other);
+    const made = await finish();
+    expect(await visit(w, made?.link.url ?? '')).toBe(200);
+  });
+
+  it('leaves a link that was finished since this device last looked', async () => {
+    const { w, other, finish } = await held(
+      (r) => r.method === 'POST' && r.url.includes('/permissions'),
+    );
+    const made = await finish();
+    await w.clock.advance(20 * MINUTE);
+    expect(linksOf(other)[0]?.[1].status).toBe('pendingDelete');
+    await expire(other);
+    expect(await visit(w, made?.link.url ?? '')).toBe(200);
   });
 });
 
