@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { world } from '../../../test/world.ts';
 import type { World } from '../../../test/world.ts';
 import type { App } from '../../app.ts';
+import type { DriveItem } from '../../google/drive.ts';
+import { uploadFile } from '../../google/upload.ts';
 import { isCritical } from '../content.ts';
 import { writeTags } from '../tags.ts';
 import type { ActivityEvent, PageDoc } from '../formats.ts';
 import { createVault, openVault } from '../open.ts';
 import type { OpenVault, VaultRef } from '../open.ts';
 import {
+  copyTo,
   createFolder,
   findDuplicate,
   findDuplicateOf,
@@ -829,5 +832,72 @@ describe('duplicates', () => {
     const item = file(filed)?.item;
     delete item?.sha256Checksum;
     expect(findDuplicateOf(v, waiting)?.id).toBe(filed);
+  });
+});
+
+describe('copying a file of the own Drive', () => {
+  async function original(size = 3): Promise<DriveItem> {
+    // Made by another household in the same Drive, whose tags mean nothing here.
+    const appProperties = writeTags({
+      kind: 'file',
+      vault: 'other',
+      id: 'other-page',
+      type: 'legal.will',
+      msg: 'mail:1',
+      slot: 'policy',
+    });
+    const create = { name: 'Scan.pdf', parents: ['root'], appProperties };
+    const pdf = new File([new Uint8Array(size)], 'Scan.pdf', { type: 'application/pdf' });
+    return uploadFile(app.upload, create, pdf, {});
+  }
+  const copies = () => [...w.google.files.values()].filter(({ name }) => name === 'Scan.pdf');
+
+  it('leaves the original alone and does not take over its tags', async () => {
+    const source = await original();
+    const before = structuredClone(w.google.files.get(source.id));
+    const id = await copyTo(v, INBOX, source, { source: 'drive' });
+    expect(file(id)?.status).toBe('inbox');
+    expect(file(id)?.item.appProperties).toEqual(
+      writeTags({ kind: 'file', vault: v.id, status: 'inbox', src: 'drive', from: source.id }),
+    );
+    expect(names('Inbox')).toContain('Scan.pdf');
+    expect(w.google.files.get(source.id)).toEqual(before);
+    expect(await types()).toContain('file.upload');
+  });
+
+  it('files the copy with a record and keeps where it came from', async () => {
+    const source = await original();
+    const dest: FileDest = { to: 'page', pageId: home, slot: 'policy' };
+    const id = await copyTo(v, dest, source, { source: 'drive' });
+    expect(entry(home, id)).toMatchObject({ source: 'drive', docType: 'insurance.policy' });
+    await moveFile(v, id, on(bee));
+    expect(file(id)?.item.appProperties).toMatchObject({ 'vf.from': source.id, 'vf.id': bee });
+  });
+
+  it('makes one copy when it is repeated after a lost answer', { timeout: SLOW }, async () => {
+    const source = await original();
+    const [id = ''] = await app.drive.ids(1);
+    let isLost = true;
+    const lossy = await w.app(ann, {
+      after(r) {
+        if (!isLost || !r.url.includes('/copy')) return;
+        isLost = false;
+        throw new TypeError('fetch failed');
+      },
+    });
+    const at = await openVault(lossy, ref);
+    const again = () => copyTo(at, INBOX, source, { source: 'drive', id });
+    await expect(again()).rejects.toThrow();
+    expect(await again()).toBe(id);
+    expect(copies()).toHaveLength(2);
+  });
+
+  it('lets Google copy a large file, without a byte of it passing through here', async () => {
+    const source = await original(6_000_000);
+    const from = w.google.requests.length;
+    const id = await copyTo(v, INBOX, source, { source: 'drive' });
+    expect(file(id)?.item.size).toBe('6000000');
+    const made = w.google.requests.slice(from).map(({ url }) => url);
+    expect(made.filter((url) => /upload|alt=media/.test(url))).toEqual([]);
   });
 });

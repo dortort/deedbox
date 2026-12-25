@@ -1,4 +1,4 @@
-import type { DriveItem } from '../../google/drive.ts';
+import type { DriveItem, NewItem } from '../../google/drive.ts';
 import { uploadFile } from '../../google/upload.ts';
 import type { UploadOptions } from '../../google/upload.ts';
 import { isMissing } from '../../sync/converge.ts';
@@ -7,7 +7,7 @@ import { collect, findTagged } from '../find.ts';
 import type { FileEntry } from '../formats.ts';
 import type { Page, VaultFile, VaultFolder } from '../model.ts';
 import type { OpenVault } from '../open.ts';
-import { writeTags } from '../tags.ts';
+import { NO_TAGS, writeTags } from '../tags.ts';
 import type { Tags } from '../tags.ts';
 import { forgetTrashed, relocate } from './place.ts';
 import { defaultEntry, editablePage, noAccess, pageOf, timestamp, writePage } from './record.ts';
@@ -120,13 +120,14 @@ export interface UploadToOptions extends UploadOptions {
   name?: string;
 }
 
-export async function uploadTo(
+/** Puts a new file where it belongs, whatever `make` takes its content from. */
+async function addTo(
   v: OpenVault,
   dest: FileDest,
-  file: File,
-  o: UploadToOptions,
+  o: Pick<UploadToOptions, 'source' | 'docType' | 'msg' | 'id'> & { from?: string },
+  make: (create: Omit<NewItem, 'name'> & { id: string }) => Promise<DriveItem>,
 ): Promise<string> {
-  const { source, msg, onProgress, signal } = o;
+  const { source, msg, from } = o;
   const docType = o.docType ?? usualType(v, dest);
   const { app, feed } = v;
   const { parent, tags } = await resolve(v, dest);
@@ -138,13 +139,12 @@ export async function uploadTo(
     src: source,
     ...(docType !== undefined && { type: docType }),
     ...(msg !== undefined && { msg }),
+    ...(from !== undefined && { from }),
   });
   const again = lasting(v, dest);
-  const options = { ...(onProgress && { onProgress }), ...(signal && { signal }) };
-  const create = { id, name: o.name ?? file.name, parents: [parent], appProperties };
-  const sent = await uploadFile(app.upload, create, file, options);
-  if (sent.trashed) await bringBack(v, again, id, parent);
-  else await feed.ingest([sent]);
+  const made = await make({ id, parents: [parent], appProperties });
+  if (made.trashed) await bringBack(v, again, id, parent);
+  else await feed.ingest([made]);
   v.log({
     type: 'file.upload',
     file: id,
@@ -156,6 +156,38 @@ export async function uploadTo(
     await writePage(v, dest.pageId, (e) => e.file(id, entry));
   }
   return id;
+}
+
+export function uploadTo(
+  v: OpenVault,
+  dest: FileDest,
+  file: File,
+  o: UploadToOptions,
+): Promise<string> {
+  const { onProgress, signal } = o;
+  const options = { ...(onProgress && { onProgress }), ...(signal && { signal }) };
+  const name = o.name ?? file.name;
+  return addTo(v, dest, o, (create) =>
+    uploadFile(v.app.upload, { ...create, name }, file, options),
+  );
+}
+
+/** Copies a file of this person's Drive, which stays as it is. Google copies the content itself. */
+export function copyTo(
+  v: OpenVault,
+  dest: FileDest,
+  original: Pick<DriveItem, 'id' | 'name'>,
+  o: Pick<UploadToOptions, 'source' | 'id'>,
+): Promise<string> {
+  const { id: from, name } = original;
+  return addTo(v, dest, { ...o, from }, ({ appProperties, ...create }) =>
+    v.app.drive.copy(from, {
+      ...create,
+      name,
+      originalFilename: name,
+      appProperties: { ...NO_TAGS, ...appProperties },
+    }),
+  );
 }
 
 /** The pages whose record says something about a file. */

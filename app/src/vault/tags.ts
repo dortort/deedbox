@@ -13,7 +13,13 @@ export const TAG = {
   slot: 'vf.slot',
   doc: 'vf.doc',
   hash: 'vf.hash',
+  from: 'vf.from',
 } as const;
+
+/** Drive hands the tags of a file on to its copies. They are about the original, so a copy starts with these. */
+export const NO_TAGS = Object.fromEntries(
+  Object.values(TAG).map((key) => [key, null]),
+) as unknown as Record<string, string>;
 
 export type TagKind =
   | 'vault'
@@ -49,6 +55,8 @@ export interface Tags {
   doc?: string;
   /** On the Family summary: tells whether the records still are what it was made from. */
   hash?: string;
+  /** On a file copied from the Drive of a person: the ID of the original. */
+  from?: string;
 }
 
 const MAX_BYTES = 124;
