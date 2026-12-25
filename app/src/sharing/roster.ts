@@ -1,0 +1,66 @@
+import type { Json } from '../core/json.ts';
+import { GoogleError } from '../google/http.ts';
+import type { Editor } from '../sync/docs.ts';
+import { live } from '../sync/registers.ts';
+import { completeVault } from '../vault/bootstrap.ts';
+import type { AccessDoc, Member } from '../vault/formats.ts';
+import type { OpenVault } from '../vault/open.ts';
+
+type Members = Record<string, Member>;
+
+function membersOf(doc: AccessDoc | null | undefined): Members {
+  const members = Object.entries(live(doc?.members ?? {}));
+  return Object.fromEntries(
+    members.flatMap(([id, { v: member }]) => (member ? [[id, member]] : [])),
+  );
+}
+
+/** Who has access, by their `permissionId`. Empty for a partial member, who may not know. */
+export function rosterOf(v: OpenVault): Members {
+  return membersOf(v.model.system<AccessDoc>('access').value);
+}
+
+const NOBODY: Member = {
+  email: '',
+  name: '',
+  pageId: null,
+  role: 'partial',
+  scope: [],
+  grants: [],
+  manifestId: null,
+  invitedAt: '',
+  expiresAt: null,
+  enforcedBy: null,
+};
+
+async function edit(v: OpenVault, change: (e: Editor, members: Members) => void): Promise<void> {
+  if (v.model.items('access').length === 0) await completeVault(v);
+  const [file] = v.model.items('access');
+  if (!file) throw new GoogleError('no-access', 404, 'the household has no roster here');
+  await v.docs.edit<AccessDoc>({ fileId: file.id }, (e, current) => change(e, membersOf(current)));
+}
+
+const put = (e: Editor, memberId: string, member: Member) =>
+  e.set(['members', memberId], member as unknown as Json);
+
+/** Changes what the roster says about somebody, or adds them. */
+export function putMember(v: OpenVault, memberId: string, patch: Partial<Member>): Promise<void> {
+  const invitedAt = new Date(v.app.clock.now() + v.app.http.serverOffset()).toISOString();
+  return edit(v, (e, members) =>
+    put(e, memberId, { ...NOBODY, invitedAt, ...members[memberId], ...patch }),
+  );
+}
+
+/**
+ * Moves somebody to the key Drive knows them by. In one edit, so that they are never there twice or
+ * not at all. Under the new key they may have access already, which then stays as it is.
+ */
+export function rekeyMember(v: OpenVault, from: string, to: string): Promise<void> {
+  return edit(v, (e, members) => {
+    const member = members[from];
+    if (!member || from === to) return;
+    const { legacy } = member;
+    put(e, to, { ...member, ...members[to], ...(legacy && { legacy }) });
+    e.del(['members', from]);
+  });
+}
