@@ -151,7 +151,9 @@ test('Invite family and an accountant @report @mobile', async ({
     );
     expect(offered).toContain('Wage statement.pdf');
     expect(offered).not.toContain('Will.pdf');
+    await expect(cpa.app.heading).toHaveText('Rivers household');
     await cpa.app.goto('/p/tax');
+    await expect(cpa.app.heading).toHaveText('Taxes 2026');
     await expect(cpa.page.getByRole('main').getByText('Wage statement.pdf').first()).toBeVisible();
     await cpa.app.goto('/people');
     await expect(cpa.page.getByRole('main')).toContainText('Not shared with you');
