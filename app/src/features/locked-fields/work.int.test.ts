@@ -135,7 +135,8 @@ it('drops the key when somebody else turns the locked fields on again', async ()
   await turnOff(v);
   expect(fieldLock.peek()).not.toBeNull();
   const [file] = v.model.items('vaultdoc');
-  const { off: _, ...config } = locksOf(v.model.vault.peek()) as LocksConfig;
+  const config = { ...(locksOf(v.model.vault.peek()) as LocksConfig) };
+  delete config.off;
   await v.docs.edit({ fileId: file?.id ?? '' }, (e) => e.set(['locks'], config as unknown as Json));
   expect(fieldLock.peek()).toBeNull();
 });
