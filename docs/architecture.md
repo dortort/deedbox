@@ -739,6 +739,7 @@ export function openVault(app: App, ref: VaultRef): Promise<OpenVault>;
 export interface Model {
   vault: ReadonlySignal<VaultDoc | null>;       // null for partial
   pages: ReadonlySignal<ReadonlyMap<string, Page>>;
+  recordIds: ReadonlySignal<ReadonlyMap<string, string>>;     // the document that counts for each record, also in the owner's trash
   files: ReadonlySignal<ReadonlyMap<string, VaultFile>>;     // includes Inbox files
   folders: ReadonlySignal<ReadonlyMap<string, VaultFolder>>;
   unreadable: ReadonlySignal<readonly UnreadableRecord[]>;   // records whose page.json is damaged
