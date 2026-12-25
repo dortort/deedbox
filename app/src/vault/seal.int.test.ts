@@ -420,6 +420,38 @@ describe('values of others', () => {
     expect(await read('home', 'policyNumber')).toEqual({ state: 'value', v: 'ZZ-1234567' });
   });
 
+  it.each(['off', 'another key'])(
+    'opens no sealed value that somebody has put into another record: %s',
+    async (how) => {
+      await setUp('partial-edit');
+      await start();
+      await seal();
+      const [home, plain] = [page('home').recordId, page('plain').recordId];
+      w.google.grant(bob, [home, plain]);
+      const copied = recordOf('home');
+      expect(copied.fields['policyNumber']).toMatchObject({ v: null });
+      const url = `https://www.googleapis.com/upload/drive/v3/files/${plain}?uploadType=media`;
+      const headers = { 'Content-Type': 'application/vnd.deedbox.page+json' };
+      const body = JSON.stringify(copied);
+      const sent = await w.google.fetchFor(bob, ['drive'])(url, { method: 'PATCH', headers, body });
+      expect(sent.ok).toBe(true);
+      await v.feed.poll();
+
+      if (how === 'off') await turnOff(v);
+      else {
+        const secrets = { passphrase: other, code: await newCode() };
+        await inTime(changeKey(v, { passphrase }, secrets, stopping.signal));
+      }
+      await seal();
+      const text = new TextDecoder().decode(w.google.files.get(plain)?.content);
+      expect((JSON.parse(text) as PageDoc).fields['policyNumber']).toEqual(
+        copied.fields['policyNumber'],
+      );
+      expect(outstanding(v)).toEqual([]);
+      expect(await read('home', 'policyNumber')).toEqual({ state: 'value', v: 'HM-7731902' });
+    },
+  );
+
   it('goes on when somebody has put in what cannot be sealed or opened', async () => {
     await setUp();
     await start();

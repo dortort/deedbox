@@ -14,6 +14,8 @@ import type { TagKind, Tags } from './tags.ts';
 export interface Model {
   vault: ReadonlySignal<VaultDoc | null>;
   pages: ReadonlySignal<ReadonlyMap<string, Page>>;
+  /** The document that counts for each record, also for one that waits in the trash of its owner. */
+  recordIds: ReadonlySignal<ReadonlyMap<string, string>>;
   files: ReadonlySignal<ReadonlyMap<string, VaultFile>>;
   folders: ReadonlySignal<ReadonlyMap<string, VaultFolder>>;
   /** Records that are there, but whose document nobody can make sense of. */
@@ -383,6 +385,9 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
   return {
     vault,
     pages,
+    recordIds: computed(
+      () => new Map([...everyPage.value].map(([id, { recordId }]) => [id, recordId])),
+    ),
     files,
     folders,
     unreadable,
