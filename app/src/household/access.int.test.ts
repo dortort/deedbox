@@ -113,4 +113,37 @@ describe('a household that somebody has open', () => {
     await poll(app);
     await expect.poll(() => households.phase.value.kind).toBe('missing');
   });
+
+  it('is asked about again when Drive still listed it the first time', async () => {
+    const { app, households } = await reading(FULL);
+    const open = app.vault.peek();
+    const root = await app.drive.get(ref.id);
+    await removeMember(v, bob.permissionId);
+    const list = vi.spyOn(app.drive, 'list').mockImplementationOnce(async function* () {
+      yield root;
+    });
+    await poll(app);
+    await expect.poll(() => list.mock.settledResults.length).toBeGreaterThan(1);
+    expect(app.vault.value).toBe(open);
+    await poll(app);
+    await expect.poll(() => households.phase.value.kind).toBe('missing');
+  });
+
+  it('is asked about again when an answer fails to come until after the next poll', async () => {
+    const { app, households } = await reading(FULL);
+    const open = app.vault.peek();
+    await removeMember(v, bob.permissionId);
+    let reject = (_: Error) => {};
+    const answer = new Promise<never>((_, no) => void (reject = no));
+    vi.spyOn(app.drive, 'list').mockImplementationOnce(async function* () {
+      yield await answer;
+    });
+    await poll(app);
+    await poll(app);
+    reject(new Error('timed out'));
+    await expect.poll(() => vi.mocked(console.warn).mock.calls.length).toBeGreaterThan(0);
+    expect(app.vault.value).toBe(open);
+    await poll(app);
+    await expect.poll(() => households.phase.value.kind).toBe('missing');
+  });
 });
