@@ -138,7 +138,7 @@ function Status(p: { vault: OpenVault; memberId: string; member: Member }): VNod
 
 function Row(p: { vault: OpenVault; memberId: string; member: Member; canManage: boolean }): VNode {
   const { member, memberId, vault: v } = p;
-  const { email, expiresAt, manifestId, pageId, role } = member;
+  const { email, expiresAt, legacy, manifestId, pageId, role } = member;
   const name = nameOf(member);
   const isMe = memberId === v.me;
   const person = v.model.pages.value.get(pageId ?? '');
@@ -210,6 +210,11 @@ function Row(p: { vault: OpenVault; memberId: string; member: Member; canManage:
         {person && (
           <span>
             <Link href={`/p/${person.id}`}>{t('record', { title: person.title })}</Link>
+          </span>
+        )}
+        {(legacy || role === 'legacy') && (
+          <span>
+            <Link href="/legacy">{t('legacy')}</Link>
           </span>
         )}
       </div>

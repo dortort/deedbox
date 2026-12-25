@@ -72,6 +72,7 @@ export default {
   inviteTitle: 'Invite somebody',
   inviteWords: 'share family member partner accountant access people',
   leaveOut: 'Leave out {name}',
+  legacy: 'Named in Legacy access',
   limited: 'Limited access is switched on for {place}',
   limitedHelp:
     'People with access to the household may not be able to open it. Switch it off under Share in Google Drive, or accept it.',
@@ -114,6 +115,7 @@ export default {
   removeDenied:
     'Google does not let Deedbox end this access. Remove them in Google Drive, then here again.',
   removeFailed: 'They could not be removed completely. Try again.',
+  removeLegacy: 'They stay named in Legacy access. You can change that there.',
   removeNow: 'Their access in Google Drive ends at once.',
   removePending: 'They were never let into the shared drive, so this only takes them off the list.',
   removeStays: 'What they have added to the household stays.',
