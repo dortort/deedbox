@@ -93,5 +93,5 @@ Only the owner can do these.
 
 - [ ] Turn on two-factor sign-in for GitHub, the domain registrar and the DNS provider. Whoever controls one of them controls the app that everyone runs.
 - [ ] Run the app's Platform checks with two personal accounts and one Google Workspace account, and record the results.
-- [ ] Publish the browser extension.
+- [ ] Publish the browser extension as [its store notes](../extension/STORE.md) say. The key of the store goes into the app, so the app is released first.
 - [ ] If you want an Android package, follow [Publishing the Android package](play-release.md).
