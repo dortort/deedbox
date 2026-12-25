@@ -49,7 +49,7 @@ export interface AuthDeps {
 const SCOPE = 'https://www.googleapis.com/auth/';
 const CALENDAR = `${SCOPE}calendar.app.created`;
 /** The tabs of a household talk over the same channel. */
-const SIGNED_OUT = 'signed-out';
+export const SIGNED_OUT = 'signed-out';
 const ABOUT = 'https://www.googleapis.com/drive/v3/about';
 
 interface Waiter {
