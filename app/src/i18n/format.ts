@@ -24,10 +24,16 @@ export function formatInstant(instant: string, timeStyle: 'short' | 'medium' = '
   return shown(format.format(new Date(instant)));
 }
 
-export function formatMoney(money: Money): string {
-  const format = new Intl.NumberFormat(tag(), { style: 'currency', currency: money.currency });
+export function formatMoney({ amount, currency }: Money): string {
   // The string goes in unparsed, because large amounts do not survive a float.
-  return shown(format.format(money.amount as Intl.StringNumericLiteral));
+  const digits = amount as Intl.StringNumericLiteral;
+  try {
+    return shown(new Intl.NumberFormat(tag(), { style: 'currency', currency }).format(digits));
+  } catch {
+    // Another app may have written a code that is none. One such value must not stop a summary.
+    const plain = new Intl.NumberFormat(tag(), { maximumFractionDigits: 20 }).format(digits);
+    return shown(currency ? `${plain} ${currency}` : plain);
+  }
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
