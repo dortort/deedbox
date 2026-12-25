@@ -49,15 +49,17 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [isByHand, setByHand] = useState(false);
   const [isActing, setActing] = useState(false);
+  const [editedVersion, setEditedVersion] = useState<string | null>(null);
   const extraction = extractionOf(vault, file.id);
   const state = stateOf(vault, extraction);
   const suggestion = extraction?.doc.suggestion?.v ?? undefined;
-  // What was read last is another form than what was read before.
+  // What was read last is another form than what was read before, unless somebody is filling that in.
   const version = extraction?.doc.suggestion?.t ?? '';
   const fields = useOpened(file.id, version, suggestion);
   const isFiled = file.pageId !== null;
   const isBusy = state === 'waiting' || state === 'reading';
   const isDone = isFiled && !extraction;
+  const isBegun = isByHand || editedVersion !== null;
 
   const keep = async () => {
     if (await attempt(() => dropExtractions(vault, file.id))) navigate(`/f/${file.id}`);
@@ -90,7 +92,7 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
         </section>
         {state === 'filing' || isDone ? (
           <Filing vault={vault} file={file} isDone={isDone} isActing={isActing} />
-        ) : isBusy && !isByHand ? (
+        ) : isBusy && !isBegun ? (
           <div class={styles.busy}>
             <Spinner label={state === 'waiting' ? t('waiting') : t('reading')} />
             <p role="status">{t('readingHelp')}</p>
@@ -103,8 +105,7 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
         ) : (
           fields && (
             <ReviewForm
-              // While somebody fills it in by hand, what is read later does not take it away.
-              key={isByHand ? 'by-hand' : version}
+              key={isByHand ? 'by-hand' : (editedVersion ?? version)}
               vault={vault}
               file={file}
               suggestion={isByHand ? undefined : suggestion}
@@ -114,7 +115,11 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
               onQuote={setQuote}
               onAccepting={setActing}
               onKeep={isFiled ? () => void keep() : null}
-              onReadAgain={() => setByHand(false)}
+              onEdit={() => setEditedVersion((before) => before ?? version)}
+              onReadAgain={() => {
+                setByHand(false);
+                setEditedVersion(null);
+              }}
             />
           )
         )}
@@ -125,28 +130,31 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
 
 const NO_FIELDS: readonly Field[] = [];
 
-/** The fields of a suggestion with the values that this device can open. Null until then. */
+/**
+ * The fields of a suggestion with the values that this device can open. Null until the first ones
+ * are open, and those of before while it opens others.
+ */
 function useOpened(
   fileId: string,
   version: string,
   suggestion: Suggestion | undefined,
 ): readonly Field[] | null {
   const lock = fieldLock.value;
-  const [opened, setOpened] = useState<{ version: string; fields: Field[] } | null>(null);
+  const [opened, setOpened] = useState<readonly Field[] | null>(null);
   const fields = suggestion?.fields ?? NO_FIELDS;
   const isPlain = !fields.some(({ e }) => e);
   useEffect(() => {
-    if (isPlain) return;
+    if (isPlain) return setOpened(fields);
     let isStale = false;
     void Promise.all(fields.map(async (field) => (await openField(fileId, field)) ?? field)).then(
-      (all) => !isStale && setOpened({ version, fields: all }),
+      (all) => !isStale && setOpened(all),
     );
     return () => {
       isStale = true;
     };
   }, [fields, fileId, isPlain, lock, version]);
   if (isPlain) return fields;
-  return opened?.version === version ? opened.fields : null;
+  return opened;
 }
 
 /** For an item that is accepted, or that was filed while it was open here. */

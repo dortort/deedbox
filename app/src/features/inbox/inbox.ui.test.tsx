@@ -24,7 +24,10 @@ import Inbox from './Inbox.tsx';
 import Review from './Review.tsx';
 import SettingsPanel from './SettingsPanel.tsx';
 
-const { found } = vi.hoisted(() => ({ found: { value: new Map<string, unknown>() } }));
+const found = await vi.hoisted(async () => {
+  const { signal: signalOf } = await import('@preact/signals');
+  return signalOf(new Map<string, unknown>());
+});
 
 vi.mock('../../inbox/accept.ts', async (original) => ({
   ...(await original<object>()),
@@ -45,16 +48,16 @@ vi.mock('../../vault/ops/files.ts', () => ({
 }));
 
 const T = '2027-01-05T00:00:00.000Z';
-const register = <V,>(v: V) => ({ v, t: T, by: 'ann' });
+const register = <V,>(v: V, t = T) => ({ v, t, by: 'ann' });
 
 function read(
   id: string,
   said: Partial<Suggestion> | null,
-  o: { status?: 'reading' | 'ready' | 'failed'; error?: string } = {},
+  o: { status?: 'reading' | 'ready' | 'failed'; error?: string; at?: string } = {},
 ): void {
   const doc = {
     status: register(o.status ?? 'ready'),
-    ...(said && { suggestion: register(suggestion(said)) }),
+    ...(said && { suggestion: register(suggestion(said), o.at) }),
     ...(o.error && { error: register(o.error) }),
   } as Partial<ExtractionDoc>;
   found.value = new Map([...found.value, [id, { id: `x-${id}`, doc } satisfies Extraction]]);
@@ -322,6 +325,36 @@ describe('the review', () => {
     await expectAccessible();
     await userEvent.click(button('File it by hand now'));
     await expect.element(page.getByLabelText('Name of the document')).toHaveValue('Bill');
+  });
+
+  it.each<[string, Parameters<typeof read>]>([
+    [
+      'the household locks its sensitive fields',
+      [
+        'policy',
+        { ...CAR, fields: [field('policyNumber', null, { e: { k: 'k', n: 'n', c: 'c' } })] },
+        { at: '2027-01-05T00:00:00.001Z' },
+      ],
+    ],
+    ['another device reads it again', ['policy', CAR, { status: 'reading' }]],
+  ])('keeps what somebody has typed when %s', async (_, change) => {
+    read('policy', CAR);
+    review('policy');
+    const name = page.getByLabelText('Name of the document');
+    await userEvent.fill(name, 'Our car');
+    read(...change);
+    // Long enough to open the fields and to draw the form anew.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect.element(name).toHaveValue('Our car');
+  });
+
+  it('shows what was read last when nobody has typed anything', async () => {
+    read('policy', CAR);
+    review('policy');
+    const name = page.getByLabelText('Name of the document');
+    await expect.element(name).toHaveValue('Car policy 2027');
+    read('policy', { ...CAR, title: 'Car policy 2028' }, { at: '2027-01-06T00:00:00.000Z' });
+    await expect.element(name).toHaveValue('Car policy 2028');
   });
 
   it.each([
