@@ -273,9 +273,11 @@ async function close(v: OpenVault, linkId: string, o: { expired?: true } = {}): 
   const link = Object.fromEntries(linksOf(v))[linkId];
   if (!link || link.status === 'ended') return;
   const { copyFileId, createdBy, permissionId, sourceFileId } = link;
-  const copy = await unlessMissing(v.app.drive.get(copyFileId));
+  const found = await unlessMissing(v.app.drive.get(copyFileId));
   // For anybody else it may only be out of reach, and then the link would go on working.
-  if (!copy && createdBy !== v.me) throw noAccess('the copy is out of reach');
+  if (!found && createdBy !== v.me) throw noAccess('the copy is out of reach');
+  // Others can write to the list too, and must not have this person delete just any file with it.
+  const copy = found && isCopyFor(v, found, linkId) ? found : null;
   if (copy) await unshare(v, copy, permissionId);
 
   let wasActive = false;
@@ -293,7 +295,7 @@ async function close(v: OpenVault, linkId: string, o: { expired?: true } = {}): 
       data: { link: linkId, ...o },
     });
   }
-  if (copy && !(await remove(v, copy))) return;
+  if (copy && !(await remove(v, copy, linkId))) return;
   await editLink(v, linkId, (current) => (current ? { ...current, status: 'ended' } : null));
 }
 
@@ -330,10 +332,26 @@ async function unshare(v: OpenVault, copy: DriveItem, permissionId: string): Pro
   }
 }
 
+function isCopyFor(v: OpenVault, { appProperties }: DriveItem, linkId: string): boolean {
+  const tags = readTags(appProperties);
+  return tags?.kind === 'linkcopy' && tags.vault === v.id && tags.id === linkId;
+}
+
+/** Whether it is the folder that `createLink` has made for a link. */
+function isLinkFolder(v: OpenVault, item: DriveItem, linkId: string): boolean {
+  const links = live(v.model.vault.peek()?.folders ?? {})['system.links']?.v;
+  return links !== undefined && item.parents?.[0] === links && isCopyFor(v, item, linkId);
+}
+
 /** False when only the owner of the copy can. */
-async function remove(v: OpenVault, copy: DriveItem): Promise<boolean> {
+async function remove(v: OpenVault, copy: DriveItem, linkId: string): Promise<boolean> {
+  const [folderId] = copy.parents ?? [];
+  const folder = folderId === undefined ? null : await unlessMissing(v.app.drive.get(folderId));
+  // It is not where Deedbox puts a copy, so nobody can tell what it is. It is not shared any more.
+  if (folder && !isLinkFolder(v, folder, linkId)) return true;
+  if (!folder) return copy.ownedByMe === true;
   const { canDelete, canTrash } = copy.capabilities;
-  const ids = [copy.id, ...(copy.parents ?? [])];
+  const ids = [copy.id, folder.id];
   if (canDelete) {
     await removeItems(v, ids);
     return true;
@@ -394,20 +412,22 @@ function mayRemove(v: OpenVault, { copyFileId, createdBy }: ShareLink): boolean 
   return createdBy === v.me || can?.canDelete === true || can?.canTrash === true;
 }
 
-/** Copies that no link leads to, from a link that was interrupted before it was listed. */
+/** Folders of copies that no link leads to, from one that was interrupted before it was listed. */
 async function sweep(v: OpenVault): Promise<void> {
   const links = new Map(linksOf(v));
-  const strays = v.model
-    .items('linkcopy')
-    .filter(({ appProperties, capabilities, createdTime }) => {
-      const link = links.get(readTags(appProperties)?.id ?? '');
-      const isOld = nowOf(v) - Date.parse(createdTime) > DAY;
-      return capabilities.canDelete && isOld && (!link || link.status === 'ended');
-    });
-  if (strays.length > 0) {
-    await removeItems(
-      v,
-      strays.map(({ id }) => id),
-    );
-  }
+  const strays = v.model.items('linkcopy').filter((item) => {
+    const linkId = readTags(item.appProperties)?.id ?? '';
+    const link = links.get(linkId);
+    const isOld = nowOf(v) - Date.parse(item.createdTime) > DAY;
+    const isOver = isOld && (!link || link.status === 'ended');
+    return isOver && item.capabilities.canDelete && isLinkFolder(v, item, linkId);
+  });
+  if (strays.length === 0) return;
+  // Google deletes a folder with everything in it.
+  const isInOne = ({ parents }: DriveItem) => strays.some(({ id }) => id === parents?.[0]);
+  const copies = v.model.items('linkcopy').filter(isInOne);
+  await removeItems(
+    v,
+    [...copies, ...strays].map(({ id }) => id),
+  );
 }
