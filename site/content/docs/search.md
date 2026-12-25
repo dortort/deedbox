@@ -12,7 +12,7 @@ Press Ctrl+K on any screen, or ⌘K on a Mac. On a phone, tap Search at the bott
 - The names and types of your records
 - Their details, such as an insurer, an address, a phone number or a date
 - Their notes and service accounts
-- File names, summaries and keywords
+- File names, summaries and keywords, and the details that were read from a file
 
 Accents and capital letters make no difference, and a small typing slip is forgiven. If you type several words, a result must have all of them. The start of a word is enough: `ins riv` finds an insurance record that names Rivers.
 
