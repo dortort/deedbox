@@ -1,3 +1,8 @@
+/* What gets the focus must not end up behind it. */
+:root {
+  scroll-padding-bottom: calc(var(--bar-height, 0px) + var(--footer-height, 0px));
+}
+
 .footer {
   position: sticky;
   bottom: var(--bar-height, 0px);
