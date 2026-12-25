@@ -64,6 +64,7 @@ function setup(o: { auth?: AuthState; phase?: Phase; vault?: OpenVault; drive?: 
   const app = {
     config: readConfig(o.drive ? { VITE_DRIVE_SCOPE: 'drive' } : {}),
     auth,
+    drive: { about: async () => ({ canCreateDrives: false }) },
     vault: signal(o.vault ?? null),
     jobs: signal({ state: jobState, request }),
     clock: {
