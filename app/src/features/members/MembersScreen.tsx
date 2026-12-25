@@ -1,11 +1,13 @@
 import type { VNode } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { useApp } from '../../app.ts';
 import { formatDate } from '../../i18n/format.ts';
 import { checkDrift } from '../../sharing/drift.ts';
 import { driftOf } from '../../sharing/drift/state.ts';
 import { ownerOf } from '../../sharing/members/access.ts';
 import { isPending, joinUrlOf, manageUrl } from '../../sharing/members.ts';
+import { giveAccess } from '../../sharing/giving.ts';
+import { missingOf } from '../../sharing/manifests.ts';
 import { rosterOf } from '../../sharing/roster.ts';
 import { copy } from '../../shell/clipboard.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
@@ -65,9 +67,23 @@ const RANK: Record<Member['role'], number> = { owner: 0, full: 1, partial: 2, le
 
 function Members({ vault: v }: { vault: OpenVault }): VNode {
   const canInvite = canManage(v);
+  const listRef = useRef<HTMLUListElement>(null);
   const members = Object.entries(rosterOf(v)).toSorted(
     ([, a], [, b]) => RANK[a.role] - RANK[b.role] || nameOf(a).localeCompare(nameOf(b)),
   );
+  const whyNot = !v.editable.value
+    ? 'readOnly'
+    : v.driveId === null
+      ? 'cannotShare'
+      : 'cannotShareDrive';
+  const remove = async (memberId: string, member: Member) => {
+    const props = { vault: v, memberId, member };
+    // Google's window cannot open above a dialog.
+    while (await openDialog(() => import('./RemoveDialog.tsx'), props)) {
+      await giveAccess(v, missingOf(v, memberId));
+    }
+    if (!rosterOf(v)[memberId]) listRef.current?.focus();
+  };
   return (
     <Card
       title={t('members')}
@@ -79,15 +95,22 @@ function Members({ vault: v }: { vault: OpenVault }): VNode {
         )
       }
     >
-      <ul class={styles.members}>
+      <ul ref={listRef} tabIndex={-1} class={styles.members}>
         {members.map(([id, member]) => (
-          <Row key={id} vault={v} memberId={id} member={member} canManage={canInvite} />
+          <Row
+            key={id}
+            vault={v}
+            memberId={id}
+            member={member}
+            canManage={canInvite}
+            onRemove={() => void remove(id, member)}
+          />
         ))}
       </ul>
       {members.length === 1 && canInvite && <p class={styles.muted}>{t('alone')}</p>}
       {!canInvite && (
         <div class={styles.stack}>
-          <p class={styles.muted}>{t(v.editable.value ? 'cannotShare' : 'readOnly')}</p>
+          <p class={styles.muted}>{t(whyNot)}</p>
           {v.editable.value && (
             <p>
               <a class={buttonClass()} href={manageUrl(v)} target="_blank" rel="noreferrer">
@@ -136,7 +159,13 @@ function Status(p: { vault: OpenVault; memberId: string; member: Member }): VNod
   );
 }
 
-function Row(p: { vault: OpenVault; memberId: string; member: Member; canManage: boolean }): VNode {
+function Row(p: {
+  vault: OpenVault;
+  memberId: string;
+  member: Member;
+  canManage: boolean;
+  onRemove: () => void;
+}): VNode {
   const { member, memberId, vault: v } = p;
   const { email, expiresAt, legacy, manifestId, pageId, role } = member;
   const name = nameOf(member);
@@ -186,7 +215,7 @@ function Row(p: { vault: OpenVault; memberId: string; member: Member; canManage:
             label: t(isWaiting ? 'takeOff' : 'remove'),
             icon: 'trash' as const,
             danger: true,
-            onSelect: () => void openDialog(() => import('./RemoveDialog.tsx'), props),
+            onSelect: p.onRemove,
           },
         ]),
   ];

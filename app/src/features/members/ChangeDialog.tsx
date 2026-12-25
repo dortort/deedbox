@@ -1,5 +1,6 @@
-import type { VNode } from 'preact';
+import type { ComponentChildren, VNode } from 'preact';
 import { useState } from 'preact/hooks';
+import { FromAround } from '../../sharing/FromAround.tsx';
 import { changeMember } from '../../sharing/members.ts';
 import { patchMember } from '../../sharing/roster.ts';
 import { toast } from '../../shell/toasts.tsx';
@@ -29,7 +30,7 @@ export default function ChangeDialog(p: {
     pageId: member.pageId,
   });
   const [isTried, setTried] = useState(false);
-  const [failed, setFailed] = useState(t('changeFailed'));
+  const [failed, setFailed] = useState<ComponentChildren>(t('changeFailed'));
   const name = member.name || member.email;
 
   const problems = problemsWith(v, access);
@@ -45,7 +46,8 @@ export default function ChangeDialog(p: {
       await changeMember(v, memberId, { role, scope, expiresAt });
       if (pageId !== member.pageId) await patchMember(v, memberId, { pageId });
     } catch (error) {
-      setFailed(failureOf(error, t('changeFailed')).text);
+      const { isFromAround, text } = failureOf(v, error, t('changeFailed'), role);
+      setFailed(isFromAround ? <FromAround vault={v} /> : text);
       throw error;
     }
     toast(t('changed', { name }));

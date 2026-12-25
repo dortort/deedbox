@@ -1,5 +1,7 @@
 import type { VNode } from 'preact';
 import type { SlotProps } from '../../feature.ts';
+import { giveAccess } from '../../sharing/giving.ts';
+import { missingGrants } from '../../sharing/manifests.ts';
 import { attempt } from '../../shell/attempt.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { useHouseholds } from '../../shell/households.ts';
@@ -14,7 +16,11 @@ export default function DeleteSection(p: SlotProps['settings.section']): VNode |
   const ask = async () => {
     const { householdsWithCalendar } = await import('../../reminders/calendar.ts');
     const hasCalendar = (await householdsWithCalendar(vault.app)).includes(vault.id);
-    await openDialog(() => import('./DeleteDialog.tsx'), { vault, households, hasCalendar });
+    const props = { vault, households, hasCalendar };
+    // Google's window cannot open above a dialog.
+    while (await openDialog(() => import('./DeleteDialog.tsx'), props)) {
+      await giveAccess(vault, missingGrants(vault).peek());
+    }
   };
   return (
     <div class={styles.section}>

@@ -28,7 +28,6 @@ export default {
   noInvitation: 'This link does not lead to an invitation',
   noInvitationHelp:
     'It may have been withdrawn, or part of the link got lost. Ask whoever invited you for a new one.',
-  nothingChosen: 'Nothing was chosen in Google’s window.',
   nothingShown:
     'Was the window empty? Then the invitation was sent to another address, or it has ended. You are signed in as {email}.',
   openNow: 'Open the household now',

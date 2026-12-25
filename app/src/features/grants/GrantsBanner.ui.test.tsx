@@ -44,6 +44,7 @@ function show(role = 'partial') {
   mount(
     <HouseholdsContext.Provider value={{ open } as unknown as Households}>
       <GrantsBanner vault={vault} />
+      <h1>Home</h1>
       <DialogHost />
       <ToastHost />
     </HouseholdsContext.Provider>,
@@ -60,7 +61,18 @@ it('asks for everything with one button and goes away', async () => {
   await expect.element(page.getByText('Deedbox can open 2 more items now.')).toBeVisible();
   expect(grant.mock.lastCall?.[1]).toEqual(['a', 'b']);
   await expect.element(button('Give access')).not.toBeInTheDocument();
+  await expect.element(page.getByRole('heading', { name: 'Home' })).toHaveFocus();
   expect(open).not.toHaveBeenCalled();
+});
+
+it('says so when nothing was picked, and what else there is', async () => {
+  const { grant } = show();
+  grant.mockResolvedValueOnce({ granted: [], missing: ['a', 'b'] });
+  await userEvent.click(button('Give access'));
+  await expect.element(page.getByText(/^Nothing was chosen/)).toMatchTextContent(/“Other ways”/);
+  await expectAccessible();
+  await userEvent.click(button('Give access'));
+  await expect.element(page.getByText(/^Nothing was chosen/)).not.toBeInTheDocument();
 });
 
 it('stays when it fails', async () => {

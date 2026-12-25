@@ -3,9 +3,11 @@ import { useState } from 'preact/hooks';
 import type { SlotProps } from '../../feature.ts';
 import { listedIn, missingGrants, requestGrants } from '../../sharing/manifests.ts';
 import { placesOf } from '../../sharing/places.ts';
+import { t as tSharing } from '../../sharing/strings.ts';
 import { attempt } from '../../shell/attempt.ts';
 import { openDialog } from '../../shell/dialogs.tsx';
 import { useHouseholds } from '../../shell/households.ts';
+import { focusHeading } from '../../shell/Screen.tsx';
 import { toast } from '../../shell/toasts.tsx';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -18,19 +20,24 @@ function Missing(p: { vault: OpenVault; ids: string[] }): VNode {
   const { vault, ids } = p;
   const households = useHouseholds();
   const [busy, setBusy] = useState(false);
+  const [isNothing, setNothing] = useState(false);
 
   const give = async (request: () => Promise<number>) => {
     setBusy(true);
+    setNothing(false);
     await attempt(async () => {
       const n = await request();
-      if (n > 0) toast(t('given', { n }));
+      if (n > 0) toast(tSharing('given', { n }));
+      setNothing(n === 0);
       if (hasOutgrown(vault)) {
         const { id, driveId } = vault;
         const name = vault.model.item(id)?.name ?? '';
         await households.open({ id, name, driveId, role: 'full' });
       }
-    }, t('failed'));
+    }, tSharing('giveFailed'));
     setBusy(false);
+    // The banner goes with the last item, and the button that was pressed with it.
+    if (missingGrants(vault).peek().length === 0) focusHeading(document.querySelector('main h1'));
   };
   const pick = () => give(async () => (await requestGrants(vault, ids)).granted.length);
   const help = async () => {
@@ -54,7 +61,7 @@ function Missing(p: { vault: OpenVault; ids: string[] }): VNode {
             {t('help')}
           </Button>
           <Button variant="primary" busy={busy} onClick={() => void pick()}>
-            {t('allow')}
+            {tSharing('giveAccess')}
           </Button>
         </>
       }
@@ -62,6 +69,11 @@ function Missing(p: { vault: OpenVault; ids: string[] }): VNode {
       <p>
         <strong>{t('need', { n: ids.length })}</strong> {t('needWhy')}
       </p>
+      {isNothing && (
+        <p>
+          {tSharing('nothingChosen')} {t('nothingHelp')}
+        </p>
+      )}
     </Banner>
   );
 }

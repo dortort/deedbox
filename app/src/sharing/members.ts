@@ -168,7 +168,9 @@ export async function invite(v: OpenVault, i: NewInvitation): Promise<Invited> {
     }
   } catch (error) {
     await undo();
-    if (v.driveId === null || i.role !== 'full' || !isDenied(error)) throw error;
+    // Its rules keep this address out, whoever tries to add them.
+    const isForbidden = error instanceof GoogleError && error.kind === 'policy';
+    if (v.driveId === null || i.role !== 'full' || !isDenied(error) || isForbidden) throw error;
     const id = key && isPending(key) ? key : `${PENDING}${crypto.randomUUID()}`;
     if (key !== undefined) await rekeyMember(v, key, id);
     await putMember(v, id, {

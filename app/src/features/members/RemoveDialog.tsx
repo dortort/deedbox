@@ -1,5 +1,9 @@
 import type { VNode } from 'preact';
 import { useState } from 'preact/hooks';
+import { FromAround } from '../../sharing/FromAround.tsx';
+import { openLinks } from '../../sharing/links.ts';
+import { missingOf } from '../../sharing/manifests.ts';
+import { t as tSharing } from '../../sharing/strings.ts';
 import { isPending, manageUrl, ownedBy, removeMember } from '../../sharing/members.ts';
 import { toast } from '../../shell/toasts.tsx';
 import { Banner } from '../../ui/Banner.tsx';
@@ -19,11 +23,14 @@ export default function RemoveDialog(p: {
   vault: OpenVault;
   memberId: string;
   member: Member;
-  close: (result: null) => void;
+  /** True: to give access to what is missing first. */
+  close: (result: true | null) => void;
 }): VNode {
   const { vault: v, memberId } = p;
   const [member] = useState(p.member);
   const [owned] = useState(() => namesOf(v, ownedBy(v, memberId)));
+  const [missing] = useState(() => missingOf(v, memberId).length);
+  const [links] = useState(() => linksOf(v, memberId));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const name = member.name || member.email;
@@ -36,7 +43,7 @@ export default function RemoveDialog(p: {
       await removeMember(v, memberId);
     } catch (error) {
       console.warn(error);
-      setFailure(failureOf(error, t('removeFailed')));
+      setFailure(failureOf(v, error, t('removeFailed')));
       setBusy(false);
       return;
     }
@@ -67,11 +74,23 @@ export default function RemoveDialog(p: {
           <ul class={styles.facts}>
             <li>{t('removeNow')}</li>
             <li>{t('removeStays')}</li>
+            {links.end > 0 && <li>{t('removeLinks', { n: links.end })}</li>}
+            {links.stay > 0 && <li>{t('removeLinksStay', { n: links.stay })}</li>}
             <li>{t('removeCopies')}</li>
             {member.role === 'full' && v.app.config.calendar && <li>{t('calendarNote')}</li>}
           </ul>
         ) : (
           <p>{t('removePending')}</p>
+        )}
+        {missing > 0 && (
+          <Banner
+            tone="warn"
+            action={
+              !busy && <Button onClick={() => p.close(true)}>{tSharing('giveAccess')}</Button>
+            }
+          >
+            <p>{t('removeMissing', { name, n: missing })}</p>
+          </Banner>
         )}
         {member.legacy && <p>{t('removeLegacy')}</p>}
         {owned.length > 0 && (
@@ -89,7 +108,8 @@ export default function RemoveDialog(p: {
           <Banner
             tone="danger"
             action={
-              failure.isDenied && (
+              failure.isDenied &&
+              !failure.isFromAround && (
                 <a class={buttonClass()} href={manageUrl(v)} target="_blank" rel="noreferrer">
                   <Icon name="external" />
                   {t('openDrive')}
@@ -97,12 +117,23 @@ export default function RemoveDialog(p: {
               )
             }
           >
-            <p>{failure.isDenied ? t('removeDenied') : failure.text}</p>
+            {failure.isFromAround ? (
+              <FromAround vault={v} />
+            ) : (
+              <p>{failure.isDenied ? t('removeDenied') : failure.text}</p>
+            )}
           </Banner>
         )}
       </div>
     </Dialog>
   );
+}
+
+/** The open links that somebody has made: those that end with them, and those out of reach. */
+function linksOf(v: OpenVault, memberId: string): { end: number; stay: number } {
+  const theirs = openLinks(v).filter(([, { createdBy }]) => createdBy === memberId);
+  const end = theirs.filter(([, { copyFileId }]) => v.model.item(copyFileId)).length;
+  return { end, stay: theirs.length - end };
 }
 
 const namesOf = ({ model }: OpenVault, ids: readonly string[]) =>
