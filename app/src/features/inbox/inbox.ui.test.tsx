@@ -281,6 +281,27 @@ describe('the review', () => {
     await expect.element(page.getByText('Policy.pdf is in Volvo V60.')).toBeVisible();
   });
 
+  it('moves the focus together with what it says, so that nothing typed after it goes astray', async () => {
+    read('photo', { types: [] });
+    review('photo');
+    await expect.element(button('File')).toBeVisible();
+    let focused: Element | null = null;
+    const saying = new MutationObserver(() => {
+      if (document.body.textContent.includes('Choose where this document belongs.')) {
+        focused ??= document.activeElement;
+      }
+    });
+    saying.observe(document.body, { childList: true, subtree: true });
+    await userEvent.click(button('File'));
+    await expect.poll(() => focused).not.toBeNull();
+    saying.disconnect();
+    expect(focused).toBe(page.getByRole('combobox', { name: 'Record' }).element());
+    // The next attempt does the same, though nothing new is said.
+    await userEvent.click(page.getByLabelText('Name of the document'));
+    await userEvent.click(button('File'));
+    await expect.element(page.getByRole('combobox', { name: 'Record' })).toHaveFocus();
+  });
+
   it('asks what a document is when several types fit', async () => {
     read('photo', {
       docType: 'insurance.policy',

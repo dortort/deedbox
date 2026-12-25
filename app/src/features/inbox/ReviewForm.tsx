@@ -1,6 +1,6 @@
 import type { FieldDef } from '@deedbox/registry';
 import type { ComponentChildren, VNode } from 'preact';
-import { useId, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { LockedFields } from '../../core/errors.ts';
 import { accept, accountsFrom, filledBy } from '../../inbox/accept.ts';
 import type { ReadState } from '../../inbox/extraction.ts';
@@ -78,9 +78,21 @@ export function ReviewForm(p: {
   const { error, fields, file, onKeep, onQuote, suggestion, vault } = p;
   const [draft, setDraft] = useState(() => startDraft(vault, file, suggestion, newTitle));
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
-  const [isChecked, setChecked] = useState(false);
+  /** How often somebody has tried to file it while something was missing. */
+  const [refusals, setRefusals] = useState(0);
+  const isChecked = refusals > 0;
   const [work, setWork] = useState<'accept' | 'delete' | 'read' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // Together with the marks. A moment later somebody may be typing elsewhere already.
+  useLayoutEffect(() => {
+    if (refusals === 0) return;
+    const field = formRef.current?.querySelector<HTMLElement>(
+      '[aria-invalid=true], [data-missing] input',
+    );
+    field?.focus();
+    // What is missing is said below it, where the buttons would cover it.
+    field?.scrollIntoView({ block: 'center' });
+  }, [refusals]);
   const [isDirty, setDirty] = useState(false);
   useUnsaved(isDirty);
   const edit = (by: (before: Draft) => Draft) => {
@@ -127,16 +139,7 @@ export function ReviewForm(p: {
   };
   const submit = () => {
     if (!decision || isWrong) {
-      setChecked(true);
-      // After the marks are there.
-      requestAnimationFrame(() => {
-        const field = formRef.current?.querySelector<HTMLElement>(
-          '[aria-invalid=true], [data-missing] input',
-        );
-        field?.focus();
-        // What is missing is said below it, where the buttons would cover it.
-        field?.scrollIntoView({ block: 'center' });
-      });
+      setRefusals((n) => n + 1);
       return;
     }
     void during('accept', async () => {
