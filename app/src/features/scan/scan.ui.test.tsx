@@ -104,6 +104,30 @@ describe('collecting pages', () => {
     await expectAccessible();
   });
 
+  it('takes the next photo while it looks at the last one, and keeps them in order', async () => {
+    const at = household();
+    show(at);
+    await expect.element(library()).toBeInTheDocument();
+    const input = library().element() as HTMLInputElement;
+    const choose = (...photos: File[]) => {
+      Object.defineProperty(input, 'files', { value: photos, configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const [one, two, three] = await Promise.all(
+      [firstUrl, secondUrl, certificateUrl].map((url) => photo(url)),
+    );
+    if (!one || !two || !three) throw new Error('no photos');
+    input.focus();
+    choose(one, two);
+    choose(new File(['x'], 'Notes.jpg'), three);
+    await expect.element(page.getByText(/“Notes.jpg” cannot be opened/)).toBeVisible();
+    const scan = await scanDraft(at.v);
+    const order = scan.pages.value.map((kept) => [one, two, three].indexOf(kept.photo as File));
+    expect(order).toEqual([0, 1, 2]);
+    expect(document.activeElement).toBe(input);
+    await expect.element(page.getByText(/^Looking for/)).not.toBeInTheDocument();
+  });
+
   it('uses the whole photo where it finds no page, and says so', async () => {
     const canvas = new OffscreenCanvas(300, 400);
     canvas.getContext('2d')?.fillRect(0, 0, 300, 400);
