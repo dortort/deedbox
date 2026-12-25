@@ -22,7 +22,7 @@ Drive cannot append, and under `drive.file` every new file needs a grant from ev
 
 ## Rejected
 
-- Monthly live files, as in the spec's layout: a new grant per member per month
+- Monthly live files: a new grant per member per month
 - One shared file: every writer contends
 
 ## Consequences

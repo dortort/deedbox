@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **needs live-account check**.
 
 ## Context
 
-The spec keeps the cursor in the app-data folder. Shared by two devices, it would let one skip changes the other consumed.
+Each device follows Drive's change feed from a cursor. A cursor in the app-data folder would be shared by two devices, and one would skip changes the other consumed.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **confirmed by local experiment**.
 
 ## Context
 
-The spec puts the extension on the same OAuth client. A Web client is bound to an HTTPS origin, and Chrome's own sign-in needs a second client.
+What the extension captures has to reach Drive. It cannot use the app's OAuth client: a Web client is bound to an HTTPS origin, and Chrome's own sign-in needs a second client.
 
 ## Decision
 

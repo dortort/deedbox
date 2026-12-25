@@ -1,8 +1,8 @@
 # Architecture
 
-How Deedbox is built. Reasons are in [decisions](decisions/README.md). Where this file and the product spec differ, a decision record explains why and this file wins.
+How Deedbox is built. Reasons are in [decisions](decisions/README.md). This file is the contract between the parts: where the code differs, this file wins.
 
-Conventions in this document: "must" is a contract other modules rely on. TypeScript blocks are the exact exported names.
+Conventions in this document: "must" is a contract other modules rely on. TypeScript blocks are the exact exported names. M0 to M6 say when a part was built: foundation (M0), records and files (M2), Inbox and reading (M3), reminders, activity, score and summary (M4), sharing (M5), other ways in and hardening (M6). There is no M1.
 
 ## 1. System
 
@@ -61,10 +61,12 @@ The browser talks to Google APIs and, if enabled, one AI provider. The publisher
 | `pipeline/`, `suggest/`, `ai/`, `markdown/`, `pdf/` | Reading, local suggestions, providers, rendering | M3 |
 | `ask/` | `loop.ts`, `tools.ts`, `prompt.ts`, `hidden.ts`, `cover.ts`, `chat.ts`; the screens are `features/ask/` | M3 |
 | `activity/` | `merge.ts` (derived entries, grouping), `reader.ts` (logs and their archives), `household.ts`, `views.ts` (private view history), `visits.ts` (follows what is opened), `names.ts` (the names an entry may show, none from Passwords) | M4 |
+| `inbox/` | `read.ts` (reads what waits), `extraction.ts` (what was read, shared by the household), `review.ts` and `plan.ts` (from a suggestion to what will be saved), `accept.ts` (saves it, also after an interruption), `bulk.ts` (many at once), `replace.ts` (a new scan of a filed document), `rights.ts`; the screens are `features/inbox/` | M3 |
 | `reminders/` | `auto.ts` rules (M3), `schedule.ts` due dates, `open.ts` what a record still reminds of, `autoJob.ts` automatic reminders, Calendar mirror | M3, M4 |
 | `gmail/` | `match.ts` whose mail is wanted, `query.ts`, `parts.ts` PDFs of a mail, `rules.ts` accounts and email-in addresses, `import.ts`; the screens are `features/gmail/` | M6 |
 | `score/`, `summary/`, `export/` | Score, Family summary, ZIP | M4 |
 | `sharing/` | Scopes, manifests, permissions, roster, members, links | M5 |
+| `legacy/` | `designee.ts` (who is named, and what was agreed), `kit.ts` and `kit/` (the PDF to print); the screens are `features/legacy/` | M6 |
 | `scan/` | `scanner.ts` (the worker that finds a page in a photo and straightens it), `assemble.ts` (one PDF of the pages), `draft.ts` (the pages of a household's unfinished scan) | M6 |
 | `features/<name>/` | Screens and registration | M2 to M6 |
 
@@ -1429,11 +1431,9 @@ export function startFakeServer(): Promise<{ proxy: string; use(g: FakeGoogle): 
 
 ### End-to-end harness
 
-Some specs need screens from two packages of one wave. Their owner writes them, and they first run on the milestone branch after both are merged.
-
 - Fixtures in `e2e/support/fixtures.ts`: `google`, `person(email)` (a new browser context that can sign in), `seed(person, vaultSpec, { as? })`, `advance(ms)` (moves the fake's clock and `page.clock` in every open context together, once no request is under way), `me` (Sam Rivers; `page`, `context` and `app` are his), `app` (page object with `open`, `goto`, `signIn`, `google`, `openMenu`, `signOut`, `axe`), `site` (the served build, with `read`, `replace` and `restore` for one file), `chapter(title, body)`, `picture(name, page?)`, `allowErrors(...patterns)`, `load(path)` (a module of the app in Node, through Vite for its glob imports), `inPage(path)` (a module of the sources in `page`, with its workers and styles, for code that no screen uses yet; a module with only a default export gives that export).
 - `chapter` is `test.step` in normal runs. Under `playwright.report.config.ts` it also shows a chapter card and saves a screenshot. So report flows are ordinary specs tagged `@report`, run by `pnpm report` with `bypassCSP: true`, writing `report/<spec path>/<person>.webm`, `NN-<name>.png` and `flow.json` (title, videos, and chapters with their start in seconds and their pictures). A spec holds at most one such flow.
-- `app/test/seed.ts` builds vaults in the formats above and is used by both runners. `as: 'full' | 'partial-view' | 'partial-edit'` seeds the vault under another owner and opens it as a member with that role. Every package from M2 to M4 has one integration test per role for its own screens.
+- `app/test/seed.ts` builds vaults in the formats above and is used by both runners. `as: 'full' | 'partial-view' | 'partial-edit'` seeds the vault under another owner and opens it as a member with that role. Every feature with screens of its own has one integration test per role.
 - Chromium starts without `--disable-popup-blocking`. Every spec fails on an unexpected console error. Chromium prints each failed answer, so a 401 from `www.googleapis.com` and a 404 for a Drive file are expected; so are the inline styles of Google's two libraries that the policy blocks. A test that provokes another error names it with `allowErrors`.
 - Projects: `desktop`; `mobile` (Pixel 7, `@mobile`); `selfhosted` (`dist-full/`, `@selfhosted`: Gmail, `drive` scope); `extension` (`dist-meta/extension` in a persistent full Chromium, because the headless shell runs no extensions, `@extension`; `DEEDBOX_CHROMIUM` names another executable); `webkit` (`@smoke`, main and tags only, service workers blocked).
 
@@ -1476,14 +1476,14 @@ export interface ProbeContext {
 | `pnpm lint` | oxlint with type information, then `check-imports.ts` |
 | `pnpm test`, `pnpm test:int`, `pnpm test:ui` | Unit, integration and interface tests. `pnpm test:coverage` runs all three with the gate, so it needs Playwright's Chromium |
 | `pnpm e2e` | Playwright against `dist/` |
-| `pnpm verify` | Format, lint, imports, names, types, tests with coverage, build, `check:dist`, e2e without the `webkit` project |
+| `pnpm verify` | `format:check`, `lint`, `check:names`, `typecheck`, `test:coverage`, `build`, `build:full`, `check:dist`, then `e2e` without the `webkit` project |
 | `pnpm report` | Records the report flows |
 | `pnpm test:contract` | Contract suite against a real account (`fake-google/**/*.live.test.ts`) |
 | `pnpm release` | Version, changelog, release commit |
 
 `dist/`: site at the root, `/app/`, `/docs/`, `/privacy/`, `/security/`, `/changelog/`, `/unlock/`, `404.html`, `sitemap.xml`, `search.json`, `CNAME`, `.nojekyll`, optional `/.well-known/assetlinks.json`. Third-party licences are at `/app/vendor/notices/notices.txt`; files that are not npm code also have theirs in their own folder. The extension zip and release notes go to `dist-meta/`.
 
-`scripts/build.ts` runs every `scripts/assets/<name>.ts` (`export default (outDir: string, cacheDir: string) => Promise<void>`), which writes to `/app/vendor/<name>/`. Downloads go to `.cache/assets` and are verified by SHA-256. A work package that needs a large asset adds a file there, writes the verbatim licence into every folder it fills, and names the folder in `scripts/assets/notices.ts`.
+`scripts/build.ts` runs every `scripts/assets/<name>.ts` (`export default (outDir: string, cacheDir: string) => Promise<void>`), which writes to `/app/vendor/<name>/`. Downloads go to `.cache/assets` and are verified by SHA-256. A new large asset gets a file there, which writes the verbatim licence into every folder it fills. The folder is also named in `scripts/assets/notices.ts`.
 
 `check:dist` asserts: a CSP in every page, no inline script or style, no third-party script outside `/app/`, internal links resolve, the privacy page matches the hosts and scopes, every folder in `/app/vendor/` has a licence file and is named in the notices, the public bundle contains neither `gmail.readonly` nor `gmail.googleapis.com`, and `dist-full/` contains its own IDs and none of the defaults. `check:repro` builds twice and compares bytes (main only).
 
@@ -1515,7 +1515,7 @@ Action pins:
 
 ### Dependencies
 
-All installed by the foundation, exact versions. Feature work does not edit `package.json` or the lockfile.
+Exact versions. A new one needs a reason, and changes this table.
 
 | Where | Packages |
 |---|---|
@@ -1525,12 +1525,12 @@ All installed by the foundation, exact versions. Feature work does not edit `pac
 
 ## 15. Site
 
-- `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. A value that starts with `[`, `{` or `"` is JSON. The title becomes the `h1`, except on the homepage. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`, and `content/404.md` is `404.html`. Navigation, search index and sitemap derive from it. Two pages of a section cannot have the same order. A page with `when: calendar` (or `gmail`) is left out when that build flag is off.
+- `site/content/**/*.md` with front matter `title`, `section` (`start`, `guides`, `reference`, `project`), `order`, `summary`. A value that starts with `[`, `{` or `"` is JSON. The title becomes the `h1`, except on the homepage. The path is the URL: `content/docs/share-links.md` serves `/docs/share-links/`, and `content/404.md` is `404.html`. Navigation, search index and sitemap derive from it. Two pages of a section cannot have the same order. A page with `when: calendar` or `when: gmail` is left out when that build flag is off, and one with `when: drive.file` or `when: drive` belongs to builds with that `VITE_DRIVE_SCOPE`.
 - `site/generated/*.ts` default-exports `() => { path, frontMatter, markdown }[]`, and the build collects them with a glob: record types from the registry, the changelog from `CHANGELOG.md`, and `/privacy/`. They run in Node without Vite, so they read the registry's JSON files. `/changelog/` exists before the first release too, because the app links to it.
-- `/privacy/` is put together from `site/privacy/<topic>.md`. Each fragment has `title`, `order`, an optional `when`, and `changes: [{ date, text }]`, which together form the page's change list. The package that adds a data flow adds or edits its fragment.
+- `/privacy/` is put together from `site/privacy/<topic>.md`. Each fragment has `title`, `order`, an optional `when`, and `changes: [{ date, text }]`, which together form the page's change list. Whoever adds a data flow adds or edits its fragment.
 - `site/interactive/<slug>/page.ts` default-exports `{ title, body, policy? }`, where `policy: 'offline'` means `connect-src 'none'`, and `main.ts` is its script.
 - The homepage and security pages are Markdown with a small set of layout classes.
-- Screenshots in docs come from `pnpm report` output copied to `site/content/images/`.
+- An image in `site/content/images/` is served at `/images/`.
 
 ## 16. Supporting types
 

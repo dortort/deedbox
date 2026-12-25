@@ -4,7 +4,7 @@ Status: accepted, 2026-12-24. Verification: **confirmed by documentation**.
 
 ## Context
 
-The spec asks for offline reading of all records and a fixed set of documents.
+All records and a fixed set of important documents must be readable offline.
 
 ## Decision
 
