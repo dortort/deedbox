@@ -18,10 +18,7 @@ function withCors(response: Response): Response {
   return new Response(response.body, { status: response.status, headers });
 }
 
-/**
- * Puts an AI service at a host for the rest of a test. The result fills with the requests it
- * gets, without the questions of the browser before them.
- */
+/** Gives the requests it gets, without the questions of the browser before them. */
 export function routeAi(
   fake: FakeServer,
   host: string,
@@ -42,7 +39,6 @@ export function routeAi(
   return requests;
 }
 
-/** An answer of the Messages API. */
 export const anthropicAnswer = (value: object, stop = 'end_turn') =>
   Response.json({
     type: 'message',
@@ -57,7 +53,6 @@ export const anthropicAnswer = (value: object, stop = 'end_turn') =>
 export const anthropicError = (status: number, type: string, message: string) =>
   Response.json({ type: 'error', error: { type, message } }, { status });
 
-/** An answer of the Chat Completions API. */
 export const openAiAnswer = (value: object, reason = 'stop') =>
   Response.json({
     object: 'chat.completion',

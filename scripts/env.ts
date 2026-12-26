@@ -5,7 +5,7 @@ import { GMAIL_HOST } from './csp.ts';
 import type { PolicyOptions } from './csp.ts';
 import { git, readText, root } from './lib.ts';
 
-/** IDs that are plainly not the publisher's, so a leak of the publisher's into a self-hosted build shows. */
+/** Plainly not the publisher's, so a leak of the publisher's IDs into a self-hosted build shows. */
 export const FULL_BUILD: Readonly<Record<string, string>> = {
   VITE_GOOGLE_CLIENT_ID: 'selfhosted-client.apps.googleusercontent.com',
   VITE_GOOGLE_API_KEY: 'selfhosted-api-key',
@@ -17,10 +17,7 @@ export const FULL_BUILD: Readonly<Record<string, string>> = {
   VITE_PSEUDO: 'on',
 };
 
-/**
- * Settles every build variable in `process.env`, where Vite looks first. The bundler can only drop
- * the code behind a switch when the switch has a value, so the defaults must be written out.
- */
+/** The bundler drops code behind a switch only when it has a value, so defaults are written out. */
 export function applyEnv(overrides: Readonly<Record<string, string>> = {}): void {
   const given = Object.entries(loadEnv('production', join(root, 'app'), 'VITE_')).filter(
     ([, value]) => value !== '',

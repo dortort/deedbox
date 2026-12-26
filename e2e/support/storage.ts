@@ -1,12 +1,8 @@
 import type { Page } from '@playwright/test';
 
-/**
- * Everything this origin keeps in the browser, as text. What the cache has sealed is opened with
- * its key, because a page that was taken over could do the same.
- */
+/** What the cache has sealed is opened with its key, because a page taken over could do the same. */
 export function readStorage(page: Page): Promise<Record<string, string>> {
-  // The helpers live inside, because the function is sent to the page.
-  // oxlint-disable unicorn/consistent-function-scoping
+  // oxlint-disable unicorn/consistent-function-scoping -- the function is sent to the page
   return page.evaluate(async () => {
     const latin = (bytes: BufferSource) => new TextDecoder().decode(bytes);
     const found: Record<string, string> = {};

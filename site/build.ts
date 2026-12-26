@@ -12,7 +12,6 @@ import type { InteractivePage } from './layout.ts';
 import { buildIndex } from './searchIndex.ts';
 
 const NOT_FOUND = '/404/';
-/** Stands in a page for the list of the others. */
 const CONTENTS = '{{contents}}';
 
 type ViteManifest = Record<string, { file: string; css?: string[] }>;
@@ -104,10 +103,7 @@ async function bundle(root: string, outDir: string, inputs: string[]): Promise<V
   return entries;
 }
 
-/**
- * Lets the Android package open this site without a browser bar. A package is signed with one key
- * for the store and with another for a test on a phone, so there may be several, with commas.
- */
+/** The store and a test on a phone sign the package with different keys, so there may be several. */
 export function assetLinks(fingerprints: string): string {
   const all = fingerprints.split(',').map((one) => one.trim().toUpperCase());
   const wrong = all.find((one) => !/^[\dA-F]{2}(:[\dA-F]{2}){31}$/.test(one));

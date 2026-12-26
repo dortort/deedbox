@@ -24,7 +24,7 @@ export default defineConfig({
       {
         extends: true,
         root: 'app',
-        // Named here, because a dependency found halfway through a run reloads the page under a test.
+        // Named here: a dependency found halfway through a run reloads the page under a test.
         optimizeDeps: {
           rolldownOptions: { transform: { jsx } },
           include: [
@@ -63,8 +63,7 @@ export default defineConfig({
           include: ['{app,site,registry,extension,fake-google,scripts}/**/*.int.test.ts'],
           exclude: ['**/node_modules/**'],
           setupFiles: ['fake-indexeddb/auto'],
-          // Not the default second, which a busy machine takes for itself. Just within the limit of a
-          // test, so that a failure still tells what it waited for.
+          // More than the default second, which a busy machine takes, but within the limit of a test.
           expect: { poll: { timeout: 4500 } },
         },
       },

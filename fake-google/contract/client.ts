@@ -12,7 +12,6 @@ export interface Person {
   fetch: Fetch;
 }
 
-/** The fake, or a real account. */
 export interface Target {
   me: Person;
   /** A second account that has never opened a file of the first one with this app. */
@@ -21,10 +20,8 @@ export interface Target {
 
 export interface Reply {
   status: number;
-  /** `error.errors[0].reason` when the call failed. */
   reason: string | undefined;
-  // Tests read replies of every shape, and a wrong path fails the assertion.
-  // oxlint-disable-next-line typescript/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any -- tests read replies of every shape
   body: any;
   headers: Headers;
 }

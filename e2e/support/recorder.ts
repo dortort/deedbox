@@ -17,10 +17,7 @@ const fileName = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-/**
- * What one flow leaves for the report: a video per person, pictures, and an index of both. A spec
- * holds one flow, because its path names the directory.
- */
+/** A spec holds one flow, because its path names the directory. */
 export class Recorder {
   readonly #dir: string;
   readonly #title: string;

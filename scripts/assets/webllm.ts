@@ -5,10 +5,7 @@ import { LIBRARY } from '../../app/src/ai/providers/webgpu/model.ts';
 import { root } from '../lib.ts';
 import { pinnedFile } from '../pinned.ts';
 
-/**
- * The engine of the model that runs on WebGPU. It is not among the chunks of the app, because those
- * are kept for offline use on every device, and few people turn this model on.
- */
+/** Not among the chunks of the app, which every device keeps offline, and few people turn it on. */
 export default async function webllm(outDir: string, cacheDir: string): Promise<void> {
   await build({
     configFile: false,

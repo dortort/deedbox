@@ -19,7 +19,6 @@ const VIEWPORT = { width: 1280, height: 800 };
 // Without it Playwright does not tell of the popup, which only a click on the icon opens for real.
 process.env['PW_CHROMIUM_ATTACH_TO_OTHER'] = '1';
 
-/** A copy that has the optional permission from the start. */
 function allowed(folder: string): string {
   cpSync(unpacked, folder, { recursive: true });
   const file = join(folder, 'manifest.json');
@@ -29,17 +28,12 @@ function allowed(folder: string): string {
 }
 
 interface ExtensionFixtures {
-  /** Whether the person has allowed the second address of Gmail. Nothing can click on Chrome's question. */
+  /** Set up front, because nothing can click on Chrome's question. */
   isAllowed: boolean;
   mail: Mail;
-  /** Clicks the icon of the extension while this tab is in front, and gives its popup. */
   popup: (tab: Page) => Promise<Page>;
 }
 
-/**
- * Runs the extension as it is packed, in a browser of its own, and the build at the address that
- * the extension talks to.
- */
 export const test = base.extend<ExtensionFixtures>({
   isAllowed: [false, { option: true }],
 
@@ -92,7 +86,7 @@ export const test = base.extend<ExtensionFixtures>({
           '--enable-unsafe-extension-debugging',
           // Workers of the site and the extension have no context that could ignore them.
           '--ignore-certificate-errors',
-          // Chromium itself asks Google about forms. A second --disable-features would drop Playwright's.
+          // Chromium asks Google about forms. A second --disable-features would drop Playwright's.
           '--autofill-server-url=http://127.0.0.1:9/',
         ],
       });

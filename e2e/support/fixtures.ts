@@ -22,29 +22,20 @@ export interface Person {
 }
 
 export interface Options {
-  /** The build under test, relative to the repository. */
   dist: 'dist' | 'dist-full';
-  /** Records videos and pictures into report/. */
   record: boolean;
 }
 
 export interface Fixtures {
   google: FakeGoogle;
-  /** Opens a new browser for this person, not signed in. `page`, `context` and `app` belong to `me`. */
   person: (email: string) => Promise<Person>;
-  /** Sam Rivers. */
   me: Person;
   app: AppPage;
   seed: (person: Person, spec: VaultSpec, o?: { as?: SeedRole }) => Promise<VaultRef>;
-  /** Moves the clock of Google and of every open browser. */
   advance: (ms: number) => Promise<void>;
-  /** Puts a module of the sources into `page`, for code that no screen uses yet. */
   inPage: <T>(path: string) => Promise<JSHandle<T>>;
-  /** One step of a flow. A report shows its title and keeps a picture of `me` at its end. */
   chapter: (title: string, body: () => Promise<void>) => Promise<void>;
-  /** One more picture for the report. */
   picture: (name: string, page?: Page) => Promise<void>;
-  /** Console errors this test provokes. All others fail it. */
   allowErrors: (...patterns: RegExp[]) => void;
 }
 
@@ -52,7 +43,6 @@ interface Internal {
   time: {
     now: () => number;
     skip(ms: number, meanwhile: () => Promise<unknown>): Promise<void>;
-    /** Runs one answer of Google, outside of any jump. */
     answer: (body: () => Promise<Response>) => Promise<Response>;
   };
   recorder: Recorder | null;
@@ -64,9 +54,8 @@ type Load = <T>(path: string) => Promise<T>;
 interface WorkerFixtures {
   fake: Awaited<ReturnType<typeof startFakeServer>>;
   served: Site;
-  /** Loads a module of the app in Node, through Vite for its glob imports. */
+  /** Through Vite, for the glob imports of the app. */
   load: Load;
-  /** One script that leaves the exports of a module in the variable `tested`, and its other files. */
   bundle: (path: string) => Promise<{ code: string; files: Map<string, string> }>;
 }
 
@@ -78,8 +67,7 @@ const START = Date.parse('2027-03-01T09:00:00Z');
 const GOOGLE_STYLES =
   /Applying inline style violates .*Content Security Policy.*(accounts\.google\.com\/gsi|apis\.google\.com)/s;
 
-// Chromium prints every failed answer, also those that are how a client learns that its token has
-// ended or that a file does not exist yet.
+// Chromium prints every failed answer, also the 401s and 404s that a client expects.
 const EXPECTED_ANSWERS =
   /status of (401 .*https:\/\/www\.googleapis\.com\/|404 .*https:\/\/www\.googleapis\.com\/drive\/v3\/files\/)/;
 
@@ -252,8 +240,7 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
     await use(async (ms) => {
       const contexts = browser.contexts();
       const jump = () => Promise.all(contexts.map((c) => c.clock.fastForward(ms)));
-      // The app repeats a save that ran out of time only after half a minute, and no test waits
-      // that long. `quiet` does not notice one that has yet to send its first request.
+      // `quiet` misses a save yet to send, and a save that runs out is repeated only after 30 s.
       const pages = contexts.flatMap((c) => c.pages());
       await betweenSaves(pages, () => time.skip(ms, jump));
     });
