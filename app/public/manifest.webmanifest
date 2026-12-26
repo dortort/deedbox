@@ -7,8 +7,8 @@
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
-  "background_color": "#1f4d3f",
-  "theme_color": "#1f4d3f",
+  "background_color": "#f7f1e5",
+  "theme_color": "#fffdf8",
   "categories": ["productivity", "utilities"],
   "share_target": {
     "action": "/app/share",
