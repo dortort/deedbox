@@ -38,12 +38,12 @@ Gold is too light to be text on paper. In the light theme a deep gold-brown, `#8
 
 ## Provenance
 
-- Concept 5 of round 1 of a logo exploration (`r1-c-b-drop-in`), drawn on 24 December 2026 by Claude (claude-fable-5-2, high effort).
-- Finished by the same model on 26 December 2026, and exported as a kit the same day.
+- Concept 5 of round 1 of a logo exploration (`r1-c-b-drop-in`), drawn on 24 December 2026.
+- Finished and exported as a kit on 26 December 2026.
 - The letters are drawn outlines. No font is used, so no font licence applies.
 
 ## Legal note
 
-This logo was made by AI models. In the US, purely AI-generated artwork has weak or no copyright protection (US Copyright Office, _Copyright and Artificial Intelligence, Part 2: Copyrightability_, January 2025; the Supreme Court denied certiorari in _Thaler v. Perlmutter_ on 2 March 2026). Before relying on copyright, have a person make meaningful creative changes and keep a record of them. Trademark rights are separate: run a trademark clearance search for the name and the mark in your markets before filing or launch.
+Run a trademark clearance search for the name and the mark in your markets before filing or launch.
 
 This folder states no licence for the logo.
