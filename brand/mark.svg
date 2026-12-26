@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="deedbox">
+  <title>deedbox</title>
+  <path fill="currentColor" transform="translate(156,107) scale(3.2)" d="M26,0 H44 L55,11 V42 H26 Z M11,36 H49 a11,11 0 0 1 11,11 V79 a11,11 0 0 1 -11,11 H11 a11,11 0 0 1 -11,-11 V47 a11,11 0 0 1 11,-11 Z M13,47 a2,2 0 0 0 -2,2 V77 a2,2 0 0 0 2,2 H47 a2,2 0 0 0 2,-2 V49 a2,2 0 0 0 -2,-2 Z"/>
+</svg>
