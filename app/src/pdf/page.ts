@@ -4,8 +4,8 @@ export const PAGE = { width: 595.28, height: 841.89 };
 export const SIDE = 56;
 export const CELL = { x: 6, y: 4 };
 export const SMALL = 9;
-export const MUTED = '#535f58';
-export const LINE = '#d8dfd9';
+export const MUTED = '#5f5648';
+export const LINE = '#e3d9c6';
 
 /** A document without any functions, because it goes to a worker. */
 export interface Plan {

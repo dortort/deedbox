@@ -14,8 +14,8 @@ const WIDTH = PAGE.width - 2 * SIDE;
 const MARKER = 18;
 const BODY = 11;
 const HEADINGS = { 1: 20, 2: 15, 3: 12 } as const;
-const TEXT = '#1a211d';
-const LINK = '#17594a';
+const TEXT = '#1f1b16';
+const LINK = '#835a0e';
 const SHORT = 700;
 
 type Lines = (runs: readonly PdfRun[], o: LineOptions) => Promise<Content[]>;

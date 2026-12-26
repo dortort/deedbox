@@ -54,7 +54,7 @@
 }
 
 :root {
-  --unlock-error: light-dark(#a3271f, #f4a79d);
+  --unlock-error: light-dark(#a81e35, #f7a1b0);
 }
 
 .error {
