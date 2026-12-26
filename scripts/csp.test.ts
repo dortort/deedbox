@@ -69,6 +69,7 @@ it('narrows the AI hosts to the provider that is on', () => {
 
 it('lets site pages reach only this origin, and offline pages nothing', () => {
   expect(sitePolicy()).not.toContain('https:');
+  expect(directive(sitePolicy(), 'media-src')).toEqual(["'self'"]);
   expect(directive(sitePolicy(), 'connect-src')).toEqual(["'self'"]);
   expect(directive(sitePolicy({ offline: true }), 'connect-src')).toEqual(["'none'"]);
 });

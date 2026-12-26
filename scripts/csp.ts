@@ -75,6 +75,7 @@ export function sitePolicy(o: { offline?: boolean } = {}): string {
     'script-src': ["'self'"],
     'style-src': ["'self'"],
     'img-src': ["'self'"],
+    'media-src': ["'self'"],
     'font-src': ["'self'"],
     'connect-src': [o.offline ? "'none'" : "'self'"],
     'manifest-src': ["'self'"],
