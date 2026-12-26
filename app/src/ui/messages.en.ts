@@ -12,6 +12,7 @@ export default {
   hidden: 'Hidden',
   hide: 'Hide {label}',
   loading: 'Loading',
+  logo: 'Deedbox',
   moveDown: 'Move {item} down',
   moveUp: 'Move {item} up',
   moved: '{item} is now {n} of {total}',
