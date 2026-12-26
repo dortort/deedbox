@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import MiniSearch from 'minisearch';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sitePolicy } from '../scripts/csp.ts';
-import { assetLinks, buildSite, render } from './build.ts';
+import { assetLinks, buildSite, render, webpSize } from './build.ts';
 import { SEARCH_OPTIONS } from './searchIndex.ts';
 
 const FINGERPRINT = Array.from({ length: 32 }, () => 'AB').join(':');
@@ -30,6 +30,23 @@ const files: Record<string, string> = {
 };
 
 const read = (path: string) => readFileSync(join(out, path), 'utf8');
+
+function webp(form: 'VP8 ' | 'VP8L' | 'VP8X', width: number, height: number): Buffer {
+  const file = Buffer.alloc(30);
+  file.write('RIFF', 0, 'latin1');
+  file.write('WEBP', 8, 'latin1');
+  file.write(form, 12, 'latin1');
+  if (form === 'VP8 ') {
+    file.writeUInt16LE(width, 26);
+    file.writeUInt16LE(height, 28);
+  } else if (form === 'VP8L') {
+    file.writeUInt32LE((width - 1) | ((height - 1) << 14), 21);
+  } else {
+    file.writeUIntLE(width - 1, 24, 3);
+    file.writeUIntLE(height - 1, 27, 3);
+  }
+  return file;
+}
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'deedbox-site-'));
@@ -147,4 +164,74 @@ it('puts a table in a box that scrolls and has the name of its section', () => {
     '<div class="table" role="group" aria-label="Yours &amp; mine" tabindex="0"><table>',
   );
   expect(text).toBe('Yours & mine A B 1 2');
+});
+
+it('reads the size of every form of WebP picture', () => {
+  expect(webpSize(webp('VP8 ', 2560, 1600))).toEqual({ width: 2560, height: 1600 });
+  expect(webpSize(webp('VP8L', 900, 412))).toEqual({ width: 900, height: 412 });
+  expect(webpSize(webp('VP8X', 1280, 800))).toEqual({ width: 1280, height: 800 });
+  expect(() => webpSize(Buffer.from('\x89PNG\r\n\x1a\n'.padEnd(30)))).toThrow('not a WebP');
+});
+
+it('shows a screenshot in the theme of the reader, at its size in CSS pixels', () => {
+  const sizeOf = () => ({ width: 2560, height: 1600 });
+  const { html } = render(
+    '![Home & more](/media/a/home-light.webp)\n\n![Later](/media/a/later-light.webp)',
+    sizeOf,
+  );
+  expect(html).toBe(
+    '<p><picture><source srcset="/media/a/home-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/a/home-light.webp" alt="Home &amp; more" width="1280" height="800"></picture></p>\n' +
+      '<p><picture><source srcset="/media/a/later-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/a/later-light.webp" alt="Later" width="1280" height="800" loading="lazy"></picture></p>\n',
+  );
+  expect(() => render('![ ](/media/a/home-light.webp)', sizeOf)).toThrow('has no alt text');
+  expect(() => render('![Home](/media/a/home-light.webp)')).toThrow('has no size');
+});
+
+it('shows a video with its poster and captions, and loads later pictures lazily', () => {
+  const sizes: string[] = [];
+  const sizeOf = (src: string) => {
+    sizes.push(src);
+    return { width: 1280, height: 800 };
+  };
+  const { html, text } = render(
+    'Intro.\n\n```video /media/records/keep-a-record.mp4\nKeep a record <from> start to end.\n```\n\n![Insurance](/media/records/insurance-light.webp)\n\n```ts\nconst a = 1;\n```',
+    sizeOf,
+  );
+  expect(html).toContain(
+    '<figure class="video"><video controls preload="none" playsinline poster="/media/records/keep-a-record.webp" width="1280" height="800"><source src="/media/records/keep-a-record.mp4" type="video/mp4"><track kind="captions" src="/media/records/keep-a-record.vtt" srclang="en" label="English" default></video><figcaption>Keep a record &lt;from&gt; start to end.</figcaption></figure>',
+  );
+  expect(html).toContain('width="640" height="400" loading="lazy">');
+  expect(html).toContain('<pre><code class="language-ts">const a = 1;');
+  expect(sizes).toEqual([
+    '/media/records/keep-a-record.webp',
+    '/media/records/insurance-light.webp',
+  ]);
+  expect(text).toContain('Keep a record <from> start to end.');
+});
+
+it('copies the media of the guides, and marks a guide with a video in the contents', async () => {
+  const media = {
+    'content/media/links/send-light.webp': webp('VP8 ', 1600, 900),
+    'content/media/links/send-dark.webp': webp('VP8 ', 1600, 900),
+    'content/media/links/send-a-link.webp': webp('VP8X', 1280, 800),
+    'content/media/links/send-a-link.mp4': Buffer.from('mp4'),
+    'content/media/links/send-a-link.vtt': Buffer.from('WEBVTT\n'),
+  };
+  for (const [file, content] of Object.entries(media)) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), content);
+  }
+  writeFileSync(
+    join(root, 'content/docs/links.md'),
+    '---\ntitle: Share links\nsection: guides\nsummary: Send one file.\n---\n```video /media/links/send-a-link.mp4\nSend a link.\n```\n\n![Sending](/media/links/send-light.webp)\n',
+  );
+  writeFileSync(join(root, 'content/docs/index.md'), '---\ntitle: Docs\n---\n{{contents}}\n');
+  await buildSite(out, root);
+  for (const file of Object.keys(media)) {
+    expect(existsSync(join(out, file.slice('content/'.length)))).toBe(true);
+  }
+  expect(read('docs/links/index.html')).toContain('width="800" height="450"');
+  expect(read('docs/index.html')).toContain(
+    '<li><a href="/docs/links/">Share links</a> (video): Send one file.</li>',
+  );
 });

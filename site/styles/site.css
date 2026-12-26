@@ -248,6 +248,29 @@ img {
   height: auto;
 }
 
+picture img,
+video {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+figure {
+  margin: 1.5rem 0;
+}
+
+video {
+  width: 100%;
+  height: auto;
+  background: var(--surface);
+}
+
+figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 footer {
   display: flex;
   flex-wrap: wrap;

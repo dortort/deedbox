@@ -1534,7 +1534,7 @@ Exact versions. A new one needs a reason, and changes this table.
 - `/privacy/` is put together from `site/privacy/<topic>.md`. Each fragment has `title`, `order`, an optional `when`, and `changes: [{ date, text }]`, which together form the page's change list. Whoever adds a data flow adds or edits its fragment.
 - `site/interactive/<slug>/page.ts` default-exports `{ title, body, policy? }`, where `policy: 'offline'` means `connect-src 'none'`, and `main.ts` is its script.
 - The homepage and security pages are Markdown with a small set of layout classes.
-- An image in `site/content/images/` is served at `/images/`.
+- `site/content/media/<guide>/` is served at `/media/<guide>/`. A screenshot is a pair of WebP files, `<name>-light.webp` and `<name>-dark.webp`, taken at twice the CSS pixels. `![alt](/media/<guide>/<name>-light.webp)` becomes a `<picture>` whose dark source follows `prefers-color-scheme`, with the CSS size read from the WebP header and `loading="lazy"` on all but the first picture or video of a page. A fenced block with the info string `video /media/<guide>/<flow>.mp4` and a caption as its text becomes a `<figure>` with `<video controls preload="none" playsinline>`, the poster `<flow>.webp` and the captions `<flow>.vtt`. The docs index marks a guide with a video.
 
 ## 16. Supporting types
 

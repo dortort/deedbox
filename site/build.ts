@@ -1,5 +1,5 @@
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { Marked, Renderer } from 'marked';
 import type { Tokens } from 'marked';
 import { build } from 'vite';
@@ -25,11 +25,73 @@ export function slug(text: string): string {
     .replaceAll(/\s/g, '-');
 }
 
-export function render(markdown: string): { html: string; headings: string[]; text: string } {
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export type SizeOf = (src: string) => Size;
+
+const SCREENSHOT = /^\/media\/[a-z0-9/-]+-light\.webp$/;
+const VIDEO = /^video (\/media\/[a-z0-9/-]+)\.mp4$/;
+// Screenshots are taken at twice the CSS pixels of the window.
+const SCALE = 2;
+
+/** Reads the size of a WebP picture from the header of its lossy, lossless or extended form. */
+export function webpSize(file: Buffer): Size {
+  if (file.toString('latin1', 0, 4) !== 'RIFF' || file.toString('latin1', 8, 12) !== 'WEBP') {
+    throw new Error('not a WebP picture');
+  }
+  switch (file.toString('latin1', 12, 16)) {
+    case 'VP8 ':
+      return { width: file.readUInt16LE(26) & 0x3fff, height: file.readUInt16LE(28) & 0x3fff };
+    case 'VP8L': {
+      const bits = file.readUInt32LE(21);
+      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    case 'VP8X':
+      return { width: file.readUIntLE(24, 3) + 1, height: file.readUIntLE(27, 3) + 1 };
+    default:
+      throw new Error('a WebP picture of an unknown form');
+  }
+}
+
+/** The pictures, videos, posters and captions of the guides, as paths below `content/`. */
+export function mediaFiles(root: string): string[] {
+  return globSync('media/**/*', { cwd: join(root, 'content'), withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(join(root, 'content'), join(entry.parentPath, entry.name)))
+    .toSorted();
+}
+
+const noMedia: SizeOf = (src) => {
+  throw new Error(`${src} has no size`);
+};
+
+export function render(
+  markdown: string,
+  sizeOf: SizeOf = noMedia,
+): { html: string; headings: string[]; text: string } {
   const headings: string[] = [];
   const used = new Map<string, number>();
+  let media = 0;
+  const loading = () => (media++ === 0 ? '' : ' loading="lazy"');
   const marked = new Marked({
     renderer: {
+      image(token: Tokens.Image): string {
+        if (!SCREENSHOT.test(token.href)) return Renderer.prototype.image.call(this, token);
+        if (!token.text.trim()) throw new Error(`${token.href} has no alt text`);
+        const { width, height } = sizeOf(token.href);
+        const dark = token.href.replace(/-light\.webp$/, '-dark.webp');
+        return `<picture><source srcset="${dark}" media="(prefers-color-scheme: dark)"><img src="${token.href}" alt="${escapeHtml(token.text)}" width="${width / SCALE}" height="${height / SCALE}"${loading()}></picture>`;
+      },
+      code(token: Tokens.Code): string {
+        const base = VIDEO.exec(token.lang ?? '')?.[1];
+        if (!base) return Renderer.prototype.code.call(this, token);
+        const { width, height } = sizeOf(`${base}.webp`);
+        loading();
+        return `<figure class="video"><video controls preload="none" playsinline poster="${base}.webp" width="${width}" height="${height}"><source src="${base}.mp4" type="video/mp4"><track kind="captions" src="${base}.vtt" srclang="en" label="English" default></video><figcaption>${escapeHtml(token.text.trim())}</figcaption></figure>\n`;
+      },
       heading({ tokens, depth }: Tokens.Heading): string {
         const html = this.parser.parseInline(tokens);
         const text = plain(html, '');
@@ -123,7 +185,7 @@ export function assetLinks(fingerprints: string): string {
 }
 
 export async function buildSite(outDir: string, root = import.meta.dirname): Promise<void> {
-  const write = (path: string, content: string) => {
+  const write = (path: string, content: string | Buffer) => {
     mkdirSync(dirname(join(outDir, path)), { recursive: true });
     writeFileSync(join(outDir, path), content);
   };
@@ -149,12 +211,13 @@ export async function buildSite(outDir: string, root = import.meta.dirname): Pro
       policyTag(policy),
     );
   const styles = [asset('styles/site.css').file];
+  const sizeOf = (src: string) => webpSize(readFileSync(join(root, 'content', src)));
   const pages = await readPages(root);
 
   const documents = pages.map((page) => {
     const { path, frontMatter } = page;
     const markdown = page.markdown.replace(CONTENTS, () => contents(pages, path));
-    const { html, headings, text } = render(markdown);
+    const { html, headings, text } = render(markdown, sizeOf);
     const body = path === '/' ? html : `<h1>${escapeHtml(frontMatter.title)}</h1>\n${html}`;
     write(
       path === NOT_FOUND ? '404.html' : `${path}index.html`,
@@ -215,11 +278,8 @@ export async function buildSite(outDir: string, root = import.meta.dirname): Pro
       .map((path) => `<url><loc>${ORIGIN}${path}</loc></url>`)
       .join('\n')}\n</urlset>\n`,
   );
-  const images = globSync('content/images/*', { cwd: root });
-  for (const image of images) {
-    const name = image.slice('content'.length);
-    mkdirSync(dirname(join(outDir, name)), { recursive: true });
-    writeFileSync(join(outDir, name), readFileSync(join(root, image)));
+  for (const file of mediaFiles(root)) {
+    write(file, readFileSync(join(root, 'content', file)));
   }
   const fingerprints = process.env['VITE_PLAY_FINGERPRINT'];
   if (fingerprints) write('.well-known/assetlinks.json', assetLinks(fingerprints));
