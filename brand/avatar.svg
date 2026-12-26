@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="deedbox">
+  <title>deedbox</title>
+  <rect width="512" height="512" fill="#E2B352"/>
+  <g transform="translate(157,101) scale(3.3)">
+    <path fill="#FBF4E4" d="M26,0 H44 L55,11 V66 H26 Z"/>
+    <path fill="#CDB98A" d="M44,0 V11 H55 Z"/>
+    <path fill="#1F1B16" d="M11,36 H49 a11,11 0 0 1 11,11 V79 a11,11 0 0 1 -11,11 H11 a11,11 0 0 1 -11,-11 V47 a11,11 0 0 1 11,-11 Z M13,47 a2,2 0 0 0 -2,2 V77 a2,2 0 0 0 2,2 H47 a2,2 0 0 0 2,-2 V49 a2,2 0 0 0 -2,-2 Z"/>
+  </g>
+</svg>

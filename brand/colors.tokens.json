@@ -1,0 +1,59 @@
+{
+  "$description": "Brand colours. light and dark are the ink/background pairs for each theme.",
+  "brand": {
+    "$type": "color",
+    "ink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1216, 0.1059, 0.0863],
+        "hex": "#1f1b16"
+      }
+    },
+    "accent-1": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8863, 0.702, 0.3216],
+        "hex": "#e2b352"
+      }
+    },
+    "accent-2": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.851, 0.6275, 0.2118],
+        "hex": "#d9a036"
+      }
+    },
+    "paper": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9843, 0.9569, 0.8941],
+        "hex": "#fbf4e4"
+      }
+    },
+    "avatar-background": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8863, 0.702, 0.3216],
+        "hex": "#e2b352"
+      }
+    }
+  },
+  "light": {
+    "$type": "color",
+    "ink": {
+      "$value": "{brand.ink}"
+    },
+    "background": {
+      "$value": "{brand.paper}"
+    }
+  },
+  "dark": {
+    "$type": "color",
+    "ink": {
+      "$value": "{brand.paper}"
+    },
+    "background": {
+      "$value": "{brand.ink}"
+    }
+  }
+}
