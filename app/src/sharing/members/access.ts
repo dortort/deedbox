@@ -26,10 +26,7 @@ export function chainOf(
 
 export const ownerOf = ({ owners }: DriveItem): string | undefined => owners?.[0]?.permissionId;
 
-/**
- * Takes a permission away that was given on this very item. False when there was none any more.
- * Rejects when somebody keeps access that this person cannot end.
- */
+/** Rejects when somebody keeps access that this person cannot end. */
 export async function revoke(v: OpenVault, itemId: string, permissionId: string): Promise<boolean> {
   const { drive } = v.app;
   try {
@@ -50,7 +47,6 @@ export async function revoke(v: OpenVault, itemId: string, permissionId: string)
   }
 }
 
-/** Shows this device who has access now, for the whole household. */
 export async function refreshAccess(v: OpenVault): Promise<DriveItem[]> {
   const items = await findTagged(v, {});
   await v.feed.ingest(items);
@@ -127,10 +123,7 @@ const isOfOthers =
 export const isOpenToOthers = (v: OpenVault, items: readonly DriveItem[]): boolean =>
   leftIn(items, isOfOthers(v)).length > 0;
 
-/**
- * Ends every access that others have, also what was given in Google Drive itself. An item of
- * somebody else is theirs to share.
- */
+/** Also ends what was given in Google Drive itself. */
 export async function endAllOthers(v: OpenVault): Promise<void> {
   const isLeft = isOfOthers(v);
   await endAll(v, isLeft, async (item, id) => {

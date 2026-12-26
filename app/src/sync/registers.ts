@@ -63,7 +63,6 @@ export function merge(a: Json | undefined, b: Json | undefined): Json | undefine
   return mergeNodes(a, b, true);
 }
 
-/** Whether merging `patch` into `doc` would change nothing. */
 export function covers(doc: Json | undefined, patch: Json | undefined): boolean {
   return canonicalJson(merge(doc, patch)) === canonicalJson(doc);
 }
@@ -72,10 +71,7 @@ export function live<T>(map: Record<string, Register<T>>): Record<string, Regist
   return Object.fromEntries(Object.entries(map).filter(([, register]) => !register.del));
 }
 
-/**
- * Removes map entries deleted more than 90 days ago, except those that `keep` has too. A deleted
- * register at the root stays.
- */
+/** Keeps the entries that `keep` has too, and a deleted register at the root. */
 export function purge(doc: Json, now: number, keep?: Json): Json {
   const oldest = new Date(now - TOMBSTONE_LIFE).toISOString();
   const walk = (node: Json, kept: Node, depth: number): Json => {

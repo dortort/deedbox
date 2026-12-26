@@ -13,10 +13,7 @@ export interface Passkeys {
   available(): Promise<boolean>;
   /** Asks the person to make one. Rejects when they decline. */
   create(account: Account): Promise<Passkey>;
-  /**
-   * Resolves once the device has recognised the person, with the secret of the passkey. Null in a
-   * browser that gets none, which only this call shows for certain.
-   */
+  /** Null in a browser that gets no secret, which only this call shows for certain. */
   ask(passkey: Passkey): Promise<Bytes | null>;
 }
 
@@ -43,8 +40,7 @@ export function browserPasskeys(credentials: Container | undefined, host: string
       const made = await credentials?.create({
         publicKey: {
           rp: { id: host, name: 'Deedbox' },
-          // A new ID each time. With the same one, a password manager that serves several devices
-          // would replace the passkey that locks another of them.
+          // A new ID each time, or a password manager shared by devices replaces another's passkey.
           user: { id: randomBytes(16), name: email, displayName: name },
           // Nobody checks the answer: only the secret, or the word of this device, counts.
           challenge: randomBytes(32),

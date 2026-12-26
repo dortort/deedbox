@@ -8,10 +8,7 @@ export function followFocus(root: HTMLElement): () => HTMLElement | null {
   return () => last;
 }
 
-/**
- * Takes the app out of sight without closing it, when somebody has typed something that is stored
- * nowhere yet. Gives the place for the lock screen, and the way back.
- */
+/** Hides the app without closing it, because what somebody has typed is stored nowhere yet. */
 export function setAside(
   root: HTMLElement,
   lastFocus: () => HTMLElement | null,

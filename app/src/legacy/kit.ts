@@ -18,10 +18,7 @@ function ownerName({ app }: OpenVault): string {
   return session.status === 'signed-out' ? '' : session.account.name || session.account.email;
 }
 
-/**
- * The pages to print. They tell the reader to begin with the Family summary, so a new one is saved
- * first, and without it there is no kit.
- */
+/** The pages tell the reader to begin with the Family summary, so a new one is saved first. */
 export async function makeKit(
   v: OpenVault,
   options: KitOptions,

@@ -86,10 +86,7 @@ export async function markReturned(app: App, vaultId: string): Promise<void> {
   await prefs.edit((e) => e.del(['ui', leftKey(vaultId)]));
 }
 
-/**
- * The households this person can open, the one opened last first. The ones they have left are among
- * them, for whoever follows an invitation again.
- */
+/** The ones they have left are among them, for whoever follows an invitation again. */
 export async function findVaults(app: App): Promise<VaultRef[]> {
   const me = memberOf(app);
   const tagged = (kind: 'vault' | 'manifest') => collect(app.drive.list(tagQuery({ kind })));
@@ -146,7 +143,6 @@ export async function createVault(
   const parent = o.parentId === undefined ? null : await app.drive.get(o.parentId);
   const driveId = parent?.driveId ?? null;
   // Taken first, so that the new household opens from the cache and the first poll finds the rest.
-  // Without it, that poll lists everything once.
   const cursor = await unlessRefused(driveId, () => app.drive.startPageToken(driveId ?? undefined));
   const [id = '', doc = ''] = await app.drive.ids(2);
   if (o.members) await keepMembers(app, id, o.members);
@@ -231,8 +227,7 @@ function roleOf(model: Model, ref: VaultRef, me: string): OpenVault['role'] {
   const access = model.system<AccessDoc>('access').value;
   if (root?.ownedByMe || access?.members[me]?.v?.role === 'owner') return 'owner';
   if (model.items('vaultdoc')[0]?.capabilities.canEdit) {
-    // Nobody owns a file in a shared drive. Until there is a roster, the household is of whoever
-    // wrote its first line.
+    // Nobody owns a file in a shared drive. Until there is a roster, whoever wrote first owns it.
     const founder = model.vault.value?.folders['inbox']?.by;
     return access === null && root?.driveId !== undefined && founder === me ? 'owner' : 'full';
   }

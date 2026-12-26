@@ -18,16 +18,11 @@ const VERSION_LIFE = 30 * 86_400_000;
 
 export interface Version {
   id: string;
-  /** When it was saved. */
   at: string;
   by: { id: string; name: string } | null;
 }
 
-/**
- * The versions before the present one, newest first. Reading a version can keep it in Drive for
- * good, and Google offers no way back but to delete it. So those that are past the usual life are
- * deleted here, or what somebody has removed from a record would stay in Drive for ever.
- */
+/** Reading a version can keep it for good, so those past the usual life are deleted here. */
 export async function listVersions(v: OpenVault, pageId: string): Promise<Version[]> {
   const { recordId } = editablePage(v, pageId);
   const { clock, drive, http } = v.app;

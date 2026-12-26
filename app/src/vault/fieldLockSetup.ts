@@ -37,10 +37,7 @@ const present = (v: OpenVault): LocksConfig => {
 const isSame = (a: LocksConfig | null, b: LocksConfig | null) =>
   canonicalJson(a) === canonicalJson(b);
 
-/**
- * One register holds all of it, so the last to write would undo what another has done meanwhile,
- * and with it perhaps the only copy of a key. Hence first what Drive has now.
- */
+/** One register holds it all, so it starts from what Drive has now, or a key could be lost. */
 async function change(
   v: OpenVault,
   step: LockStep,
@@ -69,8 +66,7 @@ async function noteUnlocked(v: OpenVault, kid: string): Promise<void> {
 /** What is sealed with a key that somebody else's then replaces could never be read again. */
 async function useOnceConfirmed(v: OpenVault, keys: FieldKeys, signal: AbortSignal): Promise<void> {
   const fileId = vaultDocOf(v);
-  // Whoever has used this key before knows that it counts, and only its passphrase is new. Not so
-  // when it was turned on again, which marks the files that have to be sealed.
+  // Whoever has used this key before knows that it counts, unless it was turned on again.
   const isKnown = v.model.vault.peek()?.unlocked?.[v.me]?.v === keys.kid;
   const isUnconfirmed = (await v.app.cache.outbox(v.id)).some(
     ({ fileId: id, patch }) =>
@@ -88,12 +84,7 @@ function markSecrets(v: OpenVault, e: Editor): void {
   for (const id of filesWithSecrets(v)) e.set(['sealing', id], since);
 }
 
-/**
- * Resolves with the key in use, which takes about a minute. `sealVault` does the rest. Until then
- * nothing sensitive can be written. A household that had locked fields before needs `old`, because
- * records in the trash and devices without a connection can still have values under the old key.
- * After `'lost'` nobody can ever read those.
- */
+/** A household that had locked fields before needs `old`, or its older values are lost for good. */
 export async function turnOn(
   v: OpenVault,
   secrets: NewSecrets,

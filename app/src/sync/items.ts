@@ -45,10 +45,7 @@ export async function withPending(
   });
 }
 
-/**
- * Shows what this device has kept. The cache is read in turn with everything else, so that what
- * another tab removes from now on is removed here afterwards.
- */
+/** In turn with everything else, so what another tab removes from now on goes here too. */
 export function showCached(cache: Cache, vaultId: string, items: Items): Promise<void> {
   return exclusively(items, async () => {
     const unseen = (await cache.loadVault(vaultId))

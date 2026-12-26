@@ -43,11 +43,7 @@ export function retryAt(now: number, error: unknown): number | null {
   return isPassing(error) ? now + RETRY_MS : null;
 }
 
-/**
- * Drive cannot write conditionally. So this reads, merges, uploads and reads again until the file
- * holds what `next` wants. Null after too many rounds. The caller must hold the file's lock, and
- * check once more after RECHECK_MS, because a slow upload of another client can still land.
- */
+/** The caller must hold the file's lock, and check again after RECHECK_MS for a slow upload. */
 export async function converge<T>(
   { clock, drive }: Pick<SyncDeps, 'clock' | 'drive'>,
   { fileId, create }: DocRef,

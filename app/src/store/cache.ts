@@ -46,10 +46,7 @@ export interface Draft {
   parts: Blob[];
 }
 
-/**
- * It holds what one sign-in left on this device. Without one it reads as empty, and a write is
- * rejected as signed out.
- */
+/** Without a sign-in it reads as empty, and a write is rejected as signed out. */
 export interface Cache {
   /** The database name, and the BroadcastChannel its tabs talk over. */
   name: string;
@@ -59,12 +56,8 @@ export interface Cache {
     /** At a sign-in. It joins the one of another tab. */
     start(s: Session): Promise<void>;
   };
-  /** App lock, on this device. */
   lock: CacheLock;
-  /**
-   * The same cache for the present sign-in only. Whatever outlives that one can then neither read
-   * nor write what belongs to the next.
-   */
+  /** For the present sign-in only: what outlives it cannot touch what belongs to the next. */
   pin(): Cache;
   loadVault(vaultId: string): Promise<CachedItem[]>;
   cursor(vaultId: string): Promise<{ token: string; rebuiltAt: string } | null>;

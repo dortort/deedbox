@@ -29,21 +29,14 @@ export interface PageEditor {
   notes(v: string): void;
   type(v: string): void;
   archived(v: boolean): void;
-  /**
-   * With `restore`, a register the record once had, its value goes back as it was: it need not fit
-   * the field, and it stays sensitive if it was.
-   */
+  /** A `restore` value need not fit the field, and stays sensitive if it was. */
   field(
     key: string,
     v: FieldValue | null,
     o?: { src?: string; by?: 'pipeline'; restore?: Register },
   ): void;
   connection(pageId: string, v: { auto: boolean; label?: string } | null): void;
-  /**
-   * With `from`, the register its date comes from, it bears the time of that one. So devices that
-   * derive the same write the same, and what a person has changed since wins. Taking it away then
-   * keeps its state, because the date can come back.
-   */
+  /** With `from` it bears that register's time, so devices that derive the same write the same. */
   reminder(id: string, v: Reminder | null, o?: { from?: Register<unknown> }): void;
   reminderState(id: string, patch: Partial<ReminderState>): void;
   file(fileId: string, patch: Partial<FileEntry> | null): void;
@@ -129,7 +122,6 @@ export async function createPage(
 
 type Registers = Record<string, Register> | undefined;
 
-/** The keys whose register is another one than before. */
 function changedKeys(before: unknown, after: unknown): string[] {
   const [old, now] = [before as Registers, after as Registers];
   const isSame = (key: string, { t, by }: Register) => old?.[key]?.t === t && old[key].by === by;
@@ -175,8 +167,7 @@ function logEdits(v: OpenVault, pageId: string, { before, after }: Edited): void
     const [had, has] = [oldReminders[id] !== undefined, newReminders[id] !== undefined];
     if (!register || (!had && !has)) continue;
     const { by, t } = register;
-    // It bears the time of the date that it comes from. Every device that sees this date derives
-    // the same, so it is one event of whoever has set the date.
+    // It bears the time of the date it comes from, so it is one event of whoever set the date.
     const from = Object.values(after?.fields ?? {}).some(
       (field) => field.t === t && field.by === by,
     );

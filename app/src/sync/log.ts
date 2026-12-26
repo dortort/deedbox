@@ -10,10 +10,7 @@ export interface Log {
   append(e: ActivityEvent): Promise<void>;
   read(): Promise<ActivityEvent[]>;
   flush(): Promise<void>;
-  /**
-   * Forgets everything for good: the archives, the earlier versions and what is unsent. Another
-   * device that has added something in the last minute can put that back.
-   */
+  /** Another device that has added something in the last minute can put that back. */
   clear(): Promise<void>;
 }
 

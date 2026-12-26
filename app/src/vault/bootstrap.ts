@@ -87,10 +87,7 @@ function isOriginal(v: OpenVault, register: Register<string>): boolean {
 
 const partitionOf = (vaultId: string) => `creating/${vaultId}`;
 
-/**
- * Keeps who else a new household belongs to until its roster is saved. Nothing on Drive could tell
- * a later run, should this one be interrupted.
- */
+/** Nothing on Drive could tell a later run who else it belongs to, should this one stop. */
 export function keepMembers(
   { cache }: App,
   vaultId: string,
@@ -107,11 +104,7 @@ async function keptMembers({ app, id }: OpenVault): Promise<Record<string, Membe
 
 const running = new WeakMap<OpenVault, Promise<void>>();
 
-/**
- * Finishes an interrupted creation and adds the folders of categories the vault does not have yet.
- * Safe to repeat: every ID is written down before anything is made with it. A new category takes
- * more than a minute, because its ID has to be settled between all devices first.
- */
+/** Safe to repeat: every ID is written down before anything is made with it. */
 export function completeVault(v: OpenVault): Promise<void> {
   let run = running.get(v);
   if (!run) {
@@ -130,8 +123,7 @@ async function complete(v: OpenVault): Promise<void> {
   await v.app.locks.run(`vault:${v.id}`, async () => {
     await ensureVaultDoc(v);
     const open = await ensureFolders(v);
-    // Only the owner's app has a grant for everything it made. For anybody else a document that
-    // seems to be missing may just not be granted yet.
+    // For anybody but the owner, a document that seems missing may just not be granted yet.
     if (v.role === 'owner') await ensureDocuments(v, members ?? {});
     if (members) await ensureMembers(v, members);
     if (open.length > 0) await settleFolders(v, open);
@@ -173,8 +165,7 @@ async function ensureVaultDoc(v: OpenVault): Promise<void> {
   const ids = await app.drive.ids(specs.length + KINDS.length + 1);
   const fileId = known ?? ids[specs.length + KINDS.length] ?? '';
   const t = new Date(now(v)).toISOString();
-  // Not through `docs.edit`: another device may be at the same point, and merging both would mix
-  // their folder IDs. Of two files made under one ID, the first one counts, whole.
+  // Not through `docs.edit`: merging the files of two devices would mix their folder IDs.
   const register = (value: string) => ({ v: value, t, by: v.me });
   const doc: Partial<VaultDoc> = {
     schema: CURRENT_SCHEMA,
@@ -316,7 +307,6 @@ async function ensureDocuments(v: OpenVault, members: Record<string, Member>): P
   await Promise.all(missing.map(make));
 }
 
-/** Makes the activity files that these people do not have yet. */
 export async function ensureLogs(v: OpenVault, memberIds: readonly string[]): Promise<void> {
   await v.feed.ingest(await findTagged(v, { kind: 'activity' }));
   const logs = new Set(v.model.items('activity').map(({ name }) => name));
@@ -325,10 +315,7 @@ export async function ensureLogs(v: OpenVault, memberIds: readonly string[]): Pr
   await Promise.all(missing.map((name, i) => makeDocument(v, activityItem(v, name, ids[i]), '')));
 }
 
-/**
- * The roster may have been made by a device that did not know these people. No invitation makes
- * their activity files, so that is done here.
- */
+/** No invitation makes the activity files of people whom the roster's maker did not know. */
 async function ensureMembers(v: OpenVault, members: Record<string, Member>): Promise<void> {
   await ensureLogs(v, Object.keys(members));
   const access = v.model.items('access')[0]?.id ?? '';

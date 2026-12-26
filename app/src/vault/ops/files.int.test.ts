@@ -30,10 +30,7 @@ import type { FileDest } from './files.ts';
 import { changeType, createPage, editPage, restorePage, trashPage } from './pages.ts';
 
 const MINUTE = 60_000;
-/**
- * A test that breaks an operation at each of its requests opens the household up to 120 times. The
- * one that interrupts an accept has the same limit.
- */
+/** A test that breaks an operation at each of its requests opens the household up to 120 times. */
 const SLOW = 5 * MINUTE;
 const INBOX: FileDest = { to: 'inbox' };
 

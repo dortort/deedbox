@@ -22,10 +22,7 @@ function withContents(model: Model, id: string): string[] {
   return [id, ...inside.map((item) => item.id)];
 }
 
-/**
- * What a record marks of its own. Whoever can edit one record must not have the owner's app trash
- * anything outside of it.
- */
+/** Whoever can edit one record must not have the owner's app trash anything outside of it. */
 function markedIn({ docs, model }: OpenVault, record: DriveItem): DriveItem[] {
   const top = record.parents?.[0];
   const pageId = readTags(record.appProperties)?.id;
@@ -50,10 +47,7 @@ const isMarkedInInbox = (model: Model, { appProperties, capabilities, parents }:
   capabilities.canTrash &&
   readTags(model.item(parents?.[0] ?? '')?.appProperties)?.kind === 'inbox';
 
-/**
- * In My Drive only its owner can trash an item. Others have marked these as removed, and this is
- * the app of the owner. The mark goes too, or what somebody restores in Drive would be trashed again.
- */
+/** Only the owner can trash in My Drive. The mark goes too, or what is restored is trashed again. */
 export async function trashRemoved(v: OpenVault, signal: AbortSignal): Promise<void> {
   const { app, docs, model } = v;
   let failure: unknown;

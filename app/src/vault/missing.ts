@@ -4,11 +4,7 @@ import { live } from '../sync/registers.ts';
 import type { Model, Page } from './model.ts';
 import type { OpenVault } from './open.ts';
 
-/**
- * The types of the documents that a record holds or links to. An entry outlives a file that was
- * deleted in Google Drive. Somebody who sees a part of the household cannot tell that from a linked
- * file that was never shared with them, so for them it counts.
- */
+/** For a partial member a deleted file still counts: they cannot tell it from an unshared one. */
 export function documentTypesOn(
   { files }: Pick<Model, 'files'>,
   page: Page,

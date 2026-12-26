@@ -79,8 +79,7 @@ export async function disconnect(v: OpenVault, a: string, b: string): Promise<vo
   if (connected.length === 0) {
     const connection = connectionsOf(v.model.pages.peek(), a).get(b);
     if (!connection) return;
-    // Only the side that this person cannot write has it. A removal has to stand on the other one,
-    // and only what is there can be removed.
+    // Only the side this person cannot write has it, and a removal has to stand on the other one.
     for (const [page, other] of editable) {
       await writePage(v, page.id, (e) => e.connection(other, connection));
     }

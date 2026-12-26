@@ -21,20 +21,14 @@ export interface Feed {
   rebuild(): Promise<void>;
   /** Resolves without an error when the network or the sign-in is missing. `status` tells. */
   poll(): Promise<void>;
-  /**
-   * Fetches these items at once, or takes them as Drive has just returned them. What is gone or
-   * trashed leaves the cache.
-   */
+  /** What is gone or trashed leaves the cache. */
   ingest(items: (string | DriveItem)[]): Promise<{ found: string[]; missing: string[] }>;
   stop(): void;
 }
 
 const REBUILD_AFTER = 7 * 86_400_000;
 
-/**
- * In a shared drive whose changes Google does not tell, the feed lists what was modified last. That
- * shows neither what was moved nor what is gone, so everything is listed again after a while.
- */
+/** A listing by last change misses what was moved or is gone, so everything is listed again. */
 const RELIST_AFTER = 10 * 60_000;
 /** In place of a cursor of Drive. The time of the newest item follows. */
 const LISTED = 'listed:';

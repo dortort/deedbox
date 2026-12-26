@@ -16,10 +16,7 @@ import type { OpenVault } from './open.ts';
 import { isSensitive } from './ops/record.ts';
 import { readTags } from './tags.ts';
 
-/**
- * By then every device that was saving a file when its values were sealed has checked what it saved,
- * so nothing that is older can come back.
- */
+/** By then every device that was saving a file has checked it, so nothing older can come back. */
 const SETTLED_MS = 2 * RECHECK_MS;
 
 type Field = Suggestion['fields'][number];
@@ -74,11 +71,7 @@ const recordOf = (v: OpenVault, item: DriveItem) => {
   return { doc, pageId: doc?.id ?? readTags(item.appProperties)?.id ?? '' };
 };
 
-/**
- * Each value of a record that must not be in plain text while locked fields are on. Whoever can edit
- * one record can put in it the ID and the sealed values of another. So sealed values count only in
- * the document that is that record, or this device would open them for somebody who may not.
- */
+/** An editor of one record can copy another's sealed values, so they count only in that record. */
 function* secretsOf(v: OpenVault, item: DriveItem): Iterable<Part> {
   const { doc, pageId } = recordOf(v, item);
   if (!doc) return;
@@ -215,7 +208,6 @@ async function rewrite(v: OpenVault, item: DriveItem, changes: Change[]): Promis
   }
 }
 
-/** Deletes all versions before the one that is there now. */
 async function deleteOlder(v: OpenVault, fileId: string): Promise<void> {
   const { drive } = v.app;
   const { headRevisionId } = await drive.get(fileId);
@@ -339,11 +331,7 @@ async function run(v: OpenVault, signal: AbortSignal, onProgress?: OnProgress): 
   if (failures.length > 0) throw failures[0];
 }
 
-/**
- * Brings every stored value in line with whether locked fields are on: seals it with the key of now,
- * or puts it back in plain text. Then deletes the versions from before. It can be stopped at any
- * point, and any device of a full member goes on from there. The first part needs the key here.
- */
+/** Sealing needs the key here; after a stop, any device of a full member goes on from there. */
 export async function sealVault(
   v: OpenVault,
   signal: AbortSignal,
