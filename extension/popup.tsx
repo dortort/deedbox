@@ -5,6 +5,7 @@ import { formatBytes } from '../app/src/i18n/format.ts';
 import { Button } from '../app/src/ui/Button.tsx';
 import { Icon } from '../app/src/ui/Icon.tsx';
 import { IconButton } from '../app/src/ui/IconButton.tsx';
+import { Logo } from '../app/src/ui/Logo.tsx';
 import type { Capture } from './background.ts';
 import { showCount } from './capture.ts';
 import type { Outcome } from './capture.ts';
@@ -130,8 +131,7 @@ function Popup(): VNode {
   return (
     <main class={styles.popup}>
       <h1>
-        <img src="/icons/48.png" alt="" width="28" height="28" />
-        {t('name')}
+        <Logo class={styles.logo} />
       </h1>
       <div>
         <div class={styles.actions}>

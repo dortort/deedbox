@@ -7,9 +7,11 @@
 
 .popup h1 {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-lg);
+}
+
+.logo {
+  height: 2.25rem;
+  aspect-ratio: 413 / 120;
 }
 
 .actions {
