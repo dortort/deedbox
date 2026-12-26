@@ -20,8 +20,7 @@ const KEPT_MS = 24 * 60 * 60_000;
 
 const files = new Map([...SHELL_FILES, ...FILES_ON_USE]);
 
-// The hash in the key lets a waiting version fill the cache without touching the running one, and
-// makes a file that kept its name but changed its content a different entry.
+// The hash lets a waiting version fill the cache without touching the running one.
 function keyOf(url: string, integrity: string): string {
   return `${url}?${encodeURIComponent(integrity)}`;
 }
@@ -55,7 +54,7 @@ async function removeOldFiles(): Promise<void> {
   );
 }
 
-/** Everything that shows a screen or a document. Text recognition is large and needs no place here. */
+/** Text recognition is large, and nobody needs it to see a screen or a document. */
 const TO_SHOW = /^\/app\/(assets|vendor\/pdfjs)\//;
 
 async function keepToShow(): Promise<void> {
@@ -111,7 +110,6 @@ async function withShares<T>(use: (shares: IDBObjectStore) => Promise<T>): Promi
   }
 }
 
-/** Gives the ID under which the app finds them, or a word for why they were not kept. */
 async function keepShared(request: Request): Promise<string> {
   const form = await request.formData();
   const parts = form

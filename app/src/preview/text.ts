@@ -2,7 +2,7 @@ import type { PDFPageProxy } from 'pdfjs-dist';
 
 type TextContent = Awaited<ReturnType<PDFPageProxy['getTextContent']>>;
 
-/** A piece of text and where it stands on the page as it is seen, turned so that it reads upright. */
+/** Where text stands on the page as it is seen, turned so that it reads upright. */
 export interface TextBox {
   text: string;
   /** Of the text item of pdf.js, which is also that of its element in the text layer. */
@@ -73,7 +73,7 @@ export function boxesOf(content: Pick<TextContent, 'items'>, view: Matrix): Text
 const middle = ({ top, bottom }: TextBox) => (top + bottom) / 2;
 const height = ({ top, bottom }: TextBox) => bottom - top;
 
-/** Lines of the page from the top, whatever order the file has them in: a form often holds all its labels first. */
+/** Whatever order the file has them in: a form often holds all its labels first. */
 function linesOf(boxes: readonly TextBox[]): Line[] {
   const lines: Line[] = [];
   for (const box of boxes.toSorted((a, b) => middle(a) - middle(b))) {
@@ -108,17 +108,13 @@ interface Columns {
   right: Line[];
 }
 
-/**
- * How often one look for columns may compare a box with a strip. Dense pages of real documents need
- * a tenth of it. A page of points or of single letters would need billions, and has no columns.
- */
+/** Real pages need a tenth of this. A page of single letters would need billions. */
 const MOST_CHECKS = 3_000_000;
 
 interface Budget {
   checks: number;
 }
 
-/** The longest run of lines with an empty strip down the page and running text on both sides. */
 function findColumns(lines: readonly Line[], budget: Budget): Columns | null {
   const boxes = lines.flat();
   const heights = boxes.map(height).toSorted((a, b) => a - b);
@@ -154,7 +150,6 @@ function inColumns(lines: readonly Line[], budget: Budget): Line[] {
   );
 }
 
-/** Lines in the order a person reads them. Text that stands sideways comes after the rest. */
 export function readingOrder(boxes: readonly TextBox[]): Line[] {
   const byTurn = [0, 1, 2, 3].map((turns) => boxes.filter((box) => box.turns === turns));
   const chars = (group: TextBox[]) => group.reduce((sum, { text }) => sum + text.length, 0);
@@ -180,7 +175,6 @@ function textOfLine(line: Line): string {
 
 const HYPHEN_AT_END = /(?<=\p{L})[-\u00AD\u2010]$/u;
 
-/** One text of many lines, with words made whole again that a line break had cut. */
 export function joinLines(lines: readonly string[]): string {
   const joined: string[] = [];
   for (const raw of lines) {
@@ -199,12 +193,10 @@ export function joinLines(lines: readonly string[]): string {
 const textBoxes = async (page: PDFPageProxy) =>
   boxesOf(await page.getTextContent(), page.getViewport({ scale: 1 }).transform);
 
-/** The words that a page of a PDF holds as text. */
 export async function textOfPage(page: PDFPageProxy): Promise<string> {
   return joinLines(readingOrder(await textBoxes(page)).map(textOfLine));
 }
 
-/** Part of the text of one item. */
 export interface QuotePart {
   item: number;
   from: number;
@@ -235,14 +227,13 @@ function lettersOf(text: string, item = 0): Letter[] {
 
 const spell = (letters: Letter[]) => letters.map(({ folded }) => folded).join('');
 
-/** Where a quote from the text of a page stands among the items of that page. */
 export function findQuote(boxes: readonly TextBox[], quote: string): QuotePart[] {
   const wanted = spell(lettersOf(quote));
   if (wanted === '') return [];
   const letters = readingOrder(boxes)
     .flat()
     .flatMap(({ text, item }) => lettersOf(text, item));
-  // Letters outside the basic plane take two units, so an index into the string is not one into the list.
+  // Letters outside the basic plane take two units, so string indexes differ from list indexes.
   const units = letters.flatMap((letter) =>
     Array.from({ length: letter.folded.length }, () => letter),
   );

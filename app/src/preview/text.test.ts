@@ -59,11 +59,10 @@ describe('readingOrder', () => {
   });
 
   it('comes to an end on a page of thousands of scattered letters', () => {
-    // Counted, because a clock also measures how busy the machine is. It takes 3 million looks, and
-    // would take over 100 million if the search for columns did not give up.
+    // Counted, because a clock also measures how busy the machine is.
     const most = 4_000_000;
     let looks = 0;
-    // As a chart or a map has them. Always the same, without looking like a grid.
+    // Always the same, without looking like a grid.
     class Letter implements TextBox {
       item: number;
       text = 'x';

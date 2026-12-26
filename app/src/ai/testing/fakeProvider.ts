@@ -4,17 +4,13 @@ import type { AiProvider } from '../types.ts';
 
 type Request = Parameters<AiProvider['generateStructured']>[0];
 
-/** Each answers one request: with a value, with an error, or with what a function makes of it. */
 export type Reply = object | ((request: Request) => unknown);
 
 export interface FakeProvider extends AiProvider {
   requests: Request[];
 }
 
-/**
- * A provider that answers from a script. Like the real ones it holds every answer to the schema.
- * The last reply also answers all requests after it.
- */
+/** The last reply also answers all requests after it. */
 export function fakeProvider(
   replies: readonly Reply[],
   o: Partial<Pick<AiProvider, 'id' | 'maxInputChars'>> = {},
@@ -37,7 +33,6 @@ export function fakeProvider(
   };
 }
 
-/** An answer about a document in which only what matters to a test is said. */
 export const reading = (said: Partial<Reading>): Reading => ({
   typeId: null,
   documentTypeId: null,

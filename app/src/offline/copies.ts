@@ -11,7 +11,6 @@ export type Copy = BlobMeta & { fileId: string };
 type Incoming = Pick<Copy, 'fileId' | 'size' | 'critical'>;
 
 const known = signal<ReadonlySet<string>>(new Set());
-/** The documents this device can show without a connection, by Drive ID. */
 export const onDevice: ReadonlySignal<ReadonlySet<string>> = known;
 
 export async function readCopies(cache: Cache): Promise<Copy[]> {
@@ -28,11 +27,7 @@ export async function dropCopy(cache: Cache, fileId: string): Promise<void> {
   await readCopies(cache);
 }
 
-/**
- * What may go to make room, in that order: the least recently used first. A critical document only
- * goes, after all others, for another critical one that somebody has opened. If it went for one
- * that is kept by itself, the two would take turns for ever.
- */
+/** A critical copy goes only for an opened critical one, or the two would take turns for ever. */
 export function evictable(copies: readonly Copy[], incoming: Incoming, opened: boolean): Copy[] {
   return copies
     .filter(({ fileId }) => fileId !== incoming.fileId)
@@ -40,7 +35,6 @@ export function evictable(copies: readonly Copy[], incoming: Incoming, opened: b
     .toSorted((a, b) => Number(a.critical) - Number(b.critical) || (a.usedAt < b.usedAt ? -1 : 1));
 }
 
-/** The copies that must go before this one fits, or null when it cannot. */
 export function roomFor(
   copies: readonly Copy[],
   incoming: Incoming,
@@ -62,7 +56,6 @@ function isDiskFull(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'QuotaExceededError';
 }
 
-/** False when there is no room for it. */
 export async function keepCopy(
   cache: Cache,
   blob: Blob,

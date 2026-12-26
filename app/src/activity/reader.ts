@@ -6,21 +6,15 @@ import { archiveMonth, readEvents, union } from '../sync/log.ts';
 import type { ActivityEvent } from '../vault/formats.ts';
 
 export interface Reader {
-  /** In the order of time. Null until they have been read once. */
   events: ReadonlySignal<readonly ActivityEvent[] | null>;
-  /** The newest month that is not complete yet, because an archive of it was not read. */
   before: ReadonlySignal<string | null>;
-  /** Why the last attempt failed. */
   error: ReadonlySignal<unknown>;
   refresh: () => Promise<void>;
-  /** Goes one month of archives further back. */
   more: () => Promise<void>;
 }
 
 export interface Source {
-  /** Live files and archives, of one person or of several. */
   files(): Promise<readonly DriveItem[]>;
-  /** What this device has not sent yet. */
   unsent(): Promise<readonly ActivityEvent[]>;
 }
 
@@ -29,16 +23,12 @@ const ENOUGH = 20;
 
 const monthOf = (t: string) => t.slice(0, 7);
 
-/**
- * Reads logs from the newest event back. An archive is named after the month of its last event, so
- * events of a month are shown only when no unread archive can hold others from in between.
- */
+/** An archive is named after the month of its last event, and may hold any month before it. */
 export function createReader(drive: Pick<Drive, 'content'>, source: Source): Reader {
   const events = signal<readonly ActivityEvent[] | null>(null);
   const before = signal<string | null>(null);
   const error = signal<unknown>(null);
   const contents = new Map<string, { revision: string | undefined; events: ActivityEvent[] }>();
-  /** The oldest month whose archives are read. */
   let from: string | null = null;
   let isMore = false;
 

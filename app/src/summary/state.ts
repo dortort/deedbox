@@ -11,7 +11,7 @@ export function isSummary({ item }: VaultFile): boolean {
   return readTags(item.appProperties)?.src === 'summary';
 }
 
-/** At the top of the household. A copy that somebody has filed in a record stays as it is. */
+/** A copy that somebody has filed in a record stays as it is. */
 export function rootSummaries(v: OpenVault): VaultFile[] {
   return [...v.model.files.value.values()]
     .filter((file) => isSummary(file) && file.item.parents?.includes(v.id))
@@ -22,14 +22,11 @@ export const savedSummary = (v: OpenVault): VaultFile | null => rootSummaries(v)
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
 
-/**
- * Without what was agreed about legacy access, which no summary tells. Its kit comes with a new
- * summary, and to note that the kit was made must not put that summary out of date.
- */
+/** Noting that a legacy kit was made must not put the summary it comes with out of date. */
 const accessOf = (doc: AccessDoc | null) =>
   Object.entries(live(doc?.members ?? {})).map(([id, { v }]) => [id, { ...v, legacy: undefined }]);
 
-/** All that a summary is made from, as a text that is the same on every device. It reads signals. */
+/** The same text on every device. It reads signals. */
 export function sourceOf({ model }: OpenVault): string {
   const vault = model.vault.value;
   return canonicalJson({

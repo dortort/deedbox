@@ -3,10 +3,7 @@ import type { ScoreDoc } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { dayOf, scoreOf, snapshotsOf } from './household.ts';
 
-/**
- * Keeps the first new score of a day. Were it written over later that day, two people who can see
- * different documents would take turns at it for as long as both have Deedbox open.
- */
+/** Only the first score of a day, or two people who see different documents take turns at it. */
 export async function keepSnapshot(v: OpenVault): Promise<void> {
   if (!v.editable.peek() || !v.model.items('score')[0]?.capabilities.canEdit) return;
   // What another device has kept today must not give way to the score of an old copy.

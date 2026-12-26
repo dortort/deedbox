@@ -8,7 +8,7 @@ import { locale } from '../i18n/messages.ts';
 import { live } from '../sync/registers.ts';
 import type { Page, VaultFile } from '../vault/model.ts';
 
-/** The words one record or file is found by. Nothing sensitive may ever get in here. */
+/** Nothing sensitive may ever get in here. */
 export interface SearchDocument {
   id: string;
   title: string;
@@ -16,7 +16,6 @@ export interface SearchDocument {
   details: string;
   keywords: string;
   notes: string;
-  /** The record a file belongs to. */
   context: string;
 }
 
@@ -61,10 +60,6 @@ function textOf(def: FieldDef, value: FieldValue): string {
   }
 }
 
-/**
- * Of the values under the keys of the fields that the record declares and does not hide, with those
- * that a bill gives its service account.
- */
 function openText({ doc, type }: Page, values: Record<string, unknown>): string[] {
   return [...(type?.fields ?? []), ...(type?.account ?? [])].flatMap((def) => {
     const { e, sensitive } = doc.fields[def.key] ?? {};

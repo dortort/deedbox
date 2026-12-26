@@ -42,10 +42,7 @@ async function sheetsOf(kind: 'pdf' | 'image' | 'text', file: Blob): Promise<Ele
   return pictures && Promise.all(pictures.map(imageOf));
 }
 
-/**
- * Opens the print dialog with the document alone. The content security policy keeps a PDF out of a
- * frame, so its pages are printed as pictures. False when it has too many pages for that.
- */
+/** The content security policy keeps a PDF out of a frame, so its pages are printed as pictures. */
 export async function printBlob(kind: 'pdf' | 'image' | 'text', file: Blob): Promise<boolean> {
   const sheets = await sheetsOf(kind, file);
   if (!sheets) return false;

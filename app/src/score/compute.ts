@@ -16,32 +16,25 @@ export type Answers = Readonly<Record<string, Answer | undefined>>;
 
 export interface ItemResult {
   item: ReadinessItem;
-  /** False when an answer says that it is not about this household. */
   applies: boolean;
-  /** From 0 to 1. In between when only some of the records have what is asked for. */
   done: number;
-  /** The records that lack something, by title. */
   gaps: Page[];
 }
 
 export interface AreaResult {
   area: ReadinessArea;
-  /** From 0 to 100, or null when nothing in it applies. */
   score: number | null;
   items: ItemResult[];
 }
 
 export interface Suggestion extends ItemResult {
   area: ReadinessArea;
-  /** What the score rises by when this is done and nothing else changes. */
   gain: number;
 }
 
 export interface Score {
-  /** From 0 to 100. */
   score: number;
   areas: AreaResult[];
-  /** What is still open, the greatest gain first. */
   suggestions: Suggestion[];
 }
 
@@ -98,7 +91,6 @@ const sum = (items: ItemResult[], of: (one: ItemResult) => number) =>
 const worth = ({ item }: ItemResult) => item.points;
 const earned = ({ item, done }: ItemResult) => item.points * done;
 
-/** The record types that a suggestion to make a record would bring. */
 const madeBy = ({ item: { condition } }: ItemResult) =>
   condition.kind === 'record' ? condition.types : [];
 
@@ -107,10 +99,7 @@ const needsRecord = ({ kind, ...condition }: ReadinessCondition) => {
   return (kind === 'field' || kind === 'reminder') && 'types' in condition ? condition.types : [];
 };
 
-/**
- * What does not apply gives its points to the rest of its area, and an area in which nothing
- * applies gives them to the other areas. So whoever has done all that applies has 100.
- */
+/** What does not apply gives its points to the rest, so doing all that applies gives 100. */
 export function compute(registry: Readiness, model: Facts, answers: Answers): Score {
   const pages = [...model.pages.value.values()]
     .filter(({ doc }) => doc.archived.v !== true)
