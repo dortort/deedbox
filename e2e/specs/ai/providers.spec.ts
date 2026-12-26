@@ -18,6 +18,33 @@ const canReach = (page: Page, url: string) =>
     url,
   );
 
+test('says where the text goes before a service is turned on, and can be cancelled @mobile', async ({
+  allowErrors,
+  app,
+  me,
+  page,
+  seed,
+}) => {
+  // The browser prints each request that the policy stops.
+  allowErrors(/violates the document's Content Security Policy/, /api\.anthropic\.com/);
+  await seed(me, { name: 'Rivers household' });
+  const settings = new AiSettings(page, app);
+  await app.open('/settings');
+  await app.signIn();
+  await expect(settings.button('Set up Anthropic')).toBeVisible();
+  await app.axe();
+  expect(await canReach(page, 'https://api.anthropic.com/v1/messages')).toBe(false);
+
+  await settings.button('Set up Anthropic').click();
+  const dialog = page.getByRole('dialog', { name: 'Turn on Anthropic' });
+  await expect(dialog).toContainText('goes from your browser to api.anthropic.com');
+  await app.axe();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(settings.button('Set up Anthropic')).toBeFocused();
+  await settings.button('Set up Anthropic').click();
+  await expect(dialog).toBeVisible();
+});
+
 test('sets a key, tries it out and turns the service off again @mobile', async ({
   allowErrors,
   app,
@@ -37,17 +64,6 @@ test('sets a key, tries it out and turns the service off again @mobile', async (
   const settings = new AiSettings(page, app);
   await app.open('/settings');
   await app.signIn();
-  await expect(settings.button('Set up Anthropic')).toBeVisible();
-  await app.axe();
-  expect(await canReach(page, 'https://api.anthropic.com/v1/messages')).toBe(false);
-
-  await settings.button('Set up Anthropic').click();
-  const dialog = page.getByRole('dialog', { name: 'Turn on Anthropic' });
-  await expect(dialog).toContainText('goes from your browser to api.anthropic.com');
-  await app.axe();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(settings.button('Set up Anthropic')).toBeFocused();
-
   await settings.turnOn('Anthropic', 'sk-ant-wrong');
   await expect(settings.section.getByRole('alert')).toContainText('did not accept the request');
   await expect(settings.section.getByRole('alert')).toBeInViewport();
