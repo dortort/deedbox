@@ -1,4 +1,9 @@
-# Deedbox
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-reversed.svg">
+    <img src="brand/logo.svg" alt="Deedbox" width="275" height="80">
+  </picture>
+</h1>
 
 A household records vault that keeps everything in your own Google Drive.
 
