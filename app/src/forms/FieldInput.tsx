@@ -24,11 +24,9 @@ import styles from './forms.module.css';
 export interface FieldInputProps {
   def: FieldDef;
   value: FieldValue | null;
-  /** Runs while the person types, but only with values that fit. Null means empty. */
   onChange: (value: FieldValue | null) => void;
-  /** Whether what is typed fits. As long as it does not, `value` is out of date. */
+  /** As long as what is typed does not fit, `value` is out of date. */
   onProblem?: (isWrong: boolean) => void;
-  /** Offered for a new amount. Default: by the region of the browser. */
   currency?: string;
 }
 
@@ -36,10 +34,6 @@ function problemText(problem: Problem): string {
   return problem === 'notNumber' ? t(problem, { example: exampleNumber() }) : t(problem);
 }
 
-/**
- * What is typed stays as it is until the person leaves the control, and then gives way to the
- * stored form. What does not fit stays, with its problem.
- */
 function useTyped<T>(p: Pick<FieldInputProps, 'onChange' | 'onProblem'>, stored: T) {
   const [typed, setTyped] = useState<{ raw: T; problem: Problem | null } | null>(null);
   const [left, setLeft] = useState(false);
@@ -147,7 +141,6 @@ function CountryInput(p: {
   );
 }
 
-/** Several controls under one name. `onLeave` runs when the focus leaves all of them. */
 function Group(p: {
   def: FieldDef;
   class?: string | undefined;
@@ -352,7 +345,6 @@ function PlainInput(p: FieldInputProps): VNode {
   );
 }
 
-/** A stored secret stays hidden until the person decides to change it. */
 function SecretInput(p: FieldInputProps): VNode {
   const { value } = p;
   const [open, setOpen] = useState(false);
@@ -382,7 +374,6 @@ function SecretInput(p: FieldInputProps): VNode {
   );
 }
 
-/** The control for one field of the registry, whatever its kind. */
 export function FieldInput(p: FieldInputProps): VNode {
   // Decided once: a secret that is being typed must not hide itself.
   const [isHidden] = useState(p.def.sensitive === true && p.value !== null);

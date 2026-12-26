@@ -24,7 +24,7 @@ type Field = Suggestion['fields'][number];
 const folded = (text: string) =>
   text.normalize('NFKC').replaceAll(/\s+/g, '').replaceAll('‹', '<').toLowerCase();
 
-/** The page a quote is on. A model that quotes well sometimes counts the pages badly. */
+/** A model that quotes well sometimes counts the pages badly. */
 export function findQuote(pages: DocText['pages'], quote: string, page: number): number | null {
   const wanted = folded(quote);
   if (!wanted) return null;
@@ -76,10 +76,7 @@ function keepLocal(local: Suggestion, type: PageType, read: Field[]): Field[] {
   return [...kept, ...read.filter(({ key }) => !keys.has(key))];
 }
 
-/**
- * Titles, summaries, keywords and reminders are searched and shown openly, so no secret may be in
- * them.
- */
+/** Titles, summaries, keywords and reminders are shown openly, so no secret may be in them. */
 function secretsOf(reading: Reading, type: PageType | undefined, fields: Field[]): string[] {
   const defs = [...(type ? readableFields(type) : []), ...accountFields];
   const isSensitive = (key: string) => defs.some((def) => def.key === key && def.sensitive);
@@ -92,7 +89,6 @@ function secretsOf(reading: Reading, type: PageType | undefined, fields: Field[]
 const accountNumbersOf = (fields: readonly { key: string; value: unknown }[]) =>
   secretsIn(fields.filter(({ key }) => key === NUMBER).map(({ value }) => value));
 
-/** Null when nothing is left to show. */
 function clean(text: string | null, longest: number, secrets: readonly string[]): string | null {
   const plain = (text ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, longest);
   return holdsSecret(plain, secrets) ? null : plain || null;
@@ -145,7 +141,6 @@ function chosenType({ typeId, documentTypeId }: Reading, detailed: string[]): st
   return detailed.find((id) => possible.includes(id)) ?? possible[0] ?? null;
 }
 
-/** `type` is what the model chose, if it chose any. */
 function mergeTypes(local: Suggestion, reading: Reading, type: PageType | undefined) {
   if (!type) {
     const { docType: document, pageType: record, types } = local;
@@ -160,7 +155,6 @@ function mergeTypes(local: Suggestion, reading: Reading, type: PageType | undefi
   return { docType: document, pageType: type.id, types: [{ id: best, score: 1 }, ...others] };
 }
 
-/** Everything in the result is a proposal, which somebody reviews. */
 export const suggestWithModel: SuggestWithModel = async (ai, v, text, local, signal) => {
   const candidates = [
     ...new Set([

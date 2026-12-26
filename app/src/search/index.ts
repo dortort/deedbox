@@ -10,18 +10,14 @@ import { fold, split } from './words.ts';
 export type SearchResult = { kind: 'page'; page: Page } | { kind: 'file'; file: VaultFile };
 
 export interface SearchIndex {
-  /** The best first. Reads the model as signals, so whoever calls it follows every change. */
+  /** Reads the model as signals, so whoever calls it follows every change. */
   search(query: string): SearchResult[];
   toJSON(): unknown;
 }
 
-/**
- * The documents that are about the same thing as a query in other words, the best first. It reads
- * signals, so a search follows when more is known.
- */
+/** It reads signals, so a search follows when more is known. */
 export type FindRelated = (query: string, documents: Iterable<SearchDocument>) => string[];
 
-/** Null until there is something that can tell. */
 export const findRelated: Signal<FindRelated | null> = signal(null);
 
 const BOOST = { title: 8, type: 3, details: 2, keywords: 2, notes: 1, context: 0.5 };
@@ -100,7 +96,6 @@ function createIndex(model: Model): SearchIndex {
 
 const indexes = new WeakMap<Model, SearchIndex>();
 
-/** One per open household, filled when somebody first searches. It lives in memory only. */
 export function searchIndex({ model }: Pick<OpenVault, 'model'>): SearchIndex {
   let index = indexes.get(model);
   if (!index) {

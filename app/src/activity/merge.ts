@@ -1,26 +1,19 @@
 import type { ActivityEvent } from '../vault/formats.ts';
 
-/** What Drive says about the last change of a record or a file. */
 export interface Trace {
-  /** Its Drive ID. */
   id: string;
   kind: 'record' | 'file';
   page: string | null;
   createdAt: string;
   modifiedAt: string;
   by: string;
-  /** For a record, the files it says or said something about. */
   files?: readonly string[];
 }
 
 export interface Entry {
-  /** Stays the same while a burst goes on. */
   id: string;
-  /** The last one of a burst, with everything that the burst has changed. */
   event: ActivityEvent;
-  /** How many events it stands for. */
   n: number;
-  /** For a document of the Inbox, the event that says what came of it. */
   outcome?: ActivityEvent;
 }
 
@@ -37,14 +30,12 @@ const SAVED = 'record.save';
 
 const time = ({ t }: ActivityEvent) => Date.parse(t);
 
-/** Every ID in the data of an event, among other texts. */
 function dataTexts({ data = {} }: ActivityEvent): string[] {
   return Object.values(data)
     .flat()
     .filter((value) => typeof value === 'string');
 }
 
-/** The IDs of all that an event is about. */
 export function subjectsOf(e: ActivityEvent): string[] {
   const { created = [], file, page } = e;
   return [file, page, ...created, ...dataTexts(e)].filter((id) => id !== undefined);
@@ -61,10 +52,6 @@ function explains(e: ActivityEvent, trace: Trace): boolean {
   return trace.kind === 'record' || isDirect === true || e.type.startsWith('page.');
 }
 
-/**
- * Entries for changes that no log tells about: those of partial members, and those made in Google
- * Drive itself. `logged` are the members who have a log.
- */
 export function driveEdits(
   events: readonly ActivityEvent[],
   traces: readonly Trace[],
@@ -104,7 +91,6 @@ function textsAt({ data }: ActivityEvent, key: string): string[] {
   return Array.isArray(value) ? value.filter((one) => typeof one === 'string') : [];
 }
 
-/** Whether an event is one step of filing a document, which the last event sums up. */
 function isStep(e: ActivityEvent, accept: ActivityEvent): boolean {
   if (e.by !== accept.by || time(accept) - time(e) > MATCH) return false;
   const id = e.data?.['id'];
@@ -150,13 +136,11 @@ function joined(before: ActivityEvent, e: ActivityEvent): ActivityEvent {
   return keys.size === 0 ? e : { ...e, data: { ...e.data, keys: [...keys] } };
 }
 
-/** What there is to show of events in the order of time, the newest first. */
 export function groupEvents(events: readonly ActivityEvent[]): Entry[] {
   const steps = stepsOf(events);
   const accepts = events.filter(({ type }) => type === 'inbox.accept');
   const outcomes = new Map(accepts.map((e) => [e.file, e]));
   const entries: Entry[] = [];
-  /** The last entry of each record or file, which another change of the same kind goes on with. */
   const last = new Map<string, Entry>();
   for (const event of events) {
     if (steps.has(event.id) || event.type === SAVED) continue;

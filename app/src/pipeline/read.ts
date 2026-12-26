@@ -10,7 +10,6 @@ import type { DocText, ReadDocument } from './types.ts';
 const MAX_BYTES = 50 * 1024 ** 2;
 export const MAX_PAGES = 200;
 export const MAX_OCR_PAGES = 20;
-/** For what has no pages, or pages of any length: about as much as fits on `MAX_PAGES`. */
 export const MAX_CHARS = 1_000_000;
 
 /** A page with less text than this is a picture, perhaps with a stamp or a page number on it. */
@@ -23,10 +22,8 @@ export interface PdfPages<Picture> {
   close(): void;
 }
 
-/** What reading needs from the browser. All but `recognise` reject with a `DocumentError`. */
 export interface ReadTools<Picture> {
   openPdf(file: Blob): Promise<PdfPages<Picture>>;
-  /** Null if the browser cannot show this kind of picture. */
   draw(file: Blob, type: string): Promise<Picture | null>;
   recognise: Recognise<Picture>;
   office(o: OfficeRequest & { signal: AbortSignal }): Promise<OfficeText>;
@@ -154,8 +151,4 @@ export function createReader<Picture>(tools: ReadTools<Picture>): ReadDocument {
   };
 }
 
-/**
- * The words of a document, read on this device. Nothing for a kind of file that holds none that
- * Deedbox can read. Rejects with a `DocumentError`, or with the reason of `signal`.
- */
 export const readDocument: ReadDocument = createReader(browserTools);

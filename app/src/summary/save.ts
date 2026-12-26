@@ -16,10 +16,7 @@ async function present(v: OpenVault) {
   return savedSummary(v);
 }
 
-/**
- * Two devices that save at the same time each make a file. All of them keep the oldest, and each
- * takes away what it can of the others.
- */
+/** Devices that save at once each make a file, so all keep the oldest and trash the others. */
 async function onlyOne(v: OpenVault, made: string): Promise<string> {
   const kept = await present(v);
   for (const { can, id } of rootSummaries(v)) {
@@ -29,10 +26,7 @@ async function onlyOne(v: OpenVault, made: string): Promise<string> {
   return kept?.id ?? made;
 }
 
-/**
- * Puts the summary at the top of the household, in place of the one before, and gives its ID.
- * Anyone who can open the folder can read it, so nothing that is locked goes into it.
- */
+/** Anyone who can open the folder can read it, so nothing that is locked goes into it. */
 export async function saveSummary(
   v: OpenVault,
   options: Omit<SummaryOptions, 'keepLocked'>,
@@ -40,7 +34,7 @@ export async function saveSummary(
 ): Promise<string> {
   const { drive, locks, upload } = v.app;
   const saved = (await locks.run(`summary:${v.id}`, async () => {
-    // Taken first. What changes meanwhile then makes the summary out of date, and never the reverse.
+    // Taken first, so a change meanwhile makes the summary out of date, never the reverse.
     const source = sourceOf(v);
     const blob = await buildSummary(v, { ...options, keepLocked: true }, signal);
     options.onProgress?.(1);

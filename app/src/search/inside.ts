@@ -4,10 +4,7 @@ import { tagQuery } from '../vault/tags.ts';
 
 const MOST = 50;
 
-/**
- * Asks Drive which files contain these words, the best match first. Drive knows the text of
- * documents that this device never reads, and compares whole words only.
- */
+/** Drive compares whole words only, and knows the text of documents this device never reads. */
 export async function searchInside(
   v: OpenVault,
   query: string,

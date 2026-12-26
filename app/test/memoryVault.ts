@@ -19,10 +19,7 @@ const capabilities = (can: boolean): DriveItem['capabilities'] => ({
   canAddChildren: can,
 });
 
-/**
- * A household of its owner for interface tests, which run in a browser and so cannot use the fake
- * Google. The operations on it are the real ones.
- */
+/** For interface tests, which run in a browser and so cannot use the fake Google. */
 export async function memoryVault(): Promise<OpenVault & { makeReadOnly(): void }> {
   const memory = memoryDrive();
   const items = itemsSignal();
@@ -101,7 +98,6 @@ export async function memoryVault(): Promise<OpenVault & { makeReadOnly(): void 
   };
 }
 
-/** A file as it would be after an upload, without its bytes. */
 export async function addFile(v: OpenVault, pageId: string, name: string): Promise<string> {
   const parent = v.model.pages.peek().get(pageId)?.folderId ?? '';
   const appProperties = writeTags({ kind: 'file', vault: v.id, id: pageId, status: 'filed' });

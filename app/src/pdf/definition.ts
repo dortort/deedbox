@@ -5,9 +5,7 @@ import { CELL, MUTED, PAGE, SIDE, SMALL } from './page.ts';
 import type { Plan } from './page.ts';
 import { t } from './strings.ts';
 
-/** What the definition needs from the fonts and the browser. */
 export interface Tools {
-  /** Whether the fonts of the document can draw all of a text. */
   covers: (text: string) => boolean;
   draw: DrawText;
 }
@@ -18,7 +16,6 @@ const BODY = 11;
 const HEADINGS = { 1: 20, 2: 15, 3: 12 } as const;
 const TEXT = '#1a211d';
 const LINK = '#17594a';
-/** A paragraph up to this length stays with the heading above it. */
 const SHORT = 700;
 
 type Lines = (runs: readonly PdfRun[], o: LineOptions) => Promise<Content[]>;
@@ -60,10 +57,7 @@ function pictureOf(line: DrawnLine, link: string | undefined): Content {
   return { image, width, height, alignment: align, ...(link !== undefined && { link }) };
 }
 
-/**
- * Text as text where the fonts have every letter. Each line that has others, and which would come
- * out as empty boxes, is a picture that the browser has drawn.
- */
+/** A line with letters that the fonts lack would come out as empty boxes, so the browser draws it. */
 function writer({ covers, draw }: Tools): Lines {
   return async (runs, o) => {
     const written: Content[] = [];
@@ -95,7 +89,6 @@ function writer({ covers, draw }: Tools): Lines {
   };
 }
 
-/** Shares the width out by how much there is to read, so that short columns stay narrow. */
 export function columnWidths(texts: string[][], count: number): number[] {
   const weights = Array.from({ length: count }, (_, i) => {
     const longest = Math.max(...texts.map((row) => row[i]?.length ?? 0));
@@ -217,7 +210,6 @@ async function flowingOf(
   }
 }
 
-/** Follows the heading or headings above it onto the next page. */
 function staysWithHeading(block: Flowing): boolean {
   if (block.kind === 'paragraph') return joined(block.runs).length <= SHORT;
   return block.kind === 'qr';

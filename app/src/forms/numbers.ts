@@ -8,10 +8,7 @@ function groupSeparator(): string {
   return /(\D)567/.exec(formatNumber(1_234_567))?.[1] ?? ',';
 }
 
-/**
- * A number as people write it in their language, as a plain decimal. Null when it is not one: a
- * separator in an unusual place is refused, because 1.250 and 1,250 can each mean two things.
- */
+/** A separator in an unusual place is refused, because 1.250 and 1,250 can each mean two things. */
 export function parseDecimal(typed: string): string | null {
   const text = typed.replace(/[\s'’]|\p{Sc}/gu, '').replace('−', '-');
   const [group, decimal] = [`[${groupSeparator()}]`, `[${decimalSeparator()}]`];
@@ -24,7 +21,6 @@ export function parseDecimal(typed: string): string | null {
   return `${sign === '-' ? '-' : ''}${digits}${fraction && `.${fraction}`}`;
 }
 
-/** A stored number as it is edited: with the separator of the language, and without groups. */
 export function decimalText(value: string | number): string {
   return String(value).replace('.', decimalSeparator());
 }

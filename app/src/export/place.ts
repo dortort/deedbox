@@ -11,7 +11,6 @@ const COPY_LIFE = 5 * 60_000;
 /** Chrome writes to a second file beside it, with a longer name. */
 const COPY = /^export-[\w-]+\.zip/;
 
-/** Together about five seconds. */
 const REMOVE_TRIES = 100;
 const REMOVE_WAIT = 50;
 
@@ -19,9 +18,7 @@ export type PlaceKind = 'picked' | 'device' | 'memory';
 
 export interface Place {
   kind: PlaceKind;
-  /** What the person has called the ZIP. */
   name: string;
-  /** Resolves once the ZIP is saved. When it rejects, nothing of it remains. */
   write(zip: ReadableStream<Uint8Array>, signal: AbortSignal): Promise<void>;
 }
 
@@ -45,7 +42,6 @@ async function hasRoomFor(bytes: number): Promise<boolean> {
   }
 }
 
-/** Where the ZIP goes while it is made, in the order of preference. */
 export async function kindOfPlace(bytes: number): Promise<PlaceKind> {
   if (pickerOf()) return 'picked';
   return (await hasRoomFor(bytes)) ? 'device' : 'memory';
@@ -124,10 +120,7 @@ const throughMemory = (name: string): Place => ({
   },
 });
 
-/**
- * Must be called while a click is handled, because the browser asks the person where to save it.
- * Null when they close that window.
- */
+/** Must be called while a click is handled, because the browser asks where to save it. */
 export async function choosePlace(app: App, name: string, bytes: number): Promise<Place | null> {
   const pick = pickerOf();
   if (pick) {

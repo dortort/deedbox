@@ -16,7 +16,6 @@ import { openApp } from './device.ts';
 export interface FileSpec {
   name: string;
   mimeType?: string;
-  /** Default: a few bytes that differ per file. */
   content?: string | Uint8Array<ArrayBuffer>;
   docType?: string;
 }
@@ -71,7 +70,6 @@ function typeOf(name: string): string {
   return ACCEPTED_TYPES.find((type) => type.ext.includes(ext))?.mime ?? 'application/octet-stream';
 }
 
-/** Gives `user` what an invitation gives, and what they would then pick. */
 async function addMember(
   v: OpenVault,
   google: FakeGoogle,
@@ -159,16 +157,13 @@ async function addMember(
   google.grant(user, granted);
 }
 
-/**
- * Made by the app itself, so a seed is always in the format of this build. With `as`, another person owns the vault and `user` is a member with that role.
- */
+/** Made by the app itself, so a seed is always in the format of this build. */
 export async function seedVault(
   google: FakeGoogle,
   user: FakeUser,
   spec: VaultSpec,
   o: { as?: SeedRole } = {},
 ): Promise<VaultRef> {
-  // Playwright and scripts run this in Node.
   // @ts-expect-error: the export map of the package hides its types.
   if (!('indexedDB' in globalThis)) await import('fake-indexeddb/auto');
   const owner = o.as ? google.user('owner@example.com', { name: 'Olive Owner' }) : user;

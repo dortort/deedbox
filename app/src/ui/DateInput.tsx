@@ -14,8 +14,7 @@ export interface DateInputProps
 
 export function DateInput(p: DateInputProps): VNode {
   const [field, { value, onChange, onBlur, ...rest }] = splitField(p);
-  // While a date is half typed the control reads as '', which must not clear the stored one, and
-  // writing the stored one back would undo the typing.
+  // A half typed date reads as '', which must neither clear the stored one nor be written over.
   const [entry, setEntry] = useState<'whole' | 'typing' | 'left'>('whole');
   return (
     <Field {...field} error={entry === 'left' ? t('dateIncomplete') : (field.error ?? null)}>

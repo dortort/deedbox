@@ -12,7 +12,6 @@ interface Property {
 
 export interface ParsedCards {
   cards: Card[];
-  /** Entries without a name, a company, a number or an address to know them by. */
   unreadable: number;
 }
 
@@ -33,7 +32,6 @@ function textOf(bytes: Uint8Array<ArrayBuffer>): string {
   }
 }
 
-/** Puts lines together that were folded, or that quoted-printable text goes on in. */
 function* unfold(text: string): Iterable<string> {
   let current = '';
   for (const line of text.split(/\r\n|\r|\n/)) {
@@ -50,7 +48,6 @@ function* unfold(text: string): Iterable<string> {
   if (current.trim()) yield current;
 }
 
-/** Splits at a separator that is not between quotes. */
 function splitOutsideQuotes(text: string, separator: string): string[] {
   const parts = [''];
   let quoted = false;
@@ -110,7 +107,6 @@ function charactersOf(value: string, params: Property['params']): string {
   return textOf(raw);
 }
 
-/** Splits at a separator that has no backslash before it, and leaves the escapes in. */
 function split(text: string, separator: ',' | ';'): string[] {
   const parts = [''];
   for (const [piece] of text.matchAll(/\\[\s\S]|[\s\S]/gu)) {
@@ -137,7 +133,6 @@ function rankOf({ params }: Property): number {
 
 let countries: Map<string, string> | undefined;
 
-/** The code of a country that is written as a code or by its English name. */
 function countryCode(text: string): string | undefined {
   if (!countries) {
     const names = new Intl.DisplayNames('en', { type: 'region' });
@@ -230,13 +225,10 @@ function cardFrom(properties: readonly Property[]): Card | null {
   };
 }
 
-/**
- * Reads vCard 2.1, 3.0 and 4.0. A card that is cut off gives what there is of it, because the rest
- * of the file must not suffer for one bad entry.
- */
+/** A card that is cut off gives what there is of it, so one bad entry spoils nothing else. */
 export function parseCards(bytes: Uint8Array<ArrayBuffer>): ParsedCards {
   const found: Property[][] = [];
-  /** How many cards are open. One inside another is an agent or a relative of the outer one. */
+  /** A card inside another is an agent or a relative of the outer one. */
   let depth = 0;
   for (const line of unfold(textOf(bytes))) {
     const boundary = BOUNDARY.exec(line)?.[1]?.toUpperCase();
