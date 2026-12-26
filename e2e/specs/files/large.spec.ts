@@ -22,8 +22,7 @@ test('a file of 60 MB goes on after its connection broke', async ({
   allowErrors(/net::ERR_/);
 
   const ranges: (string | null)[] = [];
-  // Chromium repeats a request by itself on every other connection it has open, before it tells the
-  // app that one broke. So all fail until the app asks how much has arrived.
+  // Chromium repeats a request on its other connections, so all fail until the app asks what arrived.
   google.fail((r) => isUpload(r) && !r.headers.has('content-range'), 'network', 10);
   google.delay((r) => {
     if (isUpload(r)) ranges.push(r.headers.get('content-range'));

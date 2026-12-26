@@ -13,7 +13,6 @@ interface Token {
 const COOKIE = 'FAKE_ACCOUNTS';
 export const TOKEN_LIFE = 3599;
 
-/** People, the scopes they agreed to, and access tokens. */
 export class Accounts implements People {
   now: () => number;
   #users = new Map<string, User>();
@@ -74,7 +73,6 @@ export class Accounts implements People {
     return found && found.expires > this.now() ? found : null;
   }
 
-  /** Null when the request carries neither a token nor an API key. */
   caller(request: Request, url: URL): Caller | null {
     const header = request.headers.get('authorization');
     if (header !== null) {
@@ -96,10 +94,7 @@ export class Accounts implements People {
     return this.#valid(token)?.app ?? null;
   }
 
-  /**
-   * Ends every token and scope the person gave this app. File grants and app data stay, because
-   * Google does not say that they go.
-   */
+  /** File grants and app data stay, because Google does not say that they go. */
   revoke(token: string): boolean {
     const found = this.#valid(token);
     if (!found) return false;
@@ -112,7 +107,6 @@ export class Accounts implements People {
     return true;
   }
 
-  /** Accounts signed in to Google in this browser, the latest first. */
   signedIn(request: Request): User[] {
     const cookie = new RegExp(`${COOKIE}=([\\d.]*)`).exec(request.headers.get('cookie') ?? '');
     return (cookie?.[1] ?? '').split('.').flatMap((id) => this.byId(id) ?? []);

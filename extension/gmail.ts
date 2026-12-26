@@ -1,4 +1,3 @@
-// Everything that depends on how Gmail builds its pages.
 import { GMAIL_ORIGIN } from './origins.ts';
 
 export interface Attachment {
@@ -23,7 +22,6 @@ export function parseAttachment(value: string): Attachment | null {
   return { name: decoded(name), type, url };
 }
 
-/** The attachments of the values found in a page, each once. */
 export function parseAttachments(values: readonly string[]): Attachment[] {
   const found = values.flatMap((value) => parseAttachment(value) ?? []);
   return [...new Map(found.map((attachment) => [attachment.url, attachment])).values()];
@@ -39,10 +37,7 @@ export function findInPage(): string[] {
 
 export type Fetched = { type: string; data: string } | { problem: 'blocked' | 'failed' };
 
-/**
- * Runs in the page of Gmail, or in the extension for an address that the page may not read. So it
- * can use nothing from around it either.
- */
+/** Runs in the page of Gmail or in the extension, so it can use nothing from around it either. */
 export async function fetchAttachment(url: string): Promise<Fetched> {
   let response: Response;
   try {

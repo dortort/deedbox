@@ -9,7 +9,7 @@ type Reader = typeof import('@deedbox/app/src/pipeline/read.ts');
 const PDF = 'application/pdf';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** Puts bytes from here into the page. Playwright sends no binary data of its own accord. */
+/** Playwright sends no binary data into a page of its own accord. */
 const fileIn = (page: Page, bytes: Uint8Array, type: string) =>
   page.evaluateHandle(
     ([data, mime]) =>
@@ -17,7 +17,6 @@ const fileIn = (page: Page, bytes: Uint8Array, type: string) =>
     [Buffer.from(bytes).toString('base64'), type] as const,
   );
 
-/** What the page asked of the site for text recognition. */
 function assetsAsked(page: Page): string[] {
   const asked: string[] = [];
   page.context().on('request', (request) => {
@@ -63,8 +62,7 @@ test('a scan and a photo are read in the browser, with nothing but the files of 
   const photo = await read(reader, await fileIn(page, letter, 'image/jpeg'));
   expect(photo.pages[0]?.text).toContain('Harbour Mutual Insurance');
 
-  // The fixtures fail this for any request to a host that nobody modelled. Google was asked for
-  // the script of its sign-in, as at every start.
+  // Google is asked for the script of its sign-in at every start.
   expect(google.requests.map(({ url }) => url)).toEqual(['https://accounts.google.com/gsi/client']);
   const recognition = asked.filter((path) => path.startsWith('/app/vendor/tesseract/'));
   expect(recognition.toSorted()).toEqual([

@@ -67,8 +67,7 @@ test('neither the page nor a worker it starts can reach an unlisted host', async
       ),
     UNLISTED,
   );
-  // Google answers that a token is missing, which is an answer. The proxy saw nothing of the other
-  // host, or the fixtures would fail this test.
+  // Google answers that a token is missing, which is an answer.
   expect({ onPage, inWorker }).toEqual({ onPage: 'refused', inWorker: ['refused', 'answered'] });
 });
 

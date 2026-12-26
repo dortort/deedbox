@@ -5,16 +5,13 @@ export type Section = 'start' | 'guides' | 'reference' | 'project';
 
 export interface FrontMatter {
   title: string;
-  /** Pages without a section stay out of the navigation. */
   section?: Section;
   order?: number;
   summary?: string;
-  /** Left out of a build with another setting. */
   when?: 'calendar' | 'gmail' | 'drive' | 'drive.file';
 }
 
 export interface SitePage {
-  /** The URL, for example `/docs/share-links/`. */
   path: string;
   frontMatter: FrontMatter;
   markdown: string;
@@ -26,10 +23,7 @@ export interface Fragment extends FrontMatter {
 
 const FENCE = /^---\n([\s\S]*?)\n---\n?/;
 
-/**
- * Front matter is `key: value`. A value that starts with `[` or `{` is JSON and may go on over
- * indented lines, so the same block is also valid YAML.
- */
+/** A JSON value may go on over indented lines, so the same block is also valid YAML. */
 export function parsePage<T extends FrontMatter>(
   source: string,
   name: string,

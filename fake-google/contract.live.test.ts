@@ -3,8 +3,7 @@ import { calendarContract } from './contract/calendar.ts';
 import type { Person } from './contract/client.ts';
 import { driveContract } from './contract/drive.ts';
 
-// Access tokens of two real accounts for one OAuth client, with the scopes drive.file,
-// drive.appdata and calendar.app.created. The suite deletes what it creates.
+// Two real accounts of one OAuth client, with drive.file, drive.appdata and calendar.app.created.
 const {
   DEEDBOX_LIVE_TOKEN: token,
   DEEDBOX_LIVE_TOKEN_2: token2,

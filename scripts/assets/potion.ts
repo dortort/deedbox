@@ -38,7 +38,6 @@ SOFTWARE.
 const download = (name: keyof typeof FILES, cacheDir: string) =>
   pinnedFile(`${SOURCE}/${name}`, FILES[name], cacheDir);
 
-/** The only tensor of a safetensors file, and how many values one row has. */
 export function readTensor(file: Uint8Array): { values: Float32Array; dims: number } {
   const bytes = new Uint8Array(file).buffer;
   const headerEnd = 8 + Number(new DataView(bytes).getBigUint64(0, true));
@@ -53,7 +52,6 @@ export function readTensor(file: Uint8Array): { values: Float32Array; dims: numb
   return { values: new Float32Array(bytes.slice(headerEnd)), dims: tensor.shape[1] };
 }
 
-/** One byte per value, scaled so that the largest value of each row uses the whole range. */
 export function quantise(values: Float32Array, dims: number): Uint8Array<ArrayBuffer> {
   const rows = values.length / dims;
   const bytes = new Uint8Array(rows * Float32Array.BYTES_PER_ELEMENT + values.length);
@@ -77,10 +75,7 @@ export async function potionFiles(
   return { matrix: quantise(values, dims), tokenizer: await download('tokenizer.json', cacheDir) };
 }
 
-/**
- * The language model that compares a document with the kinds of documents. It is cut into parts, so
- * that a slow connection sees progress although the service worker checks each file as a whole.
- */
+/** In parts, so a slow connection sees progress while the service worker checks each file whole. */
 export default async function potion(outDir: string, cacheDir: string): Promise<void> {
   const { matrix, tokenizer } = await potionFiles(cacheDir);
   const folder = sha256(matrix, tokenizer).slice(0, 16);

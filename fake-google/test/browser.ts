@@ -25,10 +25,8 @@ const element = (): Element => ({
   },
 });
 
-/** Just enough of a page to run the loader stubs without a browser. */
 export function page(
   google: FakeGoogle,
-  /** `lag` is how long, in ms, a message takes from one window to another. */
   o: { blocked?: string[]; popups?: boolean; lag?: number } = {},
 ) {
   const listeners = new Set<Listener>();
@@ -65,7 +63,6 @@ export function page(
   });
   vm.runInContext('globalThis.window = globalThis', context);
 
-  /** Loads a page the way a frame or popup does, with the cookies of this browser. */
   async function visit(url: string | URL): Promise<{ response: Response; html: string }> {
     const target = new URL(url);
     const cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
@@ -94,11 +91,9 @@ export function page(
     frame: () => elements.find((e) => e.src !== undefined)!.src!,
     async load(url: string) {
       vm.runInContext(await (await google.handle(new Request(url))).text(), context);
-      // The stub is untyped JavaScript, as the real library is.
-      // oxlint-disable-next-line typescript/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any -- the stub is untyped, as the real library is
       return context as any;
     },
-    /** Submits the form of a page with these fields changed. */
     submit(url: string, change: Record<string, string | string[]>) {
       const next = new URL(url);
       for (const [name, value] of Object.entries(change)) {
