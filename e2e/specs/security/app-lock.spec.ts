@@ -12,6 +12,9 @@ const HOUSE = 'Rivers household';
 
 const section = (page: Page) => page.getByRole('region', { name: 'App lock' });
 const locked = (page: Page) => page.getByRole('heading', { name: 'Deedbox is locked' });
+/** Shown once nothing holds the lock up any more, so the page does not load again by itself. */
+const closed = (page: Page) => page.getByText('Your passkey opens what Deedbox keeps');
+const held = (page: Page) => page.getByText('Something is still being saved, sent or exported.');
 const unlock = (page: Page) => page.getByRole('button', { name: 'Unlock', exact: true });
 
 async function turnOn({ app, page }: Person): Promise<void> {
@@ -82,7 +85,7 @@ test('Lock the app on a shared device @report', async ({
     await app.goto('/');
     const menu = await app.openMenu();
     await menu.getByRole('menuitem', { name: 'Lock' }).click();
-    await expect(locked(page)).toBeVisible();
+    await expect(closed(page)).toBeVisible();
     await expect(unlock(page)).toBeVisible();
     const text = (await visibleText(page)).join('\n');
     expect(text).not.toMatch(PRIVATE);
@@ -226,7 +229,7 @@ test('a lost passkey means starting again, in every tab', async ({ app, context,
   await expect(locked(other)).toBeVisible();
 
   await section(page).getByRole('button', { name: 'Lock now' }).click();
-  await expect(unlock(page)).toBeVisible();
+  await expect(closed(page)).toBeVisible();
   await reader.forget();
   await unlock(page).click();
   await expect(page.getByText('That did not unlock Deedbox.')).toBeVisible();
@@ -257,7 +260,7 @@ test('locks all tabs, and loses neither what was typed nor an upload under way',
   // It was open already, so it goes on without a question.
   await expect(other.getByRole('heading', { name: HOUSE })).toBeVisible();
 
-  google.delay((r) => r.method === 'PUT', 4000);
+  const letUpload = google.hold((r) => r.method === 'PUT');
   await app.goto('/add');
   await page
     .locator('input[type=file]')
@@ -273,7 +276,7 @@ test('locks all tabs, and loses neither what was typed nor an upload under way',
   await menu.getByRole('menuitem', { name: 'Lock' }).click();
   await expect(locked(page)).toBeFocused();
   await expect(locked(other)).toBeVisible();
-  await expect(page.getByText('Something is still being saved, sent or exported.')).toBeVisible();
+  await expect(held(page)).toBeVisible();
   await app.axe();
 
   // Whoever comes back in time finds everything as it was.
@@ -283,7 +286,9 @@ test('locks all tabs, and loses neither what was typed nor an upload under way',
   await page.keyboard.press('ControlOrMeta+k');
   await page.getByRole('combobox').fill('lock deedbox');
   await page.getByRole('option', { name: 'Lock Deedbox', exact: true }).click();
-  await expect(page.getByText('Your passkey opens what Deedbox keeps')).toBeVisible();
+  await expect(held(page)).toBeVisible();
+  letUpload();
+  await expect(closed(page)).toBeVisible();
   expect([...google.files.values()].map(({ name }) => name)).toContain('Gas bill.pdf');
   await unlock(page).click();
   await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Renew in May.');
@@ -335,7 +340,7 @@ test('keeps a form that is not saved yet out of sight until somebody unlocks @mo
 
   // Nothing is typed any more, so everything is closed.
   await lockNow(me);
-  await expect(page.getByText('Your passkey opens what Deedbox keeps')).toBeVisible();
+  await expect(closed(page)).toBeVisible();
 });
 
 test('finishes a new scan, a copy from Google Drive and an import before it closes', async ({
@@ -368,8 +373,6 @@ test('finishes a new scan, a copy from Google Drive and an import before it clos
   await expect(section(other)).toBeVisible();
   await turnOn(me);
   await expect(section(page).getByText('App lock is on.')).toBeVisible();
-  const held = page.getByText('Something is still being saved, sent or exported.');
-  const closed = page.getByText('Your passkey opens what Deedbox keeps');
 
   await app.goto('/files');
   await page.getByRole('button', { name: 'Actions for Passport.txt' }).click();
@@ -380,23 +383,25 @@ test('finishes a new scan, a copy from Google Drive and an import before it clos
     mimeType: 'application/pdf',
     buffer: Buffer.from(samplePdf([{ title: 'Passport', lines: ['Sharp'] }])),
   });
-  google.delay((r) => r.method === 'PATCH' && r.url.includes('/upload/'), 3000);
+  const letReplace = google.hold((r) => r.method === 'PATCH' && r.url.includes('/upload/'));
   await dialog.getByRole('button', { name: 'Replace' }).click();
   // Putting the clock forward instead would run out the time that the upload has.
   await section(other).getByRole('button', { name: 'Lock now' }).click();
-  await expect(locked(page)).toBeVisible();
-  await expect(closed).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('You typed something that is not saved yet.')).toBeVisible();
+  letReplace();
+  await expect(closed(page)).toBeVisible({ timeout: 20_000 });
   await unlock(page).click();
   await expect(app.heading).toHaveText('Read again: Passport.pdf');
 
   await app.google(page.getByRole('button', { name: 'Reconnect' }));
-  google.delay((r) => r.url.includes('/copy'), 2000);
+  const letCopy = google.hold((r) => r.url.includes('/copy'));
   await app.goto('/add');
   const open = page.getByRole('button', { name: 'Choose files in Google Drive' });
   await pick(page, open, (name) => name.includes('Scan '));
   await lockNow(me);
-  await expect(held).toBeVisible();
-  await expect(closed).toBeVisible({ timeout: 20_000 });
+  await expect(held(page)).toBeVisible();
+  letCopy();
+  await expect(closed(page)).toBeVisible({ timeout: 20_000 });
   expect(copies()).toHaveLength(2);
 
   await unlock(page).click();
@@ -410,11 +415,12 @@ test('finishes a new scan, a copy from Google Drive and an import before it clos
     buffer: Buffer.from(cards.join('')),
   });
   // Three at a time, so that half of them have not begun when it locks.
-  google.delay((r) => r.method === 'POST' && r.url.includes('/files'), 1000);
+  const letImport = google.hold((r) => r.method === 'POST' && r.url.includes('/files'));
   await page.getByRole('button', { name: 'Import 6 contacts' }).click();
   await lockNow(me);
-  await expect(held).toBeVisible();
-  await expect(closed).toBeVisible({ timeout: 20_000 });
+  await expect(held(page)).toBeVisible();
+  letImport();
+  await expect(closed(page)).toBeVisible({ timeout: 20_000 });
   const folders = [...google.files.values()].map(({ name }) => name);
   expect(names.filter((name) => !folders.includes(name))).toEqual([]);
 });
