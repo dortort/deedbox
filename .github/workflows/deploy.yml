@@ -12,8 +12,7 @@ on:
 permissions: {}
 
 jobs:
-  # The github-pages environment admits tags only, so a rollback asked for on a branch starts again
-  # on the tag itself.
+  # The github-pages environment admits tags only, so a run on a branch starts again on the tag.
   rollback:
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
@@ -69,8 +68,7 @@ jobs:
 
   ci:
     needs: guard
-    # GitHub refuses to start the run unless the caller grants what every job in ci.yml asks for,
-    # including the one that is skipped here.
+    # GitHub starts the call only if it grants what every job in ci.yml asks for, even a skipped one.
     permissions:
       contents: read
       pull-requests: read
