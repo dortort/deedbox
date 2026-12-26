@@ -119,7 +119,9 @@ export class AppPage {
     for (const colorScheme of ['dark', 'light'] as const) {
       // Colours halfway through a transition would fail the contrast check.
       await this.#page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      const { violations } = await new AxeBuilder({ page: this.#page }).analyze();
+      // The other mode loads axe again into a blank page, for the sake of frames of other origins.
+      // No screen that is checked has one, and it doubles the time.
+      const { violations } = await new AxeBuilder({ page: this.#page }).setLegacyMode().analyze();
       const found = violations.map(
         ({ id, nodes }) => `${colorScheme}: ${id}: ${nodes.map((n) => n.html).join('\n')}`,
       );
