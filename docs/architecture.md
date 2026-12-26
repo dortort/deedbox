@@ -1411,6 +1411,7 @@ export class FakeGoogle {
   deliverMail(u: FakeUser, m: FakeMail): void;                  // Gmail
   fail(match: (r: Request) => boolean, response: Response | 'network', times?: number): void;   // default: once
   delay(match: (r: Request) => boolean, ms: number): void;
+  hold(match: (r: Request) => boolean): () => void;             // until the returned function is called
   expireTokens(u: FakeUser): void;
   requests: { method: string; url: string }[];
 }
@@ -1423,7 +1424,7 @@ export function startFakeServer(): Promise<{ proxy: string; use(g: FakeGoogle): 
 - Behaviour modelled beyond the discovery documents: per-user, per-app grants; lists that silently omit; 403 and 404 forms; inheritance of permissions; owner-only trash; trash cascade; change logs per user and per drive; `removed` on loss of access; moving `headRevisionId`; revisions and Keep Forever; resumable sessions with 308; 409 on reused IDs; tag limits; expiry rules by account kind; app-data isolation; event ID rules; recurrence text stored as sent, and `events.instances` expanding the rule forms the app sends; `fullText contains` over file content by whole token; list pagination; `files.copy` and shortcuts; reads with an API key and no token; limited-access folders; shared-drive rules (only organisers add members, `canShare` for content managers, sharing with non-members allowed or refused per drive); ACL-only visibility for tokens with the `drive` scope; a GIS `revoke` that reports success when its request was blocked.
 - A request with a method, parameter, field or body property that Google does not have makes `handle` throw. Behind the server it lands in `blocked`.
 - Grants, tags and app data belong to a person and an app. `app` names another Cloud project than the build under test, for files that its Picker has not granted. `fetchFor` signs only requests that carry no token.
-- `delay` holds a request back before it is carried out, so an abort in that time leaves nothing behind. A `'network'` fault on an upload session keeps whole 256 KiB chunks of the first half, so a resume has something to find.
+- `delay` and `hold` keep a request back before it is carried out, so an abort in that time leaves nothing behind. A `'network'` fault on an upload session keeps whole 256 KiB chunks of the first half, so a resume has something to find.
 - An address that ends in `.invalid` is shared with and still answers 400, like an address that mail cannot reach.
 - The popup lists every account of the fake as a button with its address, then asks for the missing scopes with one checkbox each, `Continue` and `Cancel`. The browser context remembers accounts in a cookie. `login_hint` skips the list only for one of those. `accounts.google.com/ServiceLogin?continue=` signs a context in for `drive.google.com`.
 - `use()` clears `blocked` and the hosts added with `route()`.

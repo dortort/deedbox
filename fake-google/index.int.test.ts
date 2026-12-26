@@ -117,6 +117,30 @@ describe('faults', () => {
     expect([...w.google.files.values()].map((f) => f.name)).not.toContain('aborted');
   });
 
+  it('hold requests back until they are let go, and an aborted one leaves nothing behind', async () => {
+    const w = world();
+    const ann = w.person('ann@gmail.com');
+    const letGo = w.google.hold(to('/files'));
+    const names = () => [...w.google.files.values()].map((f) => f.name);
+    const stop = new AbortController();
+    const aborted = ann.fetch(`${DRIVE}/files`, {
+      method: 'POST',
+      body: JSON.stringify({ name: 'aborted' }),
+      headers: { 'content-type': 'application/json' },
+      signal: stop.signal,
+    });
+    const held = createFile(ann, { name: 'held' });
+    await expect.poll(() => w.google.requests).toHaveLength(2);
+    stop.abort();
+    await expect(aborted).rejects.toMatchObject({ name: 'AbortError' });
+    expect(names()).not.toContain('held');
+    letGo();
+    expect((await held).status).toBe(200);
+    await createFile(ann, { name: 'later' });
+    expect(names()).toEqual(expect.arrayContaining(['held', 'later']));
+    expect(names()).not.toContain('aborted');
+  });
+
   it('leave part of a broken upload with Google, which can be resumed', async () => {
     const w = world();
     const ann = w.person('ann@gmail.com');
