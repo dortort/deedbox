@@ -472,12 +472,14 @@ describe('during an import', () => {
 it('a sign-out ends the import and forgets the mailbox', async () => {
   for (let i = 1; i <= 20; i++) deliver(`m${i}`);
   await start();
+  const letGo = w.google.hold((r) => isAdding(r) && inbox().length >= 2);
   const running = importMail(v, never);
   // It ends while the sign-out is still being waited for.
   running.catch(() => {});
   await expect.poll(() => inbox().length).toBeGreaterThan(1);
   await app.auth.signOut();
   await expect(running).rejects.toThrow('signed-out');
+  letGo();
   const there = inbox().length;
   await app.auth.signIn(sam.email);
   expect(gmailToken(app, MAILBOX)).toBeNull();
