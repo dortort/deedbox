@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 
 const jsx = { runtime: 'automatic', importSource: 'preact' } as const;
 
+// The test clocks start at midnight UTC, and a day is counted where the device is.
+process.env.TZ = 'UTC';
+
 export default defineConfig({
   oxc: { jsx },
   test: {
