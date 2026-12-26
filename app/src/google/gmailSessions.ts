@@ -35,10 +35,7 @@ export function endGmailSession(app: Pick<App, 'auth'>, email: string): void {
   sessions.value = new Map([...sessions.peek()].filter(([other]) => other !== email));
 }
 
-/**
- * Asks for the mailbox of one account and gives its address. Call it straight from a click. The
- * token has nothing to do with the one for Drive, which may belong to somebody else.
- */
+/** Call it straight from a click, so that the browser lets Google's window open. */
 export async function connectGmail(
   app: Client,
   hint?: string,

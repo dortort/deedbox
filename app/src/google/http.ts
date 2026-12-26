@@ -11,10 +11,7 @@ export interface GoogleRequest {
   signal?: AbortSignal;
   /** For the response to start; json() counts the body too. */
   timeoutMs?: number;
-  /**
-   * Given up at this time of the clock, whatever it is waiting for. A write is sent only once then,
-   * because by the next try its content may be out of date.
-   */
+  /** With a deadline a write goes out only once: by a later try its content may be out of date. */
   deadline?: number;
   /** Used as it is: a 401 on it is neither replayed nor reported to invalidate. */
   token?: string;
@@ -143,10 +140,7 @@ export function createHttp(d: HttpDeps): Http {
   const limit = createLimit(6);
   let offset = 0;
 
-  /**
-   * The Date header has whole seconds, so it only bounds the offset. The estimate moves no further
-   * than the bounds require, and two clocks that agree stay at zero.
-   */
+  /** The Date header has whole seconds, so it only bounds the offset. */
   function noteDate(header: string | null, sentAt: number): void {
     const date = Date.parse(header ?? '');
     if (Number.isNaN(date)) return;

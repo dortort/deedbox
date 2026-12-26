@@ -21,11 +21,7 @@ export interface Model {
   /** Records that are there, but whose document nobody can make sense of. */
   unreadable: ReadonlySignal<readonly UnreadableRecord[]>;
   item(id: string): DriveItem | undefined;
-  /**
-   * Everything of one kind that is where it belongs, the oldest first. For documents that exist
-   * once, the first one counts. Of folders and documents of records, and of manifests, those that
-   * the fewest people can open come first.
-   */
+  /** Of folders, records and manifests, those that the fewest people can open come first. */
   items(kind: TagKind): readonly DriveItem[];
   system<T>(kind: 'access' | 'links' | 'score' | 'manifest'): ReadonlySignal<T | null>;
   /** Also true when neither `vault.json` nor the own manifest can tell. */
@@ -69,7 +65,6 @@ export interface UnreadableRecord {
   category: string;
   /** As its folder is called in Drive. */
   name: string;
-  /** The document itself. */
   item: DriveItem;
   link?: string;
 }
@@ -159,11 +154,7 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
     return own?.doc as unknown as ManifestDoc | undefined;
   });
 
-  /**
-   * Whoever can edit one shared item can also change its tags, its content and its age. So the tags
-   * count only for an item that is where the household puts its kind, and where nobody else can
-   * put one. A partial member sees none of these places, only what was shared with them.
-   */
+  /** An editor of a shared item can change its tags, so they count only in its kind's own place. */
   function isInPlace(one: Tagged): boolean {
     const { item, tags } = one;
     const parent = around(one);
@@ -214,11 +205,7 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
     return one.tags.kind !== 'record' || (parent?.kind === 'page' && parent.id === one.tags.id);
   }
 
-  /**
-   * For what only one of can count. Somebody could pass off an item that is shared with them as
-   * another one and would then get what is written to it. More people can open that one, also when
-   * it claims to be older.
-   */
+  /** A shared item could pass itself off as another one, and get what is written to it. */
   function mostPrivateFirst(a: Tagged, b: Tagged): number {
     if (isAtHome(a) !== isAtHome(b)) return isAtHome(a) ? -1 : 1;
     const [ofA, ofB] = [audienceOf(a.item), audienceOf(b.item)];
@@ -242,7 +229,6 @@ export function createModel(items: Items, vaultId: string, me: string): Model {
   });
   const all = (kind: TagKind) => byKind.value.get(kind) ?? [];
 
-  /** The folder of each record. */
   const pageFolders = computed(() => {
     const found = new Map<string | undefined, string>();
     for (const { item, tags } of all('page')) {

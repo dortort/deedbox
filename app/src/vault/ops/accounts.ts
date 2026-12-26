@@ -29,10 +29,7 @@ export function billsFolderOf(v: OpenVault, pageId: string, account: Account): V
   );
 }
 
-/**
- * Whether this device sees every bill of an account. What somebody else has added and this person
- * has not picked is in the record all the same. Of their own files, one that is not here is gone.
- */
+/** What somebody else has added and this person has not picked is in the record all the same. */
 export function seesBillsOf(v: OpenVault, { doc }: Page, { folderId, id }: Account): boolean {
   const { files, folders } = v.model;
   const made = Object.entries(live(doc.folders)).filter(
@@ -46,14 +43,12 @@ export function seesBillsOf(v: OpenVault, { doc }: Page, { folderId, id }: Accou
   );
 }
 
-/** Newest first. */
 export function filesIn(v: OpenVault, folderId: string): VaultFile[] {
   return [...v.model.files.value.values()]
     .filter((file) => file.folderId === folderId)
     .toSorted((a, b) => (a.item.createdTime > b.item.createdTime ? -1 : 1));
 }
 
-/** The files of a record that are in no account's folder. */
 export function looseFiles(v: OpenVault, page: Page): VaultFile[] {
   const taken = new Set(accountsOf(page).map((account) => billsFolderOf(v, page.id, account)?.id));
   return [...v.model.files.value.values()]
@@ -79,10 +74,7 @@ async function isUsable(v: OpenVault, folderId: string): Promise<boolean> {
   }
 }
 
-/**
- * The folder for the bills of an account, made when there is none. Its ID is written down before
- * anything is made with it, so an interrupted run goes on with the same one.
- */
+/** Its ID is written down before anything is made with it, so an interrupted run reuses it. */
 export async function ensureBillsFolder(
   v: OpenVault,
   pageId: string,
@@ -91,10 +83,7 @@ export async function ensureBillsFolder(
   return (await billsFolder(v, pageId, accountId, true)) ?? '';
 }
 
-/**
- * The same for when nobody has asked for a folder. Null when there may be one that this person has
- * not picked: another one in its place would take the account away from its bills.
- */
+/** Null when there may be one this person has not picked, which a new one must not replace. */
 export const reachBillsFolder = (
   v: OpenVault,
   pageId: string,

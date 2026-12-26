@@ -13,10 +13,7 @@ import { listed, reconcileManifests } from './manifests.ts';
 import { invite, removeMember } from './members.ts';
 import { rosterOf } from './roster.ts';
 
-/**
- * Whoever may edit one shared item can write its content, its tags and its age with their own
- * token of Deedbox. None of that may lead the app of the owner to give or to delete anything else.
- */
+/** An editor of one shared item must not lead the owner's app to give or delete anything else. */
 const DAY = 86_400_000;
 const OLD = '2001-01-01T00:00:00.000Z';
 const SPEC = {

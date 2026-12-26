@@ -89,7 +89,6 @@ const logged = (
   role,
 });
 
-/** Writes down who has access, and makes what a member needs besides the permissions. */
 async function enlist(v: OpenVault, memberId: string, member: Member): Promise<void> {
   await putMember(v, memberId, member);
   await provide(v, memberId);
@@ -117,10 +116,7 @@ async function save(v: OpenVault): Promise<void> {
   await refreshAccess(v);
 }
 
-/**
- * Shares the household or parts of it with a Google Account, and tells the person by one email of
- * Google. Repeating it for the same address finishes what was interrupted.
- */
+/** Repeating it for the same address finishes what was interrupted. */
 export async function invite(v: OpenVault, i: NewInvitation): Promise<Invited> {
   const { app } = v;
   const email = i.email.trim();
@@ -221,10 +217,7 @@ export async function invite(v: OpenVault, i: NewInvitation): Promise<Invited> {
   return { joinUrl: joinUrlOf(made, email), emailFailed, manageUrl: null };
 }
 
-/**
- * Gives somebody other access than they had. With what they have already, it repairs whatever part
- * of it is missing. Access is taken away before any is given, so a failure in between leaves less.
- */
+/** Access is taken away before any is given, so a failure in between leaves less. */
 export async function changeMember(v: OpenVault, memberId: string, to: Access): Promise<void> {
   const member = memberIn(v, memberId);
   if (member.role === 'legacy' || isPending(memberId)) {
@@ -325,16 +318,12 @@ async function strike(v: OpenVault, memberId: string, member: Member): Promise<v
   await rekeyMember(v, memberId, `${LEGACY}${crypto.randomUUID()}`);
 }
 
-/** What this person owns in the household, which stays theirs. */
 export function ownedBy(v: OpenVault, memberId: string): string[] {
   const owned = [...v.model.items('file'), ...v.model.items('page')];
   return owned.filter((item) => ownerOf(item) === memberId).map(({ id }) => id);
 }
 
-/**
- * Ends somebody's access at once. What they have added stays, and `stillOwns` names the files and
- * folders among it that belong to their account. `expired` is for access that was to end by itself.
- */
+/** What they have added stays, and `stillOwns` names what of it belongs to their account. */
 export async function removeMember(
   v: OpenVault,
   memberId: string,

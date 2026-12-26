@@ -32,10 +32,8 @@ function designeesIn(members: Record<string, Member>): Designee[] {
 
 export const designeeOf = (v: OpenVault): Designee | null => designeesIn(rosterOf(v))[0] ?? null;
 
-/** Whether they can open the household already, because somebody has invited them. */
 export const hasAccess = ({ member }: Designee): boolean => member.role !== 'legacy';
 
-/** The day from which somebody should look at it again. */
 export const reviewDay = (confirmedAt: string): string =>
   addMonths(today(Date.parse(confirmedAt)), 12);
 
@@ -64,10 +62,7 @@ export interface Named {
   pageId: string | null;
 }
 
-/**
- * Names somebody, in place of whoever was named before. It gives them no access, and somebody who
- * has access already keeps theirs.
- */
+/** It gives them no access, and somebody who has access already keeps theirs. */
 export async function nameDesignee(v: OpenVault, named: Named): Promise<void> {
   const { email, name, pageId } = named;
   const freshId = `legacy:${uuid()}`;

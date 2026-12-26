@@ -82,10 +82,7 @@ export function readAccountNumber(page: Page, accountId: string): FieldRead<stri
   return read(page.id, numberKey(accountId), page.doc.accountNumbers[accountId]);
 }
 
-/**
- * Waits until the sealed values of a record can be read. False when some of them stay locked, for
- * whoever must know all of them, for example to find copies of them in a text.
- */
+/** False when some of them stay locked. */
 export async function openSealed({ id, doc }: Page): Promise<boolean> {
   const { fields, accountNumbers } = doc;
   const sealed = [

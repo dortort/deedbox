@@ -67,10 +67,7 @@ const CHECK_LIFE = 30 * 86_400_000;
 /** An edit that was saved so much later was held up. */
 const LATE_MS = 60_000;
 
-/**
- * `vaultId` is the cache partition: the vault's ID, or 'private' for the private store. `onLate`
- * hears of each save of an edit that was made some time before, as after a new sign-in.
- */
+/** `vaultId` is the cache partition: the vault's ID, or 'private' for the private store. */
 export function createDocs(
   d: SyncDeps,
   vaultId: string,

@@ -64,7 +64,6 @@ export async function editRoster(
 const put = (e: Editor, memberId: string, member: Member) =>
   e.set(['members', memberId], member as unknown as Json);
 
-/** Changes what the roster says about somebody, or adds them. */
 export function putMember(v: OpenVault, memberId: string, patch: Partial<Member>): Promise<void> {
   const invitedAt = new Date(nowOf(v)).toISOString();
   return editRoster(v, (e, members) =>
@@ -87,10 +86,7 @@ export function dropMember(v: OpenVault, memberId: string): Promise<void> {
   });
 }
 
-/**
- * Moves somebody to the key Drive knows them by. In one edit, so that they are never there twice or
- * not at all. Under the new key they may have access already, which then stays as it is.
- */
+/** In one edit, so that they are never there twice or not at all. */
 export function rekeyMember(v: OpenVault, from: string, to: string): Promise<void> {
   return editRoster(v, (e, members) => {
     const member = members[from];

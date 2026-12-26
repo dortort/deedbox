@@ -30,7 +30,6 @@ const MAKING_MS = 10 * 60_000;
 
 export type LinkProblem = 'has-access' | 'needs-passphrase' | 'cannot-lock';
 
-/** Why Deedbox makes no such link. */
 export class LinkRefused extends Error {
   override name = 'LinkRefused';
   problem: LinkProblem;
@@ -41,10 +40,7 @@ export class LinkRefused extends Error {
   }
 }
 
-/**
- * `making` and `unfinished` have no permission on record yet. The access of `leftover` has ended,
- * but its copy still waits for whoever may delete it.
- */
+/** The access of `leftover` has ended, but its copy still waits for whoever may delete it. */
 export type LinkState = 'making' | 'unfinished' | 'active' | 'overdue' | 'leftover' | 'ended';
 
 export function linkState(link: ShareLink, now: number): LinkState {
@@ -59,7 +55,6 @@ export function linkState(link: ShareLink, now: number): LinkState {
   }
 }
 
-/** Links that somebody can still open. */
 export function openLinks(v: OpenVault): [string, ShareLink][] {
   return linksOf(v).filter(
     ([, link]) => !['ended', 'leftover'].includes(linkState(link, nowOf(v))),
@@ -69,13 +64,11 @@ export function openLinks(v: OpenVault): [string, ShareLink][] {
 const linksIn = (doc: LinksDoc | null | undefined): [string, ShareLink][] =>
   Object.entries(live(doc?.links ?? {})).flatMap(([id, { v }]) => (v ? [[id, v]] : []));
 
-/** Every link of the household, the newest first. */
 export function linksOf(v: OpenVault): [string, ShareLink][] {
   const links = linksIn(v.model.system<LinksDoc>('links').value);
   return links.toSorted(([, a], [, b]) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
-/** Whether a file may leave the household only behind a passphrase. */
 export const needsPassphrase = isNeverSent;
 
 /** A document of Google Docs has no content of its own that could be locked. */
@@ -130,10 +123,7 @@ export interface MadeLink {
   emailFailed: boolean;
 }
 
-/**
- * Puts a copy into a folder of its own and shares that. Nobody else can open the copy until the
- * list says that it exists, so what is interrupted can be found and removed.
- */
+/** Nobody else can open the copy before the list has it, so what is interrupted can be removed. */
 export async function createLink(
   v: OpenVault,
   { fileId, recipient, lasts, locked, message }: NewLink,
@@ -274,10 +264,7 @@ const subjectOf = (v: OpenVault, fileId: string) => {
 const hasEnded = (v: OpenVault, linkId: string) =>
   linksOf(v).some(([id, { status }]) => id === linkId && status === 'ended');
 
-/**
- * Ends the links that somebody has made, because they cannot do it themselves any more. Those whose
- * copy is out of reach stay on the list, until whoever manages the household gives access to it.
- */
+/** Links whose copy is out of reach stay on the list until a manager gives access to it. */
 export async function endLinksOf(v: OpenVault, memberId: string): Promise<void> {
   for (const [id, { createdBy }] of openLinks(v)) {
     if (createdBy !== memberId) continue;
@@ -336,7 +323,6 @@ async function unlessMissing<T>(answer: Promise<T>): Promise<T | null> {
   }
 }
 
-/** Takes away everything that is given on the copy itself. */
 async function unshare(v: OpenVault, copy: DriveItem, permissionId: string): Promise<void> {
   const { permissions } = v.app.drive;
   const [folderId = ''] = copy.parents ?? [];
@@ -365,7 +351,6 @@ function isCopyFor(v: OpenVault, { appProperties }: DriveItem, linkId: string): 
   return tags?.kind === 'linkcopy' && tags.vault === v.id && tags.id === linkId;
 }
 
-/** Whether it is the folder that `createLink` has made for a link. */
 function isLinkFolder(v: OpenVault, item: DriveItem, linkId: string): boolean {
   const links = live(v.model.vault.peek()?.folders ?? {})['system.links']?.v;
   return links !== undefined && item.parents?.[0] === links && isCopyFor(v, item, linkId);
@@ -396,10 +381,7 @@ async function removeItems(v: OpenVault, ids: string[]): Promise<void> {
   await v.feed.ingest(ids);
 }
 
-/**
- * Ends what is over, finishes what was interrupted, and deletes own copies whose links others have
- * ended. The first error counts once everything was tried.
- */
+/** The first error counts once everything was tried. */
 export async function expireLinks(v: OpenVault, signal: AbortSignal): Promise<void> {
   const errors: unknown[] = [];
   const attempt = async (work: () => Promise<void>) => {
@@ -440,7 +422,6 @@ export async function expireLinks(v: OpenVault, signal: AbortSignal): Promise<vo
   }
 }
 
-/** Whether it was made by somebody who does not manage the household any more. */
 function hasGone(v: OpenVault, { createdBy }: ShareLink): boolean {
   const members = rosterOf(v);
   const isManager = (id: string) => ['owner', 'full'].includes(members[id]?.role ?? '');

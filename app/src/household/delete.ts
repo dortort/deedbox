@@ -16,10 +16,7 @@ import type { Member, ShareLink } from '../vault/formats.ts';
 import type { OpenVault } from '../vault/open.ts';
 import { prefsOf } from '../vault/privateStore.ts';
 
-/**
- * 'links', 'people' and 'calendar' only when there are any. 'trash': the folder in Drive.
- * 'forget': the list of households and this device.
- */
+/** 'links', 'people' and 'calendar' come only when there are any. */
 export type DeleteStep = 'links' | 'people' | 'calendar' | 'trash' | 'forget';
 
 /** Nothing could find the calendar once the household is gone, so it has to go first. */
@@ -70,7 +67,6 @@ export const outsidersIn = (v: OpenVault): number =>
     .found.peek()
     .filter(({ kind }) => kind === 'outside').length;
 
-/** Who has access besides the owner. */
 export function peopleIn(v: OpenVault): [string, Member][] {
   return Object.entries(rosterOf(v)).filter(
     ([id, { role }]) => id !== v.me && ['full', 'partial'].includes(role) && !isPending(id),
@@ -88,10 +84,7 @@ async function removePeople(v: OpenVault): Promise<void> {
   }
 }
 
-/**
- * Ends what works without the household, then puts its folder into the trash of Drive, which keeps
- * it for 30 days. When it stops halfway, calling it again does the rest.
- */
+/** When it stops halfway, calling it again does the rest. */
 export async function deleteHousehold(
   v: OpenVault,
   onStep: (step: DeleteStep) => void = () => {},
@@ -147,10 +140,7 @@ export async function forgetHousehold(
   });
 }
 
-/**
- * Forgets the person's own households whose folder is in the trash: a deletion that stopped
- * halfway, or one from another device.
- */
+/** Also forgets the households that another device has put into the trash. */
 export async function finishDeletions(app: App): Promise<void> {
   const prefs = await prefsOf(app).load();
   const session = await app.cache.session.get();

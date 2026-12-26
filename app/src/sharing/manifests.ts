@@ -40,7 +40,6 @@ const KINDS = Object.keys(ORDER) as TagKind[];
 export type Entry = { kind: string; pageId: string | null };
 type Contents = Map<string, Entry & { category?: string }>;
 
-/** The items that a manifest lists, the most needed ones first. */
 export function listed(doc: ManifestDoc | null | undefined): [string, Entry][] {
   const entries = Object.entries(live(doc?.items ?? {}));
   const rank = ({ kind }: Entry) => ORDER[kind as TagKind] ?? KINDS.length;
@@ -55,10 +54,7 @@ const manifests = (v: OpenVault): { item: DriveItem; doc: ManifestDoc }[] =>
     return doc ? [{ item, doc }] : [];
   });
 
-/**
- * The lists made for one person, or with null those whose access has ended. The roster tells whose
- * each one is, because a member can write anything into their own.
- */
+/** The roster tells whose each list is, because a member can write anything into their own. */
 function listsOf(v: OpenVault, memberId: string | null): { item: DriveItem; doc: ManifestDoc }[] {
   const holders = new Map(
     Object.entries(rosterOf(v)).map(([id, { manifestId }]) => [manifestId, id]),
@@ -82,7 +78,6 @@ function linksOfOthers(v: OpenVault): ShareLink[] {
   });
 }
 
-/** What this person should have access to: all that is on a list they can see, and open links. */
 export function listedIn(v: OpenVault): [string, Entry][] {
   const copies = linksOfOthers(v).map(({ copyFileId }): [string, Entry] => [
     copyFileId,
@@ -97,7 +92,6 @@ function removedIds(v: OpenVault): Set<string> {
   return new Set(docs.flatMap((doc) => Object.keys(live(doc?.removed ?? {}))));
 }
 
-/** Everything in the household as this person sees it. */
 function contentsOf(v: OpenVault): Contents {
   const { model } = v;
   const removed = removedIds(v);
@@ -226,18 +220,12 @@ function bringUpToDate(
   };
 }
 
-/**
- * Where a member joins. The address they were invited with is in the part after `#`, which a browser
- * sends to nobody, and lets Google suggest the right account.
- */
+/** The email address goes in the part after `#`, which a browser sends to nobody. */
 export function invitationPath(manifestId: string, email: string): string {
   return `/join/${encodeURIComponent(manifestId)}?for=${encodeURIComponent(email)}`;
 }
 
-/**
- * Makes the list of everything a member may see, which their app reads when they join. With a
- * `manifestId` it gets that ID, so that an invitation can lead to it before it is there.
- */
+/** With a `manifestId` it gets that ID, so that an invitation can lead to it before it is there. */
 export async function createManifest(
   v: OpenVault,
   memberId: string,
@@ -276,11 +264,7 @@ export async function createManifest(
   return fileId;
 }
 
-/**
- * Ends the list of somebody whose access has ended. Only its owner can put it in the trash, so
- * anybody else empties it. What they have added and nobody here has picked yet stays listed until
- * then: nothing else knows of it. Safe to repeat.
- */
+/** Only its owner can trash it; others empty it but keep what nobody here has picked. Safe to repeat. */
 export async function endManifest(v: OpenVault, manifestId: string): Promise<void> {
   const item = v.model.item(manifestId);
   if (!item) return;

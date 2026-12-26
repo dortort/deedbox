@@ -130,8 +130,7 @@ function collect(change: (e: PageEditor) => void, strays: VaultFile[], by: strin
   const files = new Map<string, FileEntry | null>();
   for (const stray of strays) {
     steps.push((e, doc) => {
-      // Whoever moved or added it may have written its entry since, here or on another device. So
-      // this one only fills a gap, and its time is that of the file, which loses against any other.
+      // Another device may have written its entry since, so this one only fills a gap.
       if (doc?.files?.[stray.id]) return;
       const entry = defaultEntry(stray);
       files.set(stray.id, entry);
@@ -220,10 +219,7 @@ interface Target {
   type: string;
 }
 
-/**
- * Writes one patch. Values are sealed before that, because sealing takes time and a document is
- * edited in one go.
- */
+/** Values are sealed first, because sealing takes time and a document is edited in one go. */
 export async function writeRecord(
   v: OpenVault,
   { ref, pageId, type: oldType }: Target,

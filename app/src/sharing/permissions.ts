@@ -19,10 +19,7 @@ export function canExpire(
 const isRefusal = (error: unknown, reason: string): error is GoogleError =>
   error instanceof GoogleError && error.reason === reason;
 
-/**
- * Google answers a share whose email could not be sent like one that it refused. Only the list of
- * permissions tells them apart.
- */
+/** Google answers a share whose email failed like a refused one; only the permissions tell. */
 async function sharedAnyway(
   drive: Drive,
   itemId: string,
@@ -34,10 +31,7 @@ async function sharedAnyway(
   );
 }
 
-/**
- * Shares an item. `enforcedBy` tells who ends it: Google where it can, otherwise Deedbox at the
- * next open. With `emailFailed` the person has access but does not know about it.
- */
+/** `enforcedBy` tells who ends it: Google where it can, otherwise Deedbox at the next open. */
 export async function grantWithExpiry(
   drive: Drive,
   itemId: string,
