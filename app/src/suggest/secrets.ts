@@ -28,10 +28,7 @@ export function holdsSecret(text: string, secrets: readonly string[]): boolean {
   return secrets.some((secret) => letters.includes(secret));
 }
 
-/**
- * Leaves out each quote of an open field that repeats a sensitive value, as the coded lines of a
- * passport do. Only the fields that are sensitive themselves are masked and sealed.
- */
+/** Drops quotes that repeat a sensitive value, as the coded lines of a passport do. */
 export function coverQuotes(fields: readonly Field[]): Field[] {
   const secrets = secretsIn(fields.filter(({ sensitive }) => sensitive).map(({ value }) => value));
   return fields.map((field) =>
@@ -41,10 +38,7 @@ export function coverQuotes(fields: readonly Field[]): Field[] {
   );
 }
 
-/**
- * Whether no service may ever read a file: one of a record of the category Passwords, or a Family
- * summary, which repeats the sensitive values of the whole household.
- */
+/** A Family summary repeats the sensitive values of the whole household. */
 export function isNeverSent({ model }: OpenVault, { id, item, pageId }: VaultFile): boolean {
   const tags = readTags(item.appProperties);
   if (tags?.src === 'summary') return true;

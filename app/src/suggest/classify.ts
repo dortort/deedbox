@@ -93,10 +93,7 @@ function anchorsIn(texts: readonly string[]): ReadonlyMap<string, number> {
   return found;
 }
 
-/**
- * `texts` are the name of the file and its first pages. `known` has the types of the records whose
- * number stands in them.
- */
+/** `texts` are the name of the file and its first pages. */
 export async function rankTypes(
   texts: readonly string[],
   embed: Embed | null,

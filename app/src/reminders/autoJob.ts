@@ -16,10 +16,7 @@ export interface AutoChange {
   from: Register<unknown>;
 }
 
-/**
- * The rule whose date a reminder follows. Null when a person decides on the date: it is their own
- * reminder, or the record has changed its type since, or lost its date.
- */
+/** Null when a person decides on the date, or the record has changed its type or lost its date. */
 export function ruleOf(page: Page, { auto }: Pick<Reminder, 'auto'>): Rule | null {
   const rule = page.type?.reminders.find(({ id }) => id === auto);
   return rule && readField(page, rule.field).state !== 'empty' ? rule : null;

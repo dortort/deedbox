@@ -63,11 +63,7 @@ export function coverValue(cover: Cover, { kind }: FieldDef, text: string): stri
   return CONTACT.has(kind) ? cover.contact(text) : hideNumbers(text);
 }
 
-/**
- * The sensitive values that the texts about a record or a file may repeat. For a file these are
- * the ones of every record it belongs to, and those somebody has yet to file with it. Values that
- * can be told from other words count everywhere.
- */
+/** For a file, the values of every record it belongs to or is yet to be filed with. */
 export function createCovers(v: OpenVault): Covers {
   const { model } = v;
   let locked = new Set<string>();

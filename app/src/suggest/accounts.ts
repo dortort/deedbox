@@ -28,10 +28,7 @@ export const NUMBER = 'accountNumber';
 const canHaveBills = (typeId: string) =>
   [...BILLS].some((id) => docType(id)?.pageTypes.includes(typeId));
 
-/**
- * What to read from a document for a record of this type. The account is read also where it has no
- * place, because a person can still choose the company instead of the home that a bill is for.
- */
+/** The account is read also where it has no place, as a person can still choose the company. */
 export const readableFields = ({ fields, id }: PageType): FieldDef[] =>
   canHaveBills(id) ? [...fields, ...accountFields] : fields;
 

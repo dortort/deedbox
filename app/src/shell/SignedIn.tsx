@@ -7,10 +7,7 @@ import { focusHeading } from './Screen.tsx';
 import { SignIn } from './SignIn.tsx';
 import { t } from './strings.ts';
 
-/**
- * Around a screen with `needs: 'none'` that is about the person: it needs a sign-in, but no
- * household. While one is still opening it waits, so that the screen is not built twice.
- */
+/** While a household is still opening it waits, so that the screen is not built twice. */
 export function SignedIn(p: { children: ComponentChildren }): VNode {
   const app = useApp();
   const state = app.auth.state.value;

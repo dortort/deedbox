@@ -24,10 +24,7 @@ export function isPressing(
   return next !== null && next <= (reminder.notify.includes('P7D') ? addDays(today, 7) : today);
 }
 
-/**
- * The new `doneThrough` when somebody says that it is done. That covers every occurrence that has
- * passed, so that nobody has to catch up one by one, or else the next one ahead of its day.
- */
+/** Covers every occurrence that has passed, so that nobody has to catch up one by one. */
 export function complete({ due, repeat }: Timed, state: Done, today: string): string | null {
   let done = nextOccurrence(due, repeat, state?.doneThrough ?? null);
   if (done === null) return state?.doneThrough ?? null;
@@ -38,10 +35,7 @@ export function complete({ due, repeat }: Timed, state: Done, today: string): st
   }
 }
 
-/**
- * The new `doneThrough` that opens the last occurrence again. That may lie well before the old one,
- * when somebody has changed the date or the repetition since.
- */
+/** The new `doneThrough` may lie well before the old one, when the date or repetition changed. */
 export function reopen({ due, repeat }: Timed, state: Done): string | null {
   const done = state?.doneThrough ?? null;
   if (done === null || repeat === 'NONE') return null;

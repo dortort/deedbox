@@ -2,10 +2,7 @@ const CONTROLS = 'button, a[href], input, select, textarea';
 /** By then the screen has followed. */
 const WAIT_MS = 5000;
 
-/**
- * Unlocking a value or setting up takes away the button that began it, and the focus with it. The
- * focus then goes to what stands in its place.
- */
+/** Unlocking or setting up takes away the button that began it, and the focus with it. */
 export function keepPlace(): () => void {
   const from = document.activeElement;
   const around: Element[] = [];

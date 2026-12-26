@@ -74,10 +74,7 @@ async function load(start: () => Promise<Port>, folder: () => string): Promise<v
   }
 }
 
-/**
- * Loads the model once, 8 MB from this site, and resolves when that is over. After a failure the
- * next call tries again. Until then suggestions compare words only.
- */
+/** 8 MB from this site. After a failure the next call tries again. */
 export function loadModel(start = startWorker, folder = modelFolder): Promise<void> {
   if (embedder.peek()) return Promise.resolve();
   loading ??= load(start, folder);

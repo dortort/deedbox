@@ -21,10 +21,7 @@ export function refusalOf(file: Pick<File, 'name' | 'type' | 'size'>): Refusal |
 /** For the `accept` attribute of a file input. */
 export const ACCEPT = ACCEPTED_TYPES.flatMap(({ ext }) => ext.map((e) => `.${e}`)).join(',');
 
-/**
- * Gives a file the type its name stands for. A web page can pass on a file with any other, and what
- * is shown and stored later goes by the type.
- */
+/** A web page can pass on a file with any type, and what is shown and stored goes by the type. */
 export function withType(file: File): File {
   const type = typeOf(file);
   if (type === undefined || type === file.type) return file;

@@ -26,8 +26,7 @@ import { readAgain, readInbox } from './read.ts';
 import { replaceScan } from './replace.ts';
 import { decision, field } from './testing.ts';
 
-// Each test makes a household through the app and has its documents read and filed, which takes long
-// on a busy machine.
+// Each test has a household's documents read and filed, which is slow on a busy machine.
 vi.setConfig({ testTimeout: 60_000 });
 
 const MINUTE = 60_000;

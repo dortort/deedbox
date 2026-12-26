@@ -16,10 +16,7 @@ export type Outcome =
   | { kind: 'not-ours' }
   | { kind: 'not-joined' };
 
-/**
- * A full member who joined with only some of the documents was opened as a partial one. Which it is
- * gets decided when the household opens.
- */
+/** A full member who joined with only some of the documents was opened as a partial one. */
 export function hasOutgrown(v: OpenVault): boolean {
   const manifest = v.model.system<ManifestDoc>('manifest').peek();
   const canManage = v.model.items('vaultdoc')[0]?.capabilities.canEdit === true;

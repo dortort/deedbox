@@ -55,10 +55,7 @@ export function titleOf(question: string): string {
   return `${cut.slice(0, cut.lastIndexOf(' ') + 1 || MAX_TITLE).trim()}…`;
 }
 
-/**
- * Two devices can ask in the same chat at once, so a key is random too. It is later than all others
- * even where the clock of this device is behind.
- */
+/** Two devices can ask in the same chat at once, so a key is random too. */
 export async function addQuestion(
   app: App,
   vaultId: string,

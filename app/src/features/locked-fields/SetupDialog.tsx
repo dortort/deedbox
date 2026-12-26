@@ -36,10 +36,6 @@ const POINTS = [
   'whatLoss',
 ] as const;
 
-/**
- * Makes the first key, or one that takes the place of the key of now, or of one that was in use
- * before somebody turned locked fields off.
- */
 export default function SetupDialog(p: {
   vault: OpenVault;
   isNewKey: boolean;

@@ -5,8 +5,7 @@ import type { OpenVault } from '../../vault/open.ts';
 import { activity } from './activity.ts';
 import { t } from './strings.ts';
 
-// What reads, files and shows documents comes with its first use, because this is part of the
-// first load.
+// What reads, files and shows documents comes with its first use, as this is in the first load.
 const isFull = ({ role }: OpenVault) => role !== 'partial';
 
 function waiting({ model }: OpenVault): number {

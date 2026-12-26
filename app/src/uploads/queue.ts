@@ -103,10 +103,7 @@ async function run({ key, dest }: UploadItem, job: Job): Promise<void> {
   }
 }
 
-/**
- * Resolves with the IDs of the files once every one is in Drive or was given up. One that failed
- * holds it up until somebody tries again or gives it up, so a caller can keep its copy until then.
- */
+/** One that failed holds it up until somebody tries again or gives it up. */
 export async function enqueue(
   v: OpenVault,
   dest: FileDest,

@@ -141,10 +141,7 @@ export const companyToAdd = (type: PageType | undefined, s: Suggestion | undefin
 const isInUse = (page: Page | undefined): page is Page =>
   page !== undefined && page.can.canEdit && page.folderId !== null && !page.doc.archived.v;
 
-/**
- * The record a new one would double. Of two papers about the same thing, the first to be accepted
- * makes the record that the second belongs to.
- */
+/** Of two papers about the same thing, the first to be accepted makes the record of both. */
 export function sameRecord(v: OpenVault, type: string, title: string): Page | undefined {
   const key = nameKey(title);
   return [...v.model.pages.value.values()].find(
@@ -166,10 +163,7 @@ export function slotOf(type: string | undefined, document: string | null): strin
 /** What a document takes the place of besides an older one of its own type. */
 const REPLACES: Partial<Record<string, string>> = { 'insurance.renewal': 'insurance.policy' };
 
-/**
- * The documents that a new one takes the place of. They stay with the record. A slot can also hold
- * documents that belong together, such as a policy and its declarations.
- */
+/** A slot can also hold documents that belong together, such as a policy and its declarations. */
 export function replacedBy(
   v: OpenVault,
   { pageId, folderId, slot }: Pick<Place, 'pageId' | 'folderId' | 'slot'>,
@@ -218,10 +212,7 @@ export function subjectOf(s: Suggestion): string | null {
   return s.institution;
 }
 
-/**
- * The record that a paper about the same subject has made. A title that is only the name of the
- * type says nothing: two birth certificates would seem to be of one child.
- */
+/** A title that is just the type says nothing: two birth certificates would seem of one child. */
 export function recordFor(
   v: OpenVault,
   s: Suggestion,
@@ -234,11 +225,7 @@ export function recordFor(
 export const isNamedAfter = (type: string | null) =>
   pageType(type ?? '')?.fields.some(({ key }) => key === 'legalName') ?? false;
 
-/**
- * What to do with an item that needs no decision, or null for one that does: more than one type or
- * record is possible, a new record would have no name of its own, it is filed already, or a value
- * has to be checked or chosen.
- */
+/** Null for an item that needs a decision. */
 export function clearDecision(
   v: OpenVault,
   file: VaultFile,

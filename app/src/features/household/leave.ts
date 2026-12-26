@@ -5,10 +5,7 @@ import { leftVaults, markLeft } from '../../vault/open.ts';
 import type { OpenVault } from '../../vault/open.ts';
 import { prefsOf } from '../../vault/privateStore.ts';
 
-/**
- * For everybody but the owner. False when the reminder calendar of this person could not be
- * deleted: nothing else has happened then, because nothing could find the calendar afterwards.
- */
+/** False when the calendar could not be deleted, which nothing could find after leaving. */
 export async function leaveHousehold({ app, id, role }: OpenVault): Promise<boolean> {
   if (role === 'owner') throw new RangeError('the owner deletes a household instead');
   const hasCalendar = (await householdsWithCalendar(app)).includes(id);

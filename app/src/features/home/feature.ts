@@ -14,8 +14,7 @@ export default defineFeature({
       path: '/',
       // Someone with several households tells their tabs apart by the name.
       title: () => (app?.vault.value && householdName(app.vault.value)) || t('title'),
-      // Part of the shell: everybody starts here, and it must open without a connection from the
-      // first visit on, before the service worker has seen any lazy file go by.
+      // It must open without a connection before the service worker has seen any lazy file.
       load: async () => ({ default: HomeScreen }),
     },
   ],

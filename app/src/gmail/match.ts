@@ -57,10 +57,7 @@ function covers(rule: string, sender: string): boolean {
   return from === own || (isWild && from.endsWith(`.${own}`));
 }
 
-/**
- * The addresses of a header. Whoever writes a mail chooses the name in it, which may look like
- * another address, so quoted text and comments go first and what stands in < > counts.
- */
+/** A sender's name may look like another address, so quotes go first and what is in < > counts. */
 function addressesIn(header: string): string[] {
   const plain = header.replace(/"(?:\\.|[^"\\])*"/g, ' ').replace(/\([^()]*\)/g, ' ');
   return plain.split(',').flatMap((one) => {

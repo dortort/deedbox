@@ -80,10 +80,7 @@ function fileable(v: OpenVault, tools: Tools, ids: readonly string[]): string[] 
   return [...new Set(ids)].filter((id) => tools.knows(id) && files.get(id)?.status === 'inbox');
 }
 
-/**
- * Lets the model look things up until it answers. The tools only read, so whatever a document
- * talks the model into, the worst outcome is a wrong answer.
- */
+/** The tools only read, so whatever a document talks the model into is at worst a wrong answer. */
 export async function ask(
   ai: AiProvider,
   v: OpenVault,

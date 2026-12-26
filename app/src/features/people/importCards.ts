@@ -88,10 +88,7 @@ async function importOne(v: OpenVault, { id, card }: Draft): Promise<void> {
   if (notes) await editPage(v, id, (e) => e.notes(notes));
 }
 
-/**
- * Tells about each contact as soon as it is in, and gives what stopped the others. One that fails
- * does not keep the rest from coming in.
- */
+/** One contact that fails does not keep the rest from coming in. */
 export async function importDrafts(
   v: OpenVault,
   drafts: readonly Draft[],

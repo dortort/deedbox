@@ -129,8 +129,7 @@ export async function saveReminder(
   // Its date may have moved since the form opened.
   const latest = doc?.reminders[id]?.v ?? reminder;
   const shown = shownDate(listed);
-  // The day shown is the next one, not the first. It only counts as a new first one when somebody
-  // changed it, or else a reminder for the 31st would stay on the 28th from February on.
+  // Only a changed day is a new first one, or a reminder for the 31st would stay on the 28th.
   const isMoved =
     date !== null &&
     (date !== shown || (entry.repeat !== reminder.repeat && shown !== reminder.due));

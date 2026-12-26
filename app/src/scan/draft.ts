@@ -22,10 +22,7 @@ export interface ScanChoices {
   target: string;
 }
 
-/**
- * The pages that somebody has photographed and not sent yet. They are kept on this device, because
- * phones end a tab while its camera is open.
- */
+/** Kept on this device, because phones end a tab while its camera is open. */
 export interface ScanDraft {
   pages: ReadonlySignal<readonly ScanPage[]>;
   choices: ReadonlySignal<ScanChoices>;

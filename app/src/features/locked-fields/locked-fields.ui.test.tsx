@@ -94,10 +94,7 @@ async function turnedOn(over: { off?: true } = {}): Promise<string> {
   return code;
 }
 
-/**
- * Drive is asked a minute after the change has reached it. On a busy machine that is after a clock
- * that is put forward only once.
- */
+/** On a busy machine, Drive is only asked after the clock has been put forward more than once. */
 const confirmed = () =>
   vi.waitFor(async () => {
     await advance(30_000);

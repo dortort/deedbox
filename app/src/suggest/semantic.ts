@@ -60,10 +60,7 @@ async function isModelStored(): Promise<boolean> {
 
 let isStarted = false;
 
-/**
- * Lets search find what a query is about once the model is there. Searching never downloads the
- * model: it uses what filing suggestions have put on this device.
- */
+/** Searching never downloads the model: it uses what filing suggestions have put on this device. */
 export async function startRelated(): Promise<void> {
   if (isStarted) return;
   isStarted = true;
