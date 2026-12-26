@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import brandLogo from '../../../brand/logo.svg?raw';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectAccessible, mount } from '../../test/ui.tsx';
@@ -13,6 +14,7 @@ import { Dropzone } from './Dropzone.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { Icon, iconName } from './Icon.tsx';
 import { IconButton } from './IconButton.tsx';
+import { Logo } from './Logo.tsx';
 import { Masked } from './Masked.tsx';
 import { Menu } from './Menu.tsx';
 import { Progress } from './Progress.tsx';
@@ -422,6 +424,21 @@ it('Avatar shows the first and last initial', () => {
     </>,
   );
   expect([...root.children].map((avatar) => avatar.textContent)).toEqual(['AB', 'É', '?']);
+});
+
+it('Logo draws the lockup of the brand folder unchanged, named for screen readers', async () => {
+  const root = mount(<Logo />);
+  const brand = new DOMParser().parseFromString(brandLogo, 'image/svg+xml').documentElement;
+  const drawn = (svg: Element) =>
+    [...svg.querySelectorAll('path')].map((path) => [
+      path.closest('[transform]')?.getAttribute('transform'),
+      path.closest('[fill]')?.getAttribute('fill'),
+      path.getAttribute('d'),
+    ]);
+  const svg = root.querySelector('svg')!;
+  expect(svg.getAttribute('viewBox')).toBe(brand.getAttribute('viewBox'));
+  expect(drawn(svg)).toEqual(drawn(brand));
+  await expect.element(page.getByRole('img', { name: 'Deedbox' })).toBeVisible();
 });
 
 it('display components pass axe in both themes', async () => {
