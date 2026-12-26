@@ -83,9 +83,10 @@ export function contents(pages: readonly SitePage[], current: string): string {
   return ['start', 'guides', 'reference']
     .flatMap((section) => pagesOf(pages, section))
     .filter(({ path }) => path !== current)
-    .map(({ path, frontMatter: { title, summary } }) =>
-      summary ? `- [${title}](${path}): ${summary}` : `- [${title}](${path})`,
-    )
+    .map(({ path, markdown, frontMatter: { title, summary } }) => {
+      const entry = `[${title}](${path})${/^```video /m.test(markdown) ? ' (video)' : ''}`;
+      return summary ? `- ${entry}: ${summary}` : `- ${entry}`;
+    })
     .join('\n');
 }
 
