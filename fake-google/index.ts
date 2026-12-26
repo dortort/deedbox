@@ -121,6 +121,14 @@ const wait = (ms: number, signal: AbortSignal) =>
     if (signal.aborted) abort();
   });
 
+const unlessAborted = (done: Promise<void>, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    if (signal.aborted) abort();
+    void done.then(resolve);
+  });
+
 export class FakeGoogle {
   outbox: SentMail[] = [];
   requests: { method: string; url: string }[] = [];
@@ -134,6 +142,7 @@ export class FakeGoogle {
   #pages: Pages;
   #failures: { match: Matcher; response: Response | 'network'; left: number }[] = [];
   #delays: { match: Matcher; ms: number }[] = [];
+  #holds: { match: Matcher; released: Promise<void> }[] = [];
 
   constructor(o: { now?: () => number } = {}) {
     this.#now = o.now ?? Date.now;
@@ -232,6 +241,14 @@ export class FakeGoogle {
     this.#delays.push({ match, ms });
   }
 
+  /** Holds every matching request back until the returned function is called. */
+  hold(match: Matcher): () => void {
+    let release: (() => void) | undefined;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    this.#holds.push({ match, released });
+    return () => release?.();
+  }
+
   expireTokens(u: FakeUser): void {
     this.#accounts.expire(this.#person(u));
   }
@@ -264,9 +281,11 @@ export class FakeGoogle {
     this.requests.push({ method: r.method, url: r.url });
     const failure = this.#failures.find((f) => f.left > 0 && f.match(r));
     if (failure) failure.left -= 1;
-    const holds = this.#delays.filter((d) => d.match(r));
+    const delays = this.#delays.filter((d) => d.match(r));
+    const holds = this.#holds.filter((h) => h.match(r));
     const body = new Uint8Array(await r.arrayBuffer());
-    for (const { ms } of holds) await wait(ms, r.signal);
+    for (const { ms } of delays) await wait(ms, r.signal);
+    for (const { released } of holds) await unlessAborted(released, r.signal);
     if (failure?.response === 'network') {
       const session = url.searchParams.get('upload_id');
       if (session !== null) this.#uploads.interrupt(session, r.headers, body);
