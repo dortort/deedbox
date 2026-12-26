@@ -35,11 +35,7 @@ import {
 import { buildPlan, derivedId, openField, replacedBy, sameRecord } from './plan.ts';
 import type { Decision, Field } from './plan.ts';
 
-/**
- * Files a document as somebody decided. The decision is stored before anything else happens, so
- * another device can finish it. Of two decisions about one file only one is carried out. Resolves
- * with the ID of the record the file is in, or null when somebody has deleted the file.
- */
+/** The decision is stored before anything else happens, so another device can finish it. */
 export async function accept(
   v: OpenVault,
   fileId: string,
@@ -182,10 +178,7 @@ async function openAll(
   });
 }
 
-/**
- * Writes nothing over a value that somebody has set or removed since it was decided. Resolves with
- * the IDs of the reminders.
- */
+/** Writes nothing over a value that somebody has set or removed since it was decided. */
 async function fillIn(v: OpenVault, fileId: string, { id, plan, t }: Accepted): Promise<string[]> {
   const page = v.model.pages.peek().get(plan.page.id);
   if (!page?.type) return [];

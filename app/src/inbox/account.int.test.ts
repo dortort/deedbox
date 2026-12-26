@@ -442,8 +442,7 @@ describe('two devices', () => {
       await (i < 200 ? settle(1) : w.clock.advance(100));
   };
 
-  // The first is about to write its account when the second starts, which gets to any point before
-  // the first goes on.
+  // The second is held at each of its requests in turn while the first is about to write.
   it.each([
     ['with the number', bill(), bill('99-1234-5678')],
     ['of which one has no number', bill(), bill(null)],

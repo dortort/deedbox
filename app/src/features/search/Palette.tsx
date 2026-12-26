@@ -81,7 +81,6 @@ export interface PaletteProps {
   hint?: ComponentChildren;
 }
 
-/** The field, and below it what was opened last, or what matches, with the actions of every feature. */
 export function Palette(p: PaletteProps): VNode {
   const { vault: v, query } = p;
   const auth = useApp().auth.state.value;
@@ -234,8 +233,7 @@ export function Palette(p: PaletteProps): VNode {
                 {group.label}
               </div>
               {group.options.map((option) => (
-                // The field keeps the focus and has the keys.
-                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the field keeps the focus and has the keys
                 <div
                   key={option.id}
                   id={idOf(option)}

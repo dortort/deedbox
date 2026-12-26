@@ -61,11 +61,7 @@ const headOf = (item: DriveItem | undefined) => item?.headRevisionId ?? item?.md
 
 const copyName = (name: string) => t('versionName', { name: name || t('somebody') });
 
-/**
- * Drive cannot write on a condition. So a save looks whether the file is still what it was, and
- * afterwards whether another one slipped in between. Either way both texts are kept, because
- * nobody can merge two versions of a letter but the people who wrote them.
- */
+/** Drive cannot write on a condition, so a save checks before and after for another one. */
 export function createLetter(v: OpenVault, pageId: string, given: string | null = null): Letter {
   const { app, feed, model } = v;
   const { drive } = app;

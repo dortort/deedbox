@@ -241,11 +241,7 @@ function fromTopLeft(quad: Quad): Quad {
 
 const isNear = ({ x, y }: Point) => Math.min(x, y) >= -OUTSIDE && Math.max(x, y) <= 1 + OUTSIDE;
 
-/**
- * Finds the sheet of paper in a small picture. Its corners are shares of the picture. Its sides are
- * lines that all get brighter to the inside, or all to the outside, which the pattern of a table
- * hardly ever does. Null when nothing is clearly a sheet.
- */
+/** Its sides all get brighter inwards, or all outwards, which a table's pattern hardly does. */
 export function findPage(picture: Pixels): Quad | null {
   const { width, height } = picture;
   const edges = edgesOf(picture);

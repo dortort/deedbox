@@ -32,10 +32,7 @@ async function unlessGone(work: Promise<unknown>): Promise<void> {
 export const deleteCalendar = (app: App, calendarId: string): Promise<void> =>
   unlessGone(createCalendar(app).calendars.delete(calendarId));
 
-/**
- * Makes the calendar of this person for the household. False when Google was not given the
- * permission. It may open Google's window, so call it straight from a click.
- */
+/** It may open Google's window, so call it straight from a click. */
 export async function turnOnCalendar(v: OpenVault): Promise<boolean> {
   const { app, id: vaultId, model } = v;
   if (!(await allowCalendar(app))) return false;
@@ -66,10 +63,7 @@ export function setOffer(app: App, vaultId: string, offer: Offer): Promise<void>
   return prefsOf(app).edit((e) => e.set(['ui', offerKey(vaultId)], offer));
 }
 
-/**
- * Deletes the calendar of this person for a household. While that fails, the entry stays, because
- * nothing else can find the calendar.
- */
+/** While that fails the entry stays, because nothing else can find the calendar. */
 export async function removeCalendar(app: App, vaultId: string): Promise<boolean> {
   const prefs = prefsOf(app);
   try {

@@ -105,11 +105,7 @@ function newConnections(v: OpenVault, pageId: string | null, related: readonly P
   return related.map(({ id }) => id).filter((id) => id !== pageId && !known.has(id));
 }
 
-/**
- * What a document is and where it belongs, worked out on this device. The first call starts
- * loading the model, and compares words until it is there. Sensitive values are marked and not
- * sealed: whoever stores them seals them.
- */
+/** Sensitive values are marked and not sealed: whoever stores them seals them. */
 export const suggestLocal: SuggestLocal = async (v, text, fileName) => {
   void loadModel();
   const embed = embedder.peek();
@@ -193,10 +189,7 @@ export const suggestLocal: SuggestLocal = async (v, text, fileName) => {
 const wordsOf = ({ value }: Suggestion['fields'][number]) =>
   [value].flat().filter((part) => typeof part === 'string');
 
-/**
- * Where a document belongs once somebody else has said what it is. It also goes by the names and
- * numbers in `fields` that stand in the document, which may be on its later pages.
- */
+/** Also goes by the names and numbers in `fields`, which may be on its later pages. */
 export async function findPlace(
   v: OpenVault,
   text: DocText,

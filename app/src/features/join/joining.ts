@@ -45,10 +45,7 @@ async function readManifest(app: App, item: DriveItem): Promise<ManifestDoc | nu
   }
 }
 
-/**
- * How far this person has come. All of it is in Drive, so it does not matter whether they stopped in
- * between, or go on with another device.
- */
+/** All of it is in Drive, so a person can stop in between, or go on with another device. */
 export async function lookAt(app: App, manifestId: string): Promise<Look> {
   let item: DriveItem;
   try {

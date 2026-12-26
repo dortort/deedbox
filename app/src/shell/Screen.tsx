@@ -12,10 +12,7 @@ export function focusHeading(heading: HTMLElement | null): void {
   heading?.focus({ preventScroll: true });
 }
 
-/**
- * Goes after the content of a screen. It names the document and moves the focus to the heading,
- * except for the first screen, where the browser is still announcing the page itself.
- */
+/** Moves the focus to the heading, except where the browser still announces the page itself. */
 export function ScreenMark(p: { id: string; title: string }): VNode {
   const { id, title } = p;
   const lastRef = useContext(LastScreen);
@@ -32,8 +29,7 @@ export function ScreenMark(p: { id: string; title: string }): VNode {
     }
     lastRef.current = id;
     return () => {
-      // The same screen can come back in another frame, once a household has opened. The heading
-      // that had the focus may have been that of a sign-in, which is gone by then.
+      // The heading that had the focus may have been that of a sign-in, which is gone by then.
       const focused = document.activeElement;
       const isLost = moves && focused === document.body;
       if (isLost || focused?.closest('main')) lastRef.current = '';

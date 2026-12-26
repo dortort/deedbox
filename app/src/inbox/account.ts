@@ -27,11 +27,7 @@ interface Bill {
   t: string;
 }
 
-/**
- * The folder of the service account that a bill goes to, with the account made or completed first.
- * Null when somebody has removed the account since it was decided, or its folder is out of reach.
- * Safe to repeat.
- */
+/** Null when the account was removed since, or its folder is out of reach. Safe to repeat. */
 export async function billsFolderFor(v: OpenVault, bill: Bill): Promise<string | null> {
   const { pageId } = bill;
   const accountId = await v.app.locks.run(`accounts:${pageId}`, async () =>
@@ -113,11 +109,7 @@ function twinsOn(v: OpenVault, page: Page): Twins | undefined {
     .find(({ keep, drop }) => isTwin(keep, drop));
 }
 
-/**
- * Two devices can each make an account from a bill before they know of each other. Of two writes
- * at one moment Drive keeps one, and the other is made good a minute later. So neither device may
- * see both accounts while it files, and whoever sees them first, with all bills, makes one of them.
- */
+/** Two devices can each make an account from a bill before they know of each other. */
 export async function joinAccounts(v: OpenVault, signal: AbortSignal): Promise<void> {
   for (const { id } of v.model.pages.peek().values()) {
     signal.throwIfAborted();

@@ -22,8 +22,7 @@ const PHOTOS = [
   [certificateUrl, at([330, 330], [1190, 390], [1370, 1610], [150, 1500])],
 ] as const;
 const ROOM = { pixels: 400_000, bytes: 1e9 };
-// Pages are made in the worker, as in the app. On the thread of the page, Chromium packs a JPEG only
-// when it has nothing else to do, or after a second.
+// On the thread of the page, Chromium packs a JPEG only when it is idle, or after a second.
 const usual = { quad: PHOTOS[0][1], turns: 0, look: 'clean', ...ROOM } as const;
 
 it.each(PHOTOS)('finds the corners of the sheet in %s', async (url, real) => {

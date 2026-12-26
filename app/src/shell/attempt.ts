@@ -11,10 +11,7 @@ export function explain(error: unknown, failed: string): string {
   return kind === 'quota' ? driveFull() : failed;
 }
 
-/**
- * For work that starts with a click and has no place of its own to show a failure. True when it
- * worked. Otherwise the person has been told.
- */
+/** True when it worked. Otherwise the person has been told. */
 export async function attempt(
   work: () => Promise<unknown>,
   failed = t('didNotWork'),

@@ -76,10 +76,6 @@ export function sizeOf([a, b, c, d]: Quad): { width: number; height: number } {
   };
 }
 
-/**
- * Gives for each place in the unit square the place in the quadrilateral that a camera would have
- * seen it at.
- */
 export function homography([p0, p1, p2, p3]: Quad): (x: number, y: number) => Point {
   const [dx1, dy1] = [p1.x - p2.x, p1.y - p2.y];
   const [dx2, dy2] = [p3.x - p2.x, p3.y - p2.y];

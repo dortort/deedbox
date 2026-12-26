@@ -169,8 +169,7 @@ async function readOne(v: OpenVault, file: VaultFile, tools: Tools): Promise<voi
     });
   } catch (error) {
     if (tools.signal.aborted) {
-      // The household is closed. The next run on this device starts over, and this one was no fault
-      // of the file.
+      // The next run on this device starts over, and this one was no fault of the file.
       const left = { ...claim, doc: { tries: tools.tries - 1 } };
       await cache.apply(claimsOf(v), { put: [left], remove: [] });
       throw error;
@@ -204,10 +203,7 @@ async function refreshOne(v: OpenVault, fileId: string): Promise<void> {
   }
 }
 
-/**
- * Writes what came of reading a file. Not when somebody has filed it, deleted it or asked for
- * another reading meanwhile, and nothing about a content that is not there any more.
- */
+/** Not when somebody has filed it, deleted it or asked for another reading meanwhile. */
 async function conclude(
   v: OpenVault,
   file: VaultFile,
@@ -226,11 +222,7 @@ async function conclude(
 interface Outcome {
   suggestion: Suggestion;
   status: 'ready' | 'failed';
-  /**
-   * A `DocumentProblem`, `refused` when Drive does not hand the file out, `interrupted` when this
-   * browser ended each time it read it, or `ai:` and an `AiErrorKind` when only the AI service
-   * failed.
-   */
+  /** A `DocumentProblem`, `refused`, `interrupted`, or `ai:` and an `AiErrorKind`. */
   error: string | null;
 }
 

@@ -35,10 +35,7 @@ export async function sealNow(v: OpenVault, stop: AbortSignal): Promise<void> {
 
 type Task = (stop: AbortSignal, onWritten: () => void) => Promise<void>;
 
-/**
- * Resolves once the change is written. Google Drive then takes a minute to confirm it, which
- * nobody has to wait for.
- */
+/** Resolves once the change is written, not once Google Drive confirms it a minute later. */
 function follow(what: 'locks' | 'passphrase', task: Task): Promise<void> {
   const { signal: open } = household;
   overtaken.value = null;

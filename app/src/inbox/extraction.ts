@@ -146,10 +146,7 @@ export async function dropExtractions(v: OpenVault, fileId: string): Promise<voi
 
 const KEPT = 86_400_000;
 
-/**
- * Trashes what no longer waits for anybody. After a day, so that a file whose move or deletion is
- * undone still has its suggestion.
- */
+/** After a day, so that a file whose move or deletion is undone still has its suggestion. */
 export async function cleanUp(v: OpenVault, signal: AbortSignal): Promise<void> {
   const now = v.app.clock.now() + v.app.http.serverOffset();
   const isDone = (item: DriveItem) => {

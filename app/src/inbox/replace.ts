@@ -7,10 +7,7 @@ import { readAgain } from './read.ts';
 
 const endingOf = (name: string) => /\.\w{1,8}$/.exec(name)?.[0] ?? '';
 
-/**
- * Puts another scan under the ID of a file. Its place, its name and what the record says about it
- * stay, and what the new scan says waits for a review.
- */
+/** Its place and name stay, and what the new scan says waits for a review. */
 export function replaceScan(
   v: OpenVault,
   { id, item }: VaultFile,

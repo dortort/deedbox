@@ -18,10 +18,7 @@ function wordsFor(rule: string): string[] {
   return [`from:${rule.includes('@') && PLAIN.test(rule) ? rule : domain}`];
 }
 
-/**
- * A search for mail that may be wanted. Blocks are not part of it: a search for an address also
- * finds longer ones, and mail that was left out by mistake would go unnoticed.
- */
+/** Without blocks, as a search for an address also finds longer ones and would leave those out. */
 export function searchFor(o: {
   /** In ms. Times and not days, which Gmail would take for those of California. */
   after: number;

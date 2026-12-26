@@ -25,10 +25,7 @@ const SAVE_EVERY = 10;
 /** As many mails are kept to be shown. */
 const SHOWN = 50;
 
-/**
- * Gmail keeps spam that long. What somebody takes out of it keeps its date, so the search looks
- * back as far.
- */
+/** Gmail keeps spam that long, and what somebody takes out of it keeps its date. */
 const LATE_MS = 30 * 86_400_000;
 
 const messageTag = (id: string, { partId }: { partId: string }) => `${id}:${partId}`;
@@ -50,11 +47,7 @@ async function* inOrder<T, R>(items: T[], load: (item: T) => Promise<R>): AsyncG
   for (const result of ahead) yield await result;
 }
 
-/**
- * Tags of everything that has come from Gmail, whatever became of it. Drive is asked, because the
- * cache may not know yet what an interrupted import has added. What somebody has put into the
- * trash must not come back.
- */
+/** Drive is asked, as the cache may not know yet what an interrupted import has added. */
 async function importedBefore(v: OpenVault): Promise<Set<string>> {
   const tags = { kind: 'file', src: 'gmail' } as const;
   const [here, trashed] = await Promise.all([
@@ -223,11 +216,7 @@ async function importAccount(
   }
 }
 
-/**
- * Imports from the accounts whose mailbox is open in this tab, by default from all of them. It
- * never opens Google's window. How it went is in the preferences, so it rejects only when the
- * household or the session ends.
- */
+/** It never opens Google's window, and rejects only when the household or the session ends. */
 export async function importMail(
   v: OpenVault,
   signalled: AbortSignal,

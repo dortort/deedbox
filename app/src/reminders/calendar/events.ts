@@ -61,11 +61,7 @@ const isSealed = ({ doc }: Page): boolean =>
     ({ e, del }) => e !== undefined && !del,
   );
 
-/**
- * Devices where a record is locked must write the same as those where it is open, or they would
- * overwrite each other for ever. So sealed values count as locked everywhere, and nothing is sent
- * that somebody has typed into a record that has some: a copy of them could not be recognised.
- */
+/** Locked and open devices must write the same, or they would overwrite each other for ever. */
 function coverOf(page: Page, hideElsewhere: Cover): Cover {
   const hide = hiderOf(secretsOf(page, 'unsealed'));
   return (text) => hideElsewhere(hide(hideNumbers(text))).replaceAll(HIDDEN, t('eventHidden'));

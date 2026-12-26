@@ -27,10 +27,7 @@ export interface PageContents {
   count: number;
 }
 
-/**
- * Without the second folder of a slot as long as it is empty. Two devices can both make one, and it
- * has to wait for uploads that may be under way before it can go.
- */
+/** Without an empty second folder of a slot, which two devices can both make. */
 export function foldersOf(v: OpenVault, pageId: string): VaultFolder[] {
   const folders = [...v.model.folders.value.values()].filter((f) => f.pageId === pageId);
   const filled = new Set([...v.model.files.value.values()].map(({ folderId }) => folderId));

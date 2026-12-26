@@ -56,10 +56,7 @@ function lost(name: string): Dropped {
   return { picked: [], unreadable: [name] };
 }
 
-/**
- * Everything that was dropped, with folders taken apart. Must be called while the event is handled,
- * because its data is gone afterwards.
- */
+/** Must be called while the event is handled, because its data is gone afterwards. */
 export async function droppedFiles(data: DataTransfer): Promise<Dropped> {
   const entries = [...data.items].flatMap((item) => item.webkitGetAsEntry() ?? []);
   if (entries.length === 0) return { picked: chosenFiles(data.files), unreadable: [] };
@@ -74,10 +71,6 @@ export function chosenFiles(files: Iterable<File>): Picked[] {
   });
 }
 
-/**
- * Names for files that end up side by side. One that is taken already gets its folder in brackets,
- * or else a number.
- */
 export function distinctNames(picked: readonly Picked[]): Map<File, string> {
   const taken = new Set<string>();
   const names = new Map<File, string>();

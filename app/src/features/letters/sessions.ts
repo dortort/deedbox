@@ -1,10 +1,7 @@
 import type { OpenVault } from '../../vault/open.ts';
 import type { Letter } from './letter.ts';
 
-/**
- * The letters of the open household. They outlive their screen, so that what could not be saved
- * is still there when somebody comes back.
- */
+/** They outlive their screen, so that what could not be saved is there when somebody comes back. */
 const sessions = new Map<string, Letter>();
 
 export async function letterFor(

@@ -130,10 +130,7 @@ function Item(p: { vault: OpenVault; file: VaultFile }): VNode {
 
 const NO_FIELDS: readonly Field[] = [];
 
-/**
- * The fields of a suggestion with the values that this device can open. Null until the first ones
- * are open, and those of before while it opens others.
- */
+/** Null until the first values are open, then those of before while it opens others. */
 function useOpened(
   fileId: string,
   version: string,

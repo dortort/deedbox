@@ -56,7 +56,6 @@ function drop(id: string): void {
   shown.value = shown.peek().filter((row) => row.id !== id);
 }
 
-/** Asks the extension what it holds. */
 export async function look(extension: Extension): Promise<void> {
   const { signal: left } = visit;
   const items = await extension.list();
@@ -72,10 +71,7 @@ export async function look(extension: Extension): Promise<void> {
   ];
 }
 
-/**
- * Brings what is waiting into Drive. The extension keeps its copy until Drive has returned the ID,
- * so whatever is cut off starts again the next time. With `retry`, also what did not work before.
- */
+/** The extension keeps its copy until Drive returns the ID, so what is cut off starts again. */
 export async function take(
   v: OpenVault,
   dest: FileDest,
