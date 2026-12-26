@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Section, SitePage } from './content.ts';
 
 export interface InteractivePage {
@@ -20,6 +22,20 @@ export interface LayoutOptions {
 export const ORIGIN = 'https://deedbox.dortort.dev';
 
 const SOURCE = 'https://github.com/dortort/deedbox';
+
+/** The lockup from the brand folder, inline so that its ink takes the colour of the text. */
+function inlineLogo(svg: string): string {
+  const viewBox = /viewBox="([^"]+)"/.exec(svg)?.[1];
+  if (!viewBox) throw new Error('the logo has no viewBox');
+  const inside = svg
+    .slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'))
+    .replace(/<title>[^<]*<\/title>/, '')
+    .replaceAll(/>\s+</g, '><')
+    .trim();
+  return `<svg class="logo" viewBox="${viewBox}" role="img" aria-label="Deedbox">${inside}</svg>`;
+}
+
+const LOGO = inlineLogo(readFileSync(join(import.meta.dirname, '../brand/logo.svg'), 'utf8'));
 
 const SECTIONS: Record<Section, string> = {
   start: 'Start here',
@@ -99,13 +115,20 @@ export function layout(o: LayoutOptions): string {
 <meta name="color-scheme" content="light dark">
 <title>${escapeHtml(title)}</title>
 ${o.description ? `<meta name="description" content="${escapeHtml(o.description)}">\n` : ''}<link rel="canonical" href="${ORIGIN}${o.path}">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escapeHtml(title)}">
+${o.description ? `<meta property="og:description" content="${escapeHtml(o.description)}">\n` : ''}<meta property="og:url" content="${ORIGIN}${o.path}">
+<meta property="og:image" content="${ORIGIN}/avatar.png">
+<meta name="twitter:card" content="summary">
 ${o.styles.map((href) => `<link rel="stylesheet" href="${href}">`).join('\n')}
 ${o.scripts.map((src) => `<script type="module" src="${src}"></script>`).join('\n')}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><a class="brand" href="/"${o.path === '/' ? ' aria-current="page"' : ''}><img src="/app/icon.svg" alt="" width="28" height="28">Deedbox</a><a class="button" href="/app/">Open Deedbox</a></header>
+<header><a class="brand" href="/"${o.path === '/' ? ' aria-current="page"' : ''}>${LOGO}</a><a class="button" href="/app/">Open Deedbox</a></header>
 <div class="${inDocs ? 'docs' : o.path === '/' ? 'home' : 'page'}">
 <main id="main" tabindex="-1">
 ${inDocs ? '<a class="contents" href="#contents">Contents and search</a>' : ''}

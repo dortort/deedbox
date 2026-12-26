@@ -64,17 +64,19 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   font-weight: 600;
 }
 
 header .brand {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex: none;
   color: inherit;
-  font-family: var(--font-title);
-  font-size: 1.25rem;
-  text-decoration: none;
+}
+
+.logo {
+  height: 2.25rem;
+  aspect-ratio: 413 / 120;
 }
 
 .button {
