@@ -1,13 +1,13 @@
 :root {
   color-scheme: light dark;
   /* The colours and fonts of the app, so that it feels like the next page. */
-  --bg: light-dark(#f4f6f3, #111513);
-  --surface: light-dark(#ffffff, #1a1f1c);
-  --text: light-dark(#1a211d, #e8ece9);
-  --muted: light-dark(#535f58, #a5b1aa);
-  --line: light-dark(#d8dfd9, #323a35);
-  --accent: light-dark(#17594a, #86d1bb);
-  --on-accent: light-dark(#ffffff, #0c211b);
+  --bg: light-dark(#f7f1e5, #171410);
+  --surface: light-dark(#fffdf8, #211d17);
+  --text: light-dark(#1f1b16, #f5eddc);
+  --muted: light-dark(#5f5648, #b8ac97);
+  --line: light-dark(#e3d9c6, #3a342a);
+  --accent: light-dark(#835a0e, #e2b352);
+  --on-accent: light-dark(#fffdf8, #1f1b16);
   --font-title: ui-serif, 'Iowan Old Style', Charter, 'Noto Serif', Georgia, serif;
 }
 

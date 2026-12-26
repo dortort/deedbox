@@ -20,8 +20,8 @@
 }
 
 .tone0 {
-  background: light-dark(#dcebe6, #21443a);
-  color: light-dark(#17594a, #a5dfce);
+  background: light-dark(#f3e2b8, #4a3a16);
+  color: light-dark(#6e4c0a, #efcf85);
 }
 
 .tone1 {
@@ -40,8 +40,8 @@
 }
 
 .tone4 {
-  background: light-dark(#f3ead0, #463814);
-  color: light-dark(#6b4e00, #ebcf87);
+  background: light-dark(#e8e1d5, #3d362c);
+  color: light-dark(#564c3f, #d9cfbf);
 }
 
 .tone5 {
