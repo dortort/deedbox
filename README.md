@@ -9,7 +9,7 @@ A household records vault that keeps everything in your own Google Drive.
 
 Deedbox is a static web app. It creates a folder in your Drive and keeps one record for each policy, home, vehicle or person, with the documents that belong to it. Your browser talks to Google directly. The publisher runs no servers and holds no user data.
 
-The first version is still being built.
+Every feature of the first version is built and tested, but nothing has been released yet. [Releasing](docs/release.md#the-first-release) lists what has to be set up before the first version goes live.
 
 ## Run it
 
