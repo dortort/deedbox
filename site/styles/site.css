@@ -96,8 +96,12 @@ main {
   max-width: none;
 }
 
-.home main > :is(p, ul:not(.cards)) {
+.home main > :is(p:not(:has(> picture)), ul:not(.cards)) {
   max-width: 44rem;
+}
+
+.videos {
+  columns: 2 16rem;
 }
 
 .page main {
