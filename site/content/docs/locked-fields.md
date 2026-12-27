@@ -7,6 +7,10 @@ summary: Encrypt passwords, account numbers and other sensitive details with a p
 
 Your records are files in your Google Drive. Whoever can open the folder there can read everything in it, and so can Google. With locked fields, Deedbox encrypts the sensitive details before they go to Google Drive. Only somebody with the passphrase or the recovery sheet can then read them.
 
+```video /media/locked-fields/locked-fields-offered-set-up-unlocked-recovered-with-the-sheet-turned-off.mp4
+Locking a code in Passwords: the passphrase, the recovery sheet, unlocking, the sheet when the passphrase is gone, and turning it off.
+```
+
 Locked fields are off until a full member turns them on.
 
 ## What is locked
@@ -22,9 +26,14 @@ Do not write a password into a note or a name. It would stay readable there.
 ## Set it up
 
 1. Open **Settings**, go to **Locked fields** and select **Set up**. Deedbox also offers this when you add your first record in **Passwords**.
+
+   ![The offer to lock passwords on a record in Passwords, with the button Set up](/media/locked-fields/offer-light.webp)
+
 2. Choose a passphrase of at least 15 characters. Four or more words that do not belong together are easy to remember and hard to guess.
 3. Print or download the **recovery sheet**. It has a code that opens the locked fields without the passphrase. Deedbox does not show the code again.
 4. Type one group of the code from the sheet, and select **Turn on**.
+
+![The dialog Set up locked fields with a passphrase typed twice](/media/locked-fields/passphrase-light.webp)
 
 Deedbox first waits about a minute, to be sure that nobody else in your household is doing the same. Then it rewrites the records that have sensitive details. You can go on working. If you close Deedbox before it is done, it goes on when you next unlock.
 
@@ -40,9 +49,13 @@ Deedbox first waits about a minute, to be sure that nobody else in your househol
 
 Select **Unlock** beside a locked detail and type the passphrase. This opens all locked details in this tab. They lock again when you reload or close it, after 10 minutes without use, or with **Lock now** in the settings.
 
+![The dialog Unlock sensitive details, with the passphrase typed and the link Use the recovery sheet](/media/locked-fields/unlock-light.webp)
+
 Forgotten the passphrase? Select **Use the recovery sheet** and type the nine groups. Deedbox then offers you to choose a new passphrase. The sheet stays the same.
 
 While the details are locked, a Family summary or an [export](/docs/export/) that you make says "Locked" in their place.
+
+![Locked fields in Settings: locked on this device, with the buttons to change the passphrase and turn them off](/media/locked-fields/settings-light.webp)
 
 ## Who can unlock
 
