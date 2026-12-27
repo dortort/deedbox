@@ -7,6 +7,10 @@ summary: Save a screenshot of a web page or the attachments of an email in Gmail
 
 The Deedbox extension for Chrome on a computer collects what you find in the browser: a confirmation page, a statement on the website of your bank, the PDFs in an email. You send it all to your household when you are ready.
 
+```video /media/browser-extension/a-screenshot-and-the-attachments-of-an-email-reach-the-inbox.mp4
+A screenshot and the attachments of an email collected in the extension, sent to Deedbox and waiting in the Inbox.
+```
+
 The extension has no access to your Google account or your household. It hands files to Deedbox in a tab, and Deedbox adds them to your Google Drive.
 
 ## Install it
@@ -35,17 +39,23 @@ If Gmail keeps the attachments at another address of Google, the extension asks 
 
 If it finds no attachments, or cannot fetch one, download the attachment in Gmail and choose **Upload files**. Google changes Gmail now and then, and the extension may need an update before it can read the new page.
 
+![The popup of the extension with a screenshot and two attachments waiting, and the button Send 3 items to Deedbox](/media/browser-extension/popup-light.webp)
+
 ## Send everything to Deedbox
 
 What you capture waits in the extension, also when you close the browser. The number on the icon says how much. Select the cross beside an item to remove it.
 
-1. Select the Deedbox icon, then **Send items to Deedbox**. A tab with Deedbox opens.
+1. Select the Deedbox icon, then the button that sends them, such as **Send 3 items to Deedbox**. A tab with Deedbox opens.
 2. Sign in if Deedbox asks you to. The upload then starts by itself.
 3. Select **Go to the Inbox** to file the documents.
+
+![Deedbox in a tab, which has added the three items, with a link to the Inbox](/media/browser-extension/added-light.webp)
 
 Everything goes to the household that is open in this browser. If you belong to several, open the right one before you send.
 
 If only a part of the household is shared with you, there is no Inbox. Choose the record that the files belong to instead. You need permission to edit it.
+
+![The three items in the Inbox, waiting to be read](/media/browser-extension/inbox-light.webp)
 
 ## If something interrupts the upload
 
