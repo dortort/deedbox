@@ -34,7 +34,15 @@ const household: VaultSpec = {
   inbox: [{ name: 'Scan 14.pdf' }],
 };
 
-test('Family summary @report @mobile', async ({ app, chapter, google, me, page, seed }) => {
+test('Family summary @report @mobile', async ({
+  app,
+  chapter,
+  google,
+  me,
+  page,
+  picture,
+  seed,
+}) => {
   test.setTimeout(120_000);
   await seed(me, household);
   await app.open('/');
@@ -55,6 +63,7 @@ test('Family summary @report @mobile', async ({ app, chapter, google, me, page, 
     const box = page.getByRole('checkbox', { name: 'Include sensitive details' });
     await expect(box).toBeChecked();
     await box.uncheck();
+    await picture('Without the sensitive details', { docs: 'options', of: page.getByRole('main') });
   });
 
   await chapter('Save the summary to the vault', async () => {
@@ -75,6 +84,7 @@ test('Family summary @report @mobile', async ({ app, chapter, google, me, page, 
     await saved.getByRole('link', { name: 'Open the summary' }).click();
     await expect(app.heading).toHaveText('Family summary.pdf');
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
+    await picture('The summary in Deedbox', { docs: 'pdf', of: page.getByRole('main') });
   });
 
   await chapter('See that it is out of date after a change', async () => {
@@ -84,6 +94,7 @@ test('Family summary @report @mobile', async ({ app, chapter, google, me, page, 
     await notes.blur();
     await app.goto('/summary');
     await expect(saved).toContainText('Out of date');
+    await picture('Out of date', { docs: 'out-of-date', of: saved });
   });
 
   await chapter('Save it again, this time with everything', async () => {

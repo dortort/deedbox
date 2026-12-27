@@ -56,6 +56,7 @@ test('Reminders in Google Calendar @report @mobile', async ({
     await expect(card.getByRole('button', { name: 'Turn on' })).toBeVisible();
     await expect(card).toContainText('at the start of the day');
     await card.scrollIntoViewIfNeeded();
+    await picture('Home offers the calendar', { docs: 'offer', of: card });
     await app.axe();
   });
 
@@ -72,6 +73,10 @@ test('Reminders in Google Calendar @report @mobile', async ({
     await status.scrollIntoViewIfNeeded();
     await expect(main).toContainText('calendar “Rivers household reminders”');
     await expect.poll(() => calendars()[0]?.events.length).toBe(2);
+    await picture('The calendar is up to date', {
+      docs: 'settings',
+      of: main.getByRole('region', { name: 'Calendar reminders' }),
+    });
     await app.axe();
   });
 
@@ -112,7 +117,7 @@ test('Reminders in Google Calendar @report @mobile', async ({
     await main.getByRole('button', { name: 'Turn off…' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('“Rivers household reminders”');
-    await picture('Deedbox asks before it deletes the calendar');
+    await picture('Deedbox asks before it deletes the calendar', { docs: 'turn-off', of: dialog });
     await app.axe();
     await dialog.getByRole('button', { name: 'Delete calendar' }).click();
     await expect(page.getByText('Calendar reminders are off.')).toBeVisible();

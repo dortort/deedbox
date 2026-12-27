@@ -81,7 +81,7 @@ test('Find anything @report', async ({ app, chapter, me, page, picture, seed }) 
   await chapter('Find a record by one of its details', async () => {
     await search('harbour');
     await expect(option(page, /^Home insurance/)).toHaveAttribute('aria-selected', 'true');
-    await picture('Results as you type');
+    await picture('Results as you type', { docs: 'results', of: palette });
     await page.keyboard.press('Enter');
     await expect(app.heading).toHaveText('Home insurance');
     await expect(app.heading).toBeFocused();
@@ -101,7 +101,7 @@ test('Find anything @report', async ({ app, chapter, me, page, picture, seed }) 
     await search('');
     const recent = page.getByRole('group', { name: 'Recent' }).getByRole('option');
     await expect(recent).toHaveText([/^José Rivers/, /^Home insurance/]);
-    await picture('Recent records');
+    await picture('Recent records', { docs: 'recent', of: palette });
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(app.heading).toHaveText('Home insurance');
@@ -114,7 +114,7 @@ test('Find anything @report', async ({ app, chapter, me, page, picture, seed }) 
     await option(page, 'Search inside documents for “storm”').click();
     const inside = page.getByRole('group', { name: 'Inside documents' }).getByRole('option');
     await expect(inside).toHaveText([/^Policy schedule 2027\.pdf/]);
-    await picture('Found in the text of a document');
+    await picture('Found in the text of a document', { docs: 'inside', of: palette });
     await page.keyboard.press('Enter');
     await expect(app.heading).toHaveText('Policy schedule 2027.pdf');
     await expect(app.heading).toBeFocused();

@@ -47,11 +47,12 @@ test('Keep a record @report @mobile', async ({
     await app.signIn();
     await expect(app.heading).toHaveText('Insurance');
     await expect(page.getByRole('link', { name: /Mill Lane home policy/ })).toBeVisible();
-    await picture('Insurance');
+    await picture('Insurance', { docs: 'insurance' });
     await page.getByRole('button', { name: 'New record' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Vehicle insurance' }).click();
     await dialog.getByLabel('Name').fill('Family car policy');
+    await picture('A new record', { docs: 'new-record', of: dialog });
     await dialog.getByRole('button', { name: 'Create record' }).click();
     await expect(app.heading).toHaveText('Family car policy');
     expect(folderNames()).toContain('Family car policy');
@@ -81,7 +82,7 @@ test('Keep a record @report @mobile', async ({
     await expect(page.getByText('NW-4471-2093')).toBeHidden();
     await details.getByRole('button', { name: 'Show Policy number' }).click();
     await expect(details.getByText('NW-4471-2093')).toBeVisible();
-    await picture('Policy number shown');
+    await picture('Policy number shown', { docs: 'details', of: details });
     await details.getByRole('button', { name: 'Hide Policy number' }).click();
     await expect(page.getByText('NW-4471-2093')).toBeHidden();
   });
@@ -111,7 +112,7 @@ test('Keep a record @report @mobile', async ({
     await expect(list.getByRole('listitem')).toHaveText(['Blue van', 'Grey hatchback']);
     await page.getByRole('button', { name: 'Move Grey hatchback up' }).press('Enter');
     await expect(list.getByRole('listitem')).toHaveText(['Grey hatchback', 'Blue van']);
-    await picture('Reordering');
+    await picture('Reordering', { docs: 'reorder', of: page.getByRole('main') });
     await page.getByRole('main').getByRole('button', { name: 'Done' }).click();
     await expect(page.getByRole('link', { name: /Grey hatchback|Blue van/ })).toHaveText([
       /Grey hatchback/,
@@ -134,7 +135,7 @@ test('Keep a record @report @mobile', async ({
     await dialog.getByRole('option', { name: /Travel insurance/ }).click();
     await expect(dialog.getByText('They stay in the record under Other details')).toBeVisible();
     await expect(dialog.getByText('Vehicle', { exact: true })).toBeVisible();
-    await picture('What moves to Other details');
+    await picture('What moves to Other details', { docs: 'change-type', of: dialog });
     await dialog.getByRole('button', { name: 'Change type' }).click();
     await expect(page.getByText('This is now: Travel insurance.')).toBeVisible();
     await expect(details.getByRole('heading', { name: 'Other details' })).toBeVisible();

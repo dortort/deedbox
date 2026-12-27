@@ -81,7 +81,7 @@ test('Raise the readiness score @report @mobile', async ({
     const card = page.getByRole('region', { name: 'Readiness score' });
     await expect(card.getByText(/^Next: /)).toBeVisible();
     await card.scrollIntoViewIfNeeded();
-    await picture('The score on Home');
+    await picture('The score on Home', { docs: 'home', of: card });
     await card.getByRole('link', { name: 'See what to do next' }).click();
     await expect(app.heading).toHaveText('Readiness score');
     score = await scoreOn(page);
@@ -108,12 +108,16 @@ test('Raise the readiness score @report @mobile', async ({
       await expect(group.getByRole('radio', { name: answer })).toBeChecked();
     }
     score = await rises(score);
+    await picture('About your household', {
+      docs: 'questions',
+      of: page.getByRole('region', { name: 'About your household' }),
+    });
     await app.axe();
   });
 
   await chapter('Add a record it suggests', async () => {
     await next.scrollIntoViewIfNeeded();
-    await picture('What to do next');
+    await picture('What to do next', { docs: 'next', of: next });
     await next.getByRole('button', { name: /^Show all/ }).click();
     const will = row('A will or a trust');
     await will.getByRole('button', { name: 'Add record' }).click();
@@ -181,6 +185,7 @@ test('Raise the readiness score @report @mobile', async ({
     await history.getByText('Show as a table').click();
     await expect(history.getByRole('rowheader')).toHaveText(['Today', '1 Mar 2027']);
     await history.scrollIntoViewIfNeeded();
+    await picture('The score over time', { docs: 'history', of: history });
     await app.axe();
   });
 });

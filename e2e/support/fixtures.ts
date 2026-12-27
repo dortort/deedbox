@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { expect, test as base } from '@playwright/test';
-import type { BrowserContext, JSHandle, Page } from '@playwright/test';
+import type { BrowserContext, JSHandle, Locator, Page } from '@playwright/test';
 import type { SeedRole, VaultSpec } from '@deedbox/app/test/seed.ts';
 import type { VaultRef } from '@deedbox/app/src/vault/open.ts';
 import { FakeGoogle } from '@deedbox/fake-google';
@@ -9,6 +9,7 @@ import type { FakeUser } from '@deedbox/fake-google';
 import { startFakeServer } from '@deedbox/fake-google/server.ts';
 import { build, createServer } from 'vite';
 import { AppPage } from './app.ts';
+import { DocsRecorder } from './docsRecorder.ts';
 import { Recorder } from './recorder.ts';
 import { betweenSaves, gateSaves } from './saves.ts';
 import { serveSite } from './site.ts';
@@ -23,7 +24,17 @@ export interface Person {
 
 export interface Options {
   dist: 'dist' | 'dist-full';
-  record: boolean;
+  /** A report of the flows into `report/`, or the media of the guides into `site/content/media/`. */
+  record: false | 'report' | 'docs';
+}
+
+export interface Picture {
+  /** Whose screen, if not Sam's. */
+  page?: Page;
+  /** The name of the screenshot in the guide; a docs run takes only named pictures. */
+  docs?: string;
+  /** The part of the screen that the picture is cropped to. */
+  of?: Locator;
 }
 
 export interface Fixtures {
@@ -34,8 +45,9 @@ export interface Fixtures {
   seed: (person: Person, spec: VaultSpec, o?: { as?: SeedRole }) => Promise<VaultRef>;
   advance: (ms: number) => Promise<void>;
   inPage: <T>(path: string) => Promise<JSHandle<T>>;
-  chapter: (title: string, body: () => Promise<void>) => Promise<void>;
-  picture: (name: string, page?: Page) => Promise<void>;
+  /** `page` is the screen the chapter happens on, if not Sam's. */
+  chapter: (title: string, body: () => Promise<void>, page?: Page) => Promise<void>;
+  picture: (name: string, o?: Picture) => Promise<void>;
   allowErrors: (...patterns: RegExp[]) => void;
 }
 
@@ -45,7 +57,7 @@ interface Internal {
     skip(ms: number, meanwhile: () => Promise<unknown>): Promise<void>;
     answer: (body: () => Promise<Response>) => Promise<Response>;
   };
-  recorder: Recorder | null;
+  recorder: Recorder | DocsRecorder | null;
   errors: { seen: string[]; allowed: RegExp[] };
 }
 
@@ -195,7 +207,9 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
   },
 
   recorder: async ({ record }, use, info) => {
-    await use(record ? new Recorder(info) : null);
+    await use(
+      record === 'docs' ? new DocsRecorder(info) : record === 'report' ? new Recorder(info) : null,
+    );
   },
 
   person: async ({ browser, fake, google, site, time, errors, recorder }, use) => {
@@ -258,12 +272,14 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
   },
 
   chapter: async ({ me, recorder }, use) => {
-    await use((title, body) =>
-      base.step(title, () => (recorder ? recorder.chapter(title, me.page, body) : body())),
+    await use((title, body, page = me.page) =>
+      base.step(title, () => (recorder ? recorder.chapter(title, page, body) : body())),
     );
   },
   picture: async ({ me, recorder }, use) => {
-    await use(async (name, page = me.page) => recorder?.picture(name, page));
+    await use(async (name, { page = me.page, docs, of } = {}) =>
+      recorder?.picture(name, of?.page() ?? page, { ...(docs && { docs }), ...(of && { of }) }),
+    );
   },
 });
 

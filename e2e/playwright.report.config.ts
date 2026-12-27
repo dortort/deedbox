@@ -15,7 +15,7 @@ export default defineConfig<object, Options>({
         deviceScaleFactor: 2,
         // The chapter cards bring styles of their own.
         bypassCSP: true,
-        record: true,
+        record: 'report',
         trace: 'off',
         launchOptions: { ignoreDefaultArgs: ['--disable-popup-blocking'], slowMo: 250 },
       },
