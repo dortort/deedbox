@@ -7,6 +7,10 @@ summary: Arrange who gets your documents when you can no longer give them, and p
 
 Nobody at Deedbox can check that somebody has died, and nobody there can open your documents. Google has a tool for this: when you have not used your account for a while, it sends a person you chose a copy of your data. **Legacy access** helps you to set that up, and prints a kit that tells this person what to do.
 
+```video /media/legacy-access/legacy-access-name-somebody-set-it-up-print-the-kit.mp4
+Naming a daughter, ticking the steps done at Google, making the kit, and the yearly check a year later.
+```
+
 Only the owner of a household can set it up, because it is about the owner's Google account. Members with full access can see who was named.
 
 ## Name somebody
@@ -16,6 +20,8 @@ Only the owner of a household can set it up, because it is about the owner's Goo
 3. Choose **Save**.
 
 This gives them no access. Neither Deedbox nor Google tells them, so do that yourself.
+
+![The dialog Name somebody, with the record of Cleo Rivers chosen and her email address filled in](/media/legacy-access/name-light.webp)
 
 ## Set it up with Google
 
@@ -30,6 +36,8 @@ Deedbox cannot do this step for you, and cannot look up whether it is done.
 
 Google made this for personal accounts. If yours is from work or school, ask its administrator.
 
+![Set it up with Google: the steps ticked and Google waits 6 months, with the button I have set this up](/media/legacy-access/setup-light.webp)
+
 ## Print the kit
 
 Choose **Make the kit** and print the PDF. It has two pages:
@@ -41,9 +49,13 @@ The kit tells them to begin with the [Family summary](/docs/family-summary/), so
 
 The kit itself has no sensitive details. Keep it with your will, or give it to the person now. Make a new one after you name somebody else or change the time.
 
+![Print the kit, which says when the kit was last made](/media/legacy-access/kit-light.webp)
+
 ## Once a year
 
 After 12 months a card on **Home** asks you to check three things: the person, their address and number at Google, and the time. Choose **Everything is still right** to confirm them for another year. If the person has a record, there is also a yearly reminder on it. It is an ordinary one, like all your [reminders](/docs/reminders/). Everybody who can see the record sees it too, so it does not say what it is about.
+
+![The card on Home a year later, which asks to check that Cleo Rivers can still get the documents](/media/legacy-access/yearly-light.webp)
 
 ## What the person gets
 

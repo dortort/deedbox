@@ -28,11 +28,15 @@ You can read every record of a household that you have opened on this device bef
 
 Deedbox goes by the document type, so a passport that is filed without a type is kept only after you have opened it. To set the type, open the file and select **Change** beside **Document type**. Documents that are kept are marked **Available offline**. When one is replaced in Google Drive, Deedbox downloads the new version the next time it is online.
 
+![The files of a record, where the passport is marked Available offline and the school report is not](/media/install-and-offline/files-light.webp)
+
 Documents over 20 MB are not kept. When all kept documents together pass 500 MB, or the device is full, Deedbox removes those you have not used for the longest time, and important ones last. This affects only the copies on your device, never the files in Google Drive.
 
 ## What you cannot do offline
 
 You cannot change anything. A banner says that you are offline, and editing is possible again as soon as the connection is back. Opening a household for the first time on a device also needs a connection.
+
+![A record read offline, under the banner that says you are offline](/media/install-and-offline/offline-light.webp)
 
 After an hour Google ends your session. You can keep reading. **Reconnect** starts a new one, and needs a connection too.
 

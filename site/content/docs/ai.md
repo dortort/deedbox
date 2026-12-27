@@ -17,6 +17,8 @@ Deedbox can suggest where to file a document without sending it anywhere. If you
 
 If your browser can run a model itself, **Settings** also offers to read on this device. The text then stays with you, but the results are less complete and take longer.
 
+![Reading documents with AI in Settings, with a button to set up each service](/media/ask/ai-services-light.webp)
+
 Each service bills you for what it reads. A usual document costs a few cents at most.
 
 ## What is read
@@ -37,9 +39,13 @@ If another member of your household uses a service, their device may read a docu
 3. Follow **Create a key** and make a new key only for Deedbox. Give it a spending limit if the service offers one.
 4. Paste the key and select **Turn on**.
 
+![The dialog to turn on Anthropic, which says what the service receives, with the key pasted](/media/ask/ai-setup-light.webp)
+
 Deedbox loads again, because the browser opens the address of the service only after that. Select **Reconnect** if you are asked to. Deedbox then tries the key out and says whether it works.
 
 To check it later, select **Test**. With **Change key or model** you can enter another key, or the name of another model of the same service.
+
+![Reading documents with AI in Settings, which says that Anthropic works](/media/ask/ai-on-light.webp)
 
 ## Use it on your other devices
 
