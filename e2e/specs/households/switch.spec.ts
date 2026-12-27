@@ -2,16 +2,15 @@ import { expect, test } from '../../support/fixtures.ts';
 
 const PAGES = [{ type: 'family.person', title: 'Ann Rivers' }];
 
-test('creates a second household, switches between them and opens the last one again @mobile', async ({
+test('creates a second household, switches between them and opens the last one again @mobile @docs', async ({
   app,
+  chapter,
   me,
   page,
+  picture,
   seed,
 }) => {
   await seed(me, { name: 'Rivers household', pages: PAGES });
-  await app.open();
-  await app.signIn();
-  await expect(app.heading).toHaveText('Rivers household');
 
   const dialog = page.getByRole('dialog', { name: 'Switch household' });
   const openSwitcher = async () => {
@@ -20,34 +19,47 @@ test('creates a second household, switches between them and opens the last one a
     await expect(dialog.getByRole('button', { name: 'Rivers household' })).toBeVisible();
     await expect(dialog.getByText('Looking for your households')).toHaveCount(0);
   };
-  await openSwitcher();
-  await expect(dialog.getByRole('button', { name: 'Rivers household' })).toHaveAccessibleName(
-    /Owner Open now/,
-  );
-  await app.axe();
-  await dialog.getByRole('button', { name: 'Create a new household' }).click();
+  await chapter('Open the list of households from the menu with your name', async () => {
+    await app.open();
+    await app.signIn();
+    await expect(app.heading).toHaveText('Rivers household');
+    await openSwitcher();
+    await expect(dialog.getByRole('button', { name: 'Rivers household' })).toHaveAccessibleName(
+      /Owner Open now/,
+    );
+    await picture('Switch household with one household', { docs: 'switch', of: dialog });
+    await app.axe();
+  });
 
-  await expect(app.heading).toHaveText('Create your household');
-  await expect(app.heading).toBeFocused();
-  const name = page.getByLabel('Household name');
-  await expect(name).toHaveValue('');
-  await name.fill('Lake house');
-  await page.getByRole('button', { name: 'Create household' }).click();
-  await expect(app.heading).toHaveText('Lake house');
-  await app.goto('/c/family');
-  await expect(page.getByText('Ann Rivers')).toHaveCount(0);
+  await chapter('Create a second household, which starts empty', async () => {
+    await dialog.getByRole('button', { name: 'Create a new household' }).click();
+    await expect(app.heading).toHaveText('Create your household');
+    await expect(app.heading).toBeFocused();
+    const name = page.getByLabel('Household name');
+    await expect(name).toHaveValue('');
+    await name.fill('Lake house');
+    await page.getByRole('button', { name: 'Create household' }).click();
+    await expect(app.heading).toHaveText('Lake house');
+    await app.goto('/c/family');
+    await expect(page.getByText('Ann Rivers')).toHaveCount(0);
+  });
 
-  await openSwitcher();
-  const other = dialog.getByRole('button', { name: 'Rivers household' });
-  await expect(other).toHaveAccessibleName(/Owner, last opened/);
-  await other.press('Enter');
-  await expect(app.heading).toHaveText('Rivers household');
-  await expect(dialog).toHaveCount(0);
-  await app.goto('/c/family');
-  await expect(page.getByRole('link', { name: 'Ann Rivers' })).toBeVisible();
+  await chapter('Switch back to the first household', async () => {
+    await openSwitcher();
+    const other = dialog.getByRole('button', { name: 'Rivers household' });
+    await expect(other).toHaveAccessibleName(/Owner, last opened/);
+    await picture('Switch household with two households', { docs: 'two', of: dialog });
+    await other.press('Enter');
+    await expect(app.heading).toHaveText('Rivers household');
+    await expect(dialog).toHaveCount(0);
+    await app.goto('/c/family');
+    await expect(page.getByRole('link', { name: 'Ann Rivers' })).toBeVisible();
+  });
 
-  await app.open();
-  await expect(app.heading).toHaveText('Rivers household');
+  await chapter('Deedbox opens the household you used last', async () => {
+    await app.open();
+    await expect(app.heading).toHaveText('Rivers household');
+  });
 });
 
 test('leaves a household, which then stays away @mobile', async ({

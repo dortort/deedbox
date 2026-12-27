@@ -26,11 +26,12 @@ const HOUSEHOLD = {
   ],
 };
 
-test('files that another app shares wait for the sign-in and go to the Inbox @mobile', async ({
+test('files that another app shares wait for the sign-in and go to the Inbox @mobile @docs-phone', async ({
   app,
   google,
   me,
   page,
+  picture,
   seed,
   site,
 }, info) => {
@@ -53,12 +54,14 @@ test('files that another app shares wait for the sign-in and go to the Inbox @mo
   await expect(main.getByRole('listitem').filter({ hasText: 'setup.exe' })).toContainText(
     'does not take this kind of file',
   );
+  await picture('Files that another app shares', { docs: 'shared' });
   await app.axe();
 
   await main.getByRole('button', { name: 'Add 1 file' }).click();
   await expect(page.getByText('Added 1 file to the Inbox')).toBeVisible();
   await expect(app.heading).toHaveText('Inbox');
   await expect(main).toContainText('Home insurance schedule.pdf');
+  await picture('The shared file in the Inbox', { docs: 'inbox' });
   expect(filed(google, 'Home insurance schedule.pdf')).toMatchObject([
     { appProperties: { 'vf.src': 'share' } },
   ]);

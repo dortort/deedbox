@@ -8,10 +8,12 @@ const RIVERS = {
   ],
 };
 
-test('a date brings a reminder, and others can be added, done and undone @mobile', async ({
+test('a date brings a reminder, and others can be added, done and undone @mobile @docs', async ({
   app,
+  chapter,
   me,
   page,
+  picture,
   seed,
 }) => {
   await seed(me, RIVERS);
@@ -22,17 +24,18 @@ test('a date brings a reminder, and others can be added, done and undone @mobile
   const details = page.getByRole('region', { name: 'Details', exact: true });
   await expect(section.getByText(/^Add one for something to do/)).toBeVisible();
 
-  await test.step('the expiry date of a passport brings a reminder', async () => {
+  await chapter('The expiry date of a passport brings a reminder', async () => {
     await details.getByRole('button', { name: 'Add details' }).click();
     await details.getByLabel('Passport expires').fill('2027-03-05');
     await details.getByRole('button', { name: 'Done' }).click();
     await expect(section.getByText('Renew passport')).toBeVisible();
     await expect(section.getByText('5 Mar 2027 · in 4 days')).toBeVisible();
     await expect(section.getByText('Automatic')).toBeVisible();
+    await picture('An automatic reminder on a record', { docs: 'automatic', of: section });
     await app.axe();
   });
 
-  await test.step('it follows the date', async () => {
+  await chapter('It follows the date', async () => {
     await details.getByRole('button', { name: 'Edit details' }).click();
     await details.getByLabel('Passport expires').fill('2027-03-20');
     await details.getByRole('button', { name: 'Done' }).click();
@@ -40,7 +43,7 @@ test('a date brings a reminder, and others can be added, done and undone @mobile
     await expect(section.getByRole('listitem')).toHaveCount(1);
   });
 
-  await test.step('one that repeats is added for another record', async () => {
+  await chapter('One that repeats is added for another record', async () => {
     await app.goto('/reminders');
     await expect(app.heading).toHaveText('Reminders');
     await page.getByRole('button', { name: 'New reminder' }).click();
@@ -50,6 +53,7 @@ test('a date brings a reminder, and others can be added, done and undone @mobile
     await dialog.getByRole('option', { name: /12 Mill Lane/ }).click();
     await dialog.getByLabel('Date', { exact: true }).fill('2027-02-28');
     await dialog.getByLabel('Repeat').selectOption({ label: 'Every month' });
+    await picture('A new reminder that repeats', { docs: 'new', of: dialog });
     await app.axe();
     await dialog.getByRole('button', { name: 'Add reminder' }).click();
     await expect(dialog).toBeHidden();
@@ -58,10 +62,11 @@ test('a date brings a reminder, and others can be added, done and undone @mobile
     await expect(overdue.getByRole('link', { name: '12 Mill Lane' })).toBeVisible();
     const soon = page.getByRole('region', { name: 'Next 30 days' });
     await expect(soon.getByText('Renew passport')).toBeVisible();
+    await picture('Reminders by date', { docs: 'list', of: page.getByRole('main') });
     await app.axe();
   });
 
-  await test.step('done moves it to the next month, and undo takes that back', async () => {
+  await chapter('Done moves it to the next month, and Undo takes that back', async () => {
     const soon = page.getByRole('region', { name: 'Next 30 days' });
     const done = page.getByRole('button', { name: 'Mark as done: Test the smoke alarms' });
     await done.press('Enter');
@@ -74,7 +79,7 @@ test('a date brings a reminder, and others can be added, done and undone @mobile
     ).toBeVisible();
   });
 
-  await test.step('Home counts what needs attention, also after a reload', async () => {
+  await chapter('Home counts what needs attention, also after a reload', async () => {
     await app.goto('/?tab=reminders');
     await expect(page.getByRole('tab', { name: 'Reminders 1' })).toBeVisible();
     await page.reload();

@@ -50,14 +50,19 @@ test('a new person is offered folders for documents @mobile', async ({ app, page
   await expect(page.getByRole('region', { name: 'Folders for documents' })).toBeHidden();
 });
 
-test('a contact joins the family, gets folders and marries @mobile', async ({
+test('a contact joins the family, gets folders and marries @mobile @docs', async ({
   app,
   google,
   page,
+  picture,
 }) => {
   await expect(app.heading).toHaveText('Lola García');
   await act(page, 'Move to Family');
   await expect(page.getByText(/^Lola García is now a family member/)).toBeVisible();
+  await picture('Folders for a new family member', {
+    docs: 'folders',
+    of: page.getByRole('region', { name: 'Folders for documents' }),
+  });
   await page.getByRole('button', { name: 'Add folders' }).click();
   await expect(page.getByRole('button', { name: 'Add folders' })).toBeHidden();
   const names = () => [...google.files.values()].map(({ name }) => name);
@@ -68,10 +73,15 @@ test('a contact joins the family, gets folders and marries @mobile', async ({
   await dialog.getByRole('combobox', { name: 'Partner' }).fill('Sam');
   await page.keyboard.press('Enter');
   await dialog.getByRole('combobox', { name: /^Kind/ }).selectOption('Marriage');
+  await picture('A marriage between two family members', { docs: 'marriage', of: dialog });
   await dialog.getByRole('button', { name: 'Create record' }).click();
   await expect(app.heading).toHaveText('Lola García and Sam Rivers');
   const connections = page.getByRole('region', { name: 'Connections' });
   await expect(connections.getByRole('link')).toHaveText(['Lola García', 'Sam Rivers']);
+  await picture('The marriage connected to both partners', {
+    docs: 'connections',
+    of: connections,
+  });
   await app.axe();
 });
 

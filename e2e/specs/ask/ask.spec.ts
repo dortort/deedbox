@@ -107,8 +107,12 @@ test('Ask a question and follow its source @report @mobile', async ({
     await picture('Three ways to get answers', { docs: 'choose', of: card });
     await card.getByRole('link', { name: 'Choose in Settings' }).click();
     const settings = new AiSettings(page, app);
-    await settings.turnOn('Anthropic', 'key-of-sam');
+    await picture('The services in Settings', { docs: 'ai-services', of: settings.section });
+    await settings.turnOn('Anthropic', 'key-of-sam', (dialog) =>
+      picture('What Anthropic receives', { docs: 'ai-setup', of: dialog }),
+    );
     await expect(settings.section.getByText('Anthropic works.')).toBeVisible();
+    await picture('Anthropic is on', { docs: 'ai-on', of: settings.section });
     requests.length = 0;
   });
 

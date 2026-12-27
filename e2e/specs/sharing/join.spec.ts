@@ -11,14 +11,17 @@ const HOUSEHOLD = {
   ],
 };
 
-test('an invited person picks what was shared, and the owner what they add @mobile', async ({
+test('an invited person picks what was shared, and the owner what they add @mobile @docs', async ({
   advance,
   app,
+  chapter,
+  cut,
   google,
   load,
   me,
   page,
   person,
+  picture,
   seed,
 }) => {
   test.slow();
@@ -27,71 +30,107 @@ test('an invited person picks what was shared, and the owner what they add @mobi
   const now = await page.evaluate(() => Date.now());
   const what = { role: 'partial' as const, scope: [RECORD] };
   const path = await invite({ google, load, now }, ref, me.user, ann.user, what);
-
   const main = ann.page.getByRole('main');
-  await ann.app.open(path);
-  await expect(ann.app.heading).toHaveText('Join a household');
-  await expect(main).toContainText('Sign in as ann@example.com');
-  await ann.app.axe();
-  await ann.app.signIn();
 
-  const invitation = ann.page.getByRole('button', { name: 'Choose the invitation' });
-  await expect(invitation).toBeVisible();
-  await ann.app.axe();
-  expect(await pick(ann.page, invitation)).toEqual([`${ann.user.permissionId}.json`]);
-  await expect(ann.app.heading).toHaveText('Join Rivers household');
-  await expect(
-    ann.page.getByRole('heading', { name: 'Step 2: Give access to the documents' }),
-  ).toBeFocused();
-  await ann.app.axe();
+  await chapter(
+    'Open the link of the invitation',
+    async () => {
+      await ann.app.open(path);
+      await expect(ann.app.heading).toHaveText('Join a household');
+      await expect(main).toContainText('Sign in as ann@example.com');
+      await picture('Which address was invited', { docs: 'join', of: main });
+      await ann.app.axe();
+    },
+    ann.page,
+  );
 
-  // One is left out, and the tab is closed.
-  const documents = ann.page.getByRole('button', { name: 'Choose the documents' });
-  const offered = await pick(ann.page, documents, (name) => name !== 'Will.pdf');
-  expect(offered.toSorted()).toEqual(['Last will', 'Will.pdf', 'page.json']);
-  await expect(main.getByText('2 of 3 items')).toBeVisible();
-  await ann.page.reload();
-  await ann.app.google(ann.page.getByRole('button', { name: 'Reconnect' }));
-  await expect(main.getByText('2 of 3 items')).toBeVisible();
-  // The steps ask for it already.
-  await expect(ann.page.getByText(/needs? access/)).toHaveCount(0);
-  await ann.app.axe();
-  expect(await pick(ann.page, ann.page.getByRole('button', { name: 'Choose the rest' }))).toEqual([
-    'Will.pdf',
-  ]);
+  await chapter(
+    'Sign in with that address and choose the invitation',
+    async () => {
+      await ann.app.signIn();
+      const invitation = ann.page.getByRole('button', { name: 'Choose the invitation' });
+      await expect(invitation).toBeVisible();
+      await ann.app.axe();
+      expect(await cut(() => pick(ann.page, invitation))).toEqual([
+        `${ann.user.permissionId}.json`,
+      ]);
+      await expect(ann.app.heading).toHaveText('Join Rivers household');
+      await expect(
+        ann.page.getByRole('heading', { name: 'Step 2: Give access to the documents' }),
+      ).toBeFocused();
+      await picture('The second step', { docs: 'documents', of: main });
+      await ann.app.axe();
+    },
+    ann.page,
+  );
 
-  await expect(ann.app.heading).toHaveText('Rivers household');
-  await expect(ann.page.getByText(/needs? access/)).toHaveCount(0);
-  await ann.app.goto('/p/will');
-  await expect(ann.app.heading).toHaveText('Last will');
-  await expect(main.getByText('Will.pdf').first()).toBeVisible();
+  await chapter(
+    'Give access to the documents, stop halfway and come back',
+    async () => {
+      // One is left out, and the tab is closed.
+      const documents = ann.page.getByRole('button', { name: 'Choose the documents' });
+      const offered = await cut(() => pick(ann.page, documents, (name) => name !== 'Will.pdf'));
+      expect(offered.toSorted()).toEqual(['Last will', 'Will.pdf', 'page.json']);
+      await expect(main.getByText('2 of 3 items')).toBeVisible();
+      await ann.page.reload();
+      await ann.app.google(ann.page.getByRole('button', { name: 'Reconnect' }));
+      await expect(main.getByText('2 of 3 items')).toBeVisible();
+      // The steps ask for it already.
+      await expect(ann.page.getByText(/needs? access/)).toHaveCount(0);
+      await picture('Two of three items', { docs: 'halfway', of: main });
+      await ann.app.axe();
+    },
+    ann.page,
+  );
 
-  await app.open();
-  await app.signIn();
-  await expect(app.heading).toHaveText('Rivers household');
-  await expect(page.getByText(/needs? access/)).toHaveCount(0);
+  await chapter(
+    'Choose the rest, and the household opens',
+    async () => {
+      const rest = ann.page.getByRole('button', { name: 'Choose the rest' });
+      expect(await cut(() => pick(ann.page, rest))).toEqual(['Will.pdf']);
+      await expect(ann.app.heading).toHaveText('Rivers household');
+      await expect(ann.page.getByText(/needs? access/)).toHaveCount(0);
+      await ann.app.goto('/p/will');
+      await expect(ann.app.heading).toHaveText('Last will');
+      await expect(main.getByText('Will.pdf').first()).toBeVisible();
+    },
+    ann.page,
+  );
 
-  await main.getByRole('link', { name: 'Add files' }).first().click();
   const codicil = { name: 'Codicil.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') };
-  await ann.page.getByLabel('Choose files').setInputFiles(codicil);
-  await ann.app.goto('/p/will');
-  await expect(main.getByText('Codicil.pdf').first()).toBeVisible();
-  const manifest = () =>
-    [...google.files.values()].find(({ name }) => name === `${ann.user.permissionId}.json`);
-  const added = () => [...google.files.values()].find(({ name }) => name === codicil.name)?.id;
-  await expect
-    .poll(() => new TextDecoder().decode(manifest()?.content), { timeout: 15_000 })
-    .toContain(added());
+  await chapter(
+    'Ann adds a document',
+    async () => {
+      await app.open();
+      await app.signIn();
+      await expect(app.heading).toHaveText('Rivers household');
+      await expect(page.getByText(/needs? access/)).toHaveCount(0);
 
-  await advance(31_000);
-  await expect(page.getByText('1 item needs access.')).toBeVisible();
-  await app.axe();
-  expect(await pick(page, page.getByRole('button', { name: 'Give access' }))).toEqual([
-    'Codicil.pdf',
-  ]);
-  await expect(page.getByText('1 item needs access.')).toHaveCount(0);
-  await app.goto('/p/will');
-  await expect(page.getByRole('main').getByText('Codicil.pdf').first()).toBeVisible();
+      await main.getByRole('link', { name: 'Add files' }).first().click();
+      await ann.page.getByLabel('Choose files').setInputFiles(codicil);
+      await ann.app.goto('/p/will');
+      await expect(main.getByText('Codicil.pdf').first()).toBeVisible();
+      const manifest = () =>
+        [...google.files.values()].find(({ name }) => name === `${ann.user.permissionId}.json`);
+      const added = () => [...google.files.values()].find(({ name }) => name === codicil.name)?.id;
+      await expect
+        .poll(() => new TextDecoder().decode(manifest()?.content), { timeout: 15_000 })
+        .toContain(added());
+    },
+    ann.page,
+  );
+
+  await chapter('The owner gives Deedbox access to it', async () => {
+    await advance(31_000);
+    await expect(page.getByText('1 item needs access.')).toBeVisible();
+    await picture('An item needs access', { docs: 'needs-access' });
+    await app.axe();
+    const give = page.getByRole('button', { name: 'Give access' });
+    expect(await cut(() => pick(page, give))).toEqual(['Codicil.pdf']);
+    await expect(page.getByText('1 item needs access.')).toHaveCount(0);
+    await app.goto('/p/will');
+    await expect(page.getByRole('main').getByText('Codicil.pdf').first()).toBeVisible();
+  });
 });
 
 test('a full member joins with everything there is', async ({

@@ -3,16 +3,18 @@ import { expect, test } from '../../support/fixtures.ts';
 const MAILBOX = 'sam.post@gmail.com';
 const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.7\n${text}\n%%EOF`);
 
-test('Import from Gmail, with a rule and the email-in address @selfhosted', async ({
+test('Import from Gmail, with a rule and the email-in address @selfhosted @docs', async ({
   advance,
   allowErrors,
   app,
   google,
   me,
   page,
+  picture,
+  record,
   seed,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(record ? 180_000 : 90_000);
   // That is how the app learns that Google has closed the mailbox.
   allowErrors(/status of 401 .*https:\/\/gmail\.googleapis\.com\//);
   await seed(me, { name: 'Rivers household' });
@@ -49,6 +51,7 @@ test('Import from Gmail, with a rule and the email-in address @selfhosted', asyn
   await app.goto('/settings');
   const panel = page.getByRole('main').getByRole('region', { name: 'Import from Gmail' });
   await expect(panel).toContainText('It cannot send, change or delete anything.');
+  await picture('Import from Gmail in Settings', { docs: 'settings', of: panel });
   await app.axe();
 
   // Without the permission there is nothing to set up.
@@ -71,6 +74,7 @@ test('Import from Gmail, with a rule and the email-in address @selfhosted', asyn
   );
   await dialog.getByRole('radio', { name: /^One year/ }).check();
   await page.setViewportSize({ width: 1280, height: 720 });
+  await picture('The rules of a mailbox', { docs: 'rules', of: dialog });
   await app.axe();
   await dialog.getByRole('button', { name: 'Save and import' }).click();
 
@@ -81,6 +85,7 @@ test('Import from Gmail, with a rule and the email-in address @selfhosted', asyn
   await account.getByText('What it found').click();
   await expect(account.getByText('Already in your household')).toBeVisible();
   await expect(account.getByText('newsletter')).toBeHidden();
+  await picture('What the import found', { docs: 'found', of: account });
   await app.axe();
 
   // A scanner that is on no list.
@@ -102,6 +107,7 @@ test('Import from Gmail, with a rule and the email-in address @selfhosted', asyn
   await app.goto('/');
   const card = page.getByRole('main').getByRole('region', { name: 'Import from Gmail' });
   await expect(card).toBeVisible();
+  await picture('Home offers the next import', { docs: 'home', of: card });
   expect(inbox()).toHaveLength(2);
   await app.google(card.getByRole('button', { name: `Import from ${MAILBOX}` }), { as: MAILBOX });
   await expect(page.getByText(`Import from ${MAILBOX}: 1 document was added.`)).toBeVisible();

@@ -31,12 +31,13 @@ const isScan = (name: string) => name.includes('Scan ');
 const named = (google: FakeGoogle, name: string) =>
   [...google.files.values()].filter((file) => file.name === name);
 
-test('PDFs from Google Drive are copied once, and the originals stay @mobile', async ({
+test('PDFs from Google Drive are copied once, and the originals stay @mobile @docs', async ({
   app,
   google,
   load,
   me,
   page,
+  picture,
   seed,
 }) => {
   await seed(me, HOUSEHOLD);
@@ -48,13 +49,19 @@ test('PDFs from Google Drive are copied once, and the originals stay @mobile', a
   await expect(app.heading).toHaveText('Add files');
   const main = page.getByRole('main');
   const open = main.getByRole('button', { name: 'Choose files in Google Drive' });
+  const result = main
+    .getByRole('region')
+    .filter({ hasText: /Google Drive\.|your household\./ })
+    .last();
 
   const offered = await pick(page, open, isScan);
   expect(offered.join()).not.toContain('Shopping');
   await expect(main).toContainText('2 files copied from Google Drive.');
+  await picture('Two scans copied from Google Drive', { docs: 'copied', of: result });
   await app.axe();
   await pick(page, open, isScan);
   await expect(main).toContainText('2 files are already in your household.');
+  await picture('The same scans picked again', { docs: 'again', of: result });
   await app.axe();
   for (const [i, name] of names.entries()) {
     const files = named(google, name);

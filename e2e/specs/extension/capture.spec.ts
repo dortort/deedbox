@@ -15,65 +15,111 @@ const captured = (google: FakeGoogle) =>
 const same = (content: Uint8Array | undefined, expected: Uint8Array) =>
   content !== undefined && Buffer.from(content).equals(expected);
 
-test('a screenshot and the attachments of an email reach the Inbox @extension', async ({
+test('a screenshot and the attachments of an email reach the Inbox @extension @docs', async ({
   app,
+  chapter,
   context,
+  film,
   google,
   mail: _mail,
   me,
+  picture,
   popup,
+  record: filming,
   seed,
+  stopFilming,
 }) => {
   // A long way through several tabs.
-  test.setTimeout(90_000);
+  test.setTimeout(filming ? 240_000 : 90_000);
   await seed(me, household);
-  await app.open('/extension');
-  await app.signIn();
-  await expect(me.page.getByRole('main')).toContainText('Nothing is waiting');
-  await app.axe();
-
   const email = await context.newPage();
-  await email.goto(EMAIL);
-  const extension = await popup(email);
+  let extension = me.page;
+  let tab = me.page;
+
+  await chapter('Deedbox in a tab waits for what the extension collects', async () => {
+    await app.open('/extension');
+    await app.signIn();
+    await expect(me.page.getByRole('main')).toContainText('Nothing is waiting');
+    await app.axe();
+    await email.goto(EMAIL);
+    extension = await popup(email);
+    await film(extension, 'popup');
+    // The film of a popup gets its first frame when the popup next paints.
+    if (filming) await extension.getByRole('button', { name: 'Screenshot this tab' }).hover();
+  });
   const said = extension.getByRole('status');
   const waiting = extension.getByRole('listitem');
 
-  await test.step('capture the page and its attachments', async () => {
-    await extension.getByRole('button', { name: 'Screenshot this tab' }).click();
-    await expect(said).toContainText('1 item added');
-    await extension.getByRole('button', { name: 'Attachments from this email' }).click();
-    await expect(said).toContainText('2 items added');
-    await expect(waiting).toHaveCount(3);
-    await expect(waiting.nth(1)).toContainText('Boiler service: 2027.pdf');
-    await expectAccessible(extension);
-  });
+  await chapter(
+    'Take a screenshot of the tab, and the attachments of the email',
+    async () => {
+      await extension.getByRole('button', { name: 'Screenshot this tab' }).click();
+      await expect(said).toContainText('1 item added');
+      await extension.getByRole('button', { name: 'Attachments from this email' }).click();
+      await expect(said).toContainText('2 items added');
+      await expect(waiting).toHaveCount(3);
+      await expect(waiting.nth(1)).toContainText('Boiler service: 2027.pdf');
+      await picture('Three items wait in the extension', {
+        docs: 'popup',
+        of: extension.locator('body > *').first(),
+      });
+      // It would make the film flicker between the themes, and the usual run checks it.
+      if (!filming) await expectAccessible(extension);
+    },
+    extension,
+  );
 
-  await test.step('nothing is taken twice, and what is not wanted can go', async () => {
-    await extension.getByRole('button', { name: 'Attachments from this email' }).click();
-    await expect(said).toContainText('in the list already');
-    await extension.getByRole('button', { name: 'Screenshot this tab' }).click();
-    await expect(waiting).toHaveCount(4);
-    await waiting.last().getByRole('button').click();
-    await expect(waiting).toHaveCount(3);
-    await expect(extension.getByRole('heading', { name: 'Waiting for Deedbox' })).toBeFocused();
-  });
+  await chapter(
+    'Nothing is taken twice, and what is not wanted can go',
+    async () => {
+      await extension.getByRole('button', { name: 'Attachments from this email' }).click();
+      await expect(said).toContainText('in the list already');
+      await extension.getByRole('button', { name: 'Screenshot this tab' }).click();
+      await expect(waiting).toHaveCount(4);
+      await waiting.last().getByRole('button').click();
+      await expect(waiting).toHaveCount(3);
+      await expect(extension.getByRole('heading', { name: 'Waiting for Deedbox' })).toBeFocused();
+    },
+    extension,
+  );
 
-  await test.step('send them', async () => {
-    const opening = context.waitForEvent('page');
-    await extension.getByRole('button', { name: 'Send 3 items to Deedbox' }).click();
-    const tab = await opening;
-    const deedbox = new AppPage(tab, me.user, '');
-    const main = tab.getByRole('main');
-    await expect(main).toContainText('Until then everything stays in the extension');
-    await deedbox.signIn();
-    await expect(main).toContainText('3 of 3 added', { timeout: 20_000 });
-    await deedbox.axe();
-    await main.getByRole('link', { name: 'Go to the Inbox' }).click();
-    await expect(deedbox.heading).toHaveText('Inbox');
-    for (const name of [/^Boiler service 2027/, /^New valve/, /^Your boiler service/]) {
-      await expect(main.getByRole('link', { name }).first()).toBeVisible();
-    }
-  });
+  await chapter(
+    'Send them to Deedbox',
+    async () => {
+      const opening = context.waitForEvent('page');
+      await stopFilming(extension);
+      await extension.getByRole('button', { name: 'Send 3 items to Deedbox' }).click();
+      tab = await opening;
+      await film(tab, 'tab');
+    },
+    extension,
+  );
+
+  const deedbox = new AppPage(tab, me.user, '', Boolean(filming));
+  const main = tab.getByRole('main');
+  await chapter(
+    'Sign in, and Deedbox adds them to Google Drive',
+    async () => {
+      await expect(main).toContainText('Until then everything stays in the extension');
+      await deedbox.signIn();
+      await expect(main).toContainText('3 of 3 added', { timeout: 20_000 });
+      await picture('The items added to the household', { docs: 'added', of: main });
+      await deedbox.axe();
+    },
+    tab,
+  );
+  await chapter(
+    'They wait in the Inbox to be filed',
+    async () => {
+      await main.getByRole('link', { name: 'Go to the Inbox' }).click();
+      await expect(deedbox.heading).toHaveText('Inbox');
+      for (const name of [/^Boiler service 2027/, /^New valve/, /^Your boiler service/]) {
+        await expect(main.getByRole('link', { name }).first()).toBeVisible();
+      }
+      await picture('What the extension sent, in the Inbox', { docs: 'inbox', of: main });
+    },
+    tab,
+  );
 
   const [record, valve, shot, ...others] = captured(google);
   expect(others).toEqual([]);

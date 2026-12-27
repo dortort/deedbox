@@ -22,16 +22,18 @@ const HOUSE = {
 const docOf = (content: Uint8Array | null | undefined) =>
   JSON.parse(Buffer.from(content ?? []).toString()) as PageDoc;
 
-test('tells what came of a document, and of a change made in Drive @mobile', async ({
+test('tells what came of a document, and of a change made in Drive @mobile @docs', async ({
   advance,
   allowErrors,
   app,
   google,
   me,
   page,
+  picture,
+  record: filming,
   seed,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(filming ? 240_000 : 120_000);
   allowErrors(REFUSED);
   await seed(me, HOUSE);
   await app.open('/add');
@@ -69,6 +71,10 @@ test('tells what came of a document, and of a change made in Drive @mobile', asy
   await expect(upload).toContainText('Renewal date');
   await expect(upload).toContainText('Policy renewal, 11 Mar 2028');
   await expect(upload.getByRole('link', { name: '“Sam Rivers”' })).toBeVisible();
+  await picture('What came of a document', {
+    docs: 'what-came',
+    of: page.getByRole('tabpanel', { name: 'Activity' }),
+  });
   await app.axe();
   await upload.getByRole('link', { name: '“Car insurance”' }).click();
   await expect(app.heading).toHaveText('Car insurance');
@@ -82,6 +88,7 @@ test('tells what came of a document, and of a change made in Drive @mobile', asy
   await expect(outside).toContainText('You changed “Home insurance” in Google Drive', {
     timeout: 20_000,
   });
+  await picture('A change made in Google Drive', { docs: 'drive-change', of: panel });
   await outside.getByRole('button', { name: 'See what changed' }).click();
   const history = page.getByRole('dialog', { name: 'History of “Home insurance”' });
   await history.getByRole('listitem').first().getByRole('button').click();

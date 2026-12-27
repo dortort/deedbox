@@ -19,7 +19,14 @@ const spec = {
   ],
 };
 
-test('writes a letter and saves it as a PDF @mobile', async ({ app, google, me, page, seed }) => {
+test('writes a letter and saves it as a PDF @mobile @docs', async ({
+  app,
+  google,
+  me,
+  page,
+  picture,
+  seed,
+}) => {
   await seed(me, spec);
   await app.open('/p/lola');
   await app.signIn();
@@ -34,12 +41,14 @@ test('writes a letter and saves it as a PDF @mobile', async ({ app, google, me, 
   await text.pressSequentially('With love');
   await expect(text).toHaveValue('# Dear Lola\n\nToday is your day.\n\n**With love**');
   await page.getByLabel('Meant for').fill('Lola Rivers');
+  await picture('Writing a letter', { docs: 'write', of: page.getByRole('main') });
   await app.axe();
 
   await page.getByRole('tab', { name: 'Preview' }).click();
   await expect(page.getByRole('heading', { name: 'Dear Lola' })).toBeVisible();
   await expect(page.locator('strong')).toHaveText('With love');
   await expect(page.getByRole('main').getByText('Saved', { exact: true })).toBeVisible();
+  await picture('The preview of the letter', { docs: 'preview', of: page.getByRole('main') });
   await app.axe();
 
   await page.getByRole('button', { name: 'Save as PDF' }).click();
