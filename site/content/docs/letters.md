@@ -15,7 +15,11 @@ Every record under **Family Resources** can hold a letter: words for a child on 
 
 The buttons above the text make it bold or italic, or turn lines into headings and lists. They add marks such as `**bold**`. Choose **Preview** to see the finished letter.
 
+![A letter being written, with the buttons for bold, italic, headings and lists above the text and Meant for below it](/media/letters/write-light.webp)
+
 **Meant for** is a note in the record. Deedbox never sends a letter to anybody.
+
+![The preview of the letter, with its heading and the bold line](/media/letters/preview-light.webp)
 
 The text is the file `Letter.md` in the folder of the record in Google Drive. Any text editor can open it.
 

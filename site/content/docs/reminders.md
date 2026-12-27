@@ -7,6 +7,10 @@ summary: See what is due next, let dates in your records remind you, and add rem
 
 **Reminders** shows what is due in your household, sorted by date: overdue, in the next 7 days, in the next 30 days, and later. You find it in the menu and as a tab on Home. Each record also lists its own reminders.
 
+```video /media/reminders/a-date-brings-a-reminder-and-others-can-be-added-done-and-undone.mp4
+A passport date that brings a reminder and moves it, a monthly reminder for the house, and marking it done.
+```
+
 The number beside **Reminders** counts what needs attention now. A reminder counts from its day on, or from a week before, until it is done.
 
 Everyone who can see a record sees its reminders. When one person marks a reminder as done, it is done for all.
@@ -20,6 +24,8 @@ When a record has a date such as **Passport expires** or **Renewal date**, Deedb
 - You can change its title, its notes, when it reminds and how often it repeats. Deedbox keeps your changes. Only the date always follows the record.
 - If you do not need it, open its menu and select **Mute**.
 
+![The Reminders of a record with the automatic reminder Renew passport, in 4 days](/media/reminders/automatic-light.webp)
+
 Deedbox adds and moves these reminders while it is open on the device of somebody who can edit the record.
 
 ## Add your own
@@ -29,9 +35,13 @@ Deedbox adds and moves these reminders while it is open on the device of somebod
 3. Enter the date, and choose whether it repeats every day, week, month or year.
 4. Under **Remind**, choose **On the day**, **A week before**, or both.
 
+![The dialog New reminder for testing the smoke alarms at 12 Mill Lane, every month](/media/reminders/new-light.webp)
+
 You can also start from a record: select **Add reminder** under **Reminders** there.
 
 A reminder for the 31st that repeats every month comes on the last day of shorter months, and on the 31st again after that. One for 29 February comes on 28 February in other years.
+
+![Reminders by date: an overdue one for 12 Mill Lane, and Renew passport in the next 30 days](/media/reminders/list-light.webp)
 
 ## Done, muted or removed
 
