@@ -48,6 +48,12 @@ export interface Fixtures {
   /** `page` is the screen the chapter happens on, if not Sam's. */
   chapter: (title: string, body: () => Promise<void>, page?: Page) => Promise<void>;
   picture: (name: string, o?: Picture) => Promise<void>;
+  /** Films a page that the fixtures did not open, such as the popup of the extension. */
+  film: (page: Page, name: string) => Promise<void>;
+  /** Ends the film of a page before it closes, as the popup of the extension does. */
+  stopFilming: (page: Page) => Promise<void>;
+  /** What `body` does is left out of the video of the guide. */
+  cut: <T>(body: () => Promise<T>) => Promise<T>;
   allowErrors: (...patterns: RegExp[]) => void;
 }
 
@@ -275,6 +281,17 @@ export const test = base.extend<Fixtures & Internal & { site: Site }, Options & 
     await use((title, body, page = me.page) =>
       base.step(title, () => (recorder ? recorder.chapter(title, page, body) : body())),
     );
+  },
+  film: async ({ recorder }, use) => {
+    await use(async (page, name) => recorder?.film(page, name));
+  },
+  stopFilming: async ({ recorder }, use) => {
+    await use(async (page) => {
+      if (recorder instanceof DocsRecorder) await recorder.stop(page);
+    });
+  },
+  cut: async ({ recorder }, use) => {
+    await use((body) => (recorder instanceof DocsRecorder ? recorder.cut(body) : body()));
   },
   picture: async ({ me, recorder }, use) => {
     await use(async (name, { page = me.page, docs, of } = {}) =>

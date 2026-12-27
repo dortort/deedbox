@@ -64,7 +64,7 @@ export const test = base.extend<ExtensionFixtures>({
     await use(mail);
   },
 
-  person: async ({ fake, google, site, time, errors, isAllowed }, use, info) => {
+  person: async ({ fake, google, site, time, errors, isAllowed, recorder }, use, info) => {
     if (!existsSync(unpacked)) throw new Error('Run pnpm build first.');
     const folder = isAllowed ? allowed(info.outputPath('extension')) : unpacked;
     const contexts: BrowserContext[] = [];
@@ -76,6 +76,10 @@ export const test = base.extend<ExtensionFixtures>({
           executablePath: process.env['DEEDBOX_CHROMIUM'],
         }),
         viewport: VIEWPORT,
+        ...(info.project.use.colorScheme && { colorScheme: info.project.use.colorScheme }),
+        ...(info.project.use.deviceScaleFactor && {
+          deviceScaleFactor: info.project.use.deviceScaleFactor,
+        }),
         locale: 'en-GB',
         timezoneId: 'Europe/London',
         proxy: { server: fake.proxy, bypass: 'localhost,127.0.0.1' },
@@ -100,8 +104,10 @@ export const test = base.extend<ExtensionFixtures>({
       });
       context.on('weberror', (error) => errors.seen.push(String(error.error().stack)));
       const page = context.pages()[0] ?? (await context.newPage());
-      return { user, context, page, app: new AppPage(page, user, site.origin) };
+      await recorder?.film(page, email.slice(0, email.indexOf('@')));
+      return { user, context, page, app: new AppPage(page, user, site.origin, recorder !== null) };
     });
+    await recorder?.finish();
     await Promise.all(contexts.map((context) => context.close()));
   },
 
