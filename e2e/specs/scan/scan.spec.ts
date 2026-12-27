@@ -24,6 +24,7 @@ test('Scan a paper document with the camera @report @mobile', async ({
   await app.open('/add');
   await app.signIn();
   await expect(app.heading).toHaveText('Add files');
+  await picture('The screen for adding files', { docs: 'add', of: page.getByRole('main') });
   const pictures = page.locator('[data-page] img');
 
   await chapter('Start a scan from the screen for adding files', async () => {
@@ -50,7 +51,10 @@ test('Scan a paper document with the camera @report @mobile', async ({
     await page.mouse.down();
     await page.mouse.move(x + 24, y + 20, { steps: 12 });
     await expect(corner).not.toHaveAttribute('aria-valuetext', before ?? '');
-    await picture('A closer look at the corner while it moves');
+    await picture('A closer look at the corner while it moves', {
+      docs: 'corner',
+      of: page.getByRole('dialog'),
+    });
     await page.mouse.move(x + 1, y + 1, { steps: 12 });
     await page.mouse.up();
     await app.axe();
@@ -68,6 +72,10 @@ test('Scan a paper document with the camera @report @mobile', async ({
   await chapter('Name the document and make it black and white', async () => {
     await page.getByLabel('Name', { exact: true }).fill('Tenancy agreement');
     await page.getByRole('radio', { name: /^Black and white/ }).check();
+    await picture('Two pages, named and in black and white', {
+      docs: 'pages',
+      of: page.getByRole('main'),
+    });
   });
 
   await chapter('Save it to the Inbox, where Deedbox reads it', async () => {

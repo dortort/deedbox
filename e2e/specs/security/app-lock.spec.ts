@@ -65,6 +65,10 @@ test('Lock the app on a shared device @report', async ({
     await app.axe();
     await section(page).getByRole('button', { name: 'Turn on App lock' }).click();
     await expect(page.getByRole('dialog', { name: 'Turn on App lock' })).toBeVisible();
+    await picture('Turn on App lock', {
+      docs: 'turn-on',
+      of: page.getByRole('dialog', { name: 'Turn on App lock' }),
+    });
     await app.axe();
   });
 
@@ -79,6 +83,7 @@ test('Lock the app on a shared device @report', async ({
     const minutes = section(page).getByLabel('Lock when I have not used Deedbox for');
     await minutes.selectOption({ label: '15 minutes' });
     await section(page).getByLabel('Also lock a minute after I leave Deedbox').check();
+    await picture('App lock is on', { docs: 'settings', of: section(page) });
   });
 
   await chapter('Lock it before you hand the device to somebody else', async () => {
@@ -89,6 +94,7 @@ test('Lock the app on a shared device @report', async ({
     await expect(unlock(page)).toBeVisible();
     const text = (await visibleText(page)).join('\n');
     expect(text).not.toMatch(PRIVATE);
+    await picture('Locked', { docs: 'locked', of: page.getByRole('main') });
     await app.axe();
   });
 
@@ -113,7 +119,10 @@ test('Lock the app on a shared device @report', async ({
     await page.getByRole('button', { name: 'I cannot unlock it' }).click();
     await expect(page.getByRole('dialog', { name: 'Start again on this device?' })).toBeVisible();
     await app.axe();
-    await picture('What starting again deletes');
+    await picture('What starting again deletes', {
+      docs: 'start-again',
+      of: page.getByRole('dialog', { name: 'Start again on this device?' }),
+    });
     await page.getByRole('button', { name: 'Delete and sign in' }).click();
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
     await app.signIn();

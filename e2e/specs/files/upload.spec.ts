@@ -37,7 +37,7 @@ test('Add files and preview them @report @mobile', async ({
   await chapter('Drop a folder of papers anywhere on the page', async () => {
     const dragged = await drag(page, [papers]);
     await expect(page.getByText('Drop to add to the Inbox')).toBeVisible();
-    await picture('Where the papers will go');
+    await picture('Where the papers will go', { docs: 'drop' });
     await dragged.drop();
     await expect(page.getByText('Drop to add to the Inbox')).toBeHidden();
     await expect(dialog).toContainText('The same file is already in Sam Rivers.');
@@ -45,6 +45,7 @@ test('Add files and preview them @report @mobile', async ({
 
   await chapter('Leave out what the household has already', async () => {
     await expect(dialog).toContainText('Passport copy.pdf');
+    await picture('The same file is there already', { docs: 'duplicate', of: dialog });
     await dialog.getByRole('button', { name: 'Skip' }).click();
     await expect(dialog).toBeHidden();
   });
@@ -69,7 +70,7 @@ test('Add files and preview them @report @mobile', async ({
     await dialog.getByRole('combobox', { name: 'Record' }).fill('home');
     await dialog.getByRole('option', { name: 'Home insurance' }).click();
     await dialog.getByRole('combobox', { name: 'Folder' }).selectOption('Policy Document');
-    await picture('A record and a folder in it');
+    await picture('A record and a folder in it', { docs: 'move', of: dialog });
     await dialog.getByRole('button', { name: 'Move', exact: true }).click();
     await expect(
       page.getByText('Moved 1 file to Home insurance, in Policy Document'),
@@ -88,7 +89,10 @@ test('Add files and preview them @report @mobile', async ({
     await link('Home insurance schedule.pdf').click();
     await expect(app.heading).toHaveText('Home insurance schedule.pdf');
     await expect(page.getByText('Policy number: HX-20481')).toBeAttached();
-    await picture('The first page, and what is known about the file');
+    await picture('The first page, and what is known about the file', {
+      docs: 'preview',
+      of: page.getByRole('main'),
+    });
     await page.getByRole('button', { name: 'Next page' }).click();
     await expect(page.getByText('Excess for each claim: 250 GBP')).toBeAttached();
     await expect(page.getByRole('combobox', { name: 'Page' })).toHaveValue('2');

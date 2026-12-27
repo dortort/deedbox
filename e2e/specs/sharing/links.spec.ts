@@ -64,8 +64,10 @@ test('Send and revoke a passphrase link @report @mobile', async ({
     await page.getByRole('radio', { name: /Anyone with the link/ }).check();
     await page.getByLabel('How long').selectOption('1 day');
     await page.getByRole('checkbox', { name: 'Lock with a passphrase' }).check();
+    await picture('Who, how long and a passphrase', { docs: 'make', of: page.getByRole('dialog') });
     await page.getByRole('button', { name: 'Make link' }).click();
     await expect(ready).toBeVisible({ timeout: 30_000 });
+    await picture('The link and its passphrase', { docs: 'ready', of: ready });
     await app.axe();
   });
   const url = (await ready.getByText(/^https:\/\/drive/).textContent()) ?? '';
@@ -86,29 +88,40 @@ test('Send and revoke a passphrase link @report @mobile', async ({
   // The solicitor has no Google Account.
   const lena = await person('lena@example.com');
   const locked = info.outputPath('locked.dbx');
-  await chapter('The solicitor downloads the locked file without an account', async () => {
-    await lena.page.goto(url);
-    const downloading = lena.page.waitForEvent('download');
-    await picture('What the solicitor sees in Google Drive', lena.page);
-    await lena.page.getByRole('link', { name: 'Download' }).click();
-    const download = await downloading;
-    expect(download.suggestedFilename()).toMatch(/^Deedbox share [\w-]+\.dbx$/);
-    await download.saveAs(locked);
-    expect((await readFile(locked)).includes('Will 2026')).toBe(false);
-  });
+  await chapter(
+    'The solicitor downloads the locked file without an account',
+    async () => {
+      await lena.page.goto(url);
+      const downloading = lena.page.waitForEvent('download');
+      await picture('What the solicitor sees in Google Drive', { page: lena.page });
+      await lena.page.getByRole('link', { name: 'Download' }).click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toMatch(/^Deedbox share [\w-]+\.dbx$/);
+      await download.saveAs(locked);
+      expect((await readFile(locked)).includes('Will 2026')).toBe(false);
+    },
+    lena.page,
+  );
 
-  await chapter('The solicitor unlocks it with the passphrase', async () => {
-    await lena.page.goto(new URL('/unlock/', page.url()).href);
-    await lena.page.getByLabel('Locked file').setInputFiles(locked);
-    await lena.page.getByLabel('Passphrase').fill(passphrase.toLowerCase().replaceAll('-', ' '));
-    const downloading = lena.page.waitForEvent('download');
-    await lena.page.getByRole('button', { name: 'Unlock and save' }).click();
-    const download = await downloading;
-    expect(download.suggestedFilename()).toBe('Will 2026.pdf');
-    expect(await readFile(await download.path(), 'utf8')).toBe('I leave my house to Pat.');
-    await expect(lena.page.getByText('“Will 2026.pdf” is unlocked.')).toBeVisible();
-    await picture('What the solicitor sees after unlocking', lena.page);
-  });
+  await chapter(
+    'The solicitor unlocks it with the passphrase',
+    async () => {
+      await lena.page.goto(new URL('/unlock/', page.url()).href);
+      await lena.page.getByLabel('Locked file').setInputFiles(locked);
+      await lena.page.getByLabel('Passphrase').fill(passphrase.toLowerCase().replaceAll('-', ' '));
+      const downloading = lena.page.waitForEvent('download');
+      await lena.page.getByRole('button', { name: 'Unlock and save' }).click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe('Will 2026.pdf');
+      expect(await readFile(await download.path(), 'utf8')).toBe('I leave my house to Pat.');
+      await expect(lena.page.getByText('“Will 2026.pdf” is unlocked.')).toBeVisible();
+      await picture('What the solicitor sees after unlocking', {
+        docs: 'unlock',
+        of: lena.page.getByRole('main'),
+      });
+    },
+    lena.page,
+  );
 
   await chapter('See the link in Share links', async () => {
     await app.goto('/links');
@@ -121,6 +134,7 @@ test('Send and revoke a passphrase link @report @mobile', async ({
   await chapter('A day later the link is overdue', async () => {
     await advance(25 * HOUR);
     await expect(main.getByText('Overdue', { exact: true })).toBeVisible({ timeout: 40_000 });
+    await picture('An overdue link', { docs: 'overdue', of: main.getByRole('listitem') });
     await app.axe();
   });
 
@@ -136,12 +150,16 @@ test('Send and revoke a passphrase link @report @mobile', async ({
     await app.axe();
   });
 
-  await chapter('The link is dead', async () => {
-    allowErrors(/status of 404 .*https:\/\/drive\.google\.com\//);
-    const answer = await lena.page.goto(url);
-    expect(answer?.status()).toBe(404);
-    await picture('What the solicitor sees now', lena.page);
-  });
+  await chapter(
+    'The link is dead',
+    async () => {
+      allowErrors(/status of 404 .*https:\/\/drive\.google\.com\//);
+      const answer = await lena.page.goto(url);
+      expect(answer?.status()).toBe(404);
+      await picture('What the solicitor sees now', { page: lena.page });
+    },
+    lena.page,
+  );
 });
 
 test('a link for one person, made with the keyboard, ends by itself', async ({

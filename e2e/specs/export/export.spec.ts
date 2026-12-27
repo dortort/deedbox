@@ -90,6 +90,7 @@ test('Export everything @report @mobile', async ({
     await app.goto('/settings');
     await section.scrollIntoViewIfNeeded();
     await expect(section).toContainText('7 documents');
+    await picture('The export in the settings', { docs: 'settings', of: section });
     await app.axe();
   });
 
@@ -98,7 +99,7 @@ test('Export everything @report @mobile', async ({
     google.delay((r) => r.url.includes('alt=media'), 600);
     await start.click();
     await expect(section.getByText(/^Documents: \d of 7/)).toBeVisible({ timeout: 60_000 });
-    await picture('The documents on their way');
+    await picture('The documents on their way', { docs: 'progress', of: section });
     await expect(section).toContainText('The export is done.', { timeout: 60_000 });
     await app.axe();
   });
@@ -109,6 +110,7 @@ test('Export everything @report @mobile', async ({
   await chapter('See it in the activity of the household', async () => {
     await app.goto('/activity');
     await expect(page.getByText('downloaded a copy of the household')).toBeVisible();
+    await picture('The export in the activity', { docs: 'activity', of: page.getByRole('main') });
   });
 
   const more = ['Contacts.vcf', 'Family summary.pdf', 'Records.json'];

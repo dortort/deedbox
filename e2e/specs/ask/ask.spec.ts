@@ -104,7 +104,7 @@ test('Ask a question and follow its source @report @mobile', async ({
     const card = page.getByRole('region', { name: 'Choose what answers your questions' });
     await expect(card.getByRole('listitem')).toHaveCount(3);
     await app.axe();
-    await picture('Three ways to get answers');
+    await picture('Three ways to get answers', { docs: 'choose', of: card });
     await card.getByRole('link', { name: 'Choose in Settings' }).click();
     const settings = new AiSettings(page, app);
     await settings.turnOn('Anthropic', 'key-of-sam');
@@ -119,6 +119,7 @@ test('Ask a question and follow its source @report @mobile', async ({
     await ask('When does Rosa’s passport expire?');
     await expect(app.heading).toHaveText('When does Rosa’s passport expire?');
     await expect(main.getByText('14 May 2027')).toBeVisible(ANSWER);
+    await picture('An answer with its sources', { docs: 'answer' });
     await app.axe();
     const sent = JSON.stringify(requests);
     expect(sent).toContain('Date of expiry 14 May 2027');
@@ -150,7 +151,7 @@ test('Ask a question and follow its source @report @mobile', async ({
     const link = main.getByRole('link', { name: 'Open the record' });
     await expect(link).toBeVisible();
     await app.axe();
-    await picture('Saved checklist');
+    await picture('Saved checklist', { docs: 'checklist' });
     await link.click();
     await expect(app.heading).toHaveText(TITLE);
     await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue(

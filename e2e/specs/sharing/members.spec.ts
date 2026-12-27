@@ -86,7 +86,7 @@ test('Invite family and an accountant @report @mobile', async ({
     await dialog.getByRole('combobox', { name: 'Their record' }).fill('Pat');
     await page.keyboard.press('Enter');
     await app.axe();
-    await picture('invite-partner');
+    await picture('invite-partner', { docs: 'invite-full', of: dialog });
     await dialog.getByRole('button', { name: 'Send invitation' }).click();
     await expect(dialog.getByRole('heading', { name: 'Invitation sent' })).toBeVisible();
     await app.axe();
@@ -95,35 +95,39 @@ test('Invite family and an accountant @report @mobile', async ({
     await expect(row(pat.user.email).getByRole('link')).toHaveText('Record: Pat Rivers');
   });
 
-  await chapter('The partner joins and adds a document', async () => {
-    await pat.app.open(linkFor(google, pat.user.email));
-    await pat.app.signIn();
-    await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the invitation' }));
-    await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the documents' }));
-    await expect(pat.app.heading).toHaveText('Rivers household');
-    await pat.app.goto('/p/will');
-    const main = pat.page.getByRole('main');
-    await main.getByRole('link', { name: 'Add files' }).first().click();
-    const codicil = {
-      name: 'Codicil.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF'),
-    };
-    await pat.page.getByLabel('Choose files').setInputFiles(codicil);
-    // The list of what is shared tells the others of it.
-    const list = () =>
-      [...google.files.values()].find(({ name }) => name === `${pat.user.permissionId}.json`);
-    const added = () => idOf(google, 'Codicil.pdf');
-    await expect.poll(added).not.toBe('');
-    await expect
-      .poll(() => new TextDecoder().decode(list()?.content), { timeout: 15_000 })
-      .toContain(added());
-    await picture('partner', pat.page);
-    await advance(31_000);
-    await expect(page.getByText('1 item needs access.')).toBeVisible();
-    await pick(page, page.getByRole('button', { name: 'Give access' }));
-    await expect(row(pat.user.email)).toContainText('Has access since');
-  });
+  await chapter(
+    'The partner joins and adds a document',
+    async () => {
+      await pat.app.open(linkFor(google, pat.user.email));
+      await pat.app.signIn();
+      await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the invitation' }));
+      await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the documents' }));
+      await expect(pat.app.heading).toHaveText('Rivers household');
+      await pat.app.goto('/p/will');
+      const main = pat.page.getByRole('main');
+      await main.getByRole('link', { name: 'Add files' }).first().click();
+      const codicil = {
+        name: 'Codicil.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF'),
+      };
+      await pat.page.getByLabel('Choose files').setInputFiles(codicil);
+      // The list of what is shared tells the others of it.
+      const list = () =>
+        [...google.files.values()].find(({ name }) => name === `${pat.user.permissionId}.json`);
+      const added = () => idOf(google, 'Codicil.pdf');
+      await expect.poll(added).not.toBe('');
+      await expect
+        .poll(() => new TextDecoder().decode(list()?.content), { timeout: 15_000 })
+        .toContain(added());
+      await picture('partner', { page: pat.page });
+      await advance(31_000);
+      await expect(page.getByText('1 item needs access.')).toBeVisible();
+      await pick(page, page.getByRole('button', { name: 'Give access' }));
+      await expect(row(pat.user.email)).toContainText('Has access since');
+    },
+    pat.page,
+  );
 
   await chapter('Invite an accountant to Taxes only', async () => {
     await members.getByRole('button', { name: 'Invite' }).click();
@@ -134,32 +138,38 @@ test('Invite family and an accountant @report @mobile', async ({
     await expect(dialog.getByRole('list', { name: 'Shared parts' })).toContainText('Taxes');
     await dialog.getByLabel('End date').fill('2027-04-30');
     await app.axe();
-    await picture('invite-accountant');
+    await picture('invite-accountant', { docs: 'invite-partial', of: dialog });
     await dialog.getByRole('button', { name: 'Send invitation' }).click();
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(row(cpa.user.email)).toContainText('Taxes (can view)');
     await expect(row(cpa.user.email)).toContainText('Ends after 30 Apr 2027');
   });
 
-  await chapter('The accountant sees the taxes and nothing else', async () => {
-    await cpa.app.open(linkFor(google, cpa.user.email));
-    await cpa.app.signIn();
-    await pick(cpa.page, cpa.page.getByRole('button', { name: 'Choose the invitation' }));
-    const offered = await pick(
-      cpa.page,
-      cpa.page.getByRole('button', { name: 'Choose the documents' }),
-    );
-    expect(offered).toContain('Wage statement.pdf');
-    expect(offered).not.toContain('Will.pdf');
-    await expect(cpa.app.heading).toHaveText('Rivers household');
-    await cpa.app.goto('/p/tax');
-    await expect(cpa.app.heading).toHaveText('Taxes 2026');
-    await expect(cpa.page.getByRole('main').getByText('Wage statement.pdf').first()).toBeVisible();
-    await cpa.app.goto('/people');
-    await expect(cpa.page.getByRole('main')).toContainText('Not shared with you');
-    await picture('accountant', cpa.page);
-    expect(await reaches(google, cpa.user, 'Will.pdf')).toBe(false);
-  });
+  await chapter(
+    'The accountant sees the taxes and nothing else',
+    async () => {
+      await cpa.app.open(linkFor(google, cpa.user.email));
+      await cpa.app.signIn();
+      await pick(cpa.page, cpa.page.getByRole('button', { name: 'Choose the invitation' }));
+      const offered = await pick(
+        cpa.page,
+        cpa.page.getByRole('button', { name: 'Choose the documents' }),
+      );
+      expect(offered).toContain('Wage statement.pdf');
+      expect(offered).not.toContain('Will.pdf');
+      await expect(cpa.app.heading).toHaveText('Rivers household');
+      await cpa.app.goto('/p/tax');
+      await expect(cpa.app.heading).toHaveText('Taxes 2026');
+      await expect(
+        cpa.page.getByRole('main').getByText('Wage statement.pdf').first(),
+      ).toBeVisible();
+      await cpa.app.goto('/people');
+      await expect(cpa.page.getByRole('main')).toContainText('Not shared with you');
+      await picture('accountant', { page: cpa.page });
+      expect(await reaches(google, cpa.user, 'Will.pdf')).toBe(false);
+    },
+    cpa.page,
+  );
 
   await chapter('Remove the accountant', async () => {
     await row(cpa.user.email)
@@ -168,7 +178,7 @@ test('Invite family and an accountant @report @mobile', async ({
     await page.getByRole('menuitem', { name: 'Remove' }).click();
     await expect(dialog).toContainText('Their access in Google Drive ends at once.');
     await app.axe();
-    await picture('remove');
+    await picture('remove', { docs: 'remove', of: dialog });
     await dialog.getByRole('button', { name: 'Remove' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(row(cpa.user.email)).toHaveCount(0);
@@ -194,7 +204,7 @@ test('Invite family and an accountant @report @mobile', async ({
     );
     await expect(banner).toHaveCount(0);
     await app.axe();
-    await picture('outside');
+    await picture('outside', { docs: 'outside', of: page.getByRole('main') });
     await findings.getByRole('button', { name: 'End access' }).click();
     await expect(findings).toHaveCount(0);
   });

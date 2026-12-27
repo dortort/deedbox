@@ -43,6 +43,7 @@ test('File a scanned document from the Inbox @report @mobile', async ({
       'Policy document for a new record, “Vehicle insurance”',
       { timeout: 60_000 },
     );
+    await picture('A suggestion for the scan', { docs: 'suggestion' });
     await app.axe();
   });
 
@@ -58,6 +59,7 @@ test('File a scanned document from the Inbox @report @mobile', async ({
     await expect(page.getByLabel('Renewal date', { exact: true })).toHaveValue('2028-03-11');
     await page.getByRole('button', { name: 'Page 1 for Renewal date' }).click();
     await expect(page.locator('[data-preview] canvas')).toBeVisible();
+    await picture('The suggestion beside the document', { docs: 'review' });
     await app.axe();
   });
 
@@ -79,6 +81,7 @@ test('File a scanned document from the Inbox @report @mobile', async ({
       await page.getByRole('textbox', { name: label }).fill(value);
     }
     await expect(page.getByRole('checkbox', { name: 'Connect to Sam Rivers' })).toBeChecked();
+    await picture('Corrected and ready to file', { docs: 'corrected' });
   });
 
   await chapter('File it', async () => {

@@ -25,12 +25,14 @@ test('Set up a household @report @mobile @smoke', async ({
     ]);
     await expect(asked.getByRole('link')).toHaveAttribute('href', '/privacy/');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+    await picture('Before signing in', { docs: 'sign-in' });
   });
 
   await chapter('Sign in with Google', async () => {
     await app.signIn();
     await expect(app.heading).toHaveText('Create your household');
     await expect(app.heading).toBeFocused();
+    await picture('Name the household', { docs: 'create-household', of: page.getByRole('main') });
   });
 
   await chapter('Create the household', async () => {
@@ -65,6 +67,7 @@ test('Set up a household @report @mobile @smoke', async ({
     await expect(app.heading).toHaveText('Rivers household');
     await expect(page.getByText('Google has ended this session.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reconnect' })).toBeVisible();
+    await picture('The session has ended', { docs: 'reconnect' });
   });
 
   await chapter('Reconnect', async () => {
