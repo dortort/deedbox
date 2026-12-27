@@ -19,6 +19,8 @@ Several changes that a person makes to one record within a few minutes are one e
 
 You can choose what happened, a person and a record to shorten the list. **Show earlier activity** goes further back.
 
+![The Activity tab on Home: a filed document, and the upload of the scan opened to show what came of it](/media/activity/what-came-light.webp)
+
 An entry that reads only "made a change" comes from a newer version of Deedbox. Reload the page to get that version.
 
 ## What came of a document
@@ -32,6 +34,8 @@ Entries marked **Filing suggestions** are documents that were filed with the hel
 If somebody changes a record or a file in Google Drive itself, or with another program, Deedbox has no note of what they did. It then shows what Google Drive says: who changed the item last, and when. Such an entry appears about five minutes after the change. It is replaced when the same item is changed again.
 
 On a record you can edit, **See what changed** opens the history of the record, where you can compare its versions and restore one.
+
+![Recent activity on a record, with a change made in Google Drive and the button See what changed](/media/activity/drive-change-light.webp)
 
 ## What you opened
 

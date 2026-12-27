@@ -7,6 +7,10 @@ summary: Keep the accounts you have with a company, and let Deedbox file each bi
 
 On the record of a company, **Service accounts** keeps each contract you have with it: a name, the service, the account number and notes. Each account has a folder for its bills.
 
+```video /media/accounts/bills-from-the-inbox-find-their-service-account.mp4
+Two electricity bills from the Inbox: the first makes a service account, the next finds it by its number.
+```
+
 ## Let a bill make the account
 
 When you review a bill or statement in the [Inbox](/docs/inbox/) and its record is a company, Deedbox looks for the service and the account number in it. If it finds one of them, the review has a part called **Service account**:
@@ -16,7 +20,11 @@ When you review a bill or statement in the [Inbox](/docs/inbox/) and its record 
 - Otherwise it proposes **New account**, with a name, the service and the number. Correct what is wrong.
 - If several accounts fit, you choose.
 
+![The Service account part of a review, which proposes a new account with its name, service and number](/media/accounts/new-account-light.webp)
+
 Choose another account if the proposal is wrong, or **No account** to put the bill on the record without one. If the bill has another number than the account you choose, the number of the account stays as it is.
+
+![The review of the next bill, which chooses the account Mill Lane and says that the account has this number already](/media/accounts/found-light.webp)
 
 This works on your device. An [AI service](/docs/ai/) is not needed, but it can find accounts on bills that are laid out in unusual ways.
 
@@ -34,6 +42,8 @@ The account number is covered until you select the eye. If your household [locks
 
 - **Add bill** puts a new file into the folder of that account.
 - **Move files here** takes files that are already on the record.
+
+![Service accounts on the record of the company: the account Mill Lane with its number shown and both bills](/media/accounts/accounts-light.webp)
 
 ## Read a bill again
 

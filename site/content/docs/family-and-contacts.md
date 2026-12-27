@@ -34,9 +34,13 @@ Add nicknames, maiden names and short forms under **Also known as**, where the r
 
 On the record of a new family member, Deedbox offers folders for identity, health, education and life records. Pets, homes, employers, companies and tax years get their own set. Select **Add folders**, or **Not now** if you do not want them.
 
+![The offer of folders for documents on a new family member, with the buttons Add folders and Not now](/media/family-and-contacts/folders-light.webp)
+
 ## Marriage or partnership
 
 Open the record of one partner and choose **Add marriage or partnership**. Both people must be family members. This makes a record for the certificate and the dates, connected to both.
+
+![The dialog for a marriage, with the partner Sam Rivers chosen](/media/family-and-contacts/marriage-light.webp)
 
 ## Connect records
 
@@ -46,6 +50,8 @@ The **Connections** section of a record lists the records that belong with it, s
 - To remove one, select the cross beside it. Only the connection goes. Both records stay.
 - **Suggested** lists records whose names appear in the details. Nothing is connected until you select **Connect**.
 - **Hidden item** means that the other record was deleted or is not shared with you.
+
+![Connections of the marriage record, to Lola García and Sam Rivers](/media/family-and-contacts/connections-light.webp)
 
 ## Service accounts and bills
 
