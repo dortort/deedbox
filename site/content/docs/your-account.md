@@ -19,6 +19,8 @@ Open **Settings** to change the household's name, the theme and your account.
 
 Sign out when you used somebody else's computer. Disconnect when you want to stop using Deedbox.
 
+![The Google account section of Settings, with the buttons to download chats and preferences, sign out and disconnect](/media/your-account/account-light.webp)
+
 ## Download your chats and preferences
 
 Your documents are ordinary files in Google Drive, so you always have them. Chats and preferences are in a part of your Drive that Google does not show. **Settings** > **Google account** > **Download chats and preferences** saves them as one file. The file does not include keys that you entered for an AI service.
@@ -27,6 +29,8 @@ Your documents are ordinary files in Google Drive, so you always have them. Chat
 
 1. In **Settings**, choose **Disconnect Deedbox**.
 2. Read what will be deleted, then confirm.
+
+![The question whether to disconnect Deedbox from Google, which says what is deleted and what stays in Google Drive](/media/your-account/disconnect-light.webp)
 
 Deedbox then asks Google whether access has really ended. If it says that it **could not confirm** this, a browser extension may have blocked the request. Open your [Google permissions](https://myaccount.google.com/permissions), find Deedbox and remove it there.
 

@@ -7,15 +7,23 @@ summary: Use several households, leave one, and keep a household in a shared dri
 
 You can belong to more than one household: your own, that of your parents, and one for a house you share. Each has its own records, search, reminders and members. Nothing passes from one to another.
 
+```video /media/households-and-shared-drives/creates-a-second-household-switches-between-them-and-opens-the-last-one-again.mp4
+A second household, made from Switch household, then back to the first one, which opens again next time.
+```
+
 ## Switch between households
 
 1. Open the menu with your name. On a phone, select **More**.
 2. Select **Switch household**. The list shows your role in each household and when you last opened it.
 3. Select the one you want.
 
+![Switch household with one household, open now, and Create a new household](/media/households-and-shared-drives/switch-light.webp)
+
 Deedbox opens the household that you used last when you come back. Without a connection, the list has only the households that are on this device.
 
 **Create a new household** in the same list makes another one.
+
+![Switch household with two households, the one open now and the one opened last](/media/households-and-shared-drives/two-light.webp)
 
 ## Leave a household
 

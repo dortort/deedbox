@@ -23,11 +23,18 @@ Before you [invite somebody](/docs/sharing-with-family/), look at what they will
 ## What somebody with partial access sees
 
 - **Home** shows the categories in which something is shared. A document that you shared by itself is under **Files shared with you**.
+
+  ![The household as the accountant sees it: the menu lists Taxes and no other category, and Home has only the Taxes card](/media/sharing-with-family/partial-home-light.webp)
+
 - **A record** shows everything in it: details, notes, documents and reminders. You cannot share only a part of one. If a record holds an account number that they should not see, share single documents instead.
 - **Connections** to a record that they cannot open say **Hidden item**, without its name.
 - **A single document** comes without the details of its record.
 
+![The record Taxes 2026 as the accountant sees it, with its document](/media/sharing-with-family/partial-record-light.webp)
+
 With **Can view**, there is nothing to change or add. They can still download and print. With **Can edit**, they can also go back to an earlier version of a record.
+
+![People as the accountant sees it: the members are not shared with them](/media/sharing-with-family/not-shared-light.webp)
 
 ## Whose documents they are
 
