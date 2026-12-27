@@ -13,12 +13,34 @@ Deedbox is a free web app for the papers a household cannot afford to lose: pass
 
 </div>
 
+![Deedbox with a household open: the menu on the left, and the Insurance category with a home policy, a van and a travel cover](/media/records/insurance-light.webp)
+
 ## What it does
 
 <ul class="cards">
 <li><h3>One record for each thing</h3><p>A policy, a home, a vehicle or a person gets its own page, with the details that matter and the documents that belong to it.</p></li>
 <li><h3>A folder you can open</h3><p>Everything is kept in one ordinary folder in your Google Drive. You can read it there with or without Deedbox.</p></li>
 <li><h3>A place to put papers first</h3><p>Drop documents into the Inbox and sort them into records when you have time.</p></li>
+</ul>
+
+## See it work
+
+Each of these guides starts with a short video of Deedbox at work, with made-up records:
+
+<ul class="videos">
+<li><a href="/docs/getting-started/">Set up a household</a></li>
+<li><a href="/docs/records/">Keep a record</a></li>
+<li><a href="/docs/files/">Add files and preview them</a></li>
+<li><a href="/docs/scanning/">Scan a paper document with the camera</a></li>
+<li><a href="/docs/inbox/">File a scanned document from the Inbox</a></li>
+<li><a href="/docs/search/">Find anything</a></li>
+<li><a href="/docs/ask/">Ask a question and follow its source</a></li>
+<li><a href="/docs/readiness/">Raise the Readiness score</a></li>
+<li><a href="/docs/family-summary/">Save a Family summary</a></li>
+<li><a href="/docs/export/">Export everything</a></li>
+<li><a href="/docs/sharing-with-family/">Invite family and an accountant</a></li>
+<li><a href="/docs/share-links/">Send and end a link with a passphrase</a></li>
+<li><a href="/docs/app-lock/">Lock Deedbox on a shared device</a></li>
 </ul>
 
 ## What it does with your data
