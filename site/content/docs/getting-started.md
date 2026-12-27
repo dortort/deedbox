@@ -7,11 +7,17 @@ summary: Sign in with Google, create a household and add your first record.
 
 You need a Google account and a current browser. You do not have to install anything, and there is nothing to pay.
 
+```video /media/getting-started/set-up-a-household.mp4
+From the homepage to a new household, and back after Google has ended the session.
+```
+
 ## Sign in
 
 1. Open [Deedbox](/app/) and choose **Continue with Google**.
 2. Choose your account.
 3. Google lists what Deedbox asks for. Leave every box ticked: without them Deedbox cannot save anything.
+
+![The first screen of Deedbox, which lists what Google will ask you to let Deedbox do, above the button Continue with Google](/media/getting-started/sign-in-light.webp)
 
 Deedbox can only see the files it makes and the files you pick for it. The [privacy policy](/privacy/) explains each permission.
 
@@ -20,6 +26,8 @@ If nothing happens when you choose the button, your browser may have blocked Goo
 ## Create a household
 
 Choose a name, for example your family name, and then **Create household**. Deedbox makes a folder with that name in your Google Drive. Nobody else can see it.
+
+![The screen Create your household, with the household name Rivers household and the button Create household](/media/getting-started/create-household-light.webp)
 
 Were you invited to somebody else's household? Do not create one. Open the link in the invitation instead. See [Joining a household](/docs/joining-a-household/).
 
@@ -50,3 +58,5 @@ Installed, Deedbox opens from your home screen like any other app.
 ## When Google ends the session
 
 Google lets an app work for about an hour at a time. Deedbox tells you shortly before. Choose **Keep working** to go on. After that you can still read your records on this device, and **Reconnect** starts a new session.
+
+![Home of the Rivers household under the message Google has ended this session, with the button Reconnect](/media/getting-started/reconnect-light.webp)

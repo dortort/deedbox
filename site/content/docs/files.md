@@ -7,6 +7,10 @@ summary: Add documents by dropping them or choosing them, keep them in records a
 
 Every document you add is stored in the household's folder in Google Drive, unchanged. Deedbox shows it together with the record it belongs to.
 
+```video /media/files/add-files-and-preview-them.mp4
+A folder of papers dropped on the page, a file that is there already, a move into a record, and the preview.
+```
+
 ## Add files
 
 There are several ways:
@@ -17,6 +21,8 @@ There are several ways:
 - Under **Add**, copy files that are in your Google Drive already, for example [from a scanner](/docs/scanners/).
 - [Share files from other apps](/docs/adding-from-your-phone/) on your phone.
 - Capture web pages and email attachments with the [browser extension](/docs/browser-extension/) in Chrome.
+
+![Files dragged over Home, which says Drop to add to the Inbox](/media/files/drop-light.webp)
 
 For paper documents, [scan them with the camera](/docs/scanning/).
 
@@ -36,6 +42,8 @@ Before it adds a file, Deedbox compares its content with the files of the househ
 - **Keep both** adds it a second time.
 - **Go to existing** opens the file that is there.
 
+![The dialog Already in your household for Passport copy.pdf, with the buttons Go to existing, Keep both and Skip](/media/files/duplicate-light.webp)
+
 Files larger than 50 MB are not compared.
 
 ## Keep files in order
@@ -46,6 +54,8 @@ A record can have folders, one level deep. Some records suggest a folder, for ex
 - To move a file, open its menu and select **Move…**. You can choose any record you can edit, a folder in it, or the Inbox.
 - To see a file in two records, select **Also show in…**. The file stays where it is. **Remove from this record** takes it off the second record again.
 - To rename a file, select **Rename…**. Its details keep the original name.
+
+![The dialog to move Home insurance schedule.pdf, with the record Home insurance and its folder Policy Document](/media/files/move-light.webp)
 
 ## Say what a document is
 
@@ -66,6 +76,8 @@ Tick several files to move, download or delete them together. Several files are 
 ## Read and print
 
 Select a file to open it. PDFs, photos (JPEG, PNG, WebP and GIF) and plain text are shown in Deedbox. For other kinds, and for files over 200 MB, download the file or open it in Google Drive.
+
+![A policy schedule open in Deedbox at page 1 of 2, with Download and Print at the top and its details beside it](/media/files/preview-light.webp)
 
 **Print** prints the document alone. A PDF of more than 100 pages has to be printed from Google Drive.
 
