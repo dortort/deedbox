@@ -34,6 +34,8 @@ Apple does not let web apps receive shared files. Google Drive's own app can tak
 3. In Deedbox, open **Add** and select **Choose files in Google Drive**.
 4. Tick the documents and select **Select**. Google lists only PDFs and photos here.
 
+![The screen Add, here on a computer, with Start a scan for paper and Choose files in Google Drive under Import from Google Drive](/media/scanning/add-light.webp)
+
 Deedbox copies them into your household. The original stays where you saved it, and you can delete it there.
 
 For other kinds of files, such as Word or Excel, and for everything that is on the iPhone itself, there is another way: save the file in the Files app, open **Add**, select **Choose files** and pick it there. Photos can come straight from your photo library.
