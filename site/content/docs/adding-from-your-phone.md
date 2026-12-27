@@ -13,9 +13,13 @@ First [install Deedbox](/docs/install-and-offline/) from Chrome and open it once
 
 1. Open the document or photo in the other app and choose **Share**.
 2. Choose **Deedbox**. If it is not in the list, look under **More**.
-3. Deedbox shows the files. Untick what you do not want, then select **Add files**.
+3. Deedbox shows the files. Untick what you do not want, then select the button that adds them, such as **Add 1 file**.
+
+![Files from another app on a phone: one ticked, one that is in the household already, and a program that Deedbox does not take](/media/adding-from-your-phone/shared-light.webp)
 
 The files go to the [Inbox](/docs/inbox/), where Deedbox suggests a place for them. If you can edit only some records of a household, you choose one of these records instead.
+
+![The Inbox on a phone with the shared insurance schedule](/media/adding-from-your-phone/inbox-light.webp)
 
 You can share up to 100 MB at once. Deedbox marks files that your household has already, and leaves out [kinds of files it does not take](/docs/files/#what-you-can-add).
 

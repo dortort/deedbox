@@ -18,6 +18,8 @@ Only members who share the whole household can do this, because the Inbox belong
 
 With **Connect another account** you can add more, each with its own rules.
 
+![Import from Gmail in Settings, which says what Deedbox gets, with the button Connect a Gmail account](/media/gmail-import/settings-light.webp)
+
 ## Whose mail to import
 
 - **Only senders on my list** imports PDFs from these senders and nothing else. If the list is empty, only mail to your [email-in address](#your-email-in-address) is imported.
@@ -33,6 +35,8 @@ Write one sender on each line:
 
 Dots in a Gmail address make no difference, as in Gmail itself.
 
+![The rules of a mailbox: senders on the list, how far to look back, and the button Save and import](/media/gmail-import/rules-light.webp)
+
 ## How far to look back
 
 - **One year** or **Two years** begins with the mail of that time and then goes on with new mail.
@@ -45,6 +49,8 @@ If you change the rules, Deedbox looks through the whole time again. It does not
 
 Deedbox has no server, so it can look for mail only while you have it open. Google also ends the access to your mailbox after an hour, or when you close or reload Deedbox. The next import therefore begins with a click: on **Import from** and your address on Home, or on **Reconnect and import** in **Settings**. Deedbox never opens Google's window by itself.
 
+![The card Import from Gmail on Home, with the button Import from and the address of the mailbox](/media/gmail-import/home-light.webp)
+
 The first import can take several minutes. You can go on working. Home shows how far it is, and then what came of it. If you close Deedbox or the connection breaks, the next import goes on where this one ended.
 
 Under **What it found**, **Settings** lists up to 50 mails of the last import and what came of each file:
@@ -53,6 +59,8 @@ Under **What it found**, **Settings** lists up to 50 mails of the last import an
 - **Already in your household**: the same document is there, for example from another mail
 - **Not a real PDF**: the file has the name of a PDF but is something else
 - **Gmail could not open it**
+
+![What it found after an import: one document added to the Inbox, and one that is in the household already](/media/gmail-import/found-light.webp)
 
 A document that you have imported and then deleted does not come back while it is in the trash of Google Drive.
 

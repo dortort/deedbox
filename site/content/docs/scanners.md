@@ -24,6 +24,8 @@ Without a scanner, use your phone: Deedbox [scans with the camera](/docs/scannin
 2. Google shows your PDFs and photos. Tick as many as you want and select **Select**.
 3. Deedbox copies them one after the other and shows what became of each.
 
+![The screen Add files after two scans were copied from Google Drive](/media/scanners/copied-light.webp)
+
 Without a record, the copies go to the [Inbox](/docs/inbox/), where Deedbox suggests a place for them. Google Drive makes the copies itself, so your device does not have to upload large scans.
 
 Deedbox does not watch the folder. It copies only the files that you pick.
@@ -35,6 +37,8 @@ The scan stays where it is, and Deedbox does not change it. You can delete it on
 ## Scans you have copied already
 
 You need not remember which ones are new. If you pick a scan again, Deedbox recognizes it, does not copy it and links to the file in your household. This also works on your other devices and for others in your household. To have a second copy anyway, select the copy button beside it.
+
+![The same scans picked again, which says that 2 files are already in your household](/media/scanners/again-light.webp)
 
 If you change the scan in Google Drive after it was copied, Deedbox takes it as a new document.
 
