@@ -7,14 +7,23 @@ summary: Open an invitation, give Deedbox access to the documents, and see what 
 
 Somebody has invited you to their household. You need the link from the invitation and the Google account that it was sent to.
 
+```video /media/joining-a-household/an-invited-person-picks-what-was-shared-and-the-owner-what-they-add.mp4
+Ann opens her invitation, gives Deedbox access in two steps, stops halfway and goes on; then the owner gives access to what she adds.
+```
+
 ## Open the invitation
 
 1. Open the link. Deedbox says which address was invited.
+
+   ![Join a household, which says to sign in as ann@example.com and what Google will ask](/media/joining-a-household/join-light.webp)
+
 2. Choose **Continue with Google** and sign in with that address.
 3. Choose **Choose the invitation**. Google shows one file. Tick it and choose **Select**.
 4. Choose **Choose the documents**. Google lists everything that was shared with you. Tick all of it and choose **Select**.
 
 The household then opens. If your family hosts its own copy of Deedbox with access to the whole Drive, there is nothing to choose and it opens at once.
+
+![Join Rivers household, with the invitation picked and the second step, Choose the documents](/media/joining-a-household/documents-light.webp)
 
 ### Why there are two steps
 
@@ -28,6 +37,8 @@ You can close the page at any time. Open the same link again, on any device, and
 
 You can also choose **Open the household now** and work with what you have picked so far. A notice at the top reminds you of the rest.
 
+![The second step after a stop, which says 2 of 3 items, with the button Choose the rest](/media/joining-a-household/halfway-light.webp)
+
 ## Your own household and this one
 
 A household you join does not replace your own. **Switch household** in the menu with your name lists both. You can also leave again. See [Households and shared drives](/docs/households-and-shared-drives/).
@@ -35,6 +46,8 @@ A household you join does not replace your own. **Switch household** in the menu
 ## When somebody adds a document
 
 When another member adds something, Deedbox says "1 item needs access" at the top. Choose **Give access**, tick it in Google's window and choose **Select**. The owner of the household sees the same notice for what you add.
+
+![The notice 1 item needs access at the top of Home, with the button Give access](/media/joining-a-household/needs-access-light.webp)
 
 ## If something does not work
 
