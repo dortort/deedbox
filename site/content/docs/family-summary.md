@@ -7,6 +7,10 @@ summary: Put everything your household has in Deedbox into one PDF, to print or 
 
 The Family summary is one PDF about your whole household. It is meant for the day when somebody else has to find their way: a partner, a grown-up child or an executor.
 
+```video /media/family-summary/family-summary.mp4
+Saving the summary without sensitive details, reading it, and saving it again after a change.
+```
+
 ## What is in it
 
 - A list of the people, and of everyone who has access to the household
@@ -26,11 +30,17 @@ The documents themselves are not in the PDF, and neither is the text of letters.
 2. Choose whether to **Include sensitive details**.
 3. Select **Save to the vault**.
 
+![The Family summary screen: no summary saved yet, and Include sensitive details cleared above the buttons Save to the vault and Download](/media/family-summary/options-light.webp)
+
 The file `Family summary.pdf` is then in the folder of your household in Google Drive, for everyone who can open that folder. When you save it again, it replaces the one before and stays the same file. Google Drive keeps the earlier version for about 30 days.
 
 Under **Saved summary** you see when it was last saved. **Out of date** means that a record, a document or somebody's access has changed since then. Deedbox does not save a new one by itself.
 
+![Saved summary, last saved on 1 Mar 2027 and marked Out of date, with a link to open the summary](/media/family-summary/out-of-date-light.webp)
+
 Select **Download** to get the PDF without saving it to the household, for example to print it. An [export](/docs/export/) has a new summary together with all documents.
+
+![The first of nine pages of the saved Family summary.pdf, open in Deedbox, which says that sensitive details are left out](/media/family-summary/pdf-light.webp)
 
 A large household takes a while. Stay on the screen until it is done, or select **Cancel**.
 

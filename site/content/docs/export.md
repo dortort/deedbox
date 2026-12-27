@@ -7,6 +7,10 @@ summary: Get a copy of everything in your household as one ZIP file, with folder
 
 Your documents are ordinary files in Google Drive, so you always have them. An export is for when you want a copy somewhere else: as a backup, for a member of the family without a Google account, or because you stop using Deedbox.
 
+```video /media/export/export-everything.mp4
+Exporting a household as a ZIP from Settings, and the export in the activity.
+```
+
 ## Export your household
 
 1. Open **Settings** and go to **Export**. You can also open Search and choose **Export the household as a ZIP file**.
@@ -15,7 +19,11 @@ Your documents are ordinary files in Google Drive, so you always have them. An e
 
 Beside the button you see how many documents there are and how large they are together. The ZIP takes about as much room.
 
+![The Export section of Settings, with Include sensitive details ticked and 7 documents beside the button Export as ZIP](/media/export/settings-light.webp)
+
 You can go on using Deedbox meanwhile, but keep the tab open. If your connection breaks off, the export waits and then goes on where it stopped. **Cancel** ends it, and nothing of it is kept.
+
+![The export under way, at 2 of 7 documents, with a progress bar and the button Cancel](/media/export/progress-light.webp)
 
 ## What is in it
 
@@ -55,3 +63,5 @@ An export of many gigabytes works best in Chrome or Edge on a computer, which wr
 ## What members can do
 
 The owner and full members can export the whole household, and its [activity](/docs/activity/) then shows that they did. Members with access to some records can export what they can see, without the Family summary.
+
+![The activity of the household, which begins with You downloaded a copy of the household](/media/export/activity-light.webp)
