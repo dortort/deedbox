@@ -8,15 +8,23 @@ summary: Get your reminders by email through a calendar of their own in Google C
 
 The [Reminders](/docs/reminders/) in Deedbox show what is due while you look. Deedbox runs only while you have it open, so it cannot write to you by itself. Google Calendar can. Turn on Calendar reminders, and Deedbox puts the reminders of your household into a calendar of its own there. Google then sends you an email when one is due.
 
+```video /media/calendar-reminders/reminders-in-google-calendar.mp4
+Turning Calendar reminders on, following a changed date into Google Calendar, and turning them off again.
+```
+
 Only members who share the whole household can turn this on. Everybody does it for themselves and gets their own calendar and emails.
 
 ## Turn it on
 
 1. Open **Settings** and go to **Calendar reminders**. Home offers the same once a record has a reminder.
 2. Select **Turn on**. Google asks whether Deedbox may make calendars of its own. It cannot see your other calendars.
-3. Select **Open Google Calendar** to look at the new calendar. It has the name of your household.
+3. Select **Open Google Calendar** to look at the new calendar. It is named after your household, for example “Rivers household reminders”.
+
+![The Calendar reminders card on Home, which says what Google receives, with the buttons Turn on and Not now](/media/calendar-reminders/offer-light.webp)
 
 The first update takes a few seconds, or a few minutes if you have many reminders. Keep Deedbox open until **Settings** says when it was last updated.
+
+![Calendar reminders in Settings: the reminders are in the calendar Rivers household reminders, when it was last updated, and the buttons Open Google Calendar and Turn off](/media/calendar-reminders/settings-light.webp)
 
 ## When emails arrive
 
@@ -38,6 +46,8 @@ The title, the date and the notes of a reminder, the name of its record and a li
 ## Turn it off
 
 In **Settings**, select **Turn off…** and then **Delete calendar**. This deletes the calendar and everything in it, and the emails stop. Your reminders stay in Deedbox.
+
+![The question whether to delete the calendar Rivers household reminders, with the buttons Cancel and Delete calendar](/media/calendar-reminders/turn-off-light.webp)
 
 **Disconnect Deedbox** deletes the calendar too. If that does not work, Deedbox says so before it disconnects. Afterwards it no longer knows the calendar, and you have to delete it in Google Calendar yourself.
 
