@@ -7,7 +7,13 @@ summary: Let Deedbox read new documents, check what it suggests, and file them o
 
 New documents that have no record yet wait in the **Inbox**. Deedbox reads each one and suggests what it is, which record it belongs to and which details it holds. Nothing is filed until you say so.
 
+```video /media/inbox/file-a-scanned-document-from-the-inbox.mp4
+A scanned car policy, read on the device, corrected and filed into a new record.
+```
+
 You find the Inbox in the menu and as a tab on Home. The number beside it says how many documents wait. Only members who share the whole household see it.
+
+![The Inbox with Scan 14.pdf, suggested as the policy document for a new Vehicle insurance record, and its button Review](/media/inbox/suggestion-light.webp)
 
 ## How documents are read
 
@@ -28,7 +34,11 @@ Open a document to see it next to what was found:
 - **Reminders** come from the dates, for example the renewal of a policy. If you correct the date, the reminder follows.
 - **Connections** link the record to people and other records that the document names. A company that is new to you can be added to your contacts.
 
+![A scanned car policy beside the details found in it, each with the page it comes from, and a reminder for the policy renewal](/media/inbox/review-light.webp)
+
 Correct what is wrong, untick what you do not want, and select **File**.
+
+![The same scan with the renewal date corrected and the insurer and policy number added, above the buttons Delete and File](/media/inbox/corrected-light.webp)
 
 ### When the record has another value
 

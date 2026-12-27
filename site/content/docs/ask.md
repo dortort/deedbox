@@ -7,6 +7,10 @@ summary: Ask about your records and documents, follow an answer to its source, a
 
 With **Ask** you put a question in your own words, such as "When does Anna's passport expire?" or "Which documents are missing for the car?". Deedbox looks it up in your records and documents and shows you where the answer comes from.
 
+```video /media/ask/ask-a-question-and-follow-its-source.mp4
+Choosing a service, asking when a passport expires, opening the page of the answer, and saving a checklist.
+```
+
 ## Choose what answers
 
 Deedbox has no server of its own, so a model has to run somewhere. There are three ways:
@@ -14,6 +18,8 @@ Deedbox has no server of its own, so a model has to run somewhere. There are thr
 - The model of Chrome, on computers that have it. It is free, and nothing leaves your device.
 - A model that your browser downloads once. It is free too, and nothing leaves your device.
 - Your own key at a service such as Anthropic or OpenAI. It gives the best answers, but the service sees what you ask and bills you.
+
+![The card Choose what answers your questions, with the model of Chrome, a downloaded model and your own key at a service, and the button Choose in Settings](/media/ask/choose-light.webp)
 
 Models on your device are small. They can take only a few pages at a time and make more mistakes. [Reading documents with AI](/docs/ai/) explains how to turn each of them on.
 
@@ -23,6 +29,8 @@ Models on your device are small. They can take only a few pages at a time and ma
 2. Watch what Deedbox looks up. **Stop** ends it at any time.
 3. Read the answer, and open what is listed under **Sources**. A document opens at the page that was used.
 
+![The answer that Rosa’s passport expires on 14 May 2027, with the passport on page 2 and Rosa’s record under Sources](/media/ask/answer-light.webp)
+
 Answers can be wrong. For anything important, check the source.
 
 You can ask a further question in the same chat. The model then knows what you asked before.
@@ -30,6 +38,8 @@ You can ask a further question in the same chat. The model then knows what you a
 ## Save a checklist
 
 Ask for a list of things to do, such as "Make a checklist of the documents I still have to find". **Save to Family Resources** makes a record of it, which the others in your household can see. If you only have a part of the household, the button may be missing because you cannot add records there.
+
+![A checklist of papers to find in the chat, saved to Family Resources, with a link to open the record](/media/ask/checklist-light.webp)
 
 ## Ask about a new file
 

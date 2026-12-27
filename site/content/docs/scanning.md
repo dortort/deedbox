@@ -7,6 +7,10 @@ summary: Turn paper into a PDF with your phone. Deedbox straightens the pages an
 
 You need no scanner for a paper document. Photograph its pages with your phone, or choose photos you have. Deedbox finds the paper in each photo, straightens it and makes one PDF of all pages. This happens on your device. No photo is sent anywhere, and only the finished PDF goes to your Google Drive.
 
+```video /media/scanning/scan-a-paper-document-with-the-camera.mp4
+Two photos made into one straightened PDF, with a corrected corner, and saved to the Inbox.
+```
+
 ## Make a scan
 
 1. Select **Add**, then **Start a scan**. To put the scan straight into a record, begin with **Add files** on that record.
@@ -14,6 +18,8 @@ You need no scanner for a paper document. Photograph its pages with your phone, 
 3. Select **Photograph the next page** until you have all of them.
 4. Check the pages, enter a name, and choose how the pages should look.
 5. Select **Save to the Inbox**, or **Save to** with the name of the record.
+
+![The screen Add files, with Start a scan under Scan with the camera](/media/scanning/add-light.webp)
 
 In the [Inbox](/docs/inbox/), Deedbox reads the scan and suggests where to file it. If only some records are shared with you, begin with a record that you can edit. The Inbox belongs to members who share the whole household.
 
@@ -32,6 +38,8 @@ In the [Inbox](/docs/inbox/), Deedbox reads the scan and suggests where to file 
 
 If Deedbox finds no edges, for example with white paper on a white table, it uses the whole photo and says so.
 
+![The corners of page 1 on the photo of a tenancy agreement, with a magnified view of the corner that moves, and the button Use the whole photo](/media/scanning/corner-light.webp)
+
 ## Choose the look
 
 - **Clean paper** makes the paper white and takes out shadows. Colors stay.
@@ -39,6 +47,8 @@ If Deedbox finds no edges, for example with white paper on a white table, it use
 - **As photographed** changes nothing but the shape. Choose it for ID cards, photos and dark paper.
 
 The look applies to all pages.
+
+![The name Tenancy agreement and the look of the pages, with Black and white chosen, above the button Save to the Inbox](/media/scanning/pages-light.webp)
 
 ## Pages you have not saved
 
