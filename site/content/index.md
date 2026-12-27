@@ -30,17 +30,24 @@ Each of these guides starts with a short video of Deedbox at work, with made-up 
 <ul class="videos">
 <li><a href="/docs/getting-started/">Set up a household</a></li>
 <li><a href="/docs/records/">Keep a record</a></li>
+<li><a href="/docs/reminders/">Get reminded of dates</a></li>
 <li><a href="/docs/files/">Add files and preview them</a></li>
 <li><a href="/docs/scanning/">Scan a paper document with the camera</a></li>
 <li><a href="/docs/inbox/">File a scanned document from the Inbox</a></li>
+<li><a href="/docs/accounts/">Let bills find their service account</a></li>
+<li><a href="/docs/browser-extension/">Collect pages and email attachments in Chrome</a></li>
 <li><a href="/docs/search/">Find anything</a></li>
 <li><a href="/docs/ask/">Ask a question and follow its source</a></li>
 <li><a href="/docs/readiness/">Raise the Readiness score</a></li>
 <li><a href="/docs/family-summary/">Save a Family summary</a></li>
 <li><a href="/docs/export/">Export everything</a></li>
 <li><a href="/docs/sharing-with-family/">Invite family and an accountant</a></li>
+<li><a href="/docs/joining-a-household/">Join a household you were invited to</a></li>
+<li><a href="/docs/households-and-shared-drives/">Switch between households</a></li>
 <li><a href="/docs/share-links/">Send and end a link with a passphrase</a></li>
 <li><a href="/docs/app-lock/">Lock Deedbox on a shared device</a></li>
+<li><a href="/docs/locked-fields/">Lock passwords and numbers with a passphrase</a></li>
+<li><a href="/docs/legacy-access/">Arrange what your family gets after you</a></li>
 </ul>
 
 ## What it does with your data
