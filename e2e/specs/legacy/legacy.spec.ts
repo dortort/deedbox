@@ -32,52 +32,68 @@ function designee(google: FakeGoogle) {
   return Object.values(doc.members).find(({ v }) => v?.role === 'legacy')?.v;
 }
 
-test('legacy access: name somebody, set it up, print the kit @mobile', async ({
+test('legacy access: name somebody, set it up, print the kit @mobile @docs', async ({
   advance,
   app,
+  chapter,
   google,
   me,
   page,
+  picture,
+  record,
   seed,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(record ? 240_000 : 120_000);
   const { id: vaultId } = await seed(me, household);
-  await app.open('/');
-  await app.signIn();
-  await expect(app.heading).toHaveText('Rivers household');
-  await expect(page.getByRole('region', { name: 'Check your legacy access' })).toHaveCount(0);
-  await app.goto('/legacy');
-  await expect(app.heading).toHaveText('Legacy access');
-  await app.axe();
-
-  await page.getByRole('button', { name: 'Name somebody' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Name somebody' });
-  await dialog.getByRole('combobox', { name: 'Their record' }).click();
-  await dialog.getByRole('option', { name: /Cleo Rivers/ }).click();
-  await expect(dialog.getByRole('textbox', { name: 'Email address' })).toHaveValue(
-    'cleo@example.com',
-  );
-  await app.axe();
-  await dialog.getByRole('button', { name: 'Save' }).click();
   const who = page.getByRole('region', { name: 'Who it is for' });
-  await expect(who).toContainText('No access now');
-
   const setup = page.getByRole('region', { name: 'Set it up with Google' });
-  await expect(
-    setup.getByRole('link', { name: 'Open Inactive Account Manager (opens in a new tab)' }),
-  ).toHaveAttribute('href', 'https://myaccount.google.com/inactive');
-  for (const box of await setup.getByRole('checkbox').all()) await box.check();
-  await setup.getByRole('combobox', { name: 'How long does Google wait?' }).selectOption('6');
-  await setup.getByRole('button', { name: 'I have set this up' }).click();
-  await expect(setup).toContainText('Google waits 6 months.');
-  await app.axe();
-
   const kit = page.getByRole('region', { name: 'Print the kit' });
+
+  await chapter('Open Legacy access in the menu', async () => {
+    await app.open('/');
+    await app.signIn();
+    await expect(app.heading).toHaveText('Rivers household');
+    await expect(page.getByRole('region', { name: 'Check your legacy access' })).toHaveCount(0);
+    await app.goto('/legacy');
+    await expect(app.heading).toHaveText('Legacy access');
+    await app.axe();
+  });
+
+  await chapter('Name a daughter from her record', async () => {
+    await page.getByRole('button', { name: 'Name somebody' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Name somebody' });
+    await dialog.getByRole('combobox', { name: 'Their record' }).click();
+    await dialog.getByRole('option', { name: /Cleo Rivers/ }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Email address' })).toHaveValue(
+      'cleo@example.com',
+    );
+    await picture('Name somebody', { docs: 'name', of: dialog });
+    await app.axe();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(who).toContainText('No access now');
+  });
+
+  await chapter('Tick the steps done with Google, and the time it waits', async () => {
+    await expect(
+      setup.getByRole('link', { name: 'Open Inactive Account Manager (opens in a new tab)' }),
+    ).toHaveAttribute('href', 'https://myaccount.google.com/inactive');
+    for (const box of await setup.getByRole('checkbox').all()) await box.check();
+    await setup.getByRole('combobox', { name: 'How long does Google wait?' }).selectOption('6');
+    await picture('The steps at Google', { docs: 'setup', of: setup });
+    await setup.getByRole('button', { name: 'I have set this up' }).click();
+    await expect(setup).toContainText('Google waits 6 months.');
+    await app.axe();
+  });
+
   const downloading = page.waitForEvent('download', { timeout: 60_000 });
-  await kit.getByRole('button', { name: 'Make the kit' }).click();
+  await chapter('Make the kit to print', async () => {
+    await kit.getByRole('button', { name: 'Make the kit' }).click();
+    await downloading;
+    await expect(kit).toContainText('Last made on');
+    await picture('The kit is made', { docs: 'kit', of: kit });
+  });
   const saved = await downloading;
   expect(saved.suggestedFilename()).toBe('Legacy kit.pdf');
-  await expect(kit).toContainText('Last made on');
   const { pages, title } = await readPdf(new Blob([await readFile(await saved.path())]));
   const text = pages.map((one) => one.text.replaceAll(/\s+/g, ' '));
   expect(title).toBe('Legacy kit');
@@ -96,19 +112,25 @@ test('legacy access: name somebody, set it up, print the kit @mobile', async ({
   );
   expect(shared).toEqual([]);
   await expect.poll(() => designee(google)?.legacy?.kitPrintedAt).toBeTruthy();
-  await app.goto('/p/cleo');
-  // The history of the record names it as well.
-  await expect(page.getByText('Yearly look at your arrangements', { exact: true })).toBeVisible();
 
-  await advance(YEAR);
-  await app.open('/');
-  await app.signIn();
-  const review = page.getByRole('region', { name: 'Check your legacy access' });
-  await expect(review).toContainText('It is a year since you checked that Cleo Rivers');
-  await app.axe();
-  await review.getByRole('link', { name: 'Check it now' }).click();
-  await page.getByRole('button', { name: 'Everything is still right' }).click();
-  await expect(page.getByText('Confirmed for another year.')).toBeVisible();
-  await app.goto('/');
-  await expect(review).toHaveCount(0);
+  await chapter('A yearly reminder on her record', async () => {
+    await app.goto('/p/cleo');
+    // The history of the record names it as well.
+    await expect(page.getByText('Yearly look at your arrangements', { exact: true })).toBeVisible();
+  });
+
+  await chapter('A year later Home asks to check it again', async () => {
+    await advance(YEAR);
+    await app.open('/');
+    await app.signIn();
+    const review = page.getByRole('region', { name: 'Check your legacy access' });
+    await expect(review).toContainText('It is a year since you checked that Cleo Rivers');
+    await picture('The yearly check on Home', { docs: 'yearly', of: review });
+    await app.axe();
+    await review.getByRole('link', { name: 'Check it now' }).click();
+    await page.getByRole('button', { name: 'Everything is still right' }).click();
+    await expect(page.getByText('Confirmed for another year.')).toBeVisible();
+    await app.goto('/');
+    await expect(review).toHaveCount(0);
+  });
 });

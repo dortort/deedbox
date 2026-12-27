@@ -86,11 +86,12 @@ test('a household that was trashed on another device can be closed', async ({
   await expect(app.heading).toHaveText('Create your household');
 });
 
-test('disconnects, returns to the sign-in and leaves nothing on the device', async ({
+test('disconnects, returns to the sign-in and leaves nothing on the device @docs', async ({
   app,
   google,
   me,
   page,
+  picture,
   seed,
 }) => {
   await seed(me, { name: 'Rivers household', pages: PAGES });
@@ -98,6 +99,10 @@ test('disconnects, returns to the sign-in and leaves nothing on the device', asy
   await app.signIn();
   await expect(app.heading).toHaveText('Rivers household');
   await app.goto('/settings');
+  await picture('Your Google account in Settings', {
+    docs: 'account',
+    of: page.getByRole('region', { name: 'Google account' }),
+  });
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download chats and preferences' }).click();
@@ -106,6 +111,7 @@ test('disconnects, returns to the sign-in and leaves nothing on the device', asy
   await page.getByRole('button', { name: 'Disconnect Deedbox' }).click();
   const dialog = page.getByRole('dialog', { name: 'Disconnect Deedbox from Google?' });
   await expect(dialog).toContainText('stay in Google Drive');
+  await picture('What disconnecting deletes', { docs: 'disconnect', of: dialog });
   await app.axe();
   await dialog.getByRole('button', { name: 'Disconnect Deedbox' }).click();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();

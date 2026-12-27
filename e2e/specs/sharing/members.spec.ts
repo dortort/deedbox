@@ -53,6 +53,7 @@ test('Invite family and an accountant @report @mobile', async ({
   allowErrors,
   app,
   chapter,
+  cut,
   google,
   me,
   page,
@@ -100,8 +101,10 @@ test('Invite family and an accountant @report @mobile', async ({
     async () => {
       await pat.app.open(linkFor(google, pat.user.email));
       await pat.app.signIn();
-      await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the invitation' }));
-      await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the documents' }));
+      await cut(async () => {
+        await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the invitation' }));
+        await pick(pat.page, pat.page.getByRole('button', { name: 'Choose the documents' }));
+      });
       await expect(pat.app.heading).toHaveText('Rivers household');
       await pat.app.goto('/p/will');
       const main = pat.page.getByRole('main');
@@ -150,22 +153,26 @@ test('Invite family and an accountant @report @mobile', async ({
     async () => {
       await cpa.app.open(linkFor(google, cpa.user.email));
       await cpa.app.signIn();
-      await pick(cpa.page, cpa.page.getByRole('button', { name: 'Choose the invitation' }));
-      const offered = await pick(
-        cpa.page,
-        cpa.page.getByRole('button', { name: 'Choose the documents' }),
-      );
+      const offered = await cut(async () => {
+        await pick(cpa.page, cpa.page.getByRole('button', { name: 'Choose the invitation' }));
+        return pick(cpa.page, cpa.page.getByRole('button', { name: 'Choose the documents' }));
+      });
       expect(offered).toContain('Wage statement.pdf');
       expect(offered).not.toContain('Will.pdf');
       await expect(cpa.app.heading).toHaveText('Rivers household');
+      await picture('Home, as the accountant sees it', { docs: 'partial-home', page: cpa.page });
       await cpa.app.goto('/p/tax');
       await expect(cpa.app.heading).toHaveText('Taxes 2026');
       await expect(
         cpa.page.getByRole('main').getByText('Wage statement.pdf').first(),
       ).toBeVisible();
+      await picture('A shared record, as the accountant sees it', {
+        docs: 'partial-record',
+        of: cpa.page.getByRole('main'),
+      });
       await cpa.app.goto('/people');
       await expect(cpa.page.getByRole('main')).toContainText('Not shared with you');
-      await picture('accountant', { page: cpa.page });
+      await picture('accountant', { docs: 'not-shared', of: cpa.page.getByRole('main') });
       expect(await reaches(google, cpa.user, 'Will.pdf')).toBe(false);
     },
     cpa.page,

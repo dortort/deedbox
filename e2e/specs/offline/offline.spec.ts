@@ -59,10 +59,11 @@ test('important documents and every screen stay on the device @mobile', async ({
   await expect(banner(page)).toBeHidden();
 });
 
-test('a record and a passport can be read offline, and changed only online @mobile', async ({
+test('a record and a passport can be read offline, and changed only online @mobile @docs', async ({
   app,
   context,
   page,
+  picture,
 }) => {
   const main = page.getByRole('main');
   // A form that stands open, or the button that opens it.
@@ -80,6 +81,11 @@ test('a record and a passport can be read offline, and changed only online @mobi
   const files = main.getByRole('region', { name: 'Files' }).getByRole('listitem');
   await expect(files.filter({ hasText: 'Passport' })).toContainText('Available offline');
   await expect(files.filter({ hasText: 'School' })).not.toContainText('Available offline');
+  await picture('A record read offline', { docs: 'offline' });
+  await picture('The passport is kept on the device', {
+    docs: 'files',
+    of: main.getByRole('region', { name: 'Files' }),
+  });
 
   await passport.first().click();
   await expect(main.getByText(PASSPORT)).toBeVisible();
