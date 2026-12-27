@@ -7,11 +7,17 @@ summary: How to lock Deedbox with your fingerprint, face or PIN, what that prote
 
 Deedbox keeps a copy of your records on your device, so that it opens quickly and works offline. Whoever can use your unlocked browser can open that copy. App lock asks for your fingerprint, face or PIN first. It is off until you turn it on, and you turn it on for each device separately.
 
+```video /media/app-lock/lock-the-app-on-a-shared-device.mp4
+Turning on App lock, locking and unlocking, locking by itself, and starting again without the passkey.
+```
+
 ## Turn it on
 
 1. Open **Settings** and find **App lock**.
 2. Select **Turn on App lock**, then **Create the passkey**.
 3. Confirm twice with your fingerprint, face or PIN: once to make the passkey and once to try it out.
+
+![The dialog Turn on App lock, which explains the passkey, with the button Create the passkey](/media/app-lock/turn-on-light.webp)
 
 If the section says that your browser cannot check who you are, the device has no such lock set up or the browser does not support passkeys.
 
@@ -32,8 +38,10 @@ Files that you share to Deedbox while it is locked are not encrypted until you u
 
 - **After some time without use.** You choose between 1 minute and 1 hour. Without a choice it is 5 minutes.
 - **A minute after you leave Deedbox**, if you tick that. It counts from the moment when no tab or window with Deedbox can be seen.
-- **When you say so.** Select **Lock** in the account menu, on a phone under **More**.
+- **When you say so.** Select **Lock** in the account menu, on a phone under **More**, or **Lock now** in **Settings**.
 - **Whenever the page is loaded**, also in a new tab.
+
+![App lock in Settings: App lock is on, locks after 15 minutes without use and a minute after you leave Deedbox, with the buttons Lock now and Turn off](/media/app-lock/settings-light.webp)
 
 All tabs lock together, and you unlock each one that you want to use. If an upload, an export or another piece of work is still running, Deedbox hides everything at once and finishes that work before it closes the rest.
 
@@ -45,9 +53,13 @@ After unlocking you can read everything that is kept on the device. To save chan
 
 Nobody can restore it, but your records are in your Google Drive and not in the lock.
 
+![The lock screen: Deedbox is locked, with the buttons Unlock and I cannot unlock it](/media/app-lock/locked-light.webp)
+
 1. On the lock screen, select **I cannot unlock it**.
 2. Select **Delete and sign in**. Deedbox deletes everything that it keeps on this device.
 3. Sign in with Google. Your household comes back from Google Drive.
+
+![The question Start again on this device?, which says that Deedbox deletes what it keeps on the device, with the button Delete and sign in](/media/app-lock/start-again-light.webp)
 
 Changes that had not reached Google Drive yet are lost, and so are shared files that were waiting.
 

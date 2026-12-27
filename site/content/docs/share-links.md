@@ -7,6 +7,10 @@ summary: Send a copy of one document to somebody outside your household, for an 
 
 A share link is for somebody who needs one document for a while, like a solicitor, an insurer or a neighbour. They get a copy. Your own document is never shared, and what you change in it later does not reach them.
 
+```video /media/share-links/send-and-revoke-a-passphrase-link.mp4
+A link with a passphrase from the menu of a document to the unlocked file, and ended once it is overdue.
+```
+
 For somebody who should see records for longer, [give them access to a part of the household](/docs/sharing-with-family/) instead.
 
 ## Make a link
@@ -19,6 +23,8 @@ For somebody who should see records for longer, [give them access to a part of t
 4. Choose whether to **Lock with a passphrase**.
 5. Select **Make link**, then copy the link or select **Write an email**. The email is prepared, and you send it from your own email program.
 
+![The dialog Share link for Will 2026.pdf: Anyone with the link, for 1 day, locked with a passphrase, and the button Make link](/media/share-links/make-light.webp)
+
 The owner and members with full access can make links.
 
 Deedbox makes no link for somebody who can open the document already. Ending such a link would not take that access away.
@@ -29,7 +35,11 @@ Deedbox locks the copy on your device before it saves it. Without the passphrase
 
 Deedbox makes the passphrase and shows it **once**. Copy it before you close the message. Give it to the other person in another way than the link, such as by phone. If it gets lost, end the link and make a new one.
 
+![The dialog Your link is ready, with the link and its buttons Copy link and Write an email, and the passphrase with Copy passphrase](/media/share-links/ready-light.webp)
+
 The other person downloads the file, which ends in `.dbx`, and opens it on the page [Unlock a document](/unlock/) with the passphrase. The page saves the document on their device. It needs no account and sends nothing.
+
+![The page Unlock a document, with the locked file chosen, the passphrase typed, and the message that Will 2026.pdf is unlocked](/media/share-links/unlock-light.webp)
 
 A passphrase works for files of up to 50 MB, and not for documents of Google Docs. Documents in **Passwords** and saved Family summaries can only be shared with a passphrase.
 
@@ -41,6 +51,8 @@ A passphrase works for files of up to 50 MB, and not for documents of Google Doc
 
 - With some work and school accounts, Google itself ends the access of a named person at the time you chose.
 - In all other cases, and always for **Anyone with the link**, Google cannot. The link then ends when the owner or a full member next opens Deedbox after this time. Until then it still works, and the list shows it in red as **Overdue**.
+
+![A link to Will 2026.pdf in Share links, marked Overdue in red, with the button End now](/media/share-links/overdue-light.webp)
 
 If the date matters, open Deedbox on that day or end the link yourself.
 

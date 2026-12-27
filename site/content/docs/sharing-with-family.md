@@ -7,6 +7,10 @@ summary: Invite people to everything or to a part, change or end their access, a
 
 **People** in the menu lists everybody who can open your household, what they can see and until when. Only the owner and members with full access see it.
 
+```video /media/sharing-with-family/invite-family-and-an-accountant.mp4
+Inviting a partner to everything and an accountant to Taxes, removing the accountant, and ending access that was given in Google Drive.
+```
+
 ## Full or partial access
 
 | Access | What they can do |
@@ -26,6 +30,10 @@ For a single document that somebody needs once, make a [share link](/docs/share-
 4. If you like, set an end date and choose the record of this person.
 5. Select **Send invitation**.
 
+![The dialog Invite somebody, with the address of the partner, Full access and their record Pat Rivers](/media/sharing-with-family/invite-full-light.webp)
+
+![The same dialog for an accountant, with Partial access to Taxes, which they can view, and an end date](/media/sharing-with-family/invite-partial-light.webp)
+
 Google sends them one email with the link to join. It also names the shared folder or document. You can copy the link and send it yourself: it works only for the account you invited. What happens next is in [Joining a household](/docs/joining-a-household/).
 
 A category includes the records that you add to it later. A document that you share by itself appears without the details of its record.
@@ -36,6 +44,8 @@ Open the menu beside a name:
 
 - **Change access** switches between full and partial, adds or takes away parts, and moves the end date.
 - **Remove** ends their access in Google Drive at once.
+
+![The question Remove cleo?, which says that their access ends at once and what they added stays, with the button Remove](/media/sharing-with-family/remove-light.webp)
 
 A [share link](/docs/share-links/) that was made for this person ends with their access, and so do the links that they have made. Somebody you named in [Legacy access](/docs/legacy-access/) stays named there.
 
@@ -56,6 +66,8 @@ Somebody can also share a folder or document in Google Drive itself. Deedbox com
 - **Somebody has access who is not on your list.** Select **End access**, or **Accept** to put them on the list with what they have. A link for anyone cannot be put on the list, so **Accept** only stops the notice.
 - **A member has lost access.** Select **Give access again** or **Take off the list**.
 - **Limited access is switched on for a folder.** Members may not be able to open it. Switch it off under **Share** in Google Drive, or accept it.
+
+![Shared outside Deedbox on the People screen: a neighbour has access to Will.pdf, with the buttons End access and Accept](/media/sharing-with-family/outside-light.webp)
 
 ## In a shared drive
 
